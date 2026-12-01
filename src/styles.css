@@ -4094,6 +4094,14 @@ body.ch-khoa-cuon { overflow: hidden; }
 .cm-doi-dau { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; } .cm-doi-dau > b { font-size: 14px; }
 .cm-the { padding: 14px; position: relative; }
 .cm-the-moi { border: 1.5px dashed rgba(63,182,168,.5); background: #FBFEFD; }
+/* NEW - 3.174.0: thẻ mã vượt kho + nháy khi bấm "Vượt kho" ở thanh dưới */
+.cm-the.cm-the-vuot { box-shadow: inset 4px 0 0 var(--magenta), var(--shadow); scroll-margin-top: 14px; }
+.cm-the { scroll-margin-top: 14px; }
+.cm-the.cm-nhay { animation: cmNhay 1.6s ease-out; }
+@keyframes cmNhay { 0%, 40% { box-shadow: inset 4px 0 0 var(--magenta), 0 0 0 3px rgba(214,0,108,.45); } 100% { box-shadow: inset 4px 0 0 var(--magenta), 0 0 0 0 rgba(214,0,108,0); } }
+@media (prefers-reduced-motion: reduce) { .cm-the.cm-nhay { animation: none; } }
+.cm-vuot-nut { transition: filter .15s; }
+.cm-vuot-nut:hover { filter: brightness(1.1); }
 .cm-hang { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
 .cm-o { position: relative; }
 .cm-o-ma { flex: 1 1 250px; } .cm-o-tc { flex: 1 1 230px; } .cm-o-so { flex: 0 0 104px; } .cm-o-nho { flex: 0 0 80px; }

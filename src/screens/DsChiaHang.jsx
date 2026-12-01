@@ -5,7 +5,7 @@ import { IcSpark, IcDown, IcAlert, IcCheck, IcBox, IcClock, IcGrid, IcMoRong, Ic
 import { useOdooCfg, odooTheoNguon } from '../lib/odoo.js';
 import { AnhSP } from './DsBanChia.jsx';
 import { KHO_TEN, TrangThaiLuu, baoLoiXacNhan, fmtN, gio, lsDel, lsGet, lsSet, ngayGio, so, tenNgan, tenPhieu, soFile, useNhap, xuatHaiFile, xuatPhieu, xuatPhieuThung,
-  useHoiGhiChu, ghiChuMacDinh, nhoGhiChu, odooTuKq, odooTuPhieu } from './dsChung.jsx';
+  useHoiGhiChu, ghiChuMacDinh, nhoGhiChu, odooTuKq, odooTuPhieu, HopVuot } from './dsChung.jsx';
 import { useLamTron, quyTac, lenMuc, xuongMuc, hoMau, kGia } from './dsLamTron.js';
 import { useTuyChinh, sapTheo, HopTuyChinh } from './DsTuyChinh.jsx';
 import DsDoiMoi from './DsDoiMoi.jsx';
@@ -1044,34 +1044,7 @@ function ChiaDoi({ dsDoi, ts, taoDoi, moDoiMoi }) {
 // Ô số tham số đầu bàn (v3.112.2): gõ tự do (xoá trắng, gõ 1, 2… không bị nhảy số),
 // chốt khi Enter / rời ô / ngừng gõ 0,6 giây nếu số nằm trong khoảng cho phép
 // NEW - 212: ô "+ số đội" — đội chưa có trong danh sách (chưa có tồn / chưa bán) vẫn chia được
-// NEW - 3.155: BẢNG CẢNH BÁO chia vượt tồn kho sale — chỉ ở Chia từng đội; Điều phối đã nắm lượng hàng (hàng về nhưng chưa xác nhận nhập)
-function HopVuot({ ds, tenDoi, onXong }) {
-  const tong = ds.reduce((a, x) => a + x.vuot, 0);
-  useEffect(() => { const k = (e) => { if (e.key === 'Escape') onXong(false); }; document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k); }, [onXong]);
-  return (
-    <div className="kt-modal gc-nen" onMouseDown={(e) => { if (e.target === e.currentTarget) onXong(false); }}>
-      <div className="gc-hop vuot-hop" role="alertdialog" aria-label="Cảnh báo chia vượt tồn kho">
-        <div className="gc-dau vuot-dau">
-          <div><b><IcAlert /> Chia vượt tồn kho sale · {ds.length} mã</b>
-            <small>{tenDoi} · chia hơn tồn trên app {fmtN(tong)} cái. Chỉ đẩy khi hàng đã về kho mà phiếu nhập chưa xác nhận trên Odoo.</small></div>
-          <button className="kt-dong" onClick={() => onXong(false)}>×</button>
-        </div>
-        <div className="vuot-bang">
-          <table>
-            <thead><tr><th>Mã</th><th className="so">Chia</th><th className="so">Tồn khả dụng</th><th className="so">Vượt</th></tr></thead>
-            <tbody>{ds.map((x) => (
-              <tr key={x.bc}><td><b>{x.ma}</b>{x.pk && <small> · kho phụ kiện</small>}</td><td className="so">{fmtN(x.them)}</td>
-                <td className="so">{x.kd ? fmtN(x.kd) : '0'}</td><td className="so vuot-so">+{fmtN(x.vuot)}</td></tr>))}</tbody>
-          </table>
-        </div>
-        <div className="gc-chan">
-          <button className="btn btn-ghost" onClick={() => onXong(false)} autoFocus>Quay lại sửa</button>
-          <button className="btn vuot-nut" onClick={() => onXong(true)}>Vẫn đẩy {ds.length} mã vượt</button>
-        </div>
-      </div>
-    </div>
-  );
-}
+// NEW - 3.155: BẢNG CẢNH BÁO chia vượt tồn kho sale — HopVuot nay ở dsChung.jsx (3.174.0, dùng chung Chia hàng mới + Đội mới)
 
 function ThemDoi({ onThem, lon }) {
   const [mo, setMo] = useState(false);

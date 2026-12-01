@@ -212,6 +212,47 @@ export const xuatHaiFile = xuatCacFile;
 export const tenPhieu = (kq) => [kq.ma_phieu, kq.ma_phieu_pk, kq.ma_phieu_thung].filter(Boolean).join(' + ');
 export const soFile = (kq) => [kq.id, kq.id_pk, kq.id_thung].filter(Boolean).length;
 
+// NEW - 3.174.0: tài khoản được CHIA VƯỢT tồn kho sale (máy chủ kiểm lại bằng _fn_dt_u → ql)
+export const laDieuPhoi = (user) => user?.vai_tro === 'ADMIN' || user?.vai_tro === 'DIEU_PHOI';
+
+// NEW - 3.155 (chuyển từ DsChiaHang sang đây ở 3.174.0 để Chia hàng mới + Đội mới dùng chung):
+//   BẢNG CẢNH BÁO chia vượt tồn kho sale — Điều phối đã nắm lượng hàng (hàng về nhưng chưa xác nhận nhập)
+//   ds: [{bc, ma, them, kd, vuot, pk}]
+export function HopVuot({ ds, tenDoi, onXong }) {
+  const tong = ds.reduce((a, x) => a + x.vuot, 0);
+  useEffect(() => { const k = (e) => { if (e.key === 'Escape') onXong(false); }; document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k); }, [onXong]);
+  return (
+    <div className="kt-modal gc-nen" onMouseDown={(e) => { if (e.target === e.currentTarget) onXong(false); }}>
+      <div className="gc-hop vuot-hop" role="alertdialog" aria-label="Cảnh báo chia vượt tồn kho">
+        <div className="gc-dau vuot-dau">
+          <div><b><IcAlert /> Chia vượt tồn kho sale · {ds.length} mã</b>
+            <small>{tenDoi} · chia hơn tồn trên app {fmtN(tong)} cái. Chỉ đẩy khi hàng đã về kho mà phiếu nhập chưa xác nhận trên Odoo.</small></div>
+          <button className="kt-dong" onClick={() => onXong(false)}>×</button>
+        </div>
+        <div className="vuot-bang">
+          <table>
+            <thead><tr><th>Mã</th><th className="so">Chia</th><th className="so">Tồn khả dụng</th><th className="so">Vượt</th></tr></thead>
+            <tbody>{ds.map((x) => (
+              <tr key={x.bc}><td><b>{x.ma}</b>{x.pk && <small> · kho phụ kiện</small>}</td><td className="so">{fmtN(x.them)}</td>
+                <td className="so">{x.kd ? fmtN(x.kd) : '0'}</td><td className="so vuot-so">+{fmtN(x.vuot)}</td></tr>))}</tbody>
+          </table>
+        </div>
+        <div className="gc-chan">
+          <button className="btn btn-ghost" onClick={() => onXong(false)} autoFocus>Quay lại sửa</button>
+          <button className="btn vuot-nut" onClick={() => onXong(true)}>Vẫn đẩy {ds.length} mã vượt</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+// NEW - 3.174.0: const [xinVuot, hopVuot] = useHoiVuot();  if (!(await xinVuot(ds, 'Đội 01'))) return;  … {hopVuot}
+export function useHoiVuot() {
+  const [hoi, setHoi] = useState(null);
+  const xin = useCallback((ds, tenDoi) => new Promise((resolve) => setHoi({ ds, tenDoi, resolve })), []);
+  const hop = hoi ? <HopVuot ds={hoi.ds} tenDoi={hoi.tenDoi} onXong={(v) => { hoi.resolve(v); setHoi(null); }} /> : null;
+  return [xin, hop];
+}
+
 export function baoLoiXacNhan(kq, baoToast) {
   if (kq?.loi === 'vuot_ton') {
     baoToast(`Vượt tồn kho khả dụng ${kq.chi_tiet.length} mã: ` + kq.chi_tiet.slice(0, 4).map((x) => `${x.ma_tham_chieu}${x.nguon === 'PK' ? ' (kho phụ kiện)' : ''} cần ${x.can}/còn ${x.con}`).join(' · '));

@@ -3,7 +3,8 @@ import { sb } from '../lib/supabase.js';
 import { useApp } from '../App.jsx';
 import { IcCheck, IcDown, IcAlert, IcSpark, IcTeam, IcTarget } from '../lib/icons.jsx';
 import { AnhSP } from './DsBanChia.jsx';
-import { TrangThaiLuu, baoLoiXacNhan, fmtN, lsGet, lsSet, so, tenNgan, useNhap, xuatHaiFile, tenPhieu, useHoiGhiChu, ghiDong1, KHO_TEN, odooTuKq } from './dsChung.jsx';
+import { TrangThaiLuu, baoLoiXacNhan, fmtN, lsGet, lsSet, so, tenNgan, useNhap, xuatHaiFile, tenPhieu, useHoiGhiChu, ghiDong1, KHO_TEN, odooTuKq,
+  laDieuPhoi, useHoiVuot } from './dsChung.jsx';
 import { useLamTron, quyTac, lenMuc, xuongMuc, mucNho, canBang, chiaTyTrong, kGia, hoMau, mauMa, moTaMuc } from './dsLamTron.js';
 import { tachSize, thuTuSize } from './DsBoLoc.jsx';
 import { ghepThung, ruotThung, ghepTheoGia, chamBo, tomThung } from './dsGhepThung.js';
@@ -444,6 +445,7 @@ export default function DsDoiMoi({ dsDoi, ganDoi, onDaGan, taoDoi }) {
   const [moCanh, setMoCanh] = useState(true);
   const [gui, setGui] = useState(false);
   const [hoiGhiChu, hopGhiChu, chonOdoo] = useHoiGhiChu();
+  const [xinVuot, hopVuot] = useHoiVuot();   // NEW - 3.174.0: Điều phối / Quản trị được chia vượt tồn kho SA
   const odooCfg = useOdooCfg(user);   // NEW - 3.125: có quyền Odoo -> xác nhận là bắn thẳng đơn lên Odoo
   const [moHet, setMoHet] = useState({});   // nhóm giá đang hiện hết mã
   useEffect(() => { lsSet('doimoi_id', id); }, [id]);
@@ -716,7 +718,13 @@ export default function DsDoiMoi({ dsDoi, ganDoi, onDaGan, taoDoi }) {
     if (!ds.length && !chonThung.length) { baoToast('Chưa có số nào'); return; }
     if (thungMat.length) { baoToast(`Thùng ${thungMat.join(', ')} không còn sẵn sàng (đã giao / cần kiểm tra) — bỏ ra rồi xác nhận`); return; }
     const vuot = kh.nhom.flatMap((n) => n.dong.filter((d) => d.thuc > d.x.kd));
-    if (vuot.length) { baoToast(`${vuot.length} mã thực chia vượt kho SA — sửa trước khi xác nhận`); return; }
+    // NEW - 3.174.0: chia vượt kho — Điều phối / Quản trị xem bảng cảnh báo rồi "Vẫn đẩy" (giống Chia từng đội); tài khoản khác vẫn chặn
+    let choVuot = false;
+    if (vuot.length) {
+      if (!laDieuPhoi(user)) { baoToast(`${vuot.length} mã thực chia vượt kho SA — sửa trước khi xác nhận (chỉ tài khoản Điều phối được chia vượt)`); return; }
+      if (!(await xinVuot(vuot.map((d) => ({ bc: d.x.bc, ma: d.x.mtc, them: d.thuc, kd: d.x.kd, vuot: d.thuc - d.x.kd, pk: false })), tenNgan(tenDoiMoi)))) return;
+      choVuot = true;
+    }
     const thang = !!odooCfg;   // NEW - 3.125: có quyền Odoo -> bắn thẳng đơn, không xuất file
     const ghiChu = await hoiGhiChu({ odoo: true, odooBatBuoc: thang, macDinh: `${String(tenDoiMoi || '').replace(/^Đội SALE/i, 'Đội Sale')}${d2.kv ? ' – ' + d2.kv : ' – '}`, tieuDe: `Xác nhận chia trước — ${tenNgan(tenDoiMoi)}${doiCo ? '' : ' (đội mới — tự tạo mã ' + maDoi + ')'}`,
       nutXong: thang ? `Xác nhận & tạo đơn Odoo (${fmtN(tongNhan)})` : `Xác nhận & xuất (${fmtN(tongNhan)})`,
@@ -729,7 +737,8 @@ export default function DsDoiMoi({ dsDoi, ganDoi, onDaGan, taoDoi }) {
       if (!doi) { setGui(false); return; }
     }
     const { data: kq, error } = await sb.rpc('fn_ds_xac_nhan', { p: { loai: 'doi', nguoi, khoa_nhap: 'doimoi:' + id, ghi_chu: ghiChu || null,
-      dong: ds.map((x) => ({ ...x, ma_ch: doi.ma_ch })), thung: chonThung.map((t) => ({ ma_thung: t, ma_ch: doi.ma_ch })) } });
+      dong: ds.map((x) => ({ ...x, ma_ch: doi.ma_ch })), thung: chonThung.map((t) => ({ ma_thung: t, ma_ch: doi.ma_ch })),
+      ...(choVuot ? { cho_vuot: true, token: user?.token } : {}) } });
     setGui(false);
     if (error) { baoToast('Lỗi: ' + error.message); return; }
     if (!kq?.ok) { baoLoiXacNhan(kq, baoToast); tai(true); taiDsThung(true); return; }
@@ -740,7 +749,8 @@ export default function DsDoiMoi({ dsDoi, ganDoi, onDaGan, taoDoi }) {
       try { await xuatHaiFile(kq, ghiChu); } catch { baoToast('Đã giữ tồn, xuất file lỗi — tải lại ở tab Phiếu đã chia'); }
       if (chonOdoo.current) odooTuKq(kq, ghiChu).catch((e) => baoToast('Đã xác nhận, chưa mở được hộp Odoo: ' + (e?.message || e) + ' — gửi lại ở Phiếu đã chia'));
     }
-    baoToast(`Đã xác nhận ${tenPhieu(kq)}: ${fmtN(tongNhan)} cái cho ${tenNgan(doi.ten)}${chonThung.length ? ` (${chonThung.length} thùng + kho SA)` : ''}`);
+    baoToast(`Đã xác nhận ${tenPhieu(kq)}: ${fmtN(tongNhan)} cái cho ${tenNgan(doi.ten)}${chonThung.length ? ` (${chonThung.length} thùng + kho SA)` : ''}`
+      + ((kq.vuot || []).length ? ` · ${kq.vuot.length} mã chia vượt tồn — kho cần xác nhận phiếu nhập trên Odoo trước khi xuất` : ''));
     tai(true); taiDsThung(true);
   };
 
@@ -756,6 +766,7 @@ export default function DsDoiMoi({ dsDoi, ganDoi, onDaGan, taoDoi }) {
   return (
     <div className="dm">
       {hopGhiChu}
+      {hopVuot}
       <div className="cmdbar dmo-dau">
         <div className="cmd-title">
           <h2>Chia trước cho đội mới</h2>

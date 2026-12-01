@@ -3,8 +3,9 @@ import { sb } from '../lib/supabase.js';
 import { useApp } from '../App.jsx';
 import { IcCheck, IcDown, IcAlert, IcSearch } from '../lib/icons.jsx';
 import { AnhSP } from './DsBanChia.jsx';
-import { TrangThaiLuu, baoLoiXacNhan, fmtN, lsGet, lsSet, so, tenNgan, useNhap, xuatHaiFile, tenPhieu, soFile, useHoiGhiChu, odooTuKq } from './dsChung.jsx';
-import { useLamTron, quyTac, chiaTyTrong, kGia, moTaMuc } from './dsLamTron.js';
+import { TrangThaiLuu, baoLoiXacNhan, fmtN, lsGet, lsSet, so, tenNgan, useNhap, xuatHaiFile, tenPhieu, soFile, useHoiGhiChu, odooTuKq,
+  laDieuPhoi, useHoiVuot } from './dsChung.jsx';
+import { useLamTron, quyTac, chiaTyTrong, kGia, moTaMuc, lenMuc, xuongMuc } from './dsLamTron.js';
 import { ThCot, locVaSap } from './DsLocCot.jsx';
 
 // NEW - 212: cột bảng kết quả từng mã (sắp xếp + phễu lọc dùng chung DsLocCot.jsx)
@@ -40,6 +41,9 @@ export default function DsChiaMoi({ dsDoi, ts }) {
   const [moDS, setMoDS] = useState(false);
   const [xong, setXong] = useState(null);
   const [hoiGhiChu, hopGhiChu, chonOdoo] = useHoiGhiChu();
+  const [xinVuot, hopVuot] = useHoiVuot();   // NEW - 3.174.0: Điều phối / Quản trị được chia vượt tồn kho SA
+  const [nhay, setNhay] = useState('');      // NEW - 3.174.0: thẻ mã đang nháy sau khi bấm "Vượt kho" ở thanh dưới
+  const thuVuot = useRef(0);
   const doiSx = useMemo(() => [...dsDoi].sort((a, b) => a.ma_ch.localeCompare(b.ma_ch)), [dsDoi]);
   const tenDoi = (m) => tenNgan(dsDoi.find((d) => d.ma_ch === m)?.ten || m);
 
@@ -84,18 +88,45 @@ export default function DsChiaMoi({ dsDoi, ts }) {
     return 1;
   };
   const qtCua = (r) => quyTac({ pk: /phụ kiện|phu kien/i.test(r?.nganh_1 || ''), n3: r?.nganh_3, mtc: r?.ma_tham_chieu, gia: r?.gia }, cfgLT);
+  // NEW - 3.174.0:
+  //   · Min = Max (vd 9 / 9) → mỗi đội ĐÚNG số đó, KHÔNG làm tròn theo giá; Tổng SL để trống = Min × số đội (tối đa kho)
+  //   · Kho không đủ cho Min × số đội → chỉ chia cho các đội bán tốt nhất tới khi hết kho (trước đây ép Min mọi đội → đề nghị vượt kho)
   const keHoach = (bc) => {
     const r = spMap[bc]; const c = cfg[bc] || {};
     if (!r || !chonDoi.length) return null;
+    const q = qtCua(r);
     const kho = (r.kd1 || 0) + (r.kd2 || 0);
-    const tong = so(c.tong);
+    const mn = so(c.min), mx = so(c.max);
+    const coDinh = mn > 0 && mn === mx;
+    const tong = so(c.tong) || (coDinh ? mn * chonDoi.length : 0);
     const T = Math.min(tong, kho);
     let w = chonDoi.map((m) => ({ k: m, w: trongSo(bc, m) }));
     const W = w.reduce((s, x) => s + x.w, 0);
     const chiaDeu = W <= 0;
     if (chiaDeu) w = w.map((x) => ({ ...x, w: 1 }));
-    const kq = chiaTyTrong(T, w.map((x) => ({ ...x, min: so(c.min) || 0, max: so(c.max) || Infinity })), qtCua(r));
-    return { ...kq, T, tong, kho, W: chiaDeu ? chonDoi.length : W, chiaDeu, w: Object.fromEntries(w.map((x) => [x.k, x.w])) };
+    // số 1 đội phải nhận nếu có Min (giống cách chiaTyTrong làm tròn Min, có trần Max)
+    const muc1 = coDinh ? mn : mn > 0 ? Math.min(lenMuc(mn, q), mx > 0 ? xuongMuc(mx, q) : Infinity) : 0;
+    let nhan = w, thieuMin = null;
+    if (muc1 > 0 && muc1 * w.length > T) {
+      const du = Math.floor(T / muc1);
+      const chon = new Set([...w].sort((a, b) => (b.w - a.w) || a.k.localeCompare(b.k)).slice(0, du).map((x) => x.k));
+      nhan = w.filter((x) => chon.has(x.k));
+      // boi: cái giới hạn — Tổng SL anh nhập (nhỏ hơn kho) hay kho SA
+      thieuMin = { du, can: w.length, muc: muc1, boi: tong < kho ? 'tong' : 'kho', T };
+    }
+    const deu = chiaDeu || coSoCua(bc) === 'deu';   // chia đều: chọn đội theo thứ tự mã, không phải "bán tốt nhất"
+    const a = Object.fromEntries(w.map((x) => [x.k, 0]));
+    let kq;
+    if (coDinh) {
+      nhan.forEach((x) => { a[x.k] = mn; });
+      kq = { a, raw: { ...a }, lech: 0 };
+    } else {
+      const r2 = chiaTyTrong(T, nhan.map((x) => ({ ...x, min: mn, max: mx || Infinity })), q);
+      kq = { ...r2, a: { ...a, ...r2.a } };
+    }
+    const chia = Object.values(kq.a).reduce((s, v) => s + v, 0);
+    return { ...kq, T: coDinh ? chia : T, tong, kho, W: chiaDeu ? chonDoi.length : W, chiaDeu, deu, coDinh, thieuMin,
+      w: Object.fromEntries(w.map((x) => [x.k, x.w])) };
   };
   const chiaMa = (bc, im) => {
     if (spMap[bc]?.thu_hoi) { if (!im) baoToast(`${spMap[bc].ma_tham_chieu}: mã THU HỒI đội sale (Hàng đặc biệt) — không chia tự động`); return false; }
@@ -110,13 +141,15 @@ export default function DsChiaMoi({ dsDoi, ts }) {
     if (!im) {
       const r = spMap[bc];
       baoToast(`${r?.ma_tham_chieu || bc}: chia ${fmtN(kh.T)} cho ${chonDoi.filter((m) => kh.a[m] > 0).length} đội`
-        + (kh.tong > kh.kho ? ` — tổng ${fmtN(kh.tong)} vượt kho ${fmtN(kh.kho)}, chỉ chia tối đa kho` : '')
+        + (kh.thieuMin ? ` — ${kh.thieuMin.boi === 'tong' ? 'Tổng SL' : 'kho'} ${fmtN(kh.thieuMin.T)} chỉ đủ ${kh.thieuMin.muc}/đội cho ${kh.thieuMin.du}/${kh.thieuMin.can} đội ${kh.deu ? '(theo thứ tự đội)' : 'bán tốt nhất'}`
+          : kh.tong > kh.kho ? ` — tổng ${fmtN(kh.tong)} vượt kho ${fmtN(kh.kho)}, chỉ chia tối đa kho` : '')
+        + (kh.coDinh ? ` · mỗi đội đúng ${so(cfg[bc]?.min)} (Min = Max, không làm tròn)` : '')
         + (kh.lech ? ` · lệch ${kh.lech} do làm tròn` : '') + (kh.chiaDeu ? ' · chưa có số bán → chia đều' : ''));
     }
     return true;
   };
   const chiaTatCa = () => {
-    const ds = dsMa.filter((bc) => so(cfg[bc]?.tong) > 0 && !spMap[bc]?.thu_hoi);
+    const ds = dsMa.filter((bc) => (keHoach(bc)?.tong || 0) > 0 && !spMap[bc]?.thu_hoi);   // NEW - 3.174.0: Min = Max không cần Tổng SL
     if (!ds.length) { baoToast('Chưa mã nào có Tổng SL'); return; }
     ds.forEach((bc) => chiaMa(bc, true));
     baoToast(`Đã chia tự động ${ds.length} mã cho ${chonDoi.length} đội — sửa số ở cột Thực chia nếu cần`);
@@ -155,20 +188,41 @@ export default function DsChiaMoi({ dsDoi, ts }) {
   });
   const tongAll = dongMa.reduce((a, x) => a + x.tong, 0);
   const vuot = dongMa.filter((x) => x.r && x.con < 0);
+  const tenMa = (x) => x.r?.ma_tham_chieu || x.bc;
+
+  // NEW - 3.174.0: bấm "Vượt kho" ở thanh dưới → cuộn tới thẻ mã vượt (nhiều mã thì mỗi lần bấm tới mã kế tiếp) + nháy viền
+  const denVuot = () => {
+    if (!vuot.length) return;
+    const x = vuot[thuVuot.current % vuot.length]; thuVuot.current += 1;
+    document.getElementById('cm-the-' + x.bc)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setNhay(x.bc); setTimeout(() => setNhay((v) => (v === x.bc ? '' : v)), 1800);
+  };
 
   // ---------- xác nhận ----------
   const xacNhan = async () => {
     const dongGui = [];
     dongMa.forEach((x) => chonDoi.forEach((m) => { const v = gt(x.bc, m); if (v > 0) dongGui.push({ ma_ch: m, barcode: x.bc, sl: v, sl_thung: 0 }); }));
     if (!dongGui.length) { baoToast('Chưa có số nào'); return; }
-    if (vuot.length) { baoToast(`${vuot.length} mã chia vượt kho khả dụng — sửa trước khi xác nhận`); return; }
     const soDoi = new Set(dongGui.map((d) => d.ma_ch)).size;
+    // NEW - 3.174.0: chia vượt kho — Điều phối / Quản trị xem bảng cảnh báo rồi "Vẫn đẩy" (giống Chia từng đội); tài khoản khác vẫn chặn
+    let choVuot = false;
+    if (vuot.length) {
+      if (!laDieuPhoi(user)) {
+        baoToast(`Vượt kho: ${vuot.map((x) => `${tenMa(x)} chia ${fmtN(x.tong)}/kho ${fmtN(x.kho)}`).join(' · ')} — sửa trước khi xác nhận (chỉ tài khoản Điều phối được chia vượt)`);
+        denVuot(); return;
+      }
+      const ok = await xinVuot(vuot.map((x) => ({ bc: x.bc, ma: tenMa(x), them: x.tong, kd: x.kho, vuot: -x.con, pk: false })), `Chia hàng mới · ${soDoi} đội`);
+      if (!ok) { denVuot(); return; }
+      choVuot = true;
+    }
     const ghiChu = await hoiGhiChu({ odoo: true, macDinh: lsGet('ghi_chu.loat') ?? `Chia hàng mới – ${soDoi} đội`, tieuDe: 'Ghi chú file xuất — Chia hàng mới đội sale',
-      nutXong: `Xác nhận & xuất (${fmtN(tongAll)})`, phu: `${dsMa.length} mã × ${soDoi} đội · ${fmtN(tongAll)} cái — giữ tồn kho SA ngay khi xác nhận` });
+      nutXong: `Xác nhận & xuất (${fmtN(tongAll)})`, phu: `${dsMa.length} mã × ${soDoi} đội · ${fmtN(tongAll)} cái — giữ tồn kho SA ngay khi xác nhận`
+        + (choVuot ? ` · ${vuot.length} mã chia vượt tồn (hàng đã về, chờ xác nhận nhập trên Odoo)` : '') });
     if (ghiChu === null) return;
     lsSet('ghi_chu.loat', ghiChu);
     setGui(true);
-    const { data, error } = await sb.rpc('fn_ds_xac_nhan', { p: { loai: 'loat', nguoi, khoa_nhap: 'loat', ghi_chu: ghiChu || null, dong: dongGui, thung: [] } });
+    const { data, error } = await sb.rpc('fn_ds_xac_nhan', { p: { loai: 'loat', nguoi, khoa_nhap: 'loat', ghi_chu: ghiChu || null, dong: dongGui, thung: [],
+      ...(choVuot ? { cho_vuot: true, token: user?.token } : {}) } });
     setGui(false);
     if (error) { baoToast('Lỗi: ' + error.message); return; }
     if (!data?.ok) { baoLoiXacNhan(data, baoToast); taiSp(); return; }
@@ -176,12 +230,14 @@ export default function DsChiaMoi({ dsDoi, ts }) {
     if (chonOdoo.current) odooTuKq(data, ghiChu).catch((e) => baoToast('Đã xác nhận, chưa mở được hộp Odoo: ' + (e?.message || e) + ' — gửi lại ở Phiếu đã chia'));
     await xoaNhap();
     setXong({ ...data, sl: tongAll, doi: soDoi });
-    baoToast(`Đã xác nhận ${tenPhieu(data)}: ${fmtN(tongAll)} cái cho ${soDoi} đội`);
+    baoToast(`Đã xác nhận ${tenPhieu(data)}: ${fmtN(tongAll)} cái cho ${soDoi} đội`
+      + ((data.vuot || []).length ? ` · ${data.vuot.length} mã chia vượt tồn — kho cần xác nhận phiếu nhập trên Odoo trước khi xuất` : ''));
   };
 
   return (
     <div className="cm">
       {hopGhiChu}
+      {hopVuot}
       <div className="cmdbar cm-dau">
         <div className="cmd-title">
           <h2>Chia hàng mới cho đội sale</h2>
@@ -220,7 +276,7 @@ export default function DsChiaMoi({ dsDoi, ts }) {
       </div>
 
       {dsMa.map((bc, i) => (
-        <TheMa key={bc} i={i} bc={bc} r={spMap[bc]} c={cfg[bc] || {}} kh={keHoach(bc)} coSo={coSoCua(bc)} qt={qtCua(spMap[bc])}
+        <TheMa key={bc} i={i} bc={bc} nhay={nhay === bc} r={spMap[bc]} c={cfg[bc] || {}} kh={keHoach(bc)} coSo={coSoCua(bc)} qt={qtCua(spMap[bc])}
           chonDoi={chonDoi} tenDoi={tenDoi} gt={gt} dx={dx[bc] || {}} tcD={tcDl[String(cfg[bc]?.tc || '').trim().toUpperCase()]} cuaSo={cuaSo}
           onCfg={(o) => datCfg(bc, o)} onChia={() => chiaMa(bc)} onApDn={() => apDeNghi(bc)} onO={(m, v) => datO(bc, m, v)} onBo={() => boMa(bc)}
           onTc={layTc} />
@@ -236,7 +292,12 @@ export default function DsChiaMoi({ dsDoi, ts }) {
         <div className="ch-chan-so">
           <span><b>{dsMa.length}</b> mã × <b>{chonDoi.length}</b> đội</span>
           <span className="tong">Tổng thực chia <b>{fmtN(tongAll)}</b> cái</span>
-          {vuot.length > 0 && <span className="ch-canh-nut do"><IcAlert /> {vuot.length} mã vượt kho</span>}
+          {vuot.length > 0 && (
+            <button className="ch-canh-nut do cm-vuot-nut" onClick={denVuot}
+              title={'Bấm để tới thẻ mã vượt kho' + (vuot.length > 1 ? ' — mỗi lần bấm tới mã kế tiếp' : '') + (laDieuPhoi(user) ? '. Tài khoản Điều phối vẫn đẩy được sau khi xem cảnh báo' : '')}>
+              <IcAlert /> Vượt kho: {vuot.slice(0, 2).map((x) => `${tenMa(x)} (−${fmtN(-x.con)})`).join(' · ')}{vuot.length > 2 ? ` +${vuot.length - 2} mã` : ''}
+            </button>
+          )}
         </div>
         <button className="btn btn-ai ch-xn" disabled={gui || !tongAll} onClick={xacNhan}>
           <IcDown /> {gui ? 'Đang giữ tồn…' : `Xác nhận & xuất file (${fmtN(tongAll)})`}
@@ -285,7 +346,7 @@ function TheTim({ chiMoi, setChiMoi, daCo, so: thuTu, onChon }) {
 }
 
 // Thẻ 1 mã: cấu hình + bảng kết quả từng đội
-function TheMa({ i, bc, r, c, kh, coSo, qt, chonDoi, tenDoi, gt, dx, tcD, cuaSo, onCfg, onChia, onApDn, onO, onBo, onTc }) {
+function TheMa({ i, bc, nhay, r, c, kh, coSo, qt, chonDoi, tenDoi, gt, dx, tcD, cuaSo, onCfg, onChia, onApDn, onO, onBo, onTc }) {
   const [moRong, setMoRong] = useState(true);
   const [locD, setLocD] = useState('');
   const [sap, setSap] = useState({ k: 'w', g: -1 });
@@ -318,8 +379,9 @@ function TheMa({ i, bc, r, c, kh, coSo, qt, chonDoi, tenDoi, gt, dx, tcD, cuaSo,
   );
   const nhanCs = { tc: c.tc ? `bán ${c.tc}` : 'mã tham chiếu', ban: 'sức bán đội', ma: 'bán mã này', deu: 'chia đều' }[coSo];
   const tcRong = coSo === 'tc' && tcD && !tcD.loi && !Object.keys(tcD.tc || {}).length;
+  const vuotThe = !!r && kho - tongThuc < 0;   // NEW - 3.174.0
   return (
-    <div className="card cm-the">
+    <div id={'cm-the-' + bc} className={'card cm-the' + (vuotThe ? ' cm-the-vuot' : '') + (nhay ? ' cm-nhay' : '')}>
       <div className="cm-hang">
         <div className="cm-o cm-o-ma">
           <div className="lbl">Mã hàng mới #{i + 1}</div>
@@ -346,7 +408,8 @@ function TheMa({ i, bc, r, c, kh, coSo, qt, chonDoi, tenDoi, gt, dx, tcD, cuaSo,
         </div>
         <div className="cm-o cm-o-so">
           <div className="lbl" title={`Kho SA khả dụng ${fmtN(kho)}`}>Tổng SL</div>
-          <input className="inp" type="number" min="1" placeholder={`≤ ${fmtN(kho)}`} value={c.tong || ''} onChange={(e) => onCfg({ tong: e.target.value })}
+          <input className="inp" type="number" min="1" placeholder={kh?.coDinh && !so(c.tong) ? `tự ${fmtN(kh.T)}` : `≤ ${fmtN(kho)}`}
+            title={kh?.coDinh ? 'Min = Max: để trống = Min × số đội (tối đa kho)' : undefined} value={c.tong || ''} onChange={(e) => onCfg({ tong: e.target.value })}
             onKeyDown={(e) => { if (e.key === 'Enter') onChia(); }} />
         </div>
         <div className="cm-o cm-o-nho">
@@ -374,7 +437,11 @@ function TheMa({ i, bc, r, c, kh, coSo, qt, chonDoi, tenDoi, gt, dx, tcD, cuaSo,
               disabled={kk === 'tc' && !c.tc} title={kk === 'tc' && !c.tc ? 'Nhập mã tham chiếu trước' : ''}>{t}</button>
           ))}
         </span>
-        {kh?.tong > kh?.kho && <span className="cm-chip do"><IcAlert /> Tổng {fmtN(kh.tong)} vượt kho {fmtN(kh.kho)} — chỉ chia tối đa kho</span>}
+        {kh?.coDinh && <span className="cm-chip" title="Min = Max nên bỏ qua làm tròn theo giá">Min = Max <b>{so(c.min)}</b> → mỗi đội đúng {so(c.min)} cái, không làm tròn</span>}
+        {kh?.thieuMin
+          ? <span className={'cm-chip ' + (kh.thieuMin.boi === 'tong' ? 'vang' : 'do')}><IcAlert /> {kh.thieuMin.boi === 'tong' ? 'Tổng SL' : 'Kho'} {fmtN(kh.thieuMin.T)} chỉ đủ {kh.thieuMin.muc} cái/đội cho {kh.thieuMin.du} / {kh.thieuMin.can} đội — chia cho {kh.thieuMin.du} đội {kh.deu ? 'theo thứ tự đội' : 'bán tốt nhất'}</span>
+          : kh?.tong > kh?.kho && <span className="cm-chip do"><IcAlert /> Tổng {fmtN(kh.tong)} vượt kho {fmtN(kh.kho)} — chỉ chia tối đa kho</span>}
+        {vuotThe && <span className="cm-chip do"><IcAlert /> Thực chia {fmtN(tongThuc)} vượt kho {fmtN(kho)} (−{fmtN(tongThuc - kho)}) — bấm “Chia lại” để chia trong kho</span>}
         {tcRong && <span className="cm-chip vang"><IcAlert /> {c.tc} chưa bán ở đội nào {cuaSo} ngày — sẽ chia đều</span>}
         {tcD?.loi && coSo === 'tc' && <span className="cm-chip vang">Chưa tải được số bán tham chiếu (cần SQL 202)</span>}
       </div>
