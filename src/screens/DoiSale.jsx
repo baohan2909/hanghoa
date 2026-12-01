@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { sb } from '../lib/supabase.js';
 import { useApp } from '../App.jsx';
-import { IcRefresh, IcDown, IcAlert, IcTruck, IcBox, IcClock, IcGrid, IcSpark, IcGuiLen } from '../lib/icons.jsx';
+import { IcRefresh, IcDown, IcAlert, IcTruck, IcBox, IcClock, IcGrid, IcSpark, IcGuiLen, IcPulse } from '../lib/icons.jsx';
 import { useOdooCfg, moOdoo, gomDon } from '../lib/odoo.js';
 import DsChiaHang from './DsChiaHang.jsx';
+import DsBaoCao from './DsBaoCao.jsx';   // NEW - 3.173.0: thẻ Báo cáo (SQL 312)
 import { useNgheMo } from '../lib/sttCau.js';   // NEW - 3.127 SIÊU TRÍ TUỆ
 
 // ============================================================================
@@ -112,9 +113,9 @@ export default function DoiSale() {
   const [sl, setSl] = useState({});              // khoá dòng -> SL sửa tay
   const [bo, setBo] = useState({});              // khoá dòng -> true = bỏ chọn
   const [sapXep, setSapXep] = useState('van_de');
-  const [manHinh, setManHinh] = useState('tq');   // tq = tổng quan | ban = bàn chia hàng
+  const [manHinh, setManHinh] = useState('tq');   // tq = tổng quan | ban = bàn chia hàng | bc = báo cáo (NEW - 3.173.0)
   const [chonBan, setChonBan] = useState(null);
-  useNgheMo((y) => { if (y?.man === 'ban' || y?.man === 'tq') setManHinh(y.man); });   // NEW - 3.127: SIÊU TRÍ TUỆ mở bàn chia
+  useNgheMo((y) => { if (y?.man === 'ban' || y?.man === 'tq' || y?.man === 'bc') setManHinh(y.man); });   // NEW - 3.127: SIÊU TRÍ TUỆ mở bàn chia
 
   // v3.108.0: đọc bản ĐÃ TÍNH SẴN (fn_ds_tong_quan_nhanh, SQL 198) -> mở trang ngay, không vướng giới hạn 3 giây;
   // bản cũ hơn 5 phút thì tính lại ở nền. Tính lại quá giờ -> giữ bản cũ, KHÔNG báo nhầm "chưa có số bán".
@@ -262,6 +263,7 @@ export default function DoiSale() {
       <div className="hh-tabs dsl-man">
         <button className={'hh-tab' + (manHinh === 'tq' ? ' on' : '')} onClick={() => setManHinh('tq')}><IcGrid /> Tổng quan</button>
         <button className={'hh-tab' + (manHinh === 'ban' ? ' on' : '')} onClick={() => setManHinh('ban')}><IcSpark /> Chia hàng đội sale</button>
+        <button className={'hh-tab' + (manHinh === 'bc' ? ' on' : '')} onClick={() => setManHinh('bc')}><IcPulse /> Báo cáo</button>
       </div>
 
       {manHinh === 'tq' && <div className="toolbar">
@@ -278,7 +280,9 @@ export default function DoiSale() {
         {kq && !kq.loi && <span className="sla-chip" title={kq.cache_luc ? 'Số liệu tính lúc ' + gioVN(kq.cache_luc) : ''}><IcClock /> Tồn {gioVN(kq.tham_so?.ton_luc)} · Bán tới {ngayVN(kq.tham_so?.ban_moi_nhat)}{kq.cache_luc ? ` · tính lúc ${gioVN(kq.cache_luc).slice(0, 5)}` : ''}{dangMoi ? ' · đang cập nhật…' : ''}</span>}
       </div>}
 
-      {manHinh === 'ban' ? (
+      {manHinh === 'bc' ? (
+        <DsBaoCao />
+      ) : manHinh === 'ban' ? (
         <DsChiaHang dsDoi={kq?.doi || []} ts={ts} />
       ) : (<>
       {loiTai && (

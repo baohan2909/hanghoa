@@ -7624,3 +7624,123 @@ body.tts-ct-khoa { overflow: hidden; }
 .co-loc .bl-menu { flex: none; }
 /* thanh dưới: mã đã nhập số đang bị lọc ẩn (vẫn vào đơn) — navy nhạt */
 .co-tong3 .ch-t3-canh button.an { background: rgba(20,33,58,.08); color: var(--ink); }
+
+/* ===================== NEW - 3.173.0 ĐỘI SALE › BÁO CÁO (DsBaoCao.jsx) ===================== */
+.dbc { display: flex; flex-direction: column; gap: 12px; }
+/* hàng công cụ: kỳ · ngành · đội · tìm · làm mới · Excel — 1 hàng duy nhất */
+.dbc-cu { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.dbc-ky { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.dbc-mui { width: 32px; height: 36px; border-radius: 9px; border: 1px solid var(--line); background: #fff; color: var(--ink-2);
+  font-size: 19px; line-height: 1; display: inline-grid; place-items: center; cursor: pointer; transition: border-color .16s, color .16s, background .16s; }
+.dbc-mui:hover:not(:disabled) { border-color: var(--teal); color: var(--teal-deep); background: rgba(63,182,168,.08); }
+.dbc-mui:disabled { opacity: .35; cursor: default; }
+.dbc-chip { height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink-2);
+  font-size: 12px; font-weight: 700; cursor: pointer; transition: border-color .16s, color .16s, background .16s; white-space: nowrap; }
+.dbc-chip:hover { border-color: var(--teal); color: var(--teal-deep); background: rgba(63,182,168,.08); }
+.dbc-chip.on { background: var(--teal-deep); border-color: var(--teal-deep); color: #fff; }   /* nút nhỏ đang chọn = nền đặc, không glow */
+.dbc-thang { width: 140px; } .dbc-sel { width: 190px; } .dbc-sel + .dbc-sel { width: 150px; }
+.dbc-tim { flex: 1 1 150px; max-width: 230px; }
+.dbc-lm { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+.dbc-lm svg, .dbc-xl svg { width: 15px; height: 15px; }
+.dbc-xl { height: 36px; display: inline-flex; align-items: center; gap: 7px; }
+.dbc-mo { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: #8A94A8; margin-top: -4px; }
+.dbc-mo > b { color: var(--ink); font-size: 13px; }
+.dbc-mo b { color: var(--ink); }
+.dbc-mo svg { width: 13px; height: 13px; vertical-align: -2px; margin-right: 3px; }
+.dbc-dang { color: var(--teal-deep); font-weight: 700; }
+/* 5 thẻ số lớn — kèm TB / ngày */
+.dbc-kpi { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.dbc-k .tq-lon-so { font-size: clamp(30px, 2.5vw, 42px); white-space: nowrap; }
+.dbc-tb { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.dbc-tb span { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .4px; color: var(--ink-2); }
+.dbc-tb b { font-family: var(--font-mono); font-size: clamp(16px, 1.35vw, 20px); font-weight: 800; color: var(--teal-deep); line-height: 1; white-space: nowrap; }
+.dbc-k { cursor: default; }
+.dbc-tb em { font-style: normal; font-size: 11.5px; color: var(--ink-2); }
+.dbc-k-dau { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; position: relative; z-index: 1; }
+.dbc-k-dau .tts-lech { flex: none; margin-top: -1px; }
+.dbc-ghi { font-style: normal; font-size: 11.5px; color: #8A94A8; }
+.dbc-k .tq-tach { gap: 6px 14px; }
+.dbc-k .tq-tach b { font-size: 15px; }
+/* thẻ */
+.dbc-the button svg { width: 15px; height: 15px; }
+/* tổng quan */
+.dbc-luoi { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 12px; align-items: start; }
+.dbc-cot { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.dbc-diem ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.dbc-diem li { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.45; color: var(--ink-2);
+  padding: 8px 11px; border-radius: 10px; background: #F7FAFA; border: 1px solid #E6EFEE; }
+.dbc-diem li svg { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--teal-deep); }
+.dbc-diem li b { color: var(--ink); font-weight: 800; }
+.dbc-diem li > span { flex: 1; min-width: 0; text-align: left; }
+.dbc-diem li.tot { background: #EEF8F6; border-color: rgba(63,182,168,.32); }
+.dbc-diem li.xau { background: #FDF3F7; border-color: rgba(214,0,108,.18); }
+.dbc-diem li.xau svg { color: var(--magenta); }
+.dbc-top { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.dbc-top em { font-style: normal; font-family: var(--font-mono); font-size: 11px; font-weight: 800; color: #8A94A8; width: 16px; text-align: right; flex: none; }
+.dbc-top > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.dbc-size-thanh { display: flex; gap: 2px; height: 14px; border-radius: 7px; overflow: hidden; }
+.dbc-size-thanh i { display: block; height: 100%; }
+.dbc-size-ds { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.dbc-size-ds > div { display: flex; align-items: center; gap: 7px; font-size: 12px; min-width: 0; }
+.dbc-size-ds i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.dbc-size-ds b { min-width: 28px; }
+.dbc-size-ds span { font-family: var(--font-mono); font-weight: 800; color: var(--teal-deep); }
+.dbc-size-ds em { margin-left: auto; font-style: normal; color: #8A94A8; font-size: 11px; white-space: nowrap; }
+/* biểu đồ */
+.dbc-bd-cs { justify-content: flex-end; margin-bottom: 4px; }
+.dbc-bd-truoc { fill: none; stroke: #9AA4B5; stroke-width: 1.5; stroke-dasharray: 2 3; }
+.dbc-bd-xuat { fill: none; stroke: var(--magenta); stroke-width: 2; stroke-linejoin: round; }
+.dbc-bd-xuat-c { fill: #fff; stroke: var(--magenta); stroke-width: 2; }
+.dbc-bd-tb { stroke: #CBA45A; stroke-width: 1.5; stroke-dasharray: 6 4; }
+.dbc-bd-tb-t { fill: #8A6A1F; font-size: 11px; font-weight: 700; font-family: var(--font-body); }
+/* bảng: số căn giữa (th + td), giá căn phải, cột # hẹp dán trái, hàng Tổng dán đáy */
+.dbc-bang-khung { max-height: calc(100vh - 330px); }
+.dbc-bang-khung.trong { max-height: none; border: 0; border-radius: 0; }
+.dbc-bang th.g, .dbc-bang td.g { text-align: center; vertical-align: middle; }
+.dbc-bang th.so, .dbc-bang td.so { text-align: right; }
+.dbc-bang th.stt, .dbc-bang td.stt { width: 40px; min-width: 40px; text-align: center; color: #8A94A8; position: sticky; left: 0; background: #fff; z-index: 1; padding-left: 6px; padding-right: 6px; }
+.dbc-bang th.stt { background: #F6F7F9; z-index: 2; }
+.dbc-bang tbody tr:hover td.stt { background: #F7FAFA; }
+.dbc-bang tbody tr.on td.stt { background: #EDF6F5; }
+.dbc-bang tfoot td { position: sticky; bottom: 0; z-index: 1; background: #F6F7F9; border-top: 1px solid var(--line); padding: 9px 12px; font-size: 13px; }
+.dbc-bang tfoot td.stt { z-index: 2; }
+.dbc-mau { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.dbc-mau > span { display: flex; flex-direction: column; min-width: 0; }
+.dbc-mau b { font-size: 13px; white-space: nowrap; }
+.dbc-mau small { font-size: 11.5px; color: #8A94A8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 230px; }
+.dbc-tbn { font-family: var(--font-mono); font-weight: 800; color: var(--teal-deep); }
+.dbc-tra { display: block; font-size: 10.5px; color: var(--magenta); font-weight: 600; }
+.dbc-du { font-family: var(--font-mono); font-weight: 700; }
+.dbc-du.it { color: var(--magenta); }
+.dbc-du.vua { color: #B7791F; }
+.dbc-du.lau { color: #8A5A00; background: #FBF0D9; padding: 1px 7px; border-radius: 6px; }
+.dbc-du.het { color: var(--magenta); background: rgba(214,0,108,.08); padding: 1px 7px; border-radius: 6px; font-family: var(--font-body); font-size: 11.5px; }
+.dbc-sz { display: inline-flex; flex-direction: column; gap: 3px; width: 132px; vertical-align: middle; }
+.dbc-bang th, .dbc-bang td { padding-left: 9px; padding-right: 9px; }
+.dbc-sz-thanh { display: flex; gap: 1px; height: 8px; border-radius: 4px; overflow: hidden; }
+.dbc-sz-thanh i { display: block; height: 100%; }
+.dbc-sz-chu { display: flex; gap: 6px; justify-content: center; font-size: 10.5px; color: #8A94A8; }
+.dbc-sz-chu em { font-style: normal; }
+.dbc-sz-chu b { color: var(--ink); margin-left: 2px; font-weight: 700; }
+.dbc-goi-y { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 7px; white-space: nowrap; }
+.dbc-goi-y.do { color: var(--magenta); background: rgba(214,0,108,.08); }
+.dbc-goi-y.vang { color: #8A5A00; background: #FBF0D9; }
+.dbc-goi-y.xanh { color: var(--teal-deep); background: rgba(63,182,168,.12); }
+.dbc-cham-dau { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.dbc-so-chip { font-family: var(--font-mono); margin-left: 3px; font-weight: 800; }
+.dbc-dang-tim { font-size: 12.5px; color: var(--ink-2); display: flex; gap: 8px; align-items: center; }
+.dbc-xuat-o { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.dbc-o b { display: block; font-family: var(--font-mono); font-size: 30px; font-weight: 800; color: var(--teal-deep); line-height: 1.1; letter-spacing: -.5px; }
+.dbc-o.canh-bao b { color: var(--magenta); }
+.dbc-o span { font-size: 12px; color: var(--ink-2); }
+.dbc-bn { font-family: var(--font-mono); font-weight: 800; color: var(--ink); }
+.dbc-bn.thap { color: var(--magenta); }
+.dbc-bn.cao { color: var(--teal-deep); }
+.dbc-moi { font-size: 10px; font-weight: 800; color: var(--teal-deep); background: rgba(63,182,168,.14); padding: 1px 6px; border-radius: 6px; margin-left: 6px; vertical-align: 2px; }
+.dbc-hang { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 11.5px; font-weight: 800; color: #fff; }
+.dbc-hang.h1 { background: #CBA45A; } .dbc-hang.h2 { background: var(--teal-deep); } .dbc-hang.h3 { background: var(--teal); }
+.dbc-cot-so { position: relative; display: inline-block; min-width: 96px; padding-bottom: 5px; }
+.dbc-cot-so i { position: absolute; left: 0; bottom: 0; height: 3px; border-radius: 2px; background: var(--teal); opacity: .7; }
+.dbc-cot-so b { position: relative; }
+@media (max-width: 1350px) { .dbc-kpi { grid-template-columns: repeat(3, minmax(0, 1fr)); } .dbc-luoi { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 900px) { .dbc-kpi, .dbc-luoi { grid-template-columns: 1fr; } .dbc-lm { margin-left: 0; } }
