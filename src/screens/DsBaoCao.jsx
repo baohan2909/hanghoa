@@ -113,6 +113,8 @@ export default function DsBaoCao() {
   const n = kq ? soNgayKy(kq.tu, kq.den) : soNgayKy(ky.tu, ky.den);
   const n2 = kq?.tu2 ? soNgayKy(kq.tu2, kq.den2) : 0;
   const homNay = kq ? kq.den === kq.hom_nay : ky.den === nay;
+  // NEW - 3.173.1: chỉ xem HÔM NAY (đang bán dở) -> không so ▲▼ với ngày trước đã trọn ngày (so lệch, dễ hiểu nhầm là giảm mạnh)
+  const soSanh = !!kq && !!n2 && !(homNay && n === 1);
   const f = locNganh(nganh);
 
   // ===== theo mẫu (gộp size) =====
@@ -179,7 +181,7 @@ export default function DsBaoCao() {
     if (!kq) return [];
     const ds = [];
     const tbNay = slK / n, tbTruoc = n2 ? slK2 / n2 : 0, v = tyLe(tbNay, tbTruoc);
-    if (n2 && v != null) ds.push({ loai: v >= 0 ? 'tot' : 'xau', ic: IcPulse, txt: <>Bán TB <b>{tbN(slK, n)}</b> cái/ngày, {v >= 0 ? 'tăng' : 'giảm'} <b>{Math.abs(v).toLocaleString('vi', { maximumFractionDigits: 1 })}%</b> so với {ky.ten2}</> });
+    if (soSanh && v != null) ds.push({ loai: v >= 0 ? 'tot' : 'xau', ic: IcPulse, txt: <>Bán TB <b>{tbN(slK, n)}</b> cái/ngày, {v >= 0 ? 'tăng' : 'giảm'} <b>{Math.abs(v).toLocaleString('vi', { maximumFractionDigits: 1 })}%</b> so với {ky.ten2}</> });
     const top = [...mauN].sort((a, b) => b.sl - a.sl);
     if (top[0]?.sl > 0) ds.push({ loai: 'tt', ic: IcTrophy, txt: <>Mẫu <b>{top[0].g}</b> dẫn đầu: <b>{fmt(top[0].sl)}</b> cái ({pctTxt(top[0].sl, T.sl)}) · TB {tbN(top[0].sl, n)}/ngày · {top[0].soDoi} đội bán</> });
     const s5 = top.slice(0, 5).reduce((a, x) => a + Math.max(0, x.sl), 0);
@@ -203,7 +205,7 @@ export default function DsBaoCao() {
     const cho = kq.cho || {};
     if ((cho.non || 0) + (cho.pk || 0) > 0) ds.push({ loai: 'xau', ic: IcTruck, txt: <>Còn <b>{fmt(nganh === 'pk' ? cho.pk : cho.non)}</b> cái {nganh === 'pk' ? 'phụ kiện' : 'nón'} ({cho.phieu} phiếu) <b>chờ kho xuất</b>{cho.cu_nhat ? `, phiếu cũ nhất tạo ${ddmm(cho.cu_nhat)}` : ''}</> });
     return ds;
-  }, [kq, mauN, T, n, n2, size, doiDs, gio, xuatN, nganh, doi, ky.ten2, slK, slK2]);
+  }, [kq, mauN, T, n, n2, size, doiDs, gio, xuatN, nganh, doi, ky.ten2, slK, slK2, soSanh]);
 
   // ===== xuất Excel =====
   const xuatExcel = async () => {
@@ -299,13 +301,13 @@ export default function DsBaoCao() {
 
       {/* ===== 5 thẻ số lớn — luôn kèm TB / ngày ===== */}
       <div className="dbc-kpi">
-        <TheSo nhan={'Bán ra · ' + tenNganh(nganh)} goiY="Số lượng bán ròng (đã trừ hàng khách trả) của các đội trong kỳ" so={fmt(slK)} dv="cái" tb={tbN(slK, n)} dvTb="cái/ngày" moi={slK / n} cu={n2 ? slK2 / n2 : 0} co={!!kq && !!n2}
+        <TheSo nhan={'Bán ra · ' + tenNganh(nganh)} goiY="Số lượng bán ròng (đã trừ hàng khách trả) của các đội trong kỳ" so={fmt(slK)} dv="cái" tb={tbN(slK, n)} dvTb="cái/ngày" moi={slK / n} cu={n2 ? slK2 / n2 : 0} co={soSanh}
           tach={nganh === 'pk' ? [[fmt(T.tra), 'trả']] : [[fmt(kq?.tong?.mbh), 'mũ bảo hiểm'], [fmt(kq?.tong?.nv), 'nón vải'], [fmt(T.tra), 'trả lại']]} cho={!kq} />
-        <TheSo nhan="Doanh thu" goiY={'Doanh thu theo giá bán thật (giá sale) của ' + tenNganh(nganh).toLowerCase() + ', đã trừ hàng trả'} so={tien(T.dt)} tb={tbTien(T.dt, n)} dvTb="/ngày" moi={T.dt / n} cu={n2 ? T.dt2 / n2 : 0} co={!!kq && !!n2}
+        <TheSo nhan="Doanh thu" goiY={'Doanh thu theo giá bán thật (giá sale) của ' + tenNganh(nganh).toLowerCase() + ', đã trừ hàng trả'} so={tien(T.dt)} tb={tbTien(T.dt, n)} dvTb="/ngày" moi={T.dt / n} cu={n2 ? T.dt2 / n2 : 0} co={soSanh}
           tach={[[T.sl > 0 ? tien(T.dt / T.sl) : '—', 'giá TB/cái'], [T.gb > 0 ? '−' + pctTxt(T.gb - T.dt, T.gb) : '—', 'so giá niêm yết']]} cho={!kq} />
-        <TheSo nhan="Đơn hàng" goiY="Số đơn của các đội (đơn có cả nón lẫn phụ kiện tính 1 đơn)" so={fmt(don)} dv="đơn" tb={tbN(don, n)} dvTb="đơn/ngày" moi={don / n} cu={n2 ? don2 / n2 : 0} co={!!kq && !!n2}
+        <TheSo nhan="Đơn hàng" goiY="Số đơn của các đội (đơn có cả nón lẫn phụ kiện tính 1 đơn)" so={fmt(don)} dv="đơn" tb={tbN(don, n)} dvTb="đơn/ngày" moi={don / n} cu={n2 ? don2 / n2 : 0} co={soSanh}
           tach={[[don ? ((kq?.tong?.sl - kq?.tong?.pk) / don).toLocaleString('vi', { maximumFractionDigits: 2 }) : '—', 'nón/đơn'], [fmt(kq?.tong?.so_doi), 'đội có bán']]} cho={!kq} />
-        <TheSo nhan={'Kho xuất · ' + tenNganh(nganh)} goiY="Số kho tổng (SA / phụ kiện) đã xuất cho các đội trong kỳ, tính theo ngày xuất" so={fmt(xuatN)} dv="cái" tb={tbN(xuatN, n)} dvTb="cái/ngày" moi={xuatN / n} cu={n2 ? xuatN2 / n2 : 0} co={!!kq && !!n2}
+        <TheSo nhan={'Kho xuất · ' + tenNganh(nganh)} goiY="Số kho tổng (SA / phụ kiện) đã xuất cho các đội trong kỳ, tính theo ngày xuất" so={fmt(xuatN)} dv="cái" tb={tbN(xuatN, n)} dvTb="cái/ngày" moi={xuatN / n} cu={n2 ? xuatN2 / n2 : 0} co={soSanh}
           tach={[[fmt(X.phieu), 'phiếu'], [fmt(X.tu_doi), 'từ đội khác'], [fmt(nganh === 'pk' ? kq?.cho?.pk : kq?.cho?.non), 'chờ xuất']]} cho={!kq} />
         <TheSo nhan="Bán / nhận" goiY="Đội bán được bao nhiêu phần trăm số kho xuất cho đội trong kỳ · dưới 70% là tồn ở đội đang dày lên"
           so={xuatN > 0 ? pctTxt(slK, xuatN) : '—'} canh={xuatN > 0 && slK < xuatN * 0.7}
@@ -354,10 +356,10 @@ export default function DsBaoCao() {
             </div>
           </div>
         )
-        : the === 'chay' ? <BangChay ds={chay} n={n} n2={n2} T={T} q={q} xoaQ={() => setQ('')} />
+        : the === 'chay' ? <BangChay ds={chay} n={n} n2={soSanh ? n2 : 0} T={T} q={q} xoaQ={() => setQ('')} />
         : the === 'cham' ? <BangCham ds={cham} n={n} q={q} xoaQ={() => setQ('')} />
         : the === 'xuat' ? <TheXuat kq={kq} doiDs={doiDs} mau={mauTim} nganh={nganh} n={n} n2={n2} xuatN={xuatN} xuatN2={xuatN2} chonDoi={(m) => { setDoi(m); baoToast('Đang lọc theo ' + tenDoi('', m)); }} />
-        : <BangDoi ds={doiDs} n={n} n2={n2} doi={doi} chonDoi={(m) => { setDoi(doi === m ? '' : m); baoToast(doi === m ? 'Bỏ lọc đội' : 'Đang lọc theo ' + tenDoi('', m)); }} />}
+        : <BangDoi ds={doiDs} n={n} n2={soSanh ? n2 : 0} doi={doi} chonDoi={(m) => { setDoi(doi === m ? '' : m); baoToast(doi === m ? 'Bỏ lọc đội' : 'Đang lọc theo ' + tenDoi('', m)); }} />}
     </div>
   );
 }
