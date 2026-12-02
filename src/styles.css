@@ -6099,7 +6099,7 @@ body.ch-khoa-cuon .stt-tay .stt-tay-chu { font-size: 9.5px; }
 .odn-tt-doi i.b5 { background: #C9CED6; }
 .odn-tt.loi7 span { color: #B0115C; }
 /* thẻ trong ngăn chi tiết */
-.odn-the { display: flex; gap: 4px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.odn-the { display: flex; flex-wrap: wrap; gap: 0 4px; border-bottom: 1px solid var(--line); }   /* NEW - 3.175.1: nhiều thẻ thì xuống dòng, không giấu thẻ cuối */
 .odn-the button { flex: none; padding: 8px 12px; font-size: 13px; font-weight: 700; color: var(--ink-2); border-bottom: 2px solid transparent; margin-bottom: -1px; display: inline-flex; align-items: center; gap: 6px; }
 .odn-the button i { font-style: normal; font-size: 11px; font-weight: 800; padding: 0 6px; border-radius: 999px; background: #EEF0F3; color: #5A6782; }
 .odn-the button.on { color: #1E5F63; border-bottom-color: #1E5F63; }
@@ -7905,3 +7905,38 @@ body.tts-ct-khoa { overflow: hidden; }
   .tss-gio-truc { margin-left: 0; }
   .tss-xl { margin-left: 0; }
 }
+
+/* NEW - 3.175.1: Tỷ trọng các nhóm — vòng tròn + bảng % + cột 100% theo mảng (kỳ này | kỳ trước) */
+.tss-tt { display: grid; grid-template-columns: 220px minmax(300px, 1fr) minmax(320px, 1.1fr); gap: 18px; align-items: center; }
+@media (max-width: 1250px) { .tss-tt { grid-template-columns: 220px minmax(0, 1fr); } .tss-cot-khung { grid-column: 1 / -1; } }
+@media (max-width: 640px) { .tss-tt { grid-template-columns: 1fr; } .tss-vong { justify-self: center; } }
+.tss-vong svg { display: block; }
+.tss-vong path { cursor: pointer; }
+.tss-vong-nhan { font-size: 12px; fill: var(--ink-2); font-weight: 700; }
+.tss-vong-so { font-size: 22px; fill: var(--ink); font-weight: 800; font-variant-numeric: tabular-nums; }
+.tss-vong-phu { font-size: 11px; fill: #8A94A8; }
+.tss-tt-ds { display: flex; flex-direction: column; gap: 2px; }
+.tss-tt-dong { display: grid; grid-template-columns: minmax(120px, 1fr) 90px 56px 74px 104px; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 8px; transition: background .16s ease; }
+.tss-tt-dong.on, .tss-tt-dong:hover { background: #F3F7F7; }
+.tss-tt-ten { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tss-tt-thanh { height: 8px; border-radius: 99px; background: #EEF1F4; overflow: hidden; }
+.tss-tt-thanh i { display: block; height: 100%; border-radius: 99px; }
+.tss-tt-pt { font-size: 15px; text-align: center; font-variant-numeric: tabular-nums; }
+.tss-tt-so { font-size: 12.5px; text-align: right; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.tss-tt-lech { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.tss-tt-lech small { font-size: 10.5px; color: #8A94A8; }
+.tss-cot-khung { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.tss-cot-ds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: end; }
+.tss-cot-cap { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 4px 4px; border-radius: 10px; }
+.tss-cot-cap.on { background: #F3F7F7; box-shadow: inset 0 0 0 1px rgba(30,95,99,.18); }
+.tss-cot-hai { display: flex; align-items: flex-end; gap: 4px; height: 190px; }
+.tss-c100 { width: 38px; height: 100%; display: flex; flex-direction: column-reverse; gap: 2px; }
+.tss-c100.nho { width: 14px; height: 100%; }
+.tss-c100 i { display: flex; align-items: center; justify-content: center; min-height: 2px; cursor: pointer; transition: opacity .16s ease; }
+.tss-c100 i.dau { border-radius: 0 0 4px 4px; } .tss-c100 i.cuoi { border-radius: 4px 4px 0 0; } .tss-c100 i.dau.cuoi { border-radius: 4px; }
+.tss-c100 i span { font-size: 10.5px; font-weight: 800; color: #fff; text-shadow: 0 0 2px rgba(0,0,0,.25); white-space: nowrap; }
+.tss-c100 em { font-size: 10.5px; color: #8A94A8; font-style: normal; writing-mode: vertical-rl; align-self: center; }
+.tss-cot-ten { display: flex; flex-direction: column; align-items: center; line-height: 1.25; }
+.tss-cot-ten b { font-size: 12.5px; } .tss-cot-ten small { font-size: 11px; color: #8A94A8; }
+.tss-cot-cap.on .tss-cot-ten b { color: var(--teal-deep); }
+.tss-cot-ghi { font-size: 12px; color: var(--ink-2); min-height: 18px; text-align: center; }
