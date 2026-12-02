@@ -273,7 +273,7 @@ export default function TtSoSanh({ loc, phienBan, apiXong, chonNb, Anh }) {
             mix={['live', 'video', 'the', 'khac'].map((k) => [k, lay(X.T, g, k).dt])} />)}
         </div>
 
-        {/* NEW - 3.175.1: biểu đồ TỶ TRỌNG — vòng tròn (kỳ này) + cột 100% theo từng mảng, kỳ này cạnh kỳ trước */}
+        {/* NEW - 3.175.1: biểu đồ TỶ TRỌNG — vòng tròn (kỳ này) + bảng % đổi điểm so kỳ trước */}
         <TyTrong X={X} chonCo={chonCo} mang={mang} cs={cs} kq={kq} />
 
         {diem.length > 0 && (
@@ -335,7 +335,7 @@ function TheNhom({ g, a, b, tong, n, mang, mix }) {
   );
 }
 
-/* ================= NEW - 3.175.1: TỶ TRỌNG CÁC NHÓM — vòng tròn + cột 100% ================= */
+/* ================= NEW - 3.175.1: TỶ TRỌNG CÁC NHÓM — vòng tròn + bảng % (3.175.2: bỏ cột 100% theo ý anh) ================= */
 // Phần của từng nhóm trong TOÀN SHOP (khớp % trên thẻ nhóm). Nhóm không chọn gộp thành "Nhóm khác" (xám).
 // Chỉ số theo ô Chỉ số (doanh thu / đơn / sản phẩm); "Giá TB / đơn" không cộng được nên vẽ theo doanh thu.
 const MAU_KHAC = '#C9D2DC';
@@ -374,18 +374,6 @@ function TyTrong({ X, chonCo, mang, cs, kq }) {
   const truocCua = (g) => truoc.ds.find((x) => x.g === g);
   const diemPt = (a, b) => { const v = (a - b) * 100; if (Math.abs(v) < 0.05) return <span className="tts-lech bang">= 0</span>;
     return <span className={'tts-lech ' + (v > 0 ? 'tang' : 'giam')} title="Đổi tỷ trọng so kỳ trước (điểm phần trăm)">{v > 0 ? '▲' : '▼'} {Math.abs(v).toLocaleString('vi', { maximumFractionDigits: 1 })} điểm</span>; };
-  // ---- cột 100% theo mảng: kỳ này | kỳ trước ----
-  const cotMang = ['*', 'live', 'video', 'the'].map((m) => ({ m, a: phanChia(X.T, chonCo, m, k), b: phanChia(X.P, chonCo, m, k) }));
-  const [troCot, setTroCot] = useState(null);
-  const Cot = ({ pc, nho, khoa }) => (
-    <div className={'tss-c100' + (nho ? ' nho' : '')}>
-      {pc.tong > 0 ? pc.ds.filter((x) => x.v > 0).map((x, i, arr) => (
-        <i key={x.g} style={{ height: x.ty * 100 + '%', background: x.mau, opacity: troCot && troCot.g !== x.g ? 0.35 : 1 }}
-          className={(i === 0 ? 'dau' : '') + (i === arr.length - 1 ? ' cuoi' : '')}
-          onMouseEnter={() => setTroCot({ ...x, khoa })} onMouseLeave={() => setTroCot(null)}>
-          {!nho && x.ty >= 0.08 ? <span>{(x.ty * 100).toLocaleString('vi', { maximumFractionDigits: x.ty >= 0.1 ? 0 : 1 })}%</span> : null}
-        </i>)) : <em>Chưa có</em>}
-    </div>);
   return (
     <div className="tss-khung">
       <div className="tss-khung-dau"><b>Tỷ trọng {tenCs} theo nhóm</b>
@@ -412,17 +400,6 @@ function TyTrong({ X, chonCo, mang, cs, kq }) {
               <span className="tss-tt-so">{dd(x.v)}</span>
               <span className="tss-tt-lech">{t ? diemPt(x.ty, t.ty) : <span className="tts-lech moi">mới</span>}<small>trước {t ? (t.ty * 100).toLocaleString('vi', { maximumFractionDigits: 1 }) + '%' : '0%'}</small></span>
             </div>); })}
-        </div>
-        <div className="tss-cot-khung">
-          <div className="tss-cot-ds">
-            {cotMang.map(({ m, a, b }) => (
-              <div key={m} className={'tss-cot-cap' + (m === mang ? ' on' : '')}>
-                <div className="tss-cot-hai"><Cot pc={a} khoa={m + '|nay'} /><Cot pc={b} nho khoa={m + '|truoc'} /></div>
-                <div className="tss-cot-ten"><b>{m === '*' ? 'Tổng thể' : TEN_MANG[m]}</b><small>{dd(a.tong)}</small></div>
-              </div>))}
-          </div>
-          <div className="tss-cot-ghi">{troCot ? <><Cham mau={troCot.mau} /><b>{troCot.ten}</b> · {TEN_MANG[troCot.khoa.split('|')[0]]} · {troCot.khoa.endsWith('truoc') ? 'kỳ trước' : 'kỳ này'}: <b>{(troCot.ty * 100).toLocaleString('vi', { maximumFractionDigits: 1 })}%</b> ({dd(troCot.v)})</>
-            : <>Mỗi mảng: cột to = kỳ này, cột nhỏ = kỳ trước · rê chuột vào từng khúc để xem số</>}</div>
         </div>
       </div>
     </div>
