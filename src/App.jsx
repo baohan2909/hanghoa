@@ -32,6 +32,7 @@ const BanOnline = lazy(() => import('./screens/BanOnline.jsx'));     // NEW - 3.
 const TonKho = lazy(() => import('./screens/TonKho.jsx'));
 const ChiaOnline = lazy(() => import('./screens/ChiaOnline.jsx'));   // NEW - 3.157 Chia hàng Online
 const HuongDan = lazy(() => import('./screens/HuongDan.jsx'));
+const XemBan = lazy(() => import('./screens/XemBan.jsx'));         // NEW - 3.176 Theo dõi hàng bán (tài khoản XEM_BAN)
 
 const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
@@ -79,8 +80,8 @@ const MENU = [
     { id: 'baocaotg',  ten: 'Báo cáo Telegram', Ic: IcChat2, roles: ['ADMIN'] },
   ]},
 ];
-const TAB_MAC_DINH = { CH: 'xinhang', KHO: 'kho', DIEU_PHOI: 'dashboard', ADMIN: 'dashboard' };
-const VAI_TRO_TEN = { CH: 'Trưởng ca cửa hàng', KHO: 'Kho tổng', DIEU_PHOI: 'Điều phối', ADMIN: 'Quản trị' };
+const TAB_MAC_DINH = { CH: 'xinhang', KHO: 'kho', DIEU_PHOI: 'dashboard', ADMIN: 'dashboard', XEM_BAN: 'xemban' };
+const VAI_TRO_TEN = { CH: 'Trưởng ca cửa hàng', KHO: 'Kho tổng', DIEU_PHOI: 'Điều phối', ADMIN: 'Quản trị', XEM_BAN: 'Theo dõi hàng bán' };
 
 class ErrBound extends Component {
   constructor(p) { super(p); this.state = { loi: null }; }
@@ -230,8 +231,9 @@ export default function App() {
   }, [user, tab]);
 
   // Đăng nhập duy trì 1 tuần: tự logout vào 0h thứ 2. Kiểm khi mở app + mỗi phút.
+  // NEW - 3.176: tài khoản Theo dõi hàng bán (XEM_BAN) KHÔNG BAO GIỜ tự đăng xuất (phiên máy chủ vĩnh viễn)
   useEffect(() => {
-    if (!user) return;
+    if (!user || user.vai_tro === 'XEM_BAN') return;
     const motThu2 = () => {
       // mốc 0h thứ 2 kế tiếp kể từ lúc đăng nhập
       const loginAt = Number(localStorage.getItem('nsflow_login_at') || Date.now());
@@ -267,6 +269,7 @@ export default function App() {
   useEffect(() => {
     if (!user) return;
     setTab(TAB_MAC_DINH[user.vai_tro] || 'dashboard');
+    if (user.vai_tro === 'XEM_BAN') return undefined;   // NEW - 3.176: màn riêng, không đếm đơn đề nghị
     const dem = async () => {
       const tt = user.vai_tro === 'KHO' ? 'LEN_ODOO' : 'GUI';
       const { count } = await sb.from('don_xin_hang')
@@ -284,6 +287,13 @@ export default function App() {
   const { bt: baoTri, hoi: hoiBaoTri } = useBaoTri(user);   // v3.119.0: khoá app bảo trì (Tham số)
 
   if (!user) return <Login onOk={(u) => { localStorage.setItem('nsflow_user', JSON.stringify(u)); localStorage.setItem('nsflow_login_at', String(Date.now())); setUser(u); }} />;
+
+  // NEW - 3.176: tài khoản XEM_BAN → giao diện riêng hoàn toàn (không menu, không phân hệ khác, không khoá bảo trì)
+  if (user.vai_tro === 'XEM_BAN') return (
+    <ErrBound><Suspense fallback={<div className="xb-cho">Đang mở…</div>}>
+      <XemBan user={user} dangXuat={dangXuat} capNhat={banMoi ? (dem !== null ? dem : 0) : null} />
+    </Suspense></ErrBound>
+  );
 
   // v3.119.0: đang bảo trì và vai trò này bị khoá -> chỉ hiện màn thông báo (máy chủ cũng từ chối mọi thao tác)
   if (baoTri?.khoa) return <ManBaoTri bt={baoTri} user={user} onKiem={hoiBaoTri} dangXuat={dangXuat} />;
