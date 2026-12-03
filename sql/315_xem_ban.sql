@@ -613,7 +613,5 @@ grant execute on function chiahang.fn_xb_kenh(uuid), chiahang.fn_xb_tong(uuid, j
   chiahang.fn_xb_tk_lay(uuid), chiahang.fn_xb_tk_luu(uuid, text, text, text, jsonb)
   to anon, authenticated;
 
--- Nạp sẵn toàn bộ lịch sử TikTok · Đội sale · Nhanh vào bảng đệm (Cửa hàng nạp dần khi được cấp quyền và mở xem)
-select chiahang._fn_xb_lam(jsonb_build_object('tu', date '2024-10-01', 'den', (now() at time zone 'Asia/Ho_Chi_Minh')::date,
-  'gf', jsonb_build_array('tt:KENH', 'tt:CH', 'tt:DOISALE', 'tt:KOL', 'tt:KHAC', 'ds', 'nh:42', 'nh:10', 'nh:41', 'nh:web'), 'sub', '[]'::jsonb),
-  interval '10 minutes');
+-- Nạp sẵn toàn bộ lịch sử TikTok · Đội sale · Nhanh vào bảng đệm (đã chạy riêng 03/12/2026, ~40 giây):
+--   select chiahang._fn_xb_lam(jsonb_build_object('tu', date '2024-10-01', 'den', current_date, 'gf', jsonb_build_array('tt:KENH','tt:CH','tt:DOISALE','tt:KOL','tt:KHAC','ds','nh:42','nh:10','nh:41','nh:web'), 'sub', '[]'::jsonb), interval '10 minutes');
