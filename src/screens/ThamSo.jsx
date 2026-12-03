@@ -212,18 +212,22 @@ function TaiKhoanXemBan({ user, baoToast }) {
         const dat = (p) => setSua((v) => ({ ...v, [t.ma]: { ...v[t.ma], ...p } }));
         return (
           <div key={t.ma} style={{ borderTop: '1px solid var(--line)', paddingTop: 12 }}>
-            <div style={{ fontSize: 12.5, color: 'var(--ink-2)', marginBottom: 8 }}>
-              Tên đăng nhập <b className="mono" style={{ color: 'var(--ink)' }}>{t.ma}</b>
-              {' · '}{t.so_phien > 0 ? `đang đăng nhập trên ${t.so_phien} máy` : 'chưa đăng nhập máy nào'}
+            {/* NEW - 3.176.1: ghi rõ nhãn từng ô — tên đăng nhập cố định, ô "Tên hiển thị" KHÔNG dùng để đăng nhập */}
+            <div className="xbq-dn">
+              <span>Tên đăng nhập</span><b>{t.ma}</b>
+              <em>gõ có dấu hay không dấu đều được · {t.so_phien > 0 ? `đang đăng nhập trên ${t.so_phien} máy` : 'chưa đăng nhập máy nào'}</em>
             </div>
             <div className="xbq-hang">
-              <input className="qty-input" style={{ width: '100%', textAlign: 'left' }} placeholder="Tên hiển thị" value={s.ten || ''}
-                onChange={(e) => dat({ ten: e.target.value })} />
+              <label className="xbq-o"><span>Tên hiển thị trên màn (không dùng để đăng nhập)</span>
+                <input className="qty-input" style={{ width: '100%', textAlign: 'left' }} placeholder="Vd: Trần Anh Sơn" value={s.ten || ''}
+                  onChange={(e) => dat({ ten: e.target.value })} /></label>
               <span />
-              <input className="qty-input" style={{ width: '100%', textAlign: 'left' }} type="password" autoComplete="new-password"
-                placeholder="Mật khẩu mới (để trống = giữ nguyên)" value={s.mk || ''} onChange={(e) => dat({ mk: e.target.value })} />
-              <input className="qty-input" style={{ width: '100%', textAlign: 'left' }} type="password" autoComplete="new-password"
-                placeholder="Nhập lại mật khẩu mới" value={s.mk2 || ''} onChange={(e) => dat({ mk2: e.target.value })} />
+              <label className="xbq-o"><span>Mật khẩu mới (để trống = giữ nguyên)</span>
+                <input className="qty-input" style={{ width: '100%', textAlign: 'left' }} type="password" autoComplete="new-password"
+                  placeholder="Tối thiểu 6 ký tự" value={s.mk || ''} onChange={(e) => dat({ mk: e.target.value })} /></label>
+              <label className="xbq-o"><span>Nhập lại mật khẩu mới</span>
+                <input className="qty-input" style={{ width: '100%', textAlign: 'left' }} type="password" autoComplete="new-password"
+                  placeholder="Gõ lại giống ô bên trái" value={s.mk2 || ''} onChange={(e) => dat({ mk2: e.target.value })} /></label>
             </div>
             <div style={{ fontSize: 12.5, fontWeight: 600 }}>Kênh được xem</div>
             <div className="xbq-nhom">

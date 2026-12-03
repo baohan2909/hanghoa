@@ -8218,4 +8218,9 @@ body.tts-ct-khoa { overflow: hidden; }
 .xbq-nhom button.on { background: #1E5F63; border-color: #1E5F63; color: #fff; }
 .xbq-hang { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
 .xbq-hang input { height: 36px; }
+.xbq-o { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.xbq-dn { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; background: #E9F4F2; border-radius: 10px; padding: 9px 12px; margin-bottom: 12px; }
+.xbq-dn span { font-size: 12px; font-weight: 600; color: var(--teal-deep); }
+.xbq-dn b { font-size: 16px; color: var(--ink); }
+.xbq-dn em { font-style: normal; font-size: 12px; color: var(--ink-2); }
 @media (max-width: 640px) { .xbq-hang { grid-template-columns: 1fr; } }
