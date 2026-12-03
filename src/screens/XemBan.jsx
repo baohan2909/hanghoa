@@ -1,32 +1,53 @@
 // =====================================================================================================
-// NEW - 3.176 THEO DÕI HÀNG BÁN — giao diện quản trị đặc biệt (tài khoản XEM_BAN · Trần Anh Sơn)
-//   Chỉ xem. Không menu, không phân hệ khác. Máy chủ kiểm phiên + quyền nhóm kênh ở mọi lần gọi (SQL 315).
-//   Không bao giờ tự đăng xuất: lỗi phiên chỉ hiện thông báo, đăng xuất duy nhất qua menu ⋯ có xác nhận.
-//   3 chế độ: Trình tự bán (mỗi sản phẩm bán ra = 1 hình, đúng thứ tự thời gian) · Theo sản phẩm · Thống kê.
+// NEW - 3.177 THEO DÕI HÀNG BÁN bản 2 — giao diện quản trị đặc biệt (tài khoản XEM_BAN · Trần Anh Sơn)
+//   Chỉ xem. Không menu trái, không phân hệ khác. Máy chủ kiểm phiên + quyền nhóm kênh ở mọi lần gọi (SQL 315, 316).
+//   Không bao giờ tự đăng xuất: lỗi phiên chỉ hiện thông báo; đăng xuất duy nhất qua menu ⋯ có xác nhận.
+//   5 mục: Tổng quan · Vừa bán (mỗi sản phẩm bán ra = 1 hình, đúng thứ tự) · Sản phẩm · Kênh · Khu vực.
+//   Nguyên tắc bản 2: số liệu hiện sẵn trên màn (không phải bấm vào mới thấy); thanh trên cùng cao cố định —
+//   không co giãn khi cuộn; chọn kênh ngay trên thanh (không mở bảng che màn hình); điện thoại có thanh mục ở đáy.
 // =====================================================================================================
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { sb } from '../lib/supabase.js';
 import { DateBox, Sel, isoVN } from '../lib/ui.jsx';
 
-const CFG = 'xb_cfg_v1';
-const KY = [['hn', 'Hôm nay'], ['hq', 'Hôm qua'], ['tn', 'Tuần này'], ['th', 'Tháng này'], ['7', '7 ngày'], ['30', '30 ngày'], ['60', '60 ngày'], ['90', '90 ngày'], ['tc', 'Tùy chọn']];
+const CFG = 'xb_cfg_v2';
+const KY = [['hn', 'Hôm nay'], ['hq', 'Hôm qua'], ['7', '7 ngày'], ['30', '30 ngày'], ['tn', 'Tuần này'], ['th', 'Tháng này'], ['60', '60 ngày'], ['90', '90 ngày'], ['tc', 'Chọn ngày']];
+const KY_TEN = Object.fromEntries(KY);
 const NG = [['BH', 'Nón bảo hiểm'], ['NV', 'Nón vải'], ['PK', 'Phụ kiện']];
 const NG_TEN = Object.fromEntries(NG);
-const CHE = [['chuoi', 'Trình tự bán'], ['sp', 'Theo sản phẩm'], ['tk', 'Thống kê']];
+const TAB = [['tq', 'Tổng quan'], ['ban', 'Vừa bán'], ['sp', 'Sản phẩm'], ['kenh', 'Kênh'], ['kv', 'Khu vực']];
 const SX_SP = [
-  { value: 'nhieu', label: 'Bán nhiều nhất' }, { value: 'it', label: 'Bán ít nhất' }, { value: 'ma', label: 'Theo mã' },
-  { value: 'nhom', label: 'Theo nhóm sản phẩm' }, { value: 'gan', label: 'Vừa bán gần nhất' }];
-const TK = [['ngay', 'Theo ngày'], ['tuan', 'Theo tuần'], ['thang', 'Theo tháng'], ['ky', 'Toàn kỳ'], ['ss', 'So sánh']];
+  { value: 'nhieu', label: 'Bán nhiều nhất' }, { value: 'tang', label: 'Tăng mạnh nhất' }, { value: 'giam', label: 'Giảm mạnh nhất' },
+  { value: 'it', label: 'Bán ít nhất' }, { value: 'gan', label: 'Vừa bán gần nhất' }, { value: 'ma', label: 'Theo mã' }, { value: 'nhom', label: 'Theo nhóm sản phẩm' }];
 const MAT = [['nho', 'Nhỏ'], ['vua', 'Vừa'], ['lon', 'Lớn']];
-// màu nhận diện nhóm kênh (luôn đi kèm chữ — không dùng màu đơn thuần)
-const MAU = { 'tt:KENH': '#E8743B', 'tt:CH': '#2A78D6', 'tt:DOISALE': '#1BAF7A', 'tt:KOL': '#E87BA4', 'tt:KHAC': '#9AA3B2',
-  ds: '#0E7C66', 'nh:42': '#D94F2B', 'nh:10': '#6A8EAE', 'nh:41': '#2B4C9B', 'nh:web': '#C9A227', ch: '#7A6A55' };
-const NGAN = { 'tt:KENH': 'TikTok công ty', 'tt:CH': 'TikTok cửa hàng', 'tt:DOISALE': 'TikTok đội sale', 'tt:KOL': 'TikTok KOL',
-  'tt:KHAC': 'TikTok khác', ds: 'Đội sale', 'nh:42': 'Shopee', 'nh:10': 'Website', 'nh:41': 'Lazada', 'nh:web': 'Fanpage · Zalo', ch: 'Cửa hàng' };
+// Họ kênh (chọn nhanh trên thanh) → các nhóm kênh của máy chủ. Màu luôn đi kèm chữ.
+const HO = [
+  { k: 'tt', ten: 'TikTok', mau: '#14213A', nhom: ['tt:KENH', 'tt:CH', 'tt:DOISALE', 'tt:KOL', 'tt:KHAC'] },
+  { k: 'ds', ten: 'Đội sale', mau: '#1BAF7A', nhom: ['ds'] },
+  { k: 'sp', ten: 'Shopee', mau: '#E8743B', nhom: ['nh:42'] },
+  { k: 'web', ten: 'Website', mau: '#2A78D6', nhom: ['nh:10'] },
+  { k: 'lz', ten: 'Lazada', mau: '#CBA45A', nhom: ['nh:41'] },
+  { k: 'fp', ten: 'Fanpage · Zalo', mau: '#E87BA4', nhom: ['nh:web'] },
+  { k: 'ch', ten: 'Cửa hàng', mau: '#7A6A55', nhom: ['ch'] }];
+const HO_CUA = {};
+HO.forEach((h) => h.nhom.forEach((g) => { HO_CUA[g] = h; }));
+const TEN_NHOM = { 'tt:KENH': 'Kênh công ty', 'tt:CH': 'Cửa hàng', 'tt:DOISALE': 'Đội sale', 'tt:KOL': 'Nhà sáng tạo ngoài', 'tt:KHAC': 'ID khác',
+  ds: 'Đội sale bán trực tiếp', 'nh:42': 'Shopee', 'nh:10': 'Website', 'nh:41': 'Lazada', 'nh:web': 'Fanpage · Zalo · Tổng đài', ch: 'Cửa hàng bán tại quầy' };
+const TEN_CON = { tt: 'tài khoản', ds: 'đội', fp: 'kênh', ch: 'cửa hàng' };
+// Miền (gộp 34 tỉnh thành) — quy ước địa lý để xem nhanh; số theo tỉnh mới là số gốc
+const MIEN_DS = ['TP. Hồ Chí Minh', 'Đông Nam Bộ', 'Tây Nam Bộ', 'Trung – Tây Nguyên', 'Bắc Trung Bộ', 'Miền Bắc'];
+const MIEN = { 'TP. Hồ Chí Minh': 'TP. Hồ Chí Minh', 'Đồng Nai': 'Đông Nam Bộ', 'Tây Ninh': 'Đông Nam Bộ',
+  'Cần Thơ': 'Tây Nam Bộ', 'Vĩnh Long': 'Tây Nam Bộ', 'Đồng Tháp': 'Tây Nam Bộ', 'Cà Mau': 'Tây Nam Bộ', 'An Giang': 'Tây Nam Bộ',
+  'Huế': 'Trung – Tây Nguyên', 'Đà Nẵng': 'Trung – Tây Nguyên', 'Quảng Ngãi': 'Trung – Tây Nguyên', 'Gia Lai': 'Trung – Tây Nguyên',
+  'Khánh Hòa': 'Trung – Tây Nguyên', 'Lâm Đồng': 'Trung – Tây Nguyên', 'Đắk Lắk': 'Trung – Tây Nguyên', 'Quảng Trị': 'Trung – Tây Nguyên',
+  'Thanh Hóa': 'Bắc Trung Bộ', 'Nghệ An': 'Bắc Trung Bộ', 'Hà Tĩnh': 'Bắc Trung Bộ' };
+const mienCua = (kv) => (!kv || kv === 'Khác' ? '' : MIEN[kv] || 'Miền Bắc');
 const THU = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+const THU_NGAN = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
 const fmt = (n) => Number(n || 0).toLocaleString('vi-VN');
+const fmt1 = (n) => Number(n || 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 });
 const docCfg = () => { try { return JSON.parse(localStorage.getItem(CFG)) || {}; } catch { return {}; } };
 const ghiCfg = (c) => { try { localStorage.setItem(CFG, JSON.stringify(c)); } catch { /* trình duyệt chặn lưu — bỏ qua */ } };
 const dGio = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit' });
@@ -35,16 +56,18 @@ const gio = (ms) => { try { return dGio.format(ms); } catch { return ''; } };
 const ngayCua = (ms) => { try { return dNgay.format(ms); } catch { return ''; } };
 const themNgay = (iso, n) => { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return isoVN(d); };
 const ddmm = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : '');
-const nhanNgay = (iso) => { const d = new Date(iso + 'T00:00:00'); return `${THU[d.getDay()]}, ${ddmm(iso)}`; };
+const thuCua = (iso) => new Date(iso + 'T00:00:00').getDay();
+const nhanNgay = (iso) => `${THU[thuCua(iso)]}, ${ddmm(iso)}`;
 const nhanKy = (k, buoc) => buoc === 'thang' ? 'Tháng ' + k.slice(5, 7) + '/' + k.slice(0, 4)
   : buoc === 'tuan' ? 'Tuần ' + ddmm(k) + ' – ' + ddmm(themNgay(k, 6)) : nhanNgay(k);
 const boNS = (ma) => String(ma || '').replace(/^NS\d{3}/i, '');
+const nhomCua = (k) => String(k).split('|')[0];
 
 function khoang(c) {
   const t = isoVN();
   switch (c.ky) {
     case 'hq': return [themNgay(t, -1), themNgay(t, -1)];
-    case 'tn': { const d = new Date(t + 'T00:00:00'); const lui = (d.getDay() + 6) % 7; return [themNgay(t, -lui), t]; }
+    case 'tn': { const lui = (thuCua(t) + 6) % 7; return [themNgay(t, -lui), t]; }
     case 'th': return [t.slice(0, 8) + '01', t];
     case '7': case '30': case '60': case '90': return [themNgay(t, -(Number(c.ky) - 1)), t];
     case 'tc': return [c.tu || t, c.den || t];
@@ -58,11 +81,89 @@ async function goi(fn, args) {
   return data;
 }
 
+// ---------- chọn kênh (thuần) ----------
+const hoBat = (kenh, ho) => kenh.some((k) => ho.nhom.includes(nhomCua(k)));
+const gonKenh = (kenh, cap) => {       // đã chọn đủ mọi nhóm được cấp → coi như "Tất cả kênh"
+  const du = kenh.filter((k) => !k.includes('|'));
+  return cap.length && cap.every((g) => du.includes(g)) ? [] : kenh;
+};
+function doiHo(kenh, ho, cap) {
+  const cuaHo = ho.nhom.filter((g) => cap.includes(g));
+  if (kenh.length === 0) return gonKenh(cuaHo, cap);
+  if (hoBat(kenh, ho)) return kenh.filter((k) => !ho.nhom.includes(nhomCua(k)));
+  return gonKenh([...kenh, ...cuaHo], cap);
+}
+
+// ---------- tải dữ liệu theo khoá lọc: đổi lọc → xoá số cũ; đến nhịp làm mới → thay êm ----------
+function useTai(bat, fn, args, khoa, nhip, xong, loi) {
+  const [d, setD] = useState(null);
+  const lan = useRef(0);
+  useEffect(() => {
+    if (!bat) return;
+    const id = ++lan.current;
+    goi(fn, args).then((x) => { if (id === lan.current) { if (xong) xong(x); setD({ khoa, x }); } },
+      (e) => { if (id === lan.current && loi) loi(e); });
+  }, [bat, khoa, nhip]);   // eslint-disable-line react-hooks/exhaustive-deps
+  return bat && d && d.khoa === khoa ? d.x : null;
+}
+
 // ---------- Hình sản phẩm: tải chậm, lỗi / chưa có hình → ô chữ mã ----------
 function Anh({ url, ma }) {
   const [loi, setLoi] = useState(false);
   if (!url || loi) return <span className="xb-khong-anh"><b>{ma}</b></span>;
   return <img src={url} alt={ma} loading="lazy" decoding="async" onError={() => setLoi(true)} />;
+}
+
+// ---------- Tăng / giảm so với kỳ trước (mũi tên + chữ, không chỉ dựa vào màu) ----------
+function Doi({ sl, sl0 }) {
+  const a = Number(sl || 0); const b = Number(sl0 || 0);
+  if (b <= 0 && a <= 0) return null;
+  if (b <= 0) return <span className="xb-doi moi">mới</span>;
+  const p = Math.round(((a - b) / b) * 100);
+  if (p === 0) return <span className="xb-doi bang">= kỳ trước</span>;
+  return <span className={'xb-doi ' + (p > 0 ? 'len' : 'xuong')} title={`Kỳ trước: ${fmt(b)}`}>{p > 0 ? '▲' : '▼'} {fmt(Math.abs(p))}%</span>;
+}
+
+// ---------- Biểu đồ cột: số trên đầu cột, bấm cột để chọn ----------
+function BieuDoCot({ ds, nhan, nhanDai, chon, onChon, cao = 150, tieuDe }) {
+  const max = Math.max(1, ...ds.map((x) => Number(x[1]) || 0));
+  const it = ds.length <= 16;
+  const buoc = ds.length <= 16 ? 1 : Math.ceil(ds.length / 8);
+  return (
+    <div className={'xb-bd' + (it ? ' it' : '')} role="img" aria-label={tieuDe}>
+      <div className="xb-bd-cot" style={{ height: cao }}>
+        {ds.map(([k, v], i) => {
+          const c = chon === k;
+          return (
+            <button key={k} className={'xb-bd-o' + (c ? ' chon' : '') + (onChon ? '' : ' tinh')} onClick={onChon ? () => onChon(k) : undefined}
+              title={`${nhanDai ? nhanDai(k) : nhan(k)}: ${fmt(v)}`} aria-label={`${nhanDai ? nhanDai(k) : nhan(k)}: ${fmt(v)}`}>
+              {(it || c) && <em>{fmt(v)}</em>}
+              <i style={{ height: Math.max(2, Math.round((Math.max(0, v) / max) * (cao - 40))) }} />
+              <span>{it || c || i % buoc === 0 ? nhan(k) : ''}</span>
+            </button>);
+        })}
+      </div>
+    </div>);
+}
+
+// ---------- Danh sách thanh ngang: tên · thanh · số · tăng giảm ----------
+function DsThanh({ ds, max, onBam }) {
+  const m = max || Math.max(1, ...ds.map((x) => x.sl));
+  return (
+    <ul className="xb-thanh">
+      {ds.map((x) => {
+        const C = onBam ? 'button' : 'div';
+        return (
+          <li key={x.k} className={x.con ? 'con' : ''}>
+            <C className={'xb-thanh-o' + (x.sl0 === undefined && x.pt === undefined ? ' gon' : '')} onClick={onBam ? () => onBam(x) : undefined}>
+              <span className="ten">{x.mau && <i style={{ background: x.mau }} />}<span><b>{x.ten}</b>{x.phu && <small>{x.phu}</small>}</span></span>
+              <span className="vach"><u style={{ width: `${(Math.max(0, x.sl) / m) * 100}%`, background: x.mau || 'var(--teal)' }} /></span>
+              <strong>{fmt(x.sl)}</strong>
+              <span className="d">{x.sl0 !== undefined ? <Doi sl={x.sl} sl0={x.sl0} /> : x.pt !== undefined ? <small>{x.pt}%</small> : null}</span>
+            </C>
+          </li>);
+      })}
+    </ul>);
 }
 
 // ---------- Xem hình toàn màn hình (bấm để phóng to tại điểm bấm) ----------
@@ -86,188 +187,202 @@ function PhongTo({ url, ma, ten, onDong }) {
     </div>, document.body);
 }
 
-// ---------- Chọn kênh: nhóm + kênh con ----------
-function ChonKenh({ ds, con, chon, onDoi, onDong }) {
-  const [mo, setMo] = useState({});
-  const tatCa = chon.length === 0;            // chưa chọn gì = xem tất cả kênh được cấp
-  const co = new Set(chon);
-  const conCua = (g) => con?.[g] || [];
-  const nhomOn = (g) => co.has(g) || conCua(g).some(([c]) => co.has(g + '|' + c));
-  const doiNhom = (g) => {
-    if (tatCa) { onDoi([g]); return; }
-    const bo = chon.filter((k) => k !== g && !k.startsWith(g + '|'));
-    onDoi(nhomOn(g) ? bo : [...bo, g]);
-  };
-  const doiCon = (g, c) => {
-    const k = g + '|' + c;
-    if (tatCa) { onDoi([k]); return; }
-    let moi;
-    if (co.has(g)) moi = [...chon.filter((x) => x !== g), ...conCua(g).filter(([x]) => x !== c).map(([x]) => g + '|' + x)];
-    else moi = co.has(k) ? chon.filter((x) => x !== k) : [...chon, k];
-    const du = conCua(g).length > 0 && conCua(g).every(([x]) => moi.includes(g + '|' + x));
-    if (du) moi = [...moi.filter((x) => !x.startsWith(g + '|')), g];
-    onDoi(moi);
-  };
-  return createPortal(<>
-    <div className="xb-kc-nen" onClick={onDong} />
-    <div className="xb-kc" role="dialog" aria-label="Chọn kênh" onClick={(e) => e.stopPropagation()}>
-      <div className="xb-kc-dau">
-        <b>Kênh bán</b>
-        <button className={'xb-chip' + (chon.length === 0 ? ' on' : '')} onClick={() => onDoi([])}>Tất cả kênh</button>
-      </div>
-      <div className="xb-kc-ds">
-        {ds.map(([g, ten]) => {
-          const cc = conCua(g);
-          const mot = tatCa || co.has(g) ? 'du' : cc.some(([c]) => co.has(g + '|' + c)) ? 'mot' : '';
-          return (
-            <div key={g} className="xb-kc-nhom">
-              <div className="xb-kc-hang">
-                <button className={'xb-kc-o ' + mot} onClick={() => doiNhom(g)} aria-pressed={!!mot}>
-                  <i style={{ background: MAU[g] }} /><span>{ten}</span>
-                </button>
-                {cc.length > 1 && (
-                  <button className="xb-kc-mo" onClick={() => setMo((m) => ({ ...m, [g]: !m[g] }))} aria-expanded={!!mo[g]}>
-                    {cc.length} kênh {mo[g] ? '▴' : '▾'}</button>)}
-              </div>
-              {mo[g] && cc.length > 1 && (
-                <div className="xb-kc-con">
-                  {cc.map(([c, tenCon, sl]) => (
-                    <button key={c} className={'xb-kc-c' + (tatCa || co.has(g) || co.has(g + '|' + c) ? ' on' : '')} onClick={() => doiCon(g, c)}>
-                      <span>{tenCon}</span><small>{fmt(sl)}</small>
-                    </button>))}
-                  <em>Số bán 45 ngày gần nhất</em>
-                </div>)}
-            </div>);
-        })}
-      </div>
-      <div className="xb-kc-chan"><button className="btn btn-ai" onClick={onDong}>Xong</button></div>
-    </div>
-  </>, document.body);
+// ---------- Tỷ trọng theo họ kênh của 1 sản phẩm ----------
+function tyTrongHo(o) {
+  const m = {};
+  Object.entries(o || {}).forEach(([g, s]) => { const h = HO_CUA[g]; if (h && s > 0) m[h.k] = (m[h.k] || 0) + s; });
+  const t = Object.values(m).reduce((a, b) => a + b, 0) || 1;
+  return HO.filter((h) => m[h.k]).map((h) => ({ ...h, sl: m[h.k], pt: Math.round((m[h.k] / t) * 100) })).sort((a, b) => b.sl - a.sl);
 }
 
-// ---------- Cột nhỏ (biểu đồ ngày / giờ) ----------
-function Cot({ ds, nhan, tieuDe, cao = 92 }) {
-  const max = Math.max(1, ...ds.map((x) => x[1]));
+// ---------- Thẻ sản phẩm đầy đủ: hình · mã · số bán · tăng giảm · xu hướng · kênh · khu vực ----------
+function TheSp({ x, spm, nb, hang, onMo }) {
+  const [mm, sl, , sl0, chuoi, theoNhom, kvTop, kvSl] = x;
+  const m = spm[mm] || [];
+  const ho = tyTrongHo(theoNhom);
+  const cot = nb >= 3 ? Array.from({ length: nb }, (_, i) => Math.max(0, Number(chuoi?.[i]) || 0)) : null;
+  const mx = cot ? Math.max(1, ...cot) : 1;
   return (
-    <div className="xb-cot" style={{ height: cao }} role="img" aria-label={tieuDe}>
-      {ds.map(([k, v]) => (
-        <div key={k} className="xb-cot-o" title={`${nhan ? nhan(k) : k}: ${fmt(v)}`}>
-          <i style={{ height: `${Math.max(2, (v / max) * 100)}%` }} />
-        </div>))}
+    <button className="xb-sp" onClick={() => onMo(mm)} aria-label={`${mm}: ${fmt(sl)} sản phẩm`}>
+      <span className="anh"><Anh url={m[0]} ma={mm} />{hang ? <em>{hang}</em> : null}</span>
+      <span className="sp-tt">
+        <span className="d1"><b>{mm}</b><strong>{fmt(sl)}</strong></span>
+        <span className="d2"><small>{m[2] || NG_TEN[m[1]] || ''}</small><Doi sl={sl} sl0={sl0} /></span>
+        {cot && <span className="xh" aria-hidden="true">{cot.map((v, i) => <i key={i} style={{ height: `${Math.max(8, (v / mx) * 100)}%` }} className={v ? '' : 'k'} />)}</span>}
+        {ho.length > 0 && <>
+          <span className="tr" aria-hidden="true">{ho.map((h) => <i key={h.k} style={{ width: `${h.pt}%`, background: h.mau }} />)}</span>
+          <span className="d3">{ho.slice(0, 3).map((h) => <span key={h.k}><i style={{ background: h.mau }} />{h.ten} {h.pt}%</span>)}</span>
+        </>}
+        {kvTop && <span className="d4">Mua nhiều nhất: <b>{kvTop}</b> ({fmt(kvSl)})</span>}
+      </span>
+    </button>);
+}
+
+// ---------- Dải hình sản phẩm bán chạy (kèm số) ----------
+function DaiSp({ ds, spm, onMo }) {
+  if (!ds?.length) return null;
+  return (
+    <div className="xb-dai">
+      {ds.map(([mm, sl]) => (
+        <button key={mm} className="xb-dai-o" onClick={() => onMo(mm)} aria-label={`${mm}: ${fmt(sl)}`}>
+          <Anh url={spm[mm]?.[0]} ma={mm} /><em>{fmt(sl)}</em><span>{mm}</span>
+        </button>))}
     </div>);
 }
 
-// ---------- Chi tiết 1 sản phẩm ----------
-function ChiTiet({ token, loc, mm, sp, tenCon, ghim, onGhim, onDong }) {
+// ---------- Chọn kênh con (tài khoản TikTok / đội sale): khung nhỏ ngay dưới thanh, không che hết màn ----------
+function ChonCon({ ds, chon, tenLoai, onDoi, onDong }) {
+  const [q, setQ] = useState('');
+  const loc = q.trim().toLowerCase();
+  const xem = loc ? ds.filter((x) => (x.ten + ' ' + x.c).toLowerCase().includes(loc)) : ds;
+  return (<>
+    <div className="xb-cc-nen" onClick={onDong} />
+    <div className="xb-cc" role="dialog" aria-label={'Chọn ' + tenLoai} onClick={(e) => e.stopPropagation()}>
+      <div className="xb-cc-dau">
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Tìm ${tenLoai}…`} aria-label={`Tìm ${tenLoai}`} />
+        <button className="xb-chip" onClick={() => onDoi([])}>Tất cả</button>
+        <button className="xb-chip on" onClick={onDong}>Xong</button>
+      </div>
+      <ul>
+        {xem.map((x) => {
+          const on = chon.includes(x.khoa);
+          return (
+            <li key={x.khoa}><button className={on ? 'on' : ''} aria-pressed={on}
+              onClick={() => onDoi(on ? chon.filter((k) => k !== x.khoa) : [...chon, x.khoa])}>
+              <i /><span><b>{x.ten}</b>{x.phu && <small>{x.phu}</small>}</span><em>{fmt(x.sl)}</em></button></li>);
+        })}
+        {!xem.length && <li className="trong">Không tìm thấy</li>}
+      </ul>
+      <p>Số bên phải: lượng bán 45 ngày gần nhất</p>
+    </div>
+  </>);
+}
+
+// ---------- Báo cáo 1 sản phẩm (khung bên phải trên máy tính, toàn màn trên điện thoại) ----------
+function ChiTiet({ token, loc, mm, sp, ghim, onGhim, onDong }) {
   const [d, setD] = useState(null);
   const [loi, setLoi] = useState('');
   const [pt, setPt] = useState(false);
+  const khoa = JSON.stringify(loc) + mm;
   useEffect(() => {
     let song = true;
     setD(null); setLoi('');
     goi('fn_xb_sp', { p_token: token, p_loc: loc, p_mm: mm }).then((x) => { if (song) setD(x); }, (e) => { if (song) setLoi(e.message); });
     return () => { song = false; };
-  }, [token, JSON.stringify(loc), mm]);
+  }, [token, khoa]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const h = (e) => { if (e.key === 'Escape' && !pt) onDong(); };
     window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h);
   }, [onDong, pt]);
   const m = d?.spm?.[mm] || sp || [];
   const url = m[0];
-  const soNgay = d ? Math.max(1, Math.round((new Date(Math.min(new Date(d.den), new Date(d.hn))) - new Date(d.tu)) / 864e5) + 1) : 1;
-  const maxK = Math.max(1, ...(d?.kenh || []).map((x) => x[3]));
   const daGhim = ghim.includes(mm);
+  const kenh = (d?.kenh || []).slice(0, 12).map(([g, c, ten, s]) => ({ k: g + c, ten, phu: HO_CUA[g]?.k === 'tt' ? 'TikTok · ' + TEN_NHOM[g] : TEN_NHOM[g], sl: s, mau: HO_CUA[g]?.mau }));
+  const kvTong = (d?.kv || []).reduce((s, x) => s + x[1], 0) || 1;
+  const kv = (d?.kv || []).slice(0, 10).map(([k, s]) => ({ k, ten: k, phu: mienCua(k) === k ? '' : mienCua(k), sl: s, pt: Math.round((s / kvTong) * 100) }));
+  const sizeTong = (d?.size || []).reduce((s, x) => s + x[1], 0) || 1;
+  const size = (d?.size || []).slice(0, 12).map(([ma, s]) => ({ k: ma, ten: ma.replace(mm + '-', '') || ma, sl: s, pt: Math.round((s / sizeTong) * 100) }));
   return createPortal(
-    <div className="xb-ct" onClick={onDong} role="dialog" aria-label={'Lịch sử bán ' + mm}>
+    <div className="xb-ct" onClick={onDong} role="dialog" aria-label={'Báo cáo ' + mm}>
       <div className="xb-ct-in" onClick={(e) => e.stopPropagation()}>
-        <button className="xb-ct-dong" onClick={onDong} aria-label="Đóng">×</button>
-        <div className="xb-ct-dau">
-          <button className="xb-ct-anh" onClick={() => url && setPt(true)} aria-label="Xem hình lớn"><Anh url={url} ma={mm} /></button>
-          <div className="xb-ct-tt">
-            <h2>{mm}</h2>
-            {m[3] && <p className="ten">{m[3]}</p>}
-            <p className="nhom">{[NG_TEN[m[1]], m[2]].filter(Boolean).join(' · ')}</p>
-            <div className="xb-ct-so">
-              <div className="xb-kpi"><small>Đã bán trong kỳ</small><b className="lon">{d ? fmt(d.tong) : '…'}</b>
-                {d?.tra > 0 && <em>đã trừ {fmt(d.tra)} trả</em>}</div>
-              <div className="xb-kpi"><small>Trung bình / ngày</small><b>{d ? (d.tong / soNgay).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) : '…'}</b>
-                <em>{d ? `${ddmm(d.tu)} – ${ddmm(d.den)}` : ''}</em></div>
-            </div>
-            <button className={'xb-chip' + (daGhim ? ' on' : '')} onClick={() => onGhim(mm)}>
-              {daGhim ? 'Đang trong danh sách so sánh' : 'Thêm vào so sánh'}</button>
-          </div>
+        <div className="xb-ct-thanh">
+          <button onClick={onDong} aria-label="Quay lại">‹ Quay lại</button>
+          <b>{mm}</b>
+          <button className={daGhim ? 'on' : ''} onClick={() => onGhim(mm)}>{daGhim ? '✓ Đang so sánh' : '+ So sánh'}</button>
         </div>
-        {loi && <div className="xb-loi">{loi}</div>}
-        {!d && !loi && <div className="xb-dang">Đang tải lịch sử bán…</div>}
-        {d && (
-          <div className="xb-ct-than">
-            <section>
-              <h3>Theo ngày</h3>
-              {d.ngay.length ? <Cot ds={d.ngay} nhan={nhanNgay} tieuDe="Số bán theo ngày" /> : <p className="xb-mo">Chưa bán trong kỳ</p>}
-              <div className="xb-cot-chu"><span>{ddmm(d.ngay[0]?.[0])}</span><span>{ddmm(d.ngay[d.ngay.length - 1]?.[0])}</span></div>
+        <div className="xb-ct-cuon">
+          <div className="xb-ct-dau">
+            <button className="xb-ct-anh" onClick={() => url && setPt(true)} aria-label="Xem hình lớn"><Anh url={url} ma={mm} /></button>
+            <div className="xb-ct-tt">
+              <h2>{mm}</h2>
+              {m[3] && <p className="ten">{m[3]}</p>}
+              <p className="nhom">{[NG_TEN[m[1]], m[2]].filter(Boolean).join(' · ')}</p>
+              <div className="xb-ct-so">
+                <div><small>Đã bán</small><b className="lon">{d ? fmt(d.tong) : '…'}</b>{d && <Doi sl={d.tong} sl0={d.tong0} />}</div>
+                <div><small>Trung bình / ngày</small><b>{d ? fmt1(d.tong / d.so_ngay) : '…'}</b><em>{d ? `${ddmm(d.tu)} – ${ddmm(d.den)}` : ''}</em></div>
+              </div>
+              {d?.tra > 0 && <p className="nhom">Đã trừ {fmt(d.tra)} sản phẩm khách trả.</p>}
+            </div>
+          </div>
+          {loi && <div className="xb-loi">{loi}</div>}
+          {!d && !loi && <div className="xb-dang">Đang tải báo cáo…</div>}
+          {d && <>
+            <section className="xb-khoi">
+              <h3>Bán theo ngày</h3>
+              {d.ngay.length ? <BieuDoCot ds={d.ngay} nhan={(k) => ddmm(k)} nhanDai={nhanNgay} cao={120} tieuDe="Số bán theo ngày" /> : <p className="xb-mo">Chưa bán trong kỳ này</p>}
             </section>
-            <section>
-              <h3>Theo kênh</h3>
-              <ul className="xb-ds-kenh">
-                {d.kenh.map(([g, c, ten, s]) => (
-                  <li key={g + c}><i style={{ background: MAU[g] }} /><span><b>{ten}</b><small>{NGAN[g] || g}</small></span>
-                    <em><u style={{ width: `${(Math.max(s, 0) / maxK) * 100}%`, background: MAU[g] }} /></em><strong>{fmt(s)}</strong></li>))}
-              </ul>
+            <section className="xb-khoi">
+              <h3>Kênh nào bán</h3>
+              {kenh.length ? <DsThanh ds={kenh} /> : <p className="xb-mo">Chưa có</p>}
             </section>
-            <section>
-              <h3>Theo size</h3>
-              <div className="xb-size">{d.size.map(([ma, s]) => <span key={ma}><b>{ma.replace(mm + '-', '') || ma}</b>{fmt(s)}</span>)}</div>
-              <h3 style={{ marginTop: 16 }}>Theo giờ trong ngày</h3>
-              <Cot ds={Array.from({ length: 24 }, (_, h) => [h, d.gio.find((x) => x[0] === h)?.[1] || 0])} nhan={(h) => h + 'h'} tieuDe="Số bán theo giờ" cao={64} />
-              <div className="xb-cot-chu"><span>0h</span><span>12h</span><span>23h</span></div>
+            <section className="xb-khoi">
+              <h3>Khu vực nào mua</h3>
+              {kv.length ? <DsThanh ds={kv} /> : <p className="xb-mo">Chưa có đơn online có địa chỉ</p>}
+              {d.kv_khong > 0 && <p className="xb-ghi">{fmt(d.kv_khong)} sản phẩm không có tỉnh (đội sale bán trực tiếp, đơn Shopee bị sàn ẩn địa chỉ).</p>}
             </section>
-            <section>
+            <section className="xb-khoi">
+              <h3>Size bán</h3>
+              <DsThanh ds={size} />
+            </section>
+            <section className="xb-khoi">
+              <h3>Giờ bán trong ngày</h3>
+              <BieuDoCot ds={Array.from({ length: 24 }, (_, h) => [h, d.gio.find((x) => x[0] === h)?.[1] || 0])} nhan={(h) => (h % 3 === 0 ? h + 'h' : '')} nhanDai={(h) => h + ' giờ'} cao={90} tieuDe="Số bán theo giờ" />
+            </section>
+            <section className="xb-khoi">
               <h3>Lượt bán gần nhất</h3>
               <ul className="xb-gan">
-                {d.gan.map(([ms, g, c, ten, ma, s], i) => (
-                  <li key={i} className={s < 0 ? 'tra' : ''}><time>{ddmm(ngayCua(ms))} · {gio(ms)}</time>
-                    <span><i style={{ background: MAU[g] }} />{ten || tenCon(g, c)}</span><code>{boNS(ma)}</code><b>{s < 0 ? `trả ${fmt(-s)}` : fmt(s)}</b></li>))}
+                {d.gan.map(([ms, g, , ten, ma, s, k], i) => (
+                  <li key={i} className={s < 0 ? 'tra' : ''}><time>{ddmm(ngayCua(ms))} {gio(ms)}</time>
+                    <span><i style={{ background: HO_CUA[g]?.mau }} />{ten}{k ? ' · ' + k : ''}</span><code>{boNS(ma).replace(mm + '-', '')}</code><b>{s < 0 ? `trả ${fmt(-s)}` : fmt(s)}</b></li>))}
               </ul>
             </section>
-          </div>)}
+          </>}
+        </div>
       </div>
       {pt && url && <PhongTo url={url} ma={mm} ten={m[3]} onDong={() => setPt(false)} />}
     </div>, document.body);
 }
 
+const IC = {
+  tq: <path d="M4 13h6V4H4zM14 20h6V4h-6zM4 20h6v-4H4z" />,
+  ban: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></>,
+  sp: <><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></>,
+  kenh: <><path d="M5 20V10M12 20V4M19 20v-7" /></>,
+  kv: <><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.800 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></>,
+};
+const Ic = ({ k }) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{IC[k]}</svg>;
+
 // =====================================================================================================
 export default function XemBan({ user, dangXuat, capNhat, onThoat }) {
   const token = user.token;
-  const [cfg, setCfg] = useState(() => {
-    const c = docCfg();
-    return { ky: 'hn', tu: '', den: '', kenh: [], ng: ['BH', 'NV'], che: 'chuoi', sxChuoi: 'moi', sxSp: 'nhieu', tk: 'ngay',
-      ssTheo: 'ngay', ssTop: 20, ghim: [], mat: 'vua', ...c };
-  });
-  const doi = (p) => setCfg((c) => { const m = { ...c, ...p }; ghiCfg(m); return m; });
+  const [cfg, setCfg] = useState(() => ({ ky: 'hn', tu: '', den: '', kenh: [], kv: [], ng: ['BH', 'NV'], tab: 'tq', sxChuoi: 'moi', sxSp: 'nhieu',
+    kieuSp: 'the', buoc: 'ngay', ssTheo: 'ngay', ssTop: 20, ghim: [], mat: 'vua', ...docCfg() }));
+  const doi = useCallback((p) => setCfg((c) => { const m = { ...c, ...p }; ghiCfg(m); return m; }), []);
   const [q, setQ] = useState('');
   const [qTre, setQTre] = useState('');
+  const [moTim, setMoTim] = useState(false);
   useEffect(() => { const t = setTimeout(() => setQTre(q.trim()), 350); return () => clearTimeout(t); }, [q]);
 
   const [tu, den] = khoang(cfg);
-  const loc = useMemo(() => ({ tu, den, kenh: cfg.kenh, ng: cfg.ng, q: qTre }), [tu, den, cfg.kenh, cfg.ng, qTre]);
+  const loc = useMemo(() => ({ tu, den, kenh: cfg.kenh, ng: cfg.ng, kv: cfg.kv, q: qTre }), [tu, den, cfg.kenh, cfg.ng, cfg.kv, qTre]);
   const khoaLoc = JSON.stringify(loc);
+  const motNgay = tu === den;
 
   const spmRef = useRef({});
   const [, setSpmV] = useState(0);
   const napSpm = useCallback((m) => { if (m) { Object.assign(spmRef.current, m); setSpmV((v) => v + 1); } }, []);
+  const napX = useCallback((x) => napSpm(x?.spm), [napSpm]);
   const spm = spmRef.current;
 
-  const [kenh, setKenh] = useState(null);
-  const [lanKenh, setLanKenh] = useState(0);        // mỗi lần danh mục kênh về (máy chủ vừa làm mới bảng đệm) → tải lại tổng
-  const [tong, setTong] = useState(null);
   const [loi, setLoi] = useState('');
-  const [nhacLai, setNhacLai] = useState(0);        // tăng → tải lại tất cả
-  const [moKenh, setMoKenh] = useState(false);
+  const [nhip, setNhip] = useState(0);              // tăng → mọi mục tải lại êm (không xoá số đang xem)
   const [moMenu, setMoMenu] = useState(false);
+  const [moCon, setMoCon] = useState(false);
   const [hoiThoat, setHoiThoat] = useState(false);
   const [chiTiet, setChiTiet] = useState(null);
-  const [gon, setGon] = useState(false);
+  const [kyChon, setKyChon] = useState(null);       // cột đang chọn ở biểu đồ Tổng quan
   const dauRef = useRef(null);
+  const goc = useRef(null);
 
   // phiên hỏng / mất mạng: KHÔNG đăng xuất — chỉ báo
   const baoLoi = useCallback((e) => {
@@ -276,44 +391,50 @@ export default function XemBan({ user, dangXuat, capNhat, onThoat }) {
       : /fetch|network|mạng/i.test(s) ? 'Mất kết nối mạng — dữ liệu sẽ tự tải lại khi có mạng.' : s);
   }, []);
 
+  // Giữ nguyên tỷ lệ màn hình: không tự phóng to khi bấm ô nhập (iPhone), trả lại như cũ khi rời màn
+  useEffect(() => {
+    document.title = 'Theo dõi hàng bán — Nón Sơn';
+    const mv = document.querySelector('meta[name="viewport"]');
+    const cu = mv?.getAttribute('content');
+    if (mv) mv.setAttribute('content', 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover');
+    return () => { if (mv && cu) mv.setAttribute('content', cu); };
+  }, []);
   // chiều cao thanh trên → mốc dính cho tiêu đề ngày
   useEffect(() => {
     const el = dauRef.current; if (!el) return undefined;
-    const ro = new ResizeObserver(() => document.documentElement.style.setProperty('--xb-dau-h', el.offsetHeight + 'px'));
-    ro.observe(el); return () => ro.disconnect();
+    const dat = () => (goc.current || document.documentElement).style.setProperty('--xb-dau-h', el.offsetHeight + 'px');
+    const ro = new ResizeObserver(dat); ro.observe(el); dat(); return () => ro.disconnect();
   }, []);
+  // nhịp làm mới 2 phút khi đang mở màn
   useEffect(() => {
-    const h = () => setGon(window.scrollY > 40);
-    window.addEventListener('scroll', h, { passive: true }); return () => window.removeEventListener('scroll', h);
+    const t = setInterval(() => { if (document.visibilityState === 'visible') setNhip((v) => v + 1); }, 120000);
+    return () => clearInterval(t);
   }, []);
-  useEffect(() => { document.title = 'Theo dõi hàng bán — Nón Sơn'; }, []);
 
-  // danh mục kênh + giờ cập nhật
+  const kenh = useTai(true, 'fn_xb_kenh', { p_token: token }, 'k', Math.floor(nhip / 3), null, baoLoi);
+  const tong = useTai(true, 'fn_xb_tong', { p_token: token, p_loc: loc }, khoaLoc, nhip, (x) => { napX(x); setLoi(''); }, baoLoi);
+  // máy chủ còn đang nạp dữ liệu mới (cho > 0) → tự tải lại tối đa 5 lần
+  const thuLai = useRef(0);
   useEffect(() => {
-    let song = true;
-    const tai = () => goi('fn_xb_kenh', { p_token: token }).then((d) => { if (song) { setKenh(d); setLoi(''); setLanKenh((v) => v + 1); } }, (e) => song && baoLoi(e));
-    tai();
-    const t = setInterval(() => { if (document.visibilityState === 'visible') tai(); }, 5 * 60000);
-    return () => { song = false; clearInterval(t); };
-  }, [token, nhacLai, baoLoi]);
+    if (!tong) return undefined;
+    if (!(tong.cho > 0)) { thuLai.current = 0; return undefined; }
+    if (thuLai.current >= 5) return undefined;
+    thuLai.current += 1;
+    const t = setTimeout(() => setNhip((v) => v + 1), 2500);
+    return () => clearTimeout(t);
+  }, [tong]);
 
-  // tổng quan kỳ (header + chế độ Theo sản phẩm + Toàn kỳ)
-  const lanTong = useRef(0);
-  const taiTong = useCallback(async (lan = 0) => {
-    const id = ++lanTong.current;
-    try {
-      const d = await goi('fn_xb_tong', { p_token: token, p_loc: loc });
-      if (id !== lanTong.current) return;
-      napSpm(d.spm); setTong(d); setLoi('');
-      if (d.cho > 0 && lan < 5) setTimeout(() => { if (id === lanTong.current) taiTong(lan + 1); }, 2500);
-    } catch (e) { if (id === lanTong.current) baoLoi(e); }
-  }, [token, khoaLoc, napSpm, baoLoi]);
-  useEffect(() => { setTong(null); taiTong(); }, [taiTong, nhacLai]);
-  useEffect(() => { if (lanKenh > 0) taiTong(); }, [lanKenh]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const buoc = cfg.buoc;
+  const tk = useTai(cfg.tab === 'tq' && !motNgay, 'fn_xb_tk', { p_token: token, p_loc: loc, p_buoc: buoc, p_top: 12 }, khoaLoc + buoc, nhip, napX, baoLoi);
+  const bcKenh = useTai(cfg.tab === 'kenh', 'fn_xb_nhom', { p_token: token, p_loc: loc, p_theo: 'kenh', p_top: 6 }, khoaLoc + 'k', nhip, napX, baoLoi);
+  const bcKv = useTai(cfg.tab === 'kv', 'fn_xb_nhom', { p_token: token, p_loc: loc, p_theo: 'kv', p_top: 6 }, khoaLoc + 'v', nhip, napX, baoLoi);
+  const ssKhoa = khoaLoc + cfg.ssTheo + cfg.ssTop + cfg.ghim.join(',');
+  const ss = useTai(cfg.tab === 'sp' && cfg.kieuSp === 'ss', 'fn_xb_ss',
+    { p_token: token, p_loc: loc, p_theo: cfg.ssTheo, p_mm: cfg.ghim.length ? cfg.ghim : null, p_top: cfg.ssTop }, ssKhoa, nhip, napX, baoLoi);
 
-  // ---------- Trình tự bán ----------
+  // ---------- Vừa bán (trình tự) ----------
   const [chuoi, setChuoi] = useState({ dong: [], het: false, dang: false });
-  const [choMoi, setChoMoi] = useState([]);           // lượt bán mới về khi đang cuộn xa
+  const [choMoi, setChoMoi] = useState([]);
   const [moiId, setMoiId] = useState(() => new Set());
   const lanChuoi = useRef(0);
   const chuoiRef = useRef(chuoi); chuoiRef.current = chuoi;
@@ -335,163 +456,173 @@ export default function XemBan({ user, dangXuat, capNhat, onThoat }) {
       if (id !== lanChuoi.current) return;
       baoLoi(e); setChuoi((c) => ({ ...c, dang: false }));
     }
-  }, [token, khoaLoc, moi, napSpm, baoLoi]);
-  useEffect(() => { if (cfg.che === 'chuoi') taiChuoi(false); }, [cfg.che, taiChuoi, nhacLai]);
-
-  // lượt bán mới: 2 phút / lần khi đang mở màn
+  }, [token, khoaLoc, moi, napSpm, baoLoi]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (cfg.tab === 'ban') taiChuoi(false); }, [cfg.tab, taiChuoi]);
+  // lượt bán mới về theo nhịp
   useEffect(() => {
-    if (cfg.che !== 'chuoi') return undefined;
-    const t = setInterval(async () => {
-      if (document.visibilityState !== 'visible') return;
-      taiTong();
-      const c = chuoiRef.current;
-      if (c.dang || !c.dong.length) return;
-      if (!moi && !c.het) return;
-      const moc = moi ? c.dong[0] : c.dong[c.dong.length - 1];
-      try {
-        const d = await goi('fn_xb_chuoi', { p_token: token, p_loc: loc, p_moc: { luc: moc[0], id: moc[1] }, p_huong: 'moi', p_so: 400 });
-        if (!d.dong.length) return;
-        napSpm(d.spm);
-        setMoiId(new Set(d.dong.map((x) => x[1])));
-        if (!moi) { setChuoi((x) => ({ ...x, dong: [...x.dong, ...d.dong] })); return; }
-        const dao = [...d.dong].reverse();
-        if (window.scrollY > 400) setChoMoi((x) => [...dao, ...x]);
-        else setChuoi((x) => ({ ...x, dong: [...dao, ...x.dong] }));
-      } catch { /* im lặng — lần sau thử lại */ }
-    }, 120000);
-    return () => clearInterval(t);
-  }, [cfg.che, moi, token, khoaLoc, taiTong, napSpm]);
+    if (cfg.tab !== 'ban' || nhip === 0) return;
+    const c = chuoiRef.current;
+    if (c.dang || !c.dong.length || (!moi && !c.het)) return;
+    const moc = moi ? c.dong[0] : c.dong[c.dong.length - 1];
+    const id = lanChuoi.current;
+    goi('fn_xb_chuoi', { p_token: token, p_loc: loc, p_moc: { luc: moc[0], id: moc[1] }, p_huong: 'moi', p_so: 400 }).then((d) => {
+      if (id !== lanChuoi.current || !d.dong.length) return;
+      napSpm(d.spm);
+      setMoiId(new Set(d.dong.map((x) => x[1])));
+      if (!moi) { setChuoi((x) => ({ ...x, dong: [...x.dong, ...d.dong] })); return; }
+      const dao = [...d.dong].reverse();
+      if ((window.scrollY || goc.current?.parentElement?.scrollTop || 0) > 400) setChoMoi((x) => [...dao, ...x]);
+      else setChuoi((x) => ({ ...x, dong: [...dao, ...x.dong] }));
+    }, () => {});
+  }, [nhip]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  const xemMoi = () => {
-    setChuoi((x) => ({ ...x, dong: [...choMoi, ...x.dong] })); setChoMoi([]);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  const lenDau = () => { window.scrollTo({ top: 0 }); if (goc.current?.parentElement) goc.current.parentElement.scrollTop = 0; };
+  const xemMoi = () => { setChuoi((x) => ({ ...x, dong: [...choMoi, ...x.dong] })); setChoMoi([]); lenDau(); };
 
-  // ---------- Thống kê ----------
-  const [tk, setTk] = useState(null);
-  const lanTk = useRef(0);
-  useEffect(() => {
-    if (cfg.che !== 'tk' || cfg.tk === 'ky') return undefined;
-    const id = ++lanTk.current;
-    setTk(null);
-    const p = cfg.tk === 'ss'
-      ? goi('fn_xb_ss', { p_token: token, p_loc: loc, p_theo: cfg.ssTheo, p_mm: cfg.ghim.length ? cfg.ghim : null, p_top: cfg.ssTop })
-      : goi('fn_xb_tk', { p_token: token, p_loc: loc, p_buoc: cfg.tk, p_top: 60 });
-    p.then((d) => { if (id === lanTk.current) { napSpm(d.spm); setTk(d); } }, (e) => { if (id === lanTk.current) baoLoi(e); });
-    return undefined;
-  }, [cfg.che, cfg.tk, cfg.ssTheo, cfg.ssTop, cfg.ghim, token, khoaLoc, nhacLai, napSpm, baoLoi]);
-
-  // ---------- tiện ích ----------
+  // ---------- kênh ----------
+  const cap = useMemo(() => (kenh?.nhom || []).map((x) => x[0]), [kenh]);
+  const hoCo = useMemo(() => HO.filter((h) => h.nhom.some((g) => cap.includes(g))), [cap]);
   const tenConMap = useMemo(() => {
     const m = {};
     Object.entries(kenh?.con || {}).forEach(([g, ds]) => ds.forEach(([c, ten]) => { m[g + '|' + c] = ten; }));
     return m;
   }, [kenh]);
-  const tenCon = useCallback((g, c) => tenConMap[g + '|' + c] || NGAN[g] || g, [tenConMap]);
-  const tenNhom = useMemo(() => Object.fromEntries((kenh?.nhom || []).map(([k, t]) => [k, t])), [kenh]);
+  const tenCon = useCallback((g, c) => tenConMap[g + '|' + c] || TEN_NHOM[g] || g, [tenConMap]);
+  const hoDangBat = cfg.kenh.length ? hoCo.filter((h) => hoBat(cfg.kenh, h)) : [];
+  const hoMot = hoDangBat.length === 1 ? hoDangBat[0] : null;
+  const nhomHoMot = hoMot ? hoMot.nhom.filter((g) => cap.includes(g)) : [];
+  const conChon = cfg.kenh.filter((k) => k.includes('|'));
+  const nhomBat = hoMot ? nhomHoMot.filter((g) => cfg.kenh.some((k) => nhomCua(k) === g)) : [];
+  const duHo = hoMot && conChon.length === 0 && nhomBat.length === nhomHoMot.length;
+  const dsCon = useMemo(() => {
+    if (!hoMot) return [];
+    const ng = conChon.length || duHo ? nhomHoMot : nhomBat;
+    return ng.flatMap((g) => (kenh?.con?.[g] || []).map(([c, ten, sl]) => ({ khoa: g + '|' + c, c, ten, sl, phu: nhomHoMot.length > 1 ? TEN_NHOM[g] : '' })))
+      .sort((a, b) => b.sl - a.sl);
+  }, [hoMot, kenh, cfg.kenh]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const doiNhomCon = (g) => {
+    if (duHo || conChon.length) { doi({ kenh: [g] }); return; }
+    const co = nhomBat.includes(g);
+    const moiDs = co ? nhomBat.filter((x) => x !== g) : [...nhomBat, g];
+    doi({ kenh: gonKenh(moiDs.length ? moiDs : nhomHoMot, cap) });
+  };
+  const doiCon = (ds) => doi({ kenh: ds.length ? ds : gonKenh(nhomHoMot, cap) });
+
   const capNhatLuc = useMemo(() => {
     const v = Object.values(kenh?.cap_nhat || {}).filter(Boolean).map((x) => new Date(x).getTime());
     return v.length ? Math.max(...v) : null;
   }, [kenh]);
-  const nhanKenh = cfg.kenh.length === 0 ? 'Tất cả kênh'
-    : cfg.kenh.length === 1 ? (cfg.kenh[0].includes('|') ? tenConMap[cfg.kenh[0]] || cfg.kenh[0] : tenNhom[cfg.kenh[0]] || cfg.kenh[0])
-    : `${cfg.kenh.length} kênh`;
   const ghimMa = (mm) => doi({ ghim: cfg.ghim.includes(mm) ? cfg.ghim.filter((x) => x !== mm) : [...cfg.ghim, mm].slice(-12) });
-  const moNgay = (a, b) => { doi({ ky: 'tc', tu: a, den: b, che: 'sp' }); window.scrollTo({ top: 0 }); };
+  const moKy = (a, b) => { doi({ ky: 'tc', tu: a, den: b, tab: 'sp', kieuSp: 'the' }); lenDau(); };
+  const sangTab = (t) => { doi({ tab: t }); lenDau(); };
+  const xemRiengKenh = (khoa) => { doi({ kenh: [khoa], tab: 'tq' }); lenDau(); };
+  const xemRiengKv = (k) => { doi({ kv: [k], tab: 'tq' }); lenDau(); };
 
-  const soNgay = tong?.so_ngay || 1;
-  const tbNgay = tong ? tong.tong / soNgay : 0;
+  const nhanKyDang = cfg.ky === 'tc' ? (tu === den ? ddmm(tu) : `${ddmm(tu)} – ${ddmm(den)}`) : KY_TEN[cfg.ky];
+  const tb = tong ? tong.tong / (tong.so_ngay || 1) : 0;
 
   return (
-    <div className={'xb mat-' + cfg.mat} onClick={() => { setMoKenh(false); setMoMenu(false); }}>
-      <header className={'xb-dau' + (gon ? ' gon' : '')} ref={dauRef}>
-        <div className="xb-dau-in">
-          <div className="xb-h1">
-            <span className="xb-logo" aria-hidden="true">NS</span>
-            <div className="xb-ten"><b>Theo dõi hàng bán</b><small>{kenh?.toi?.ten || user.ten}</small></div>
-            <div className="xb-tong" aria-live="polite">
-              <span className="so">{tong ? fmt(tong.tong) : '…'}</span>
-              <span className="nhan">sản phẩm{tong ? <> · TB <b>{fmt(Math.round(tbNgay))}</b>/ngày · {fmt(tong.so_ma)} mã{tong.tra > 0 ? ` · đã trừ ${fmt(tong.tra)} trả` : ''}</> : ''}</span>
+    <div className={'xb mat-' + cfg.mat} ref={goc} onClick={() => { setMoMenu(false); }}>
+      <header className="xb-dau" ref={dauRef}>
+        <div className="xb-a">
+          {moTim ? (
+            <label className="xb-tim mo">
+              <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Gõ mã hoặc tên sản phẩm" aria-label="Tìm mã hoặc tên sản phẩm" />
+              <button onClick={() => { setQ(''); setMoTim(false); }} aria-label="Đóng tìm">Đóng</button>
+            </label>
+          ) : (<>
+            <div className="xb-hero" aria-live="polite">
+              <b>{tong ? fmt(tong.tong) : '…'}</b>
+              <span><i>sản phẩm · {nhanKyDang}</i>
+                <i>{tong ? <>TB <u>{fmt(Math.round(tb))}</u>/ngày {tong.tong0 > 0 && <Doi sl={tong.tong} sl0={tong.tong0} />}</> : 'đang tải…'}</i></span>
             </div>
-            <div className="xb-cn" title="Lần dữ liệu về gần nhất">
-              <i />{capNhatLuc ? 'Cập nhật ' + gio(capNhatLuc) : 'Đang kết nối'}
-            </div>
-            <div className="xb-menu-o" onClick={(e) => e.stopPropagation()}>
-              <button className="xb-nut-tron" aria-label="Thêm" onClick={() => setMoMenu((v) => !v)}>⋯</button>
-              {moMenu && (
-                <div className="xb-menu">
-                  <button onClick={() => { setMoMenu(false); setNhacLai((v) => v + 1); }}>Tải lại dữ liệu</button>
-                  {onThoat ? <button onClick={onThoat}>Đóng xem trước</button>
-                    : <button className="do" onClick={() => { setMoMenu(false); setHoiThoat(true); }}>Đăng xuất</button>}
-                </div>)}
-            </div>
-          </div>
-          <div className="xb-h2">
-            <div className="xb-che" role="tablist">
-              {CHE.map(([k, t]) => <button key={k} role="tab" aria-selected={cfg.che === k} className={cfg.che === k ? 'on' : ''} onClick={() => doi({ che: k })}>{t}</button>)}
-            </div>
-            <label className="xb-tim">
+            <nav className="xb-tab" role="tablist" aria-label="Mục">
+              {TAB.map(([k, t]) => <button key={k} role="tab" aria-selected={cfg.tab === k} className={cfg.tab === k ? 'on' : ''} onClick={() => sangTab(k)}>{t}</button>)}
+            </nav>
+            <label className="xb-tim rong">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm mã / tên sản phẩm" aria-label="Tìm mã hoặc tên sản phẩm" />
               {q && <button onClick={() => setQ('')} aria-label="Xoá tìm">×</button>}
             </label>
-          </div>
-          <div className="xb-h3">
-            {KY.map(([k, t]) => <button key={k} className={'xb-chip' + (cfg.ky === k ? ' on' : '')}
-              onClick={() => doi(k === 'tc' ? { ky: 'tc', tu: cfg.tu || tu, den: cfg.den || den } : { ky: k })}>{t}</button>)}
-            {cfg.ky === 'tc' && <>
-              <DateBox value={cfg.tu || tu} onChange={(v) => v && doi({ tu: v, den: v > (cfg.den || den) ? v : (cfg.den || den) })} />
-              <DateBox value={cfg.den || den} onChange={(v) => v && doi({ den: v, tu: v < (cfg.tu || tu) ? v : (cfg.tu || tu) })} />
-            </>}
-          </div>
-          <div className="xb-h3">
-            <div className="xb-kc-goc" onClick={(e) => e.stopPropagation()}>
-              <button className={'xb-chip xb-kc-nut' + (cfg.kenh.length ? ' co' : '')} onClick={() => setMoKenh((v) => !v)} aria-expanded={moKenh}>
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
-                {nhanKenh}</button>
-              {moKenh && kenh && <ChonKenh ds={kenh.nhom} con={kenh.con} chon={cfg.kenh} onDoi={(k) => doi({ kenh: k })} onDong={() => setMoKenh(false)} />}
+            <button className={'xb-nut hep' + (q ? ' co' : '')} aria-label="Tìm sản phẩm" onClick={() => setMoTim(true)}>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+            </button>
+            <div className="xb-menu-o" onClick={(e) => e.stopPropagation()}>
+              <button className="xb-nut" aria-label="Thêm" onClick={() => setMoMenu((v) => !v)}>⋯</button>
+              {moMenu && (
+                <div className="xb-menu">
+                  <p><b>{kenh?.toi?.ten || user.ten}</b>{capNhatLuc ? `Dữ liệu về lúc ${gio(capNhatLuc)}` : 'Đang kết nối…'}</p>
+                  <button onClick={() => { setMoMenu(false); setNhip((v) => v + 3); }}>Tải lại dữ liệu</button>
+                  {onThoat ? <button onClick={onThoat}>Đóng xem trước</button>
+                    : <button className="do" onClick={() => { setMoMenu(false); setHoiThoat(true); }}>Đăng xuất</button>}
+                </div>)}
             </div>
-            <span className="xb-vach" />
-            {NG.map(([k, t]) => {
-              const on = cfg.ng.includes(k);
-              return <button key={k} className={'xb-chip' + (on ? ' on' : '')} aria-pressed={on}
-                onClick={() => doi({ ng: on ? cfg.ng.filter((x) => x !== k) : [...cfg.ng, k] })}>{t}</button>;
-            })}
-            <span className="xb-vach" />
-            {cfg.che === 'chuoi' && <>
-              <button className={'xb-chip' + (moi ? ' on' : '')} onClick={() => doi({ sxChuoi: 'moi' })}>Mới nhất trước</button>
-              <button className={'xb-chip' + (!moi ? ' on' : '')} onClick={() => doi({ sxChuoi: 'cu' })}>Cũ nhất trước</button>
-            </>}
-            {cfg.che === 'sp' && <Sel value={cfg.sxSp} onChange={(v) => doi({ sxSp: v })} options={SX_SP} style={{ minWidth: 190 }} />}
-            {cfg.che === 'tk' && TK.map(([k, t]) => <button key={k} className={'xb-chip' + (cfg.tk === k ? ' on' : '')} onClick={() => doi({ tk: k })}>{t}</button>)}
-            {cfg.che !== 'tk' && <>
-              <span className="xb-vach" />
-              <div className="xb-mat" role="group" aria-label="Cỡ hình">
-                {MAT.map(([k, t]) => <button key={k} className={cfg.mat === k ? 'on' : ''} onClick={() => doi({ mat: k })} title={'Hình ' + t.toLowerCase()}>{t}</button>)}
-              </div>
-            </>}
-          </div>
+          </>)}
         </div>
+        <div className="xb-hang" role="group" aria-label="Thời gian">
+          {KY.map(([k, t]) => <button key={k} className={'xb-chip' + (cfg.ky === k ? ' on' : '')}
+            onClick={() => doi(k === 'tc' ? { ky: 'tc', tu: cfg.tu || tu, den: cfg.den || den } : { ky: k })}>{t}</button>)}
+          {cfg.ky === 'tc' && <>
+            <DateBox value={cfg.tu || tu} onChange={(v) => v && doi({ tu: v, den: v > (cfg.den || den) ? v : (cfg.den || den) })} />
+            <DateBox value={cfg.den || den} onChange={(v) => v && doi({ den: v, tu: v < (cfg.tu || tu) ? v : (cfg.tu || tu) })} />
+          </>}
+        </div>
+        <div className="xb-hang" role="group" aria-label="Kênh bán và loại hàng">
+          {cfg.kv.length > 0 && <button className="xb-chip kv" onClick={() => doi({ kv: [] })} title="Bỏ lọc khu vực">Khu vực: {cfg.kv.join(', ')} ×</button>}
+          <button className={'xb-chip' + (cfg.kenh.length === 0 ? ' on' : '')} onClick={() => { doi({ kenh: [] }); setMoCon(false); }}>Tất cả kênh</button>
+          {hoCo.map((h) => {
+            const on = cfg.kenh.length > 0 && hoBat(cfg.kenh, h);
+            return <button key={h.k} className={'xb-chip' + (on ? ' on' : '')} aria-pressed={on}
+              onClick={() => { doi({ kenh: doiHo(cfg.kenh, h, cap) }); setMoCon(false); }}><i style={{ background: h.mau }} />{h.ten}</button>;
+          })}
+          <span className="xb-vach" />
+          {NG.map(([k, t]) => {
+            const on = cfg.ng.includes(k);
+            return <button key={k} className={'xb-chip' + (on ? ' on' : '')} aria-pressed={on}
+              onClick={() => doi({ ng: on ? cfg.ng.filter((x) => x !== k) : [...cfg.ng, k] })}>{t}</button>;
+          })}
+        </div>
+        {hoMot && (nhomHoMot.length > 1 || dsCon.length > 1) && (
+          <div className="xb-hang con" role="group" aria-label={'Kênh ' + hoMot.ten}>
+            <span className="xb-nhan">{hoMot.ten}:</span>
+            {(dsCon.length > 5 || (dsCon.length > 1 && nhomHoMot.length > 1)) && (
+              <button className={'xb-chip mui' + (conChon.length ? ' on' : '')} aria-expanded={moCon} onClick={() => setMoCon((v) => !v)}>
+                {conChon.length === 0 ? `Chọn ${TEN_CON[hoMot.k] || 'kênh'}` : conChon.length === 1 ? tenConMap[conChon[0]] || conChon[0] : `${conChon.length} ${TEN_CON[hoMot.k] || 'kênh'}`} ▾</button>)}
+            {nhomHoMot.length > 1 && <>
+              <button className={'xb-chip' + (duHo ? ' on' : '')} onClick={() => doi({ kenh: gonKenh(nhomHoMot, cap) })}>Tất cả</button>
+              {nhomHoMot.map((g) => <button key={g} className={'xb-chip' + (!duHo && !conChon.length && nhomBat.includes(g) ? ' on' : '')}
+                onClick={() => doiNhomCon(g)}>{TEN_NHOM[g]}</button>)}
+            </>}
+            {dsCon.length > 1 && dsCon.length <= 5 && nhomHoMot.length === 1 && dsCon.map((x) => (
+              <button key={x.khoa} className={'xb-chip' + (conChon.includes(x.khoa) ? ' on' : '')}
+                onClick={() => doiCon(conChon.includes(x.khoa) ? conChon.filter((k) => k !== x.khoa) : [...conChon, x.khoa])}>{x.ten}</button>))}
+          </div>)}
+        {moCon && hoMot && <ChonCon ds={dsCon} chon={conChon} tenLoai={TEN_CON[hoMot.k] || 'kênh'} onDoi={doiCon} onDong={() => setMoCon(false)} />}
       </header>
 
       <main className="xb-than">
-        {loi && <div className="xb-loi" role="alert">{loi}<button onClick={() => { setLoi(''); setNhacLai((v) => v + 1); }}>Thử lại</button></div>}
-        {(tong?.cho > 0) && <div className="xb-dong-bo">Đang đồng bộ dữ liệu mới nhất…</div>}
-        {capNhat !== null && capNhat !== undefined && <div className="xb-dong-bo">Có bản cập nhật — tự làm mới sau {capNhat} giây</div>}
-        {choMoi.length > 0 && <button className="xb-moi-ve" onClick={xemMoi}>↑ {fmt(choMoi.reduce((s, x) => s + x[6], 0))} lượt bán mới</button>}
+        {loi && <div className="xb-loi" role="alert">{loi}<button onClick={() => { setLoi(''); setNhip((v) => v + 1); }}>Thử lại</button></div>}
+        {tong?.cho > 0 && <div className="xb-bao">Đang đồng bộ dữ liệu mới nhất…</div>}
+        {capNhat !== null && capNhat !== undefined && <div className="xb-bao">Có bản cập nhật — tự làm mới sau {capNhat} giây</div>}
+        {qTre && <div className="xb-bao tim">Đang lọc theo “{qTre}” <button onClick={() => setQ('')}>Bỏ lọc</button></div>}
+        {choMoi.length > 0 && cfg.tab === 'ban' && <button className="xb-moi-ve" onClick={xemMoi}>↑ {fmt(choMoi.reduce((s, x) => s + x[6], 0))} lượt bán mới</button>}
 
-        {cfg.che === 'chuoi' && <TrinhTu chuoi={chuoi} spm={spm} moi={moi} moiId={moiId} tong={tong} tenCon={tenCon}
+        {cfg.tab === 'tq' && <TongQuan tong={tong} tk={tk} spm={spm} buoc={buoc} doi={doi} motNgay={motNgay} cap={cap} kyChon={kyChon} setKyChon={setKyChon}
+          onMo={setChiTiet} sangTab={sangTab} moKy={moKy} />}
+        {cfg.tab === 'ban' && <VuaBan chuoi={chuoi} spm={spm} moi={moi} moiId={moiId} tong={tong} tenCon={tenCon} cfg={cfg} doi={doi}
           onThem={() => taiChuoi(true)} onMo={setChiTiet} />}
-        {cfg.che === 'sp' && <TheoSp tong={tong} spm={spm} sx={cfg.sxSp} onMo={setChiTiet} />}
-        {cfg.che === 'tk' && <ThongKe cfg={cfg} doi={doi} tong={tong}
-          tk={tk && (cfg.tk === 'ss' ? (tk.hang && tk.theo === cfg.ssTheo) : tk.buoc === cfg.tk) ? tk : null} spm={spm} tenNhom={tenNhom} onMo={setChiTiet}
-          moNgay={moNgay} ghimMa={ghimMa} />}
+        {cfg.tab === 'sp' && <SanPham tong={tong} spm={spm} cfg={cfg} doi={doi} ss={ss} onMo={setChiTiet} ghimMa={ghimMa} />}
+        {cfg.tab === 'kenh' && <BcKenh d={bcKenh} spm={spm} onMo={setChiTiet} onRieng={xemRiengKenh} />}
+        {cfg.tab === 'kv' && <BcKhuVuc d={bcKv} spm={spm} onMo={setChiTiet} onRieng={xemRiengKv} />}
       </main>
 
-      {chiTiet && <ChiTiet token={token} loc={loc} mm={chiTiet} sp={spm[chiTiet]} tenCon={tenCon} ghim={cfg.ghim} onGhim={ghimMa}
-        onDong={() => setChiTiet(null)} />}
+      <nav className="xb-day" aria-label="Mục">
+        {TAB.map(([k, t]) => <button key={k} className={cfg.tab === k ? 'on' : ''} aria-current={cfg.tab === k ? 'page' : undefined} onClick={() => sangTab(k)}><Ic k={k} /><span>{t}</span></button>)}
+      </nav>
+
+      {chiTiet && <ChiTiet token={token} loc={loc} mm={chiTiet} sp={spm[chiTiet]} ghim={cfg.ghim} onGhim={ghimMa} onDong={() => setChiTiet(null)} />}
       {hoiThoat && createPortal(
-        <div className="xb-ct" onClick={() => setHoiThoat(false)}>
+        <div className="xb-hoi-nen" onClick={() => setHoiThoat(false)}>
           <div className="xb-hoi" onClick={(e) => e.stopPropagation()} role="alertdialog" aria-label="Xác nhận đăng xuất">
             <h3>Đăng xuất khỏi máy này?</h3>
             <p>Tài khoản giữ đăng nhập vĩnh viễn. Chỉ đăng xuất khi muốn đổi máy hoặc đổi tài khoản — sau đó cần nhập lại mật khẩu.</p>
@@ -503,8 +634,123 @@ export default function XemBan({ user, dangXuat, capNhat, onThoat }) {
   );
 }
 
-// ---------- Chế độ 1: Trình tự bán ----------
-function TrinhTu({ chuoi, spm, moi, moiId, tong, tenCon, onThem, onMo }) {
+// =====================================================================================================
+// MỤC 1 — TỔNG QUAN: mọi con số người quản trị cần, hiện sẵn
+// =====================================================================================================
+function TongQuan({ tong, tk, spm, buoc, doi, motNgay, cap, kyChon, setKyChon, onMo, sangTab, moKy }) {
+  const ky = tk?.buoc === buoc ? tk.ky : null;
+  const xuoi = useMemo(() => (ky ? [...ky].reverse() : []), [ky]);
+  const chon = ky ? (ky.find((x) => x[0] === kyChon) || ky[0]) : null;
+  if (!tong) return <div className="xb-dang">Đang tải…</div>;
+  if (!tong.sp.length && !tong.giam.length) return <Trong />;
+  const dau = tong.sp[0];
+  const hoSl = {}; const hoSl0 = {};
+  tong.kenh.forEach(([g, s, s0]) => { const h = HO_CUA[g]; if (h) { hoSl[h.k] = (hoSl[h.k] || 0) + s; hoSl0[h.k] = (hoSl0[h.k] || 0) + s0; } });
+  const dsKenh = [];
+  HO.filter((h) => hoSl[h.k] !== undefined).sort((a, b) => hoSl[b.k] - hoSl[a.k]).forEach((h) => {
+    dsKenh.push({ k: h.k, ten: h.ten, sl: hoSl[h.k], sl0: hoSl0[h.k], mau: h.mau });
+    if (h.nhom.filter((g) => cap.includes(g)).length > 1) {
+      tong.kenh.filter(([g]) => h.nhom.includes(g)).forEach(([g, s, s0]) => dsKenh.push({ k: g, ten: TEN_NHOM[g], sl: s, sl0: s0, mau: h.mau, con: true }));
+    }
+  });
+  const kvCo = tong.kv.reduce((s, x) => s + Math.max(0, x[1]), 0);
+  const dsKv = tong.kv.filter((x) => x[1] > 0).slice(0, 8).map(([k, s, s0]) => ({ k, ten: k === 'Khác' ? 'Khác (địa chỉ không rõ)' : k, phu: mienCua(k) === k ? '' : mienCua(k), sl: s, sl0: s0 }));
+  const tang = [...tong.sp].filter((x) => x[1] - x[3] > 0).sort((a, b) => (b[1] - b[3]) - (a[1] - a[3])).slice(0, 5);
+  const giam = tong.giam.slice(0, 5);
+  const gioDs = motNgay && tong.gio ? Array.from({ length: 24 }, (_, h) => [h, tong.gio.find((x) => x[0] === h)?.[1] || 0]) : null;
+  const tenBuoc = buoc === 'tuan' ? 'tuần' : buoc === 'thang' ? 'tháng' : 'ngày';
+  let a = null; let b = null;
+  if (chon) {
+    const k = chon[0];
+    a = buoc === 'ngay' ? k : k < tong.tu ? tong.tu : k;
+    const bR = buoc === 'ngay' ? k : buoc === 'tuan' ? themNgay(k, 6) : isoVN(new Date(Number(k.slice(0, 4)), Number(k.slice(5, 7)), 0));
+    b = bR > tong.den ? tong.den : bR;
+  }
+  return (
+    <div className="xb-tq">
+      <div className="xb-kpis">
+        <div className="xb-kpi chinh"><small>Tổng bán</small><b>{fmt(tong.tong)}</b>
+          <em>{tong.tong0 > 0 ? <><Doi sl={tong.tong} sl0={tong.tong0} /> so với {ddmm(tong.tu0)}{tong.tu0 !== tong.den0 ? '–' + ddmm(tong.den0) : ''} ({fmt(tong.tong0)})</> : 'sản phẩm'}</em></div>
+        <div className="xb-kpi"><small>Trung bình / ngày</small><b>{fmt(Math.round(tong.tong / tong.so_ngay))}</b><em>{fmt(tong.so_ngay)} ngày{tong.tra > 0 ? ` · đã trừ ${fmt(tong.tra)} trả` : ''}</em></div>
+        <div className="xb-kpi"><small>Số mã có bán</small><b>{fmt(tong.so_ma)}</b><em>kỳ trước {fmt(tong.so_ma0)} mã</em></div>
+        {dau && (
+          <button className="xb-kpi dau" onClick={() => onMo(dau[0])}>
+            <span className="anh"><Anh url={spm[dau[0]]?.[0]} ma={dau[0]} /></span>
+            <span><small>Bán chạy nhất</small><b>{dau[0]}</b><em>{fmt(dau[1])} sản phẩm</em></span>
+          </button>)}
+      </div>
+
+      <section className="xb-the">
+        <div className="xb-the-dau">
+          <h2>{motNgay ? 'Bán theo giờ' : `Bán theo ${tenBuoc}`}</h2>
+          {!motNgay && <div className="xb-seg" role="group" aria-label="Gộp theo">
+            {[['ngay', 'Ngày'], ['tuan', 'Tuần'], ['thang', 'Tháng']].map(([k, t]) => <button key={k} className={buoc === k ? 'on' : ''} onClick={() => { doi({ buoc: k }); setKyChon(null); }}>{t}</button>)}
+          </div>}
+        </div>
+        {motNgay ? (gioDs && <BieuDoCot ds={gioDs} nhan={(h) => (h % 2 === 0 ? h + 'h' : '')} nhanDai={(h) => h + ' giờ'} tieuDe="Số bán theo giờ" />)
+          : !ky ? <div className="xb-dang nho">Đang tính…</div> : <>
+            <BieuDoCot ds={xuoi.map((x) => [x[0], Number(x[1])])} chon={chon?.[0]} onChon={setKyChon} tieuDe={`Số bán theo ${tenBuoc}`}
+              nhan={(k) => buoc === 'thang' ? 'Th' + k.slice(5, 7) : buoc === 'tuan' ? ddmm(k) : (xuoi.length <= 10 ? THU_NGAN[thuCua(k)] + ' ' : '') + ddmm(k)}
+              nhanDai={(k) => nhanKy(k, buoc)} />
+            {chon && (
+              <div className="xb-ky-chon">
+                <div className="dong"><b>{nhanKy(chon[0], buoc)}</b><span>{fmt(chon[1])} sản phẩm · {fmt(chon[2])} mã</span>
+                  <button className="xb-lk" onClick={() => moKy(a, b)}>Xem tất cả ›</button></div>
+                <DaiSp ds={chon[3]} spm={spm} onMo={onMo} />
+                <p className="xb-ghi">Bấm vào một cột để xem sản phẩm bán chạy của {tenBuoc} đó.</p>
+              </div>)}
+          </>}
+      </section>
+
+      <div className="xb-hai">
+        <section className="xb-the">
+          <div className="xb-the-dau"><h2>Kênh bán</h2><button className="xb-lk" onClick={() => sangTab('kenh')}>Xem từng kênh ›</button></div>
+          <DsThanh ds={dsKenh} max={Math.max(1, ...dsKenh.filter((x) => !x.con).map((x) => x.sl))} />
+        </section>
+        <section className="xb-the">
+          <div className="xb-the-dau"><h2>Khu vực mua nhiều</h2><button className="xb-lk" onClick={() => sangTab('kv')}>Xem tất cả ›</button></div>
+          {dsKv.length ? <DsThanh ds={dsKv} /> : <p className="xb-mo">Kỳ này chưa có đơn online có địa chỉ.</p>}
+          <p className="xb-ghi">Tính trên {fmt(kvCo)} sản phẩm của đơn online có địa chỉ giao hàng.{tong.kv_khong > 0 ? ` ${fmt(tong.kv_khong)} sản phẩm không có tỉnh (đội sale bán trực tiếp, đơn Shopee bị sàn ẩn địa chỉ).` : ''}</p>
+        </section>
+      </div>
+
+      <section className="xb-the">
+        <div className="xb-the-dau"><h2>Bán chạy nhất</h2><button className="xb-lk" onClick={() => sangTab('sp')}>Xem tất cả {fmt(tong.so_ma)} mã ›</button></div>
+        <ChuGiaiHo tong={tong} />
+        <div className="xb-ds-sp">{tong.sp.slice(0, 10).map((x, i) => <TheSp key={x[0]} x={x} spm={spm} nb={tong.nb} hang={i + 1} onMo={onMo} />)}</div>
+      </section>
+
+      {(tang.length > 0 || giam.length > 0) && (
+        <div className="xb-hai">
+          <section className="xb-the">
+            <div className="xb-the-dau"><h2>Tăng mạnh so với kỳ trước</h2></div>
+            {tang.length ? <ul className="xb-bd-ds">{tang.map((x) => (
+              <li key={x[0]}><button onClick={() => onMo(x[0])}><span className="anh"><Anh url={spm[x[0]]?.[0]} ma={x[0]} /></span>
+                <span className="ten"><b>{x[0]}</b><small>{fmt(x[3])} → {fmt(x[1])}</small></span><strong className="len">▲ +{fmt(x[1] - x[3])}</strong></button></li>))}</ul>
+              : <p className="xb-mo">Không có mã nào tăng.</p>}
+          </section>
+          <section className="xb-the">
+            <div className="xb-the-dau"><h2>Giảm mạnh so với kỳ trước</h2></div>
+            {giam.length ? <ul className="xb-bd-ds">{giam.map((x) => (
+              <li key={x[0]}><button onClick={() => onMo(x[0])}><span className="anh"><Anh url={spm[x[0]]?.[0]} ma={x[0]} /></span>
+                <span className="ten"><b>{x[0]}</b><small>{fmt(x[2])} → {fmt(x[1])}</small></span><strong className="xuong">▼ −{fmt(x[2] - x[1])}</strong></button></li>))}</ul>
+              : <p className="xb-mo">Không có mã nào giảm.</p>}
+          </section>
+        </div>)}
+    </div>);
+}
+
+function ChuGiaiHo({ tong }) {
+  const co = new Set(tong.kenh.filter((x) => x[1] > 0).map((x) => HO_CUA[x[0]]?.k));
+  const ds = HO.filter((h) => co.has(h.k));
+  if (ds.length < 2) return null;
+  return <div className="xb-cg" aria-label="Màu kênh trên thanh tỷ trọng">{ds.map((h) => <span key={h.k}><i style={{ background: h.mau }} />{h.ten}</span>)}</div>;
+}
+
+// =====================================================================================================
+// MỤC 2 — VỪA BÁN: mỗi sản phẩm bán ra = 1 hình, đúng thứ tự thời gian
+// =====================================================================================================
+function VuaBan({ chuoi, spm, moi, moiId, tong, tenCon, cfg, doi, onThem, onMo }) {
   const canh = useRef(null);
   useEffect(() => {
     const el = canh.current; if (!el) return undefined;
@@ -523,9 +769,19 @@ function TrinhTu({ chuoi, spm, moi, moiId, tong, tenCon, onThem, onMo }) {
     }
     return out;
   }, [chuoi.dong]);
-  if (!chuoi.dong.length && !chuoi.dang) return <Trong />;
   return (
     <>
+      <div className="xb-cc-thanh">
+        <div className="xb-seg" role="group" aria-label="Thứ tự">
+          <button className={moi ? 'on' : ''} onClick={() => doi({ sxChuoi: 'moi' })}>Mới nhất</button>
+          <button className={!moi ? 'on' : ''} onClick={() => doi({ sxChuoi: 'cu' })}>Cũ nhất</button>
+        </div>
+        <span className="xb-dem">Cỡ hình</span>
+        <div className="xb-seg" role="group" aria-label="Cỡ hình">
+          {MAT.map(([k, t]) => <button key={k} className={cfg.mat === k ? 'on' : ''} onClick={() => doi({ mat: k })}>{t}</button>)}
+        </div>
+      </div>
+      {!chuoi.dong.length && !chuoi.dang && <Trong />}
       {phan.map((p) => (
         <section key={p.d} className="xb-ngay">
           <h2 className="xb-ngay-h"><span>{nhanNgay(p.d)}</span>{ngayTong[p.d] !== undefined && <b>{fmt(ngayTong[p.d])} sản phẩm</b>}</h2>
@@ -537,167 +793,104 @@ function TrinhTu({ chuoi, spm, moi, moiId, tong, tenCon, onThem, onMo }) {
                 aria-label={`${boNS(o.ma)} lúc ${gio(o.ms)} — ${tenCon(o.g, o.c)}`}>
                 <Anh url={spm[o.mm]?.[0]} ma={o.mm} />
                 {o.n > 1 && <em className="xb-o-n">{o.i + 1}/{o.n}</em>}
-                <span className="phu"><b>{boNS(o.ma)}</b><span>{gio(o.ms)} · <i style={{ background: MAU[o.g] }} />{tenCon(o.g, o.c)}</span></span>
+                <span className="phu"><b>{boNS(o.ma)}</b><span>{gio(o.ms)} · <i style={{ background: HO_CUA[o.g]?.mau }} />{tenCon(o.g, o.c)}</span></span>
               </button>))}
           </div>
         </section>))}
-      <div ref={canh} className="xb-canh">{chuoi.dang ? 'Đang tải…' : chuoi.het ? (chuoi.dong.length ? (moi ? 'Đã đến lượt bán đầu tiên của kỳ' : 'Đã đến lượt bán mới nhất') : '') : ''}</div>
+      <div ref={canh} className="xb-canh">{chuoi.dang ? 'Đang tải…' : chuoi.het && chuoi.dong.length ? (moi ? 'Đã đến lượt bán đầu tiên của kỳ' : 'Đã đến lượt bán mới nhất') : ''}</div>
     </>);
 }
 
-// ---------- Chế độ 2: Theo sản phẩm ----------
-function TheoSp({ tong, spm, sx, onMo }) {
-  const [gioiHan, setGioiHan] = useState(240);
+// =====================================================================================================
+// MỤC 3 — SẢN PHẨM: thẻ đầy đủ số liệu · lưới hình · so sánh
+// =====================================================================================================
+function SanPham({ tong, spm, cfg, doi, ss, onMo, ghimMa }) {
+  const [gioiHan, setGioiHan] = useState(120);
   const canh = useRef(null);
-  useEffect(() => { setGioiHan(240); }, [tong, sx]);
+  const sx = cfg.sxSp; const kieu = cfg.kieuSp;
+  useEffect(() => { setGioiHan(120); }, [tong, sx, kieu]);
   useEffect(() => {
     const el = canh.current; if (!el) return undefined;
-    const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) setGioiHan((v) => v + 240); }, { rootMargin: '1200px 0px' });
+    const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) setGioiHan((v) => v + 120); }, { rootMargin: '1200px 0px' });
     io.observe(el); return () => io.disconnect();
-  }, [tong]);
+  }, [tong, kieu]);
   const ds = useMemo(() => {
     const a = [...(tong?.sp || [])];
     const n3 = (mm) => spm[mm]?.[2] || 'Chưa phân nhóm';
     if (sx === 'it') a.sort((x, y) => x[1] - y[1] || x[0].localeCompare(y[0]));
     else if (sx === 'ma') a.sort((x, y) => x[0].localeCompare(y[0], 'vi'));
     else if (sx === 'gan') a.sort((x, y) => (y[2] || 0) - (x[2] || 0));
+    else if (sx === 'tang') a.sort((x, y) => (y[1] - y[3]) - (x[1] - x[3]));
+    else if (sx === 'giam') a.sort((x, y) => (x[1] - x[3]) - (y[1] - y[3]));
     else if (sx === 'nhom') a.sort((x, y) => n3(x[0]).localeCompare(n3(y[0]), 'vi') || y[1] - x[1]);
     return a;
   }, [tong, sx, spm]);
-  if (!tong) return <div className="xb-dang">Đang tải…</div>;
-  if (!ds.length) return <Trong />;
+  const thanh = (
+    <div className="xb-cc-thanh">
+      <div className="xb-seg" role="group" aria-label="Kiểu xem">
+        {[['the', 'Thẻ số liệu'], ['luoi', 'Lưới hình'], ['ss', 'So sánh']].map(([k, t]) => <button key={k} className={kieu === k ? 'on' : ''} onClick={() => doi({ kieuSp: k })}>{t}</button>)}
+      </div>
+      {kieu !== 'ss' && <Sel value={sx} onChange={(v) => doi({ sxSp: v })} options={SX_SP} style={{ minWidth: 190 }} />}
+      {kieu === 'luoi' && <div className="xb-seg" role="group" aria-label="Cỡ hình">
+        {MAT.map(([k, t]) => <button key={k} className={cfg.mat === k ? 'on' : ''} onClick={() => doi({ mat: k })}>{t}</button>)}</div>}
+      {tong && kieu !== 'ss' && <span className="xb-dem">{fmt(ds.length)} mã</span>}
+    </div>);
+  if (kieu === 'ss') return <>{thanh}<SoSanh cfg={cfg} doi={doi} d={ss} spm={spm} onMo={onMo} ghimMa={ghimMa} /></>;
+  if (!tong) return <>{thanh}<div className="xb-dang">Đang tải…</div></>;
+  if (!ds.length) return <>{thanh}<Trong /></>;
+  const xem = ds.slice(0, gioiHan);
   const max = Math.max(1, ...ds.map((x) => x[1]));
-  const the = (x) => {
-    const m = spm[x[0]] || [];
-    return (
-      <button key={x[0]} className="xb-the" onClick={() => onMo(x[0])} aria-label={`${x[0]}: ${fmt(x[1])} sản phẩm`}>
-        <span className="anh"><Anh url={m[0]} ma={x[0]} /></span>
+  const o = (x, i) => kieu === 'the'
+    ? <TheSp key={x[0]} x={x} spm={spm} nb={tong.nb} hang={sx === 'nhieu' ? i + 1 : 0} onMo={onMo} />
+    : (
+      <button key={x[0]} className="xb-hinh" onClick={() => onMo(x[0])} aria-label={`${x[0]}: ${fmt(x[1])} sản phẩm`}>
+        <span className="anh"><Anh url={spm[x[0]]?.[0]} ma={x[0]} /></span>
         <span className="sl">{fmt(x[1])}</span>
-        <span className="duoi"><b>{x[0]}</b><small>{m[2] || NG_TEN[m[1]] || ''}</small>
+        <span className="duoi"><b>{x[0]}</b><Doi sl={x[1]} sl0={x[3]} />
           <span className="thanh"><i style={{ width: `${(x[1] / max) * 100}%` }} /></span></span>
       </button>);
-  };
-  const xem = ds.slice(0, gioiHan);
+  const lop = kieu === 'the' ? 'xb-ds-sp' : 'xb-luoi hinh';
   if (sx === 'nhom') {
     const nhom = []; let cur = null;
-    for (const x of xem) {
+    xem.forEach((x) => {
       const k = spm[x[0]]?.[2] || 'Chưa phân nhóm';
       if (!cur || cur.k !== k) { cur = { k, o: [], s: 0 }; nhom.push(cur); }
       cur.o.push(x); cur.s += x[1];
-    }
-    return (<>
+    });
+    return (<>{thanh}{kieu === 'the' && <ChuGiaiHo tong={tong} />}
       {nhom.map((g) => (
         <section key={g.k} className="xb-ngay">
           <h2 className="xb-ngay-h"><span>{g.k}</span><b>{fmt(g.s)} sản phẩm · {g.o.length} mã</b></h2>
-          <div className="xb-luoi the">{g.o.map(the)}</div>
+          <div className={lop}>{g.o.map((x) => o(x, 0))}</div>
         </section>))}
-      <div ref={canh} className="xb-canh" />
-    </>);
+      <div ref={canh} className="xb-canh" /></>);
   }
-  return (<><div className="xb-luoi the">{xem.map(the)}</div><div ref={canh} className="xb-canh" /></>);
+  return (<>{thanh}{kieu === 'the' && <ChuGiaiHo tong={tong} />}<div className={lop}>{xem.map(o)}</div><div ref={canh} className="xb-canh" /></>);
 }
 
-// ---------- Chế độ 3: Thống kê ----------
-function ThongKe({ cfg, doi, tk, tong, spm, tenNhom, onMo, moNgay, ghimMa }) {
-  if (cfg.tk === 'ky') return <ToanKy tong={tong} spm={spm} tenNhom={tenNhom} onMo={onMo} />;
-  if (cfg.tk === 'ss') return <SoSanh cfg={cfg} doi={doi} d={tk} spm={spm} tenNhom={tenNhom} onMo={onMo} ghimMa={ghimMa} />;
-  if (!tk) return <div className="xb-dang">Đang tính…</div>;
-  if (!tk.ky.length) return <Trong />;
-  const buoc = tk.buoc;
-  const xuoi = [...tk.ky].reverse();
-  const tb = tk.ky.reduce((s, x) => s + Number(x[1]), 0) / tk.ky.length;
-  return (
-    <>
-      <div className="xb-the-tk">
-        <div className="xb-tk-dau"><b>{TK.find((x) => x[0] === buoc)?.[1]}</b><span>Trung bình {fmt(Math.round(tb))} / {buoc === 'ngay' ? 'ngày' : buoc === 'tuan' ? 'tuần' : 'tháng'}</span></div>
-        <Cot ds={xuoi.map((x) => [x[0], Number(x[1])])} nhan={(k) => nhanKy(k, buoc)} tieuDe="Tổng bán theo kỳ" cao={110} />
-        <div className="xb-cot-chu"><span>{nhanKy(xuoi[0][0], buoc)}</span><span>{nhanKy(xuoi[xuoi.length - 1][0], buoc)}</span></div>
-      </div>
-      {tk.ky.map(([k, s, soMa, ds]) => {
-        const a = buoc === 'ngay' ? k : k < tk.tu ? tk.tu : k;
-        const bRaw = buoc === 'ngay' ? k : buoc === 'tuan' ? themNgay(k, 6) : isoVN(new Date(Number(k.slice(0, 4)), Number(k.slice(5, 7)), 0));
-        const b = bRaw > tk.den ? tk.den : bRaw;
-        return (
-          <section key={k} className="xb-ky">
-            <h2 className="xb-ngay-h"><span>{nhanKy(k, buoc)}</span><b>{fmt(s)} sản phẩm · {fmt(soMa)} mã</b></h2>
-            <div className="xb-luoi nho">
-              {ds.map(([mm, sl]) => (
-                <button key={mm} className="xb-o nho" onClick={() => onMo(mm)} aria-label={`${mm}: ${fmt(sl)}`}>
-                  <Anh url={spm[mm]?.[0]} ma={mm} /><span className="sl">{fmt(sl)}</span><span className="phu"><b>{mm}</b></span>
-                </button>))}
-              {soMa > ds.length && <button className="xb-o them" onClick={() => moNgay(a, b)}>+{fmt(soMa - ds.length)} mã<br /><small>xem tất cả</small></button>}
-            </div>
-          </section>);
-      })}
-    </>);
-}
-
-function ToanKy({ tong, spm, tenNhom, onMo }) {
-  if (!tong) return <div className="xb-dang">Đang tính…</div>;
-  if (!tong.sp.length) return <Trong />;
-  const maxK = Math.max(1, ...tong.kenh.map((x) => x[1]));
-  const ngTong = Object.values(tong.ng || {}).reduce((s, v) => s + Math.max(0, v), 0) || 1;
-  return (
-    <>
-      <div className="xb-kpis">
-        <div className="xb-kpi"><small>Tổng bán</small><b className="lon">{fmt(tong.tong)}</b><em>{ddmm(tong.tu)} – {ddmm(tong.den)}</em></div>
-        <div className="xb-kpi"><small>Trung bình / ngày</small><b className="lon">{fmt(Math.round(tong.tong / tong.so_ngay))}</b><em>{fmt(tong.so_ngay)} ngày</em></div>
-        <div className="xb-kpi"><small>Số mã có bán</small><b className="lon">{fmt(tong.so_ma)}</b><em>mã mẹ (gộp size)</em></div>
-        <div className="xb-kpi"><small>Khách trả (đội sale)</small><b className="lon">{fmt(tong.tra)}</b><em>đã trừ khỏi tổng</em></div>
-      </div>
-      <div className="xb-hai">
-        <div className="xb-the-tk">
-          <div className="xb-tk-dau"><b>Theo kênh</b></div>
-          <ul className="xb-ds-kenh">
-            {tong.kenh.map(([g, s]) => (
-              <li key={g}><i style={{ background: MAU[g] }} /><span><b>{tenNhom[g] || NGAN[g] || g}</b></span>
-                <em><u style={{ width: `${(Math.max(0, s) / maxK) * 100}%`, background: MAU[g] }} /></em><strong>{fmt(s)}</strong></li>))}
-          </ul>
-        </div>
-        <div className="xb-the-tk">
-          <div className="xb-tk-dau"><b>Theo ngày</b><span>{fmt(tong.ngay.length)} ngày có bán</span></div>
-          <Cot ds={tong.ngay} nhan={nhanNgay} tieuDe="Tổng bán theo ngày" cao={110} />
-          <div className="xb-cot-chu"><span>{ddmm(tong.ngay[0]?.[0])}</span><span>{ddmm(tong.ngay[tong.ngay.length - 1]?.[0])}</span></div>
-          <div className="xb-ng">
-            {NG.filter(([k]) => tong.ng?.[k]).map(([k, t]) => (
-              <span key={k}><b>{t}</b>{fmt(tong.ng[k])} · {Math.round((Math.max(0, tong.ng[k]) / ngTong) * 100)}%</span>))}
-          </div>
-        </div>
-      </div>
-      <section className="xb-ky">
-        <h2 className="xb-ngay-h"><span>Dẫn đầu cả kỳ</span><b>{fmt(Math.min(60, tong.sp.length))} / {fmt(tong.sp.length)} mã</b></h2>
-        <div className="xb-luoi nho">
-          {tong.sp.slice(0, 60).map(([mm, sl]) => (
-            <button key={mm} className="xb-o nho" onClick={() => onMo(mm)} aria-label={`${mm}: ${fmt(sl)}`}>
-              <Anh url={spm[mm]?.[0]} ma={mm} /><span className="sl">{fmt(sl)}</span><span className="phu"><b>{mm}</b></span>
-            </button>))}
-        </div>
-      </section>
-    </>);
-}
-
-function SoSanh({ cfg, doi, d, spm, tenNhom, onMo, ghimMa }) {
+function SoSanh({ cfg, doi, d, spm, onMo, ghimMa }) {
   const theo = cfg.ssTheo;
-  const nhanCot = (c) => theo === 'kenh' ? (NGAN[c] || tenNhom[c] || c) : theo === 'thang' ? c.slice(5, 7) + '/' + c.slice(0, 4) : theo === 'tuan' ? 'T. ' + ddmm(c) : ddmm(c);
-  const max = d ? Math.max(1, ...d.hang.flatMap((h) => Object.values(h[2]))) : 1;
+  const ok = d && d.theo === theo;
+  const nhanCot = (c) => theo === 'kenh' ? (HO_CUA[c]?.k === 'tt' ? 'TikTok ' + TEN_NHOM[c].toLowerCase() : TEN_NHOM[c] || c)
+    : theo === 'kv' ? c : theo === 'thang' ? c.slice(5, 7) + '/' + c.slice(0, 4) : theo === 'tuan' ? 'T. ' + ddmm(c) : ddmm(c);
+  const max = ok ? Math.max(1, ...d.hang.flatMap((h) => Object.values(h[2]))) : 1;
   return (
     <>
       <div className="xb-ss-dk">
-        <span>So sánh theo</span>
-        {[['ngay', 'Ngày'], ['tuan', 'Tuần'], ['thang', 'Tháng'], ['kenh', 'Kênh']].map(([k, t]) =>
-          <button key={k} className={'xb-chip' + (theo === k ? ' on' : '')} onClick={() => doi({ ssTheo: k })}>{t}</button>)}
-        <span className="xb-vach" />
+        <span>So theo</span>
+        <div className="xb-seg">{[['ngay', 'Ngày'], ['tuan', 'Tuần'], ['thang', 'Tháng'], ['kenh', 'Kênh'], ['kv', 'Khu vực']].map(([k, t]) =>
+          <button key={k} className={theo === k ? 'on' : ''} onClick={() => doi({ ssTheo: k })}>{t}</button>)}</div>
         {cfg.ghim.length ? <>
           <span>Mã đã chọn</span>
           {cfg.ghim.map((mm) => <button key={mm} className="xb-chip on" onClick={() => ghimMa(mm)} title="Bỏ khỏi so sánh">{mm} ×</button>)}
           <button className="xb-chip" onClick={() => doi({ ghim: [] })}>Bỏ chọn hết</button>
         </> : <>
           <span>Số mã dẫn đầu</span>
-          {[10, 20, 40].map((n) => <button key={n} className={'xb-chip' + (cfg.ssTop === n ? ' on' : '')} onClick={() => doi({ ssTop: n })}>{n}</button>)}
-          <em className="xb-goi-y">Mở 1 sản phẩm → “Thêm vào so sánh” để so các mã tự chọn</em>
+          <div className="xb-seg">{[10, 20, 40].map((n) => <button key={n} className={cfg.ssTop === n ? 'on' : ''} onClick={() => doi({ ssTop: n })}>{n}</button>)}</div>
         </>}
       </div>
-      {!d ? <div className="xb-dang">Đang tính…</div> : !d.hang.length ? <Trong /> : (
+      {!cfg.ghim.length && <p className="xb-ghi">Muốn so các mã tự chọn: mở một sản phẩm rồi bấm “+ So sánh”.</p>}
+      {!ok ? <div className="xb-dang">Đang tính…</div> : !d.hang.length ? <Trong /> : (
         <div className="xb-mt-khung">
           <table className="xb-mt">
             <thead><tr><th className="dinh">Sản phẩm</th><th>Tổng</th>{d.cot.map(([c]) => <th key={c}>{nhanCot(c)}</th>)}</tr></thead>
@@ -712,13 +905,112 @@ function SoSanh({ cfg, doi, d, spm, tenNhom, onMo, ghimMa }) {
                   })}
                 </tr>))}
             </tbody>
-            <tfoot><tr><th className="dinh">Tổng cột (mọi mã)</th><td className="tong">{fmt(d.cot.reduce((s, x) => s + Number(x[1]), 0))}</td>
+            <tfoot><tr><th className="dinh">Tổng (mọi mã)</th><td className="tong">{fmt(d.cot.reduce((s, x) => s + Number(x[1]), 0))}</td>
               {d.cot.map(([c, t]) => <td key={c}>{fmt(t)}</td>)}</tr></tfoot>
           </table>
         </div>)}
     </>);
 }
 
+// ---------- Một dòng báo cáo (kênh / khu vực): hạng · tên · số · thanh · tăng giảm · sản phẩm bán chạy ----------
+function DongBc({ hang, ten, phu, sl, sl0, soMa, max, mau, sp, spm, onMo, onRieng }) {
+  return (
+    <div className="xb-bc">
+      <div className="xb-bc-d1">
+        <span className="hang">{hang}</span>
+        <span className="ten"><b>{ten}</b>{phu && <small>{phu}</small>}</span>
+        <strong>{fmt(sl)}</strong>
+        <span className="d"><Doi sl={sl} sl0={sl0} /></span>
+      </div>
+      <div className="xb-bc-vach"><u style={{ width: `${(Math.max(0, sl) / max) * 100}%`, background: mau || 'var(--teal)' }} /></div>
+      <DaiSp ds={sp} spm={spm} onMo={onMo} />
+      <div className="xb-bc-chan"><span>{fmt(soMa)} mã có bán</span>{onRieng && <button className="xb-lk" onClick={onRieng}>Xem riêng ›</button>}</div>
+    </div>);
+}
+
+// =====================================================================================================
+// MỤC 4 — KÊNH: họ kênh → nhóm → từng tài khoản / đội, kèm sản phẩm bán chạy của từng kênh
+// =====================================================================================================
+function BcKenh({ d, spm, onMo, onRieng }) {
+  const [mo, setMo] = useState({});
+  if (!d) return <div className="xb-dang">Đang tính…</div>;
+  if (!d.ds.length) return <Trong />;
+  const tong = d.tong || 1;
+  const ho = HO.map((h) => {
+    const dong = d.ds.filter((x) => h.nhom.includes(x[0]));
+    return { ...h, dong, sl: dong.reduce((s, x) => s + x[3], 0), sl0: dong.reduce((s, x) => s + x[4], 0) };
+  }).filter((h) => h.dong.length).sort((a, b) => b.sl - a.sl);
+  const tomTat = ho.map((h) => ({ k: h.k, ten: h.ten, sl: h.sl, sl0: h.sl0, mau: h.mau }));
+  return (
+    <div className="xb-tq">
+      <section className="xb-the">
+        <div className="xb-the-dau"><h2>Tỷ trọng các kênh</h2><span className="xb-dem">{fmt(d.tong)} sản phẩm</span></div>
+        <DsThanh ds={tomTat} />
+      </section>
+      {ho.map((h) => {
+        const nhom = h.nhom.map((g) => ({ g, dong: h.dong.filter((x) => x[0] === g) })).filter((x) => x.dong.length);
+        return (
+          <section key={h.k} className="xb-the">
+            <div className="xb-the-dau"><h2><i className="cham" style={{ background: h.mau }} />{h.ten}</h2>
+              <span className="xb-dem"><b>{fmt(h.sl)}</b> · {Math.round((h.sl / tong) * 100)}% <Doi sl={h.sl} sl0={h.sl0} /></span></div>
+            {nhom.map(({ g, dong }) => {
+              const k = h.k + g; const het = mo[k] || dong.length <= 6;
+              const max = Math.max(1, ...h.dong.map((x) => x[3]));
+              const s = dong.reduce((a, x) => a + x[3], 0);
+              return (
+                <div key={g} className="xb-bc-nhom">
+                  {nhom.length > 1 && <h3>{TEN_NHOM[g]}<span>{fmt(s)} sản phẩm · {fmt(dong.length)} {TEN_CON[h.k] || 'kênh'}</span></h3>}
+                  <div className="xb-bc-ds">
+                    {(het ? dong : dong.slice(0, 6)).map((x, i) => (
+                      <DongBc key={x[1]} hang={i + 1} ten={x[2]} phu={h.k === 'tt' && x[1] && x[2] !== '@' + x[1] ? '@' + x[1] : ''} sl={x[3]} sl0={x[4]} soMa={x[5]} max={max} mau={h.mau}
+                        sp={x[6]} spm={spm} onMo={onMo} onRieng={() => onRieng(h.dong.length === 1 ? x[0] : x[0] + '|' + x[1])} />))}
+                  </div>
+                  {!het && <button className="xb-them" onClick={() => setMo((m) => ({ ...m, [k]: true }))}>Xem thêm {fmt(dong.length - 6)} {TEN_CON[h.k] || 'kênh'}</button>}
+                </div>);
+            })}
+          </section>);
+      })}
+    </div>);
+}
+
+// =====================================================================================================
+// MỤC 5 — KHU VỰC: tỉnh / thành mua nhiều, kèm sản phẩm bán chạy của từng nơi
+// =====================================================================================================
+function BcKhuVuc({ d, spm, onMo, onRieng }) {
+  const [het, setHet] = useState(false);
+  if (!d) return <div className="xb-dang">Đang tính…</div>;
+  const co = d.ds.filter((x) => x[0] !== '');
+  const khong = d.ds.find((x) => x[0] === '');
+  const tongCo = co.reduce((s, x) => s + x[3], 0);
+  if (!co.length) return (
+    <div className="xb-trong"><b>Kỳ này chưa có đơn online có địa chỉ</b>
+      <span>Khu vực lấy theo tỉnh / thành giao hàng của đơn TikTok, Website, Fanpage và một phần Shopee. Đội sale bán trực tiếp không có tỉnh.</span></div>);
+  const mien = MIEN_DS.map((m) => {
+    const ds = co.filter((x) => mienCua(x[0]) === m);
+    return { k: m, ten: m, sl: ds.reduce((s, x) => s + x[3], 0), sl0: ds.reduce((s, x) => s + x[4], 0), phu: `${ds.length} tỉnh thành` };
+  }).filter((x) => x.sl > 0).sort((a, b) => b.sl - a.sl);
+  const max = Math.max(1, ...co.map((x) => x[3]));
+  const xem = het ? co : co.slice(0, 12);
+  return (
+    <div className="xb-tq">
+      <section className="xb-the">
+        <div className="xb-the-dau"><h2>Theo miền</h2><span className="xb-dem">{fmt(tongCo)} sản phẩm có địa chỉ</span></div>
+        <DsThanh ds={mien} />
+        <p className="xb-ghi">Khu vực = tỉnh / thành giao hàng của đơn online (TikTok, Website, Fanpage, một phần Shopee), đã gộp theo 34 tỉnh thành hiện nay.
+          {khong ? ` Còn ${fmt(khong[3])} sản phẩm không có tỉnh: đội sale bán trực tiếp và đơn Shopee bị sàn ẩn địa chỉ.` : ''}</p>
+      </section>
+      <section className="xb-the">
+        <div className="xb-the-dau"><h2>Theo tỉnh / thành</h2><span className="xb-dem">{fmt(co.length)} nơi có đơn</span></div>
+        <div className="xb-bc-ds">
+          {xem.map((x, i) => (
+            <DongBc key={x[0]} hang={i + 1} ten={x[0] === 'Khác' ? 'Khác (địa chỉ không rõ)' : x[0]} phu={`${mienCua(x[0]) && mienCua(x[0]) !== x[0] ? mienCua(x[0]) + ' · ' : ''}${Math.round((x[3] / (tongCo || 1)) * 100)}% tổng`}
+              sl={x[3]} sl0={x[4]} soMa={x[5]} max={max} sp={x[6]} spm={spm} onMo={onMo} onRieng={x[0] === 'Khác' ? null : () => onRieng(x[0])} />))}
+        </div>
+        {!het && co.length > 12 && <button className="xb-them" onClick={() => setHet(true)}>Xem thêm {fmt(co.length - 12)} tỉnh thành</button>}
+      </section>
+    </div>);
+}
+
 function Trong() {
-  return <div className="xb-trong"><b>Chưa có lượt bán nào khớp bộ lọc</b><span>Thử chọn khoảng thời gian dài hơn, thêm kênh hoặc bỏ lọc ngành.</span></div>;
+  return <div className="xb-trong"><b>Chưa có lượt bán nào khớp bộ lọc</b><span>Thử chọn khoảng thời gian dài hơn, thêm kênh hoặc bật thêm loại hàng.</span></div>;
 }
