@@ -164,6 +164,6 @@ revoke execute on function chiahang._fn_xb_lam(jsonb, interval), chiahang._fn_xb
 
 -- =====================================================================================================
 -- 315d (ĐÃ CHẠY 03/12): mỗi nguồn soát phần gần tối đa 1 lần / phút (mốc xb_ky ngày giả 2000-01-03).
--- 315e (CHỜ ANH ĐỒNG Ý — máy chủ hỏi xác nhận chưa ai bấm): soát 3 tầng — 3 ngày gần nhất 1 phút / lần,
+-- 315e (ĐÃ CHẠY 03/12 11:25): soát 3 tầng — 3 ngày gần nhất 1 phút / lần,
 --   từ ngày thứ 4 đến 35 ngày trước 10 phút / lần, cũ hơn 6 giờ / lần; ngân sách 0,6 giây. Bản đầy đủ: sql/315e_xem_ban_soat_3_tang.sql
 -- =====================================================================================================

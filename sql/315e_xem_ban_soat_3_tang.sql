@@ -1,5 +1,5 @@
 -- =====================================================================================================
--- 315e — CHỜ ANH ĐỒNG Ý. Theo dõi hàng bán: soát bảng đệm 3 tầng (NEW - 315e)
+-- 315e — ĐÃ CHẠY 03/12/2026 11:25. Theo dõi hàng bán: soát bảng đệm 3 tầng (NEW - 315e)
 --   3 ngày gần nhất: 1 phút / lần · từ ngày thứ 4 đến 35 ngày trước: 10 phút / lần · cũ hơn: 6 giờ / lần.
 --   Mốc soát lưu ở xb_ky (ngày giả 2000-01-02/03/04), ky = 'từ|đến' đã soát. Ngân sách 0,6 giây / lần gọi.
 --   Đo 03/12: soát 3 ngày TikTok 0,11 giây, Nhanh 0,05 giây (thay vì 35 ngày ~1 giây mỗi phút).
