@@ -1,5 +1,5 @@
 -- =====================================================================================================
--- 316 — CHỜ DUYỆT (chưa chạy trên máy chủ). THEO DÕI HÀNG BÁN bản 2 (3.177): báo cáo trực quan cho người quản trị
+-- 316 — ĐÃ CHẠY 03/12/2026 14:45 (đã nạp lại bảng đệm toàn bộ; đối chiếu hôm qua TikTok 871 = 871, Đội sale 2.879 = 2.879).
 --   Đã chạy thử 03/12 trên Postgres tại chỗ với dữ liệu giả: tạo hàm, nạp bảng đệm, gọi đủ 8 hàm, màn hình mới đọc đúng.
 --   NEW - 316: thêm KHU VỰC (tỉnh / thành người mua — đơn TikTok + Nhanh; chuẩn hoá về 34 tỉnh thành hiện hành),
 --              so với kỳ trước (tính đến cùng giờ), báo cáo theo kênh / theo khu vực có sẵn sản phẩm bán chạy,

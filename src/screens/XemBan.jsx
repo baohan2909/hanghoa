@@ -6,7 +6,7 @@
 //   Nguyên tắc bản 2: số liệu hiện sẵn trên màn (không phải bấm vào mới thấy); thanh trên cùng cao cố định —
 //   không co giãn khi cuộn; chọn kênh ngay trên thanh (không mở bảng che màn hình); điện thoại có thanh mục ở đáy.
 // =====================================================================================================
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { sb } from '../lib/supabase.js';
 import { DateBox, Sel, isoVN } from '../lib/ui.jsx';
@@ -115,7 +115,11 @@ function Anh({ url, ma }) {
 }
 
 // ---------- Tăng / giảm so với kỳ trước (mũi tên + chữ, không chỉ dựa vào màu) ----------
+// NEW - 3.177: kỳ trước rơi vào lúc chưa có dữ liệu (máy chủ trả tu0 > den0) → không so, tránh "tăng 3.000%" sai
+const CoKyTruoc = createContext(true);
 function Doi({ sl, sl0 }) {
+  const coKy = useContext(CoKyTruoc);
+  if (!coKy) return null;
   const a = Number(sl || 0); const b = Number(sl0 || 0);
   if (b <= 0 && a <= 0) return null;
   if (b <= 0) return <span className="xb-doi moi">mới</span>;
@@ -521,7 +525,9 @@ export default function XemBan({ user, dangXuat, capNhat, onThoat }) {
   const nhanKyDang = cfg.ky === 'tc' ? (tu === den ? ddmm(tu) : `${ddmm(tu)} – ${ddmm(den)}`) : KY_TEN[cfg.ky];
   const tb = tong ? tong.tong / (tong.so_ngay || 1) : 0;
 
+  const coKyTruoc = !tong || String(tong.tu0) <= String(tong.den0);
   return (
+    <CoKyTruoc.Provider value={coKyTruoc}>
     <div className={'xb mat-' + cfg.mat} ref={goc} onClick={() => { setMoMenu(false); }}>
       <header className="xb-dau" ref={dauRef}>
         <div className="xb-a">
@@ -631,6 +637,7 @@ export default function XemBan({ user, dangXuat, capNhat, onThoat }) {
           </div>
         </div>, document.body)}
     </div>
+    </CoKyTruoc.Provider>
   );
 }
 
