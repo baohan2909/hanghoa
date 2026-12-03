@@ -1,5 +1,5 @@
 -- =====================================================================================================
--- 315f — CHỜ ANH ĐỒNG Ý. Theo dõi hàng bán: câu soát chạy với ngày cụ thể (NEW - 315f)
+-- 315f — ĐÃ CHẠY 03/12/2026 11:43. Theo dõi hàng bán: câu soát chạy với ngày cụ thể (NEW - 315f)
 --   Đo 03/12: trong hàm, câu soát TikTok 3 ngày mất 0,76 giây do máy chủ chọn cách đọc dở (không biết ngày cụ thể);
 --   chạy bằng EXECUTE với ngày cụ thể → 0,05 giây. Tầng 4–35 ngày giãn 10 → 30 phút / lần (TikTok 2,1 giây, Nhanh 0,9 giây / lần soát).
 -- =====================================================================================================
