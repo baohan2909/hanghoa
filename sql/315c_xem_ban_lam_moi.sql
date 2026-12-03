@@ -161,3 +161,9 @@ revoke execute on function chiahang._fn_xb_lam(jsonb, interval), chiahang._fn_xb
 
 -- Chạy riêng sau khi áp dụng (chữ ký đổi công thức → nạp lại bảng đệm 1 lần, ~40 giây):
 -- select chiahang._fn_xb_lam(jsonb_build_object('tu', date '2024-10-01', 'den', current_date, 'gf', jsonb_build_array('tt:KENH','tt:CH','tt:DOISALE','tt:KOL','tt:KHAC','ds','nh:42','nh:10','nh:41','nh:web'), 'sub', '[]'::jsonb), interval '10 minutes');
+
+-- =====================================================================================================
+-- 315d (ĐÃ CHẠY 03/12): mỗi nguồn soát phần gần tối đa 1 lần / phút (mốc xb_ky ngày giả 2000-01-03).
+-- 315e (CHỜ ANH ĐỒNG Ý — máy chủ hỏi xác nhận chưa ai bấm): soát 3 tầng — 3 ngày gần nhất 1 phút / lần,
+--   từ ngày thứ 4 đến 35 ngày trước 10 phút / lần, cũ hơn 6 giờ / lần; ngân sách 0,6 giây. Bản đầy đủ: sql/315e_xem_ban_soat_3_tang.sql
+-- =====================================================================================================

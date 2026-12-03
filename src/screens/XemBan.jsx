@@ -258,6 +258,7 @@ export default function XemBan({ user, dangXuat, capNhat, onThoat }) {
   const spm = spmRef.current;
 
   const [kenh, setKenh] = useState(null);
+  const [lanKenh, setLanKenh] = useState(0);        // mỗi lần danh mục kênh về (máy chủ vừa làm mới bảng đệm) → tải lại tổng
   const [tong, setTong] = useState(null);
   const [loi, setLoi] = useState('');
   const [nhacLai, setNhacLai] = useState(0);        // tăng → tải lại tất cả
@@ -290,7 +291,7 @@ export default function XemBan({ user, dangXuat, capNhat, onThoat }) {
   // danh mục kênh + giờ cập nhật
   useEffect(() => {
     let song = true;
-    const tai = () => goi('fn_xb_kenh', { p_token: token }).then((d) => { if (song) { setKenh(d); setLoi(''); } }, (e) => song && baoLoi(e));
+    const tai = () => goi('fn_xb_kenh', { p_token: token }).then((d) => { if (song) { setKenh(d); setLoi(''); setLanKenh((v) => v + 1); } }, (e) => song && baoLoi(e));
     tai();
     const t = setInterval(() => { if (document.visibilityState === 'visible') tai(); }, 5 * 60000);
     return () => { song = false; clearInterval(t); };
@@ -308,6 +309,7 @@ export default function XemBan({ user, dangXuat, capNhat, onThoat }) {
     } catch (e) { if (id === lanTong.current) baoLoi(e); }
   }, [token, khoaLoc, napSpm, baoLoi]);
   useEffect(() => { setTong(null); taiTong(); }, [taiTong, nhacLai]);
+  useEffect(() => { if (lanKenh > 0) taiTong(); }, [lanKenh]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------- Trình tự bán ----------
   const [chuoi, setChuoi] = useState({ dong: [], het: false, dang: false });
