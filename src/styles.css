@@ -8338,3 +8338,19 @@ button.xb-thanh-o { cursor: pointer; }
 .xbq-dn b { font-size: 16px; color: var(--ink); }
 .xbq-dn em { font-style: normal; font-size: 12px; color: var(--ink-2); }
 @media (max-width: 640px) { .xbq-hang { grid-template-columns: 1fr; } }
+
+/* NEW - 3.178 Chia từng đội: hàng Tổng ở đầu bảng (dính cùng tiêu đề) + nút ẩn / hiện nón vải sale */
+.ch-tbl thead tr.tong th { top: 70px; height: 30px; padding: 0 8px; background: #EEF5F4; color: var(--ink); font-size: 12.5px; font-weight: 800;
+  font-variant-numeric: tabular-nums; text-align: center; border-bottom: 1px solid #D5E6E3; }
+.ch-tbl thead tr.tong th.l { text-align: left; font-weight: 600; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ch-tbl thead tr.tong th.l b { color: var(--ink); font-weight: 800; }
+.ch-tbl thead tr.tong th.l small { font-size: 11px; color: var(--teal-deep); font-weight: 700; }
+.ch-tbl thead tr.tong th.c-them { background: #DCEFEC; color: var(--teal-deep); }
+.ch-tbl thead tr.tong th.c-thung { background: #EFE8DA; }
+.ch-tbl thead tr.tong .mo { color: #B5BCC8; font-weight: 500; }
+.ch-ban.gon .ch-tbl thead tr.tong th { top: 62px; height: 28px; font-size: 12px; }
+.ch-nv { height: 30px; padding: 0 10px; border-radius: 15px; border: 1px dashed #C9CFD8; background: #fff; color: var(--ink-2); font-size: 12px; font-weight: 600;
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; }
+.ch-nv i { font-style: normal; font-size: 11px; font-weight: 700; color: var(--ink-3, #8A93A3); }
+.ch-nv:disabled { cursor: default; opacity: .85; }
+.ch-nv.mo { border-style: solid; border-color: var(--teal); color: var(--teal-deep); }

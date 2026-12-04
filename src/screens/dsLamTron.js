@@ -164,3 +164,31 @@ export function chiaTyTrong(T, ds, q) {
   const lech = canBang(a, ds.map((d) => ({ ...d, raw: raw[d.k], tran: tranCua(d) })), T, q);
   return { a, raw, lech };
 }
+
+// ============================================================================
+// NEW - 3.178 ẨN NÓN VẢI SALE khi chia hàng đội sale (anh yêu cầu 04/12/2026: "khi nào có sale thì mở ra sau")
+//   tham_so 'ds_an_non_vai_sale' (GLOBAL): true = ẩn (mặc định khi chưa có), false = hiện. Chỉ ADMIN bật / tắt.
+//   Mã nón vải đội đang có tồn / đang về / trong thùng / đã nhập số chia thì VẪN hiện (không làm mất số).
+// ============================================================================
+let anNvNho = null;
+const anNvNghe = new Set();
+export function useAnNonVai() {
+  const [an, setAn] = useState(anNvNho ?? true);
+  useEffect(() => {
+    anNvNghe.add(setAn);
+    if (anNvNho == null) {
+      sb.from('tham_so').select('gia_tri').eq('key', 'ds_an_non_vai_sale').eq('pham_vi', 'GLOBAL').maybeSingle()
+        .then(({ data }) => { anNvNho = data?.gia_tri === false ? false : true; anNvNghe.forEach((f) => f(anNvNho)); });
+    }
+    return () => { anNvNghe.delete(setAn); };
+  }, []);
+  const dat = async (token, v) => {
+    const { error } = await sb.rpc('fn_luu_tham_so', { p_token: token, p_key: 'ds_an_non_vai_sale', p_pham_vi: 'GLOBAL', p_gia_tri: !!v,
+      p_mo_ta: 'Chia hàng đội sale: true = ẩn nón vải sale (kho SA05002), false = hiện — bật lại khi có đợt sale nón vải' });
+    if (error) return error.message;
+    anNvNho = !!v; anNvNghe.forEach((f) => f(anNvNho));
+    return null;
+  };
+  return [an, dat];
+}
+export const laNonVai = (n1) => /^n[oó]n v[aả]i/i.test(String(n1 || '').normalize('NFC').trim());

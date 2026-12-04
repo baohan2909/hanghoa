@@ -6,7 +6,7 @@ import { useOdooCfg, odooTheoNguon } from '../lib/odoo.js';
 import { AnhSP } from './DsBanChia.jsx';
 import { KHO_TEN, TrangThaiLuu, baoLoiXacNhan, fmtN, gio, lsDel, lsGet, lsSet, ngayGio, so, tenNgan, tenPhieu, soFile, useNhap, xuatHaiFile, xuatPhieu, xuatPhieuThung,
   useHoiGhiChu, ghiChuMacDinh, nhoGhiChu, odooTuKq, odooTuPhieu, HopVuot } from './dsChung.jsx';
-import { useLamTron, quyTac, lenMuc, xuongMuc, hoMau, kGia } from './dsLamTron.js';
+import { useLamTron, quyTac, lenMuc, xuongMuc, hoMau, kGia, useAnNonVai, laNonVai } from './dsLamTron.js';
 import { useTuyChinh, sapTheo, HopTuyChinh } from './DsTuyChinh.jsx';
 import DsDoiMoi from './DsDoiMoi.jsx';
 import DsChiaMoi from './DsChiaMoi.jsx';
@@ -196,6 +196,7 @@ function ChiaDoi({ dsDoi, ts, taoDoi, moDoiMoi }) {
   const cotHien = useMemo(() => cotDs.filter((c) => c.hien), [cotDs]);
   const locDs = useMemo(() => sapTheo(LOC_MAC_DINH, tc.loc), [tc.loc]);
   const cfgLT = useLamTron();
+  const [anNV, datAnNV] = useAnNonVai();   // NEW - 3.178 ẩn nón vải sale
   const [hoiGhiChu, hopGhiChu, chonOdoo] = useHoiGhiChu();
   // NEW - 3.155: chia vượt tồn kho sale (hàng đã về nhưng chưa xác nhận nhập) — bảng cảnh báo, bấm "Vẫn đẩy" mới gửi
   const [hoiVuot, setHoiVuot] = useState(null);
@@ -281,7 +282,7 @@ function ChiaDoi({ dsDoi, ts, taoDoi, moDoiMoi }) {
   // Phụ kiện: chia từ kho PK05001 (tồn khả dụng riêng), hàng Sale: SA05001 + SA05002
   const dong = useMemo(() => {
     const cs = kq?._cs || cuaSo;   // NEW - 3.177.1: chia đúng số ngày của bộ số đang hiện (đổi Sức bán mà số cũ chưa tải xong không bị chia lệch)
-    const rows = (kq?.rows || []).map((r) => {
+    const rows0 = (kq?.rows || []).map((r) => {
       const pk = !!r[14];
       const ban = r[5], v = ban / cs, co = r[8] + r[9], kd = pk ? (r[13] || 0) : r[10] + r[11];
       const th = trongThung.m[r[0]] || 0;
@@ -311,6 +312,9 @@ function ChiaDoi({ dsDoi, ts, taoDoi, moDoiMoi }) {
         pk, nhomMa, size, gia, nguonGia: r[16] || null, banMang: r[17] || 0, qt, can, len, thieu, tuiMacDinh, hm: pk ? '' : hoMau(r[1]), thuHoi,
         lechMuc: them > 0 && qt.buoc > 1 && lenMuc(them, qt) !== them };
     });
+    // NEW - 3.178: ẩn nón vải sale — trừ mã đội đang có tồn / đang về / trong thùng / đã nhập số chia
+    const rows = anNV ? rows0.filter((x) => x.pk || !laNonVai(x.n1) || x.ton || x.ve || x.th || x.them) : rows0;
+    rows.soAnNV = rows0.length - rows.length;
     // tổng bán theo nhóm mã (mẫu + màu, bỏ size) — cho chế độ "Theo mã sản phẩm"
     const banNhom = {}, soNhom = {};
     rows.forEach((x) => { banNhom[x.nhomMa] = (banNhom[x.nhomMa] || 0) + x.ban; soNhom[x.nhomMa] = (soNhom[x.nhomMa] || 0) + 1; });
@@ -331,7 +335,7 @@ function ChiaDoi({ dsDoi, ts, taoDoi, moDoiMoi }) {
       x.canh = c;
     });
     return rows;
-  }, [kq, sua, trongThung, cuaSo, mucTieu, heSo, sapHet, tonLau, cfgLT]);
+  }, [kq, sua, trongThung, cuaSo, mucTieu, heSo, sapHet, tonLau, cfgLT, anNV]);
 
   // ô lọc theo cột (hàng trống dưới tiêu đề)
   const locCotFn = useMemo(() => {
@@ -383,6 +387,29 @@ function ChiaDoi({ dsDoi, ts, taoDoi, moDoiMoi }) {
     }
     return v.sort(f || ((a, b) => b.ban - a.ban));
   }, [dong, loc, locCotFn, sap, sapCot, sapHet, tonLau, nguonXem, boLocSet]);
+  // NEW - 3.178: tổng các dòng đang hiện — hàng Tổng ở đầu bảng
+  const tongHien = useMemo(() => {
+    const t = { ban: 0, v: 0, ton: 0, ve: 0, th: 0, kd: 0, them: 0, tt: 0, goiY: 0, nhan: 0, co: 0, vBan: 0, maThem: 0 };
+    hien.forEach((x) => {
+      t.ban += x.ban; t.v += x.v; t.ton += x.ton; t.ve += x.ve; t.th += x.th; t.kd += x.kd; t.them += x.them; t.tt += x.tt; t.goiY += x.goiY || 0; t.nhan += x.nhan;
+      if (x.them > 0) t.maThem++;
+      if (!x.pk) { t.co += Math.max(0, x.co); t.vBan += x.v; t.nhanBan = (t.nhanBan || 0) + x.nhan; }
+    });
+    t.nd = t.vBan > 0 ? t.co / t.vBan : null;
+    t.ndSau = t.vBan > 0 ? (t.co + (t.nhanBan || 0)) / t.vBan : null;
+    return t;
+  }, [hien]);
+  const oTong = (k) => {
+    const t = tongHien;
+    switch (k) {
+      case 'gia': return <span className="mo">—</span>;
+      case 'v': return t.v ? t.v.toFixed(1) : '·';
+      case 've': return t.ve ? (t.ve > 0 ? '+' : '−') + fmtN(Math.abs(t.ve)) : '·';
+      case 'nd': return t.nd == null ? '·' : t.nd > 999 ? '999+' : t.nd < 10 ? t.nd.toFixed(1) : Math.round(t.nd);
+      case 'ndSau': return t.ndSau == null || !t.nhan ? '·' : t.ndSau > 999 ? '999+' : t.ndSau < 10 ? t.ndSau.toFixed(1) : Math.round(t.ndSau);
+      default: return t[k] ? fmtN(t[k]) : '·';
+    }
+  };
 
   const tong = useMemo(() => {
     const t = { ma: 0, maSa: 0, maPk: 0, th: 0, them: 0, sa: 0, pk: 0, nhan: 0, vuot: 0, vuotPk: 0, canh: 0, banNgay: 0, co: 0, maBan: 0 };
@@ -853,6 +880,14 @@ function ChiaDoi({ dsDoi, ts, taoDoi, moDoiMoi }) {
             <button key={k} className={nguonXem === k ? 'on' : ''} onClick={() => setNguonXem(k)}>{t}<i>{fmtN(demNguon[k])}</i></button>
           ))}
         </div>
+        {(anNV ? dong.soAnNV > 0 : laAdmin) && (   // NEW - 3.178
+          <button className={'ch-nv' + (anNV ? '' : ' mo')} disabled={!laAdmin}
+            title={anNV ? `Đang ẩn ${fmtN(dong.soAnNV)} mã nón vải sale (kho SA05002)${laAdmin ? ' — bấm để hiện lại khi có đợt sale nón vải' : ' — Quản trị bật lại khi có đợt sale'}`
+              : 'Nón vải sale đang hiện — bấm để ẩn'}
+            onClick={async () => { const l = await datAnNV(user?.token, !anNV); baoToast(l ? 'Lỗi: ' + l : anNV ? 'Đã hiện nón vải sale cho mọi tài khoản' : 'Đã ẩn nón vải sale cho mọi tài khoản'); }}>
+            {anNV ? <>Nón vải sale: đang ẩn<i>{fmtN(dong.soAnNV)}</i></> : <>Nón vải sale: đang hiện · bấm để ẩn</>}
+          </button>
+        )}
         <div className="ch-loc2">
           {boLoc && (
             <button className="on bl-chip" onClick={() => setBoLocDung(null)} title="Đang dùng bộ lọc riêng — bấm để bỏ">
@@ -928,6 +963,12 @@ function ChiaDoi({ dsDoi, ts, taoDoi, moDoiMoi }) {
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); diDen(0); } }} />
                 </th>
               ))}
+            </tr>
+            {/* NEW - 3.178 HÀNG TỔNG theo đúng các dòng đang hiện (đổi tab / lọc / chia là số đổi theo) */}
+            <tr className="tong">
+              <th colSpan={2}>Σ</th>
+              <th className="l">Tổng <b>{fmtN(hien.length)}</b> mã{tongHien.maThem ? <small> · chia {fmtN(tongHien.maThem)} mã</small> : null}</th>
+              {cotHien.map(({ k }) => <th key={k} className={{ th: 'c-thung', them: 'c-them', kd: 'c-kd' }[k] || ''}>{oTong(k)}</th>)}
             </tr>
           </thead>
           <tbody>
