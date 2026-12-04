@@ -280,11 +280,12 @@ function ChiaDoi({ dsDoi, ts, taoDoi, moDoiMoi }) {
   // dòng: [barcode, mtc, n1, n3, img, ban, ban7, banCuoi, ton, ve, kd1, kd2, moi, kd_phu_kien, la_phu_kien, gia_sale, nguon_gia, ban_mang]
   // Phụ kiện: chia từ kho PK05001 (tồn khả dụng riêng), hàng Sale: SA05001 + SA05002
   const dong = useMemo(() => {
+    const cs = kq?._cs || cuaSo;   // NEW - 3.177.1: chia đúng số ngày của bộ số đang hiện (đổi Sức bán mà số cũ chưa tải xong không bị chia lệch)
     const rows = (kq?.rows || []).map((r) => {
       const pk = !!r[14];
-      const ban = r[5], v = ban / cuaSo, co = r[8] + r[9], kd = pk ? (r[13] || 0) : r[10] + r[11];
+      const ban = r[5], v = ban / cs, co = r[8] + r[9], kd = pk ? (r[13] || 0) : r[10] + r[11];
       const th = trongThung.m[r[0]] || 0;
-      const muc = Math.ceil(ban * mucTieu * heSo / (cuaSo * 100) - 1e-9);   // v3.122.0: làm tròn lên, bỏ sai số dấu phẩy động (1.0000000000000002 → 1, không thành 2)
+      const muc = Math.ceil(ban * mucTieu * heSo / (cs * 100) - 1e-9);   // v3.122.0: làm tròn lên, bỏ sai số dấu phẩy động (1.0000000000000002 → 1, không thành 2)
       // Hàng thùng lấy từ TK05005 -> KHÔNG trừ kho SA. Gợi ý chia thêm chỉ giới hạn bởi kho SA.
       // v3.112.0: nhu cầu -> làm tròn LÊN mức hợp lệ theo giá sale (lưỡi bội 5, túi ráp S/M bước 200) -> không vượt kho
       const gia = r[15] ?? null;
