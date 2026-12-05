@@ -4,7 +4,7 @@
 //   · mức giá · kênh · giờ bán
 // ============================================================================
 import { useEffect, useState } from 'react';
-import { sb } from '../../lib/supabase.js';
+import { goiBc } from './goi.js';
 import { AnhSp } from '../../lib/bao-cao/thanhPhan.jsx';
 import { fmt, tien, Lech, NG_TEN, CAP_TEN, tenNhom, mauNhom, giaTxt, ngayVN, tbN, ptTxt, giaTron, thuSize, mauSize, NgayDu, BdNgay, BdCot, ThanhCoCau, DongThanh, dsGio } from './chung.jsx';
 
@@ -14,7 +14,7 @@ export default function ChiTiet({ token, loc, k, cap, tenPv, onDong, chonPv }) {
   useEffect(() => {
     let huy = false;
     setD(null); setLoi('');
-    sb.rpc('fn_bc_sp', { p_token: token, p_loc: loc, p_k: k }).then(({ data, error }) => {
+    goiBc('fn_bc_sp', { p_token: token, p_loc: loc, p_k: k }).then(({ data, error }) => {   // NEW - 3.179.2: quá 3 giây tự chuyển đường kỳ dài
       if (huy) return;
       if (error) setLoi(error.message || 'Không tải được'); else setD(data);
     });

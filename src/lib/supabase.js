@@ -9,7 +9,8 @@ async function fetchThuLai(input, init) {
     const r = await fetch(input, init);
     if (r.status < 500 || lan >= CHO_THU_LAI.length) return r;
     const url = typeof input === 'string' ? input : input?.url || '';
-    if (!url.includes('/rest/v1/') || init?.signal?.aborted) return r;
+    // NEW - 3.179.2: hàm Báo cáo hàng hóa (fn_bc_*) không thử lại — quá giờ là chuyển ngay sang đường kỳ dài (bchh/goi.js)
+    if (!url.includes('/rest/v1/') || url.includes('/rpc/fn_bc_') || init?.signal?.aborted) return r;
     let t = '';
     try { t = await r.clone().text(); } catch { return r; }
     if (!/57014|statement timeout/i.test(t)) return r;

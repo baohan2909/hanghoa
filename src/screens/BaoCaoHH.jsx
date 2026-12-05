@@ -19,6 +19,7 @@ import Ton from './bchh/Ton.jsx';
 import KetHop from './bchh/KetHop.jsx';
 import ChiTiet from './bchh/ChiTiet.jsx';
 import { taoPdf, taoExcel } from './bchh/xuat.js';
+import { goiBc, goiDai } from './bchh/goi.js';
 
 const LS = 'ns_bchh_v1';
 const docLs = () => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch { return {}; } };
@@ -62,6 +63,7 @@ export default function BaoCaoHH() {
   const [sp, setSp] = useState(null);          // mã đang xem chi tiết
   const lan = useRef(0);
   const [lam, setLam] = useState(false);       // NEW - 3.179.1: đang làm mới số bán phía máy chủ
+  const [dai, setDai] = useState(false);       // NEW - 3.179.2: đang tính theo đường kỳ dài (> 3 giây)
 
   useEffect(() => { try { localStorage.setItem(LS, JSON.stringify({ pv: laCH ? undefined : pv, che, ky, tu, den, ss, ng, cap })); } catch { /* bỏ qua */ } },
     [pv, che, ky, tu, den, ss, ng, cap, laCH]);
@@ -84,12 +86,16 @@ export default function BaoCaoHH() {
     else if (!c) setKq(null);
     const l = ++lan.current;
     setDang(true);
-    const { data, error } = await sb.rpc(HAM[che], { p_token: user?.token, p_loc: loc });
+    // NEW - 3.179.2: phạm vi rộng × kỳ > 60 ngày → đi thẳng đường kỳ dài; còn lại đi nhanh, quá 3 giây tự chuyển (không báo bận)
+    const nang = che !== 'ton' && n > 60 && ['all', 'ch', 'ds', 'on', 'on:tt'].includes(pv);
+    setDai(nang);
+    const { data, error } = await goiBc(HAM[che], { p_token: user?.token, p_loc: loc },
+      { dai: nang, khiDai: () => { if (l === lan.current) setDai(true); } });
     if (l !== lan.current) return;
-    setDang(false);
+    setDang(false); setDai(false);
     if (error) {
-      if (error.code === 'PGRST202' || /could not find the function|does not exist/i.test(error.message || '')) { setLoi('Máy chủ chưa cập nhật phần Báo cáo hàng hóa (SQL 320) — chờ chạy xong là xem được'); return; }
-      setLoi(error.code === '57014' || /timeout/i.test(error.message || '') ? 'Máy chủ đang bận (quá 3 giây) — thử kỳ ngắn hơn hoặc bấm Làm mới' : error.message || 'Không tải được báo cáo');
+      if (error.code === 'PGRST202' || /could not find the function|does not exist/i.test(error.message || '')) { setLoi('Máy chủ chưa cập nhật phần Báo cáo hàng hóa — chờ chạy xong là xem được'); return; }
+      setLoi(error.message || 'Không tải được báo cáo');
       return;
     }
     boNho.set(khoa, { kq: { ...data, _che: che }, luc: Date.now() });
@@ -98,11 +104,14 @@ export default function BaoCaoHH() {
     if (data?.cho > 0 && !sauLam && che !== 'ton') lamMoi(l);
   };
   // NEW - 3.179.1: làm mới bảng đệm phía máy chủ theo từng lượt ngắn (mỗi lượt ≤ ~1,5 giây), tối đa 6 lượt
+  //   3.179.2: gọi đường kỳ dài (máy chủ tự lặp tới hết ngày cũ, ~25 giây / lần); lỗi mạng thì lùi về gọi thường từng lượt
   const lamMoi = async (l) => {
     setLam(true);
-    let nap = 0, con = 1;
-    for (let i = 0; i < 6 && con > 0; i++) {
-      const { data, error } = await sb.rpc('fn_bc_lam', { p_token: user?.token, p_loc: { ...loc, che } });
+    let nap = 0, con = 1, dai = true;
+    for (let i = 0; i < 8 && con > 0; i++) {
+      const args = { p_token: user?.token, p_loc: { ...loc, che } };
+      let { data, error } = dai ? await goiDai('fn_bc_lam', args) : await sb.rpc('fn_bc_lam', args);
+      if (error && dai) { dai = false; ({ data, error } = await sb.rpc('fn_bc_lam', args)); }
       if (l !== lan.current) return;
       if (error) break;
       if (data?.cho === -1) { await new Promise((r) => setTimeout(r, 2000)); continue; }   // người khác đang làm mới — chờ chút
@@ -182,12 +191,12 @@ export default function BaoCaoHH() {
         {che === 'ban' && kqDung?.tang > 0 && <span title="Túi giấy, túi vải, bao… phát kèm giá 0đ — không tính vào số bán">· túi / bao bì tặng kèm {Number(kqDung.tang).toLocaleString('vi')} cái (không tính)</span>}
         {che !== 'ton' && (lam || kqDung?.cho > 0) && <span className="dbc-dang">· đang lấy số mới nhất… tự cập nhật</span>}
         {che !== 'ton' && !lam && !(kqDung?.cho > 0) && kqDung?.kt && kDen === isoVN() && <span><IcClock /> số bán tới {new Date(kqDung.kt).toLocaleTimeString('vi', { hour: '2-digit', minute: '2-digit' })}</span>}
-        {dang && kqDung && <span className="dbc-dang">· đang cập nhật…</span>}
+        {dang && kqDung && <span className="dbc-dang">· {dai ? 'kỳ dài — máy chủ đang tính kỹ (10–30 giây)…' : 'đang cập nhật…'}</span>}
       </div>
 
       {loi && <div className="odn-bao do"><IcAlert /> {loi} <button onClick={() => tai(true)}>Thử lại</button></div>}
 
-      {!kqDung ? <div className="odn-bang-khung"><div className="odn-trong">{dang ? 'Đang tính báo cáo…' : loi ? 'Chưa tải được' : 'Chưa có số liệu'}</div></div>
+      {!kqDung ? <div className="odn-bang-khung"><div className="odn-trong">{dang ? (dai ? 'Kỳ dài — máy chủ đang tính kỹ, có thể mất 10–30 giây…' : 'Đang tính báo cáo…') : loi ? 'Chưa tải được' : 'Chưa có số liệu'}</div></div>
         : kqDung.khong_ban ? (
           <div className="odn-bang-khung"><div className="odn-trong">Kho tổng không bán hàng — chuyển sang <button className="tts-link" onClick={() => setChe('ton')}>Tồn kho</button> để xem.</div></div>)
         : che === 'ban' ? <Ban d={kqDung} n={nTb} cap={cap} ng={ng} cay={cay} chonPv={laCH ? null : chonPv} moSp={setSp} ssTen={(SS.find((x) => x[0] === L?.ss) || SS[0])[1].replace('So với ', '')} />
