@@ -88,6 +88,7 @@ export default function BaoCaoHH() {
     if (l !== lan.current) return;
     setDang(false);
     if (error) {
+      if (error.code === 'PGRST202' || /could not find the function|does not exist/i.test(error.message || '')) { setLoi('Máy chủ chưa cập nhật phần Báo cáo hàng hóa (SQL 319) — chờ chạy xong là xem được'); return; }
       setLoi(error.code === '57014' || /timeout/i.test(error.message || '') ? 'Máy chủ đang bận (quá 3 giây) — thử kỳ ngắn hơn hoặc bấm Làm mới' : error.message || 'Không tải được báo cáo');
       return;
     }

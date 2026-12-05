@@ -61,7 +61,7 @@ const MENU = [
     { id: 'vandon',    ten: 'Vận đơn',        Ic: IcTruck, roles: ['CH', 'KHO', 'DIEU_PHOI', 'ADMIN'] },
   ]},
   { nhom: 'BÁO CÁO', items: [
-    { id: 'baocaohh',  ten: 'Báo cáo hàng hóa', Ic: IcCot, roles: ['CH', 'DIEU_PHOI', 'ADMIN'] },   // NEW - 3.179 bán · tồn · bán + tồn
+    { id: 'baocaohh',  ten: 'Báo cáo hàng hóa', Ic: IcCot, roles: ['ADMIN'] },   // NEW - 3.179 bán · tồn · bán + tồn — tạm chỉ Quản trị tới khi chạy SQL 319, xong mở cho Điều phối + cửa hàng
     { id: 'banonline', ten: 'Online',         Ic: IcOnline,  roles: ['DIEU_PHOI', 'ADMIN'] },   // NEW - 3.153 Nhanh.vn
     { id: 'tiktok',    ten: 'TikTok Shop',    Ic: IcTui,   roles: ['DIEU_PHOI', 'ADMIN'] },   // NEW - 3.140
     { id: 'giamsat',   ten: 'Thiếu hàng',     Ic: IcAlert, roles: ['CH', 'DIEU_PHOI', 'ADMIN'] },
