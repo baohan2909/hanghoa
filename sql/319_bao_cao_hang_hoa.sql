@@ -1,5 +1,8 @@
 -- =====================================================================================================
--- 319 — PHÂN HỆ BÁO CÁO HÀNG HÓA 360° (NEW - 319, app 3.179.0) — CHƯA CHẠY (chờ anh bấm đồng ý)
+-- 319 — PHÂN HỆ BÁO CÁO HÀNG HÓA 360° (NEW - 319, app 3.179.0) — ĐÃ CHẠY 05/12/2026 trên máy chủ thật
+--   Nạp bảng đệm xong: cửa hàng 188 ngày (từ 01/06/2026), đội sale 122 ngày, Nhanh 74 ngày, TikTok 147 ngày.
+--   Đối chiếu 30 ngày gần nhất với bảng gốc: cửa hàng 47.827 cái / đội sale 103.546 cái — khớp tuyệt đối số lượng và doanh thu.
+--   Sau đó chạy tiếp 320 + 321 (tăng tốc) — các hàm fn_bc_* trong file này đã được thay bằng bản trong 320/321.
 --   Đã chạy thử 05/12 trên Postgres tại chỗ với dữ liệu giả: tạo hàm, nạp bảng đệm + bảng tổng hợp, gọi đủ 5 hàm, màn hình + PDF + Excel đọc đúng;
 --   đối chiếu: Đội 02 30 ngày 564 cái / 211.450.000đ = đúng bảng gốc.
 --   Một màn: Phạm vi (Toàn hệ thống › Cửa hàng / Đội sale / Online / Kho tổng › … › từng đơn vị)

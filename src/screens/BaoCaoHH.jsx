@@ -61,7 +61,7 @@ export default function BaoCaoHH() {
   const [moPv, setMoPv] = useState(false);
   const [sp, setSp] = useState(null);          // mã đang xem chi tiết
   const lan = useRef(0);
-  const lanCho = useRef(0);
+  const [lam, setLam] = useState(false);       // NEW - 3.179.1: đang làm mới số bán phía máy chủ
 
   useEffect(() => { try { localStorage.setItem(LS, JSON.stringify({ pv: laCH ? undefined : pv, che, ky, tu, den, ss, ng, cap })); } catch { /* bỏ qua */ } },
     [pv, che, ky, tu, den, ss, ng, cap, laCH]);
@@ -78,7 +78,7 @@ export default function BaoCaoHH() {
   const loc = useMemo(() => ({ pv, tu: kTu, den: kDen, ss: ssHop, ng: ng ? [ng] : null, cap }), [pv, kTu, kDen, ssHop, ng, cap]);
   const khoa = che + '|' + JSON.stringify(che === 'ton' ? { pv, ng, cap } : loc);
 
-  const tai = async (moi = false) => {
+  const tai = async (moi = false, sauLam = false) => {
     const c = boNho.get(khoa);
     if (c && !moi) { setKq(c.kq); setLoi(''); if (Date.now() - c.luc < 3 * 60e3 && !(c.kq?.cho > 0)) return; }
     else if (!c) setKq(null);
@@ -88,17 +88,32 @@ export default function BaoCaoHH() {
     if (l !== lan.current) return;
     setDang(false);
     if (error) {
-      if (error.code === 'PGRST202' || /could not find the function|does not exist/i.test(error.message || '')) { setLoi('Máy chủ chưa cập nhật phần Báo cáo hàng hóa (SQL 319) — chờ chạy xong là xem được'); return; }
+      if (error.code === 'PGRST202' || /could not find the function|does not exist/i.test(error.message || '')) { setLoi('Máy chủ chưa cập nhật phần Báo cáo hàng hóa (SQL 320) — chờ chạy xong là xem được'); return; }
       setLoi(error.code === '57014' || /timeout/i.test(error.message || '') ? 'Máy chủ đang bận (quá 3 giây) — thử kỳ ngắn hơn hoặc bấm Làm mới' : error.message || 'Không tải được báo cáo');
       return;
     }
     boNho.set(khoa, { kq: { ...data, _che: che }, luc: Date.now() });
     setKq({ ...data, _che: che }); setLoi('');
-    // bảng đệm còn ngày chưa nạp xong (lần đầu / vừa có đơn mới) → tự tải lại sau vài giây
-    if (data?.cho > 0 && lanCho.current < 8) { lanCho.current += 1; setTimeout(() => { if (l === lan.current) tai(true); }, 2500); }
-    else lanCho.current = 0;
+    // NEW - 3.179.1: còn ngày chưa kiểm số mới (cho > 0) → làm mới chạy nền (fn_bc_lam), xong thì tính lại 1 lần
+    if (data?.cho > 0 && !sauLam && che !== 'ton') lamMoi(l);
   };
-  useEffect(() => { lanCho.current = 0; tai(false); }, [khoa]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // NEW - 3.179.1: làm mới bảng đệm phía máy chủ theo từng lượt ngắn (mỗi lượt ≤ ~1,5 giây), tối đa 6 lượt
+  const lamMoi = async (l) => {
+    setLam(true);
+    let nap = 0, con = 1;
+    for (let i = 0; i < 6 && con > 0; i++) {
+      const { data, error } = await sb.rpc('fn_bc_lam', { p_token: user?.token, p_loc: { ...loc, che } });
+      if (l !== lan.current) return;
+      if (error) break;
+      if (data?.cho === -1) { await new Promise((r) => setTimeout(r, 2000)); continue; }   // người khác đang làm mới — chờ chút
+      nap += data?.nap || 0; con = data?.cho || 0;
+    }
+    if (l !== lan.current) return;
+    setLam(false);
+    if (nap > 0) tai(true, true);
+    else setKq((k) => (k ? { ...k, cho: con } : k));
+  };
+  useEffect(() => { setLam(false); tai(false); }, [khoa]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const kqDung = kq && kq._che === che ? kq : null;
   const P = kqDung?.pv;
@@ -165,7 +180,8 @@ export default function BaoCaoHH() {
         {che !== 'ton' && <span>· TB/ngày tính trên <b>{nTb}</b> ngày{kDen === isoVN() ? ' (hôm nay đang bán dở)' : ''}</span>}
         {che !== 'ban' && kqDung?.luc && <span><IcClock /> tồn lúc {new Date(kqDung.luc).toLocaleString('vi', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}</span>}
         {che === 'ban' && kqDung?.tang > 0 && <span title="Túi giấy, túi vải, bao… phát kèm giá 0đ — không tính vào số bán">· túi / bao bì tặng kèm {Number(kqDung.tang).toLocaleString('vi')} cái (không tính)</span>}
-        {kqDung?.cho > 0 && <span className="dbc-dang">· đang nạp thêm số liệu… tự cập nhật</span>}
+        {che !== 'ton' && (lam || kqDung?.cho > 0) && <span className="dbc-dang">· đang lấy số mới nhất… tự cập nhật</span>}
+        {che !== 'ton' && !lam && !(kqDung?.cho > 0) && kqDung?.kt && kDen === isoVN() && <span><IcClock /> số bán tới {new Date(kqDung.kt).toLocaleTimeString('vi', { hour: '2-digit', minute: '2-digit' })}</span>}
         {dang && kqDung && <span className="dbc-dang">· đang cập nhật…</span>}
       </div>
 
