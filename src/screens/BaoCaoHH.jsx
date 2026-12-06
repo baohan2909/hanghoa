@@ -21,7 +21,7 @@ import ChiTiet from './bchh/ChiTiet.jsx';
 import { taoPdf, taoExcel } from './bchh/xuat.js';
 import { goiBc, goiDai } from './bchh/goi.js';
 
-const LS = 'ns_bchh_v1';
+const LS = 'ns_bchh_v2';
 const docLs = () => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch { return {}; } };
 const CHE = [['ban', 'Hàng bán'], ['ton', 'Tồn kho'], ['kh', 'Bán + Tồn']];
 const KY = [['hn', 'Hôm nay'], ['hq', 'Hôm qua'], ['7', '7 ngày qua'], ['30', '30 ngày qua'], ['tn', 'Tháng này'], ['tt', 'Tháng trước'], ['tc', 'Tùy chọn ngày']];
@@ -77,7 +77,9 @@ export default function BaoCaoHH() {
   const [kTu, kDen] = useMemo(() => tinhKy(ky, tu, den), [ky, tu, den]);
   const n = soNgay(kTu, kDen);
   const ssHop = ss === 'tuan' && n > 7 ? 'truoc' : ss === 'thang' && n > 31 ? 'truoc' : ss;
-  const loc = useMemo(() => ({ pv, tu: kTu, den: kDen, ss: ssHop, ng: ng ? [ng] : null, cap }), [pv, kTu, kDen, ssHop, ng, cap]);
+  // NEW - 3.180.0: Hàng bán luôn lấy đủ mọi ngành ở cấp mẫu + màu — màn hình tự tách mũ bảo hiểm / nón vải và tự gộp theo cấp
+  const loc = useMemo(() => (che === 'ban' ? { pv, tu: kTu, den: kDen, ss: ssHop, ng: null, cap: 'mm' }
+    : { pv, tu: kTu, den: kDen, ss: ssHop, ng: ng ? [ng] : null, cap }), [che, pv, kTu, kDen, ssHop, ng, cap]);
   const khoa = che + '|' + JSON.stringify(che === 'ton' ? { pv, ng, cap } : loc);
 
   const tai = async (moi = false, sauLam = false) => {
@@ -129,9 +131,21 @@ export default function BaoCaoHH() {
   const duong = P?.duong || [];
   const L = kqDung?.L;
   const chonPv = (k) => { if (laCH) return; setPv(k); setMoPv(false); setSp(null); };
+  const moSp = (k, c) => setSp({ k, cap: c || cap });   // NEW - 3.180.0: mở chi tiết đúng cấp (mẫu / mẫu + màu / mã)
+  // NEW - 3.180.0: 4 nhóm phạm vi lớn + đối tượng cụ thể bên trong
+  const nhomPv = pv === 'all' ? 'all' : pv.split(':')[0];
+  const NHOM = [['all', 'Toàn hệ thống', 'cửa hàng + đội sale + online'], ['ch', 'Hệ thống cửa hàng', cay ? `${(cay.kv || []).reduce((a, [, x]) => a + x.filter((r) => r[2]).length, 0)} cửa hàng` : 'tất cả cửa hàng'],
+    ['ds', 'Đội Sale', cay ? `${(cay.doi || []).filter((r) => r[2]).length} đội` : 'tất cả đội'], ['on', 'Online', 'TikTok · Shopee · Website · Lazada · Fanpage'],
+    ...(che === 'ton' || nhomPv === 'kho' ? [['kho', 'Kho tổng', 'chỉ xem tồn']] : [])];
+  const nhanh = !cay ? [] : nhomPv === 'ch' ? (cay.kv || []).map(([kv]) => ['ch:kv:' + kv, kv.replace(/^Khu vực\s+/, '')])
+    : nhomPv === 'ds' ? (cay.doi || []).filter((r) => r[2]).map((r) => ['ds:' + r[0], r[1]])
+    : nhomPv === 'on' ? [['on:tt', 'TikTok Shop'], ['on:nh:42', 'Shopee'], ['on:nh:10', 'Website'], ['on:nh:41', 'Lazada'], ['on:nh:web', 'Fanpage · Zalo · Tổng đài']]
+    : nhomPv === 'kho' ? (cay.kho || []).map((r) => ['kho:' + r[0], r[1]]) : [];
+  const tenTatCa = { ch: 'Tất cả cửa hàng', ds: 'Tất cả đội', on: 'Tất cả kênh', kho: 'Tất cả kho' }[nhomPv];
+  const duoi = duong.filter(([k]) => k !== 'all' && k !== nhomPv && !nhanh.some(([q]) => q === k));   // phần phạm vi sâu hơn các nút nhanh
 
   // xuất PDF / Excel theo đúng màn đang xem
-  const meta = () => ({ nguoi: user?.ten, che, cap, ng, ky: L ? nhanKy(L.tu, L.den) : nhanKy(kTu, kDen),
+  const meta = () => ({ nguoi: user?.ten, che, cap: che === 'ban' ? 'mm' : cap, ng: che === 'ban' ? '' : ng, ky: L ? nhanKy(L.tu, L.den) : nhanKy(kTu, kDen),
     ssTen: L && che !== 'ton' && kqDung?.co0 !== false ? `${(SS.find((x) => x[0] === L.ss) || SS[0])[1].replace('So với ', '')} (${nhanKy(L.tu0, L.den0)})` : '' });
   const taoBaoCao = async (bao) => { bao('Đang dựng báo cáo PDF…'); return taoPdf(kqDung, meta(), cay); };
   const taoDuLieu = async (bao) => { bao('Đang dựng file Excel…'); return taoExcel(kqDung, meta()); };
@@ -143,22 +157,33 @@ export default function BaoCaoHH() {
       <div className="bh-dau">
         <div className="bh-ten">
           <h1>Báo cáo hàng hóa</h1>
-          <nav className="bh-duong" aria-label="Phạm vi">
-            {(duong.length ? duong : [[pv, laCH ? cay?.ten_ch || pv : '…']]).map(([k, t], i, a) => (
-              <span key={k} className="bh-duong-o">
-                {i > 0 && <em aria-hidden="true">›</em>}
-                {i < a.length - 1 && !laCH ? <button onClick={() => chonPv(k)}>{t}</button> : <b>{t}</b>}
-              </span>))}
-          </nav>
+          <p className="bh-mo-ta">Bán gì · thuộc nhóm nào · mức giá nào · mẫu và màu nào chạy · đơn vị nào bán tốt</p>
         </div>
         <div className="bh-pv-nut">
           <div className="tss-seg bh-che" role="tablist" aria-label="Chế độ báo cáo">
             {CHE.map(([k, t]) => <button key={k} role="tab" aria-selected={che === k} className={che === k ? 'on' : ''} onClick={() => setChe(k)}>{t}</button>)}
           </div>
-          {!laCH && P?.cha && <button className="odn-nut-phu" onClick={() => chonPv(P.cha)} title="Lên cấp trên">‹ Lên cấp trên</button>}
-          {!laCH && <button className="btn btn-ai bh-chon" onClick={() => setMoPv(true)}>Chọn phạm vi</button>}
         </div>
       </div>
+
+      {/* ===== NEW - 3.180.0: phạm vi — 4 nhóm lớn + đối tượng cụ thể ===== */}
+      {laCH ? <div className="bh-pvc"><span className="bh-pvc-nhan">Cửa hàng</span><b className="bh-pvc-o on">{cay?.ten_ch || P?.ten || pv}</b></div> : (<>
+        <div className="bh-pvt" role="tablist" aria-label="Nhóm đối tượng báo cáo">
+          {NHOM.map(([k, t, phu]) => (
+            <button key={k} role="tab" aria-selected={nhomPv === k} className={'bh-pvt-o' + (nhomPv === k ? ' on' : '') + (nhomPv === k && pv !== k ? ' con' : '')} onClick={() => chonPv(k)}>
+              <b>{t}</b><small>{phu}</small></button>))}
+        </div>
+        {nhomPv !== 'all' && (
+          <div className="bh-pvc">
+            <span className="bh-pvc-nhan">Đối tượng</span>
+            <div className="bh-pvc-ds">
+              <button className={'bh-pvc-o' + (pv === nhomPv ? ' on' : '')} onClick={() => chonPv(nhomPv)}>{tenTatCa}</button>
+              {nhanh.map(([k, t]) => <button key={k} className={'bh-pvc-o' + (pv === k ? ' on' : duong.some(([q]) => q === k) ? ' cha' : '')} onClick={() => chonPv(k)}>{t}</button>)}
+              {duoi.map(([k, t], i) => <button key={k} className={'bh-pvc-o sau' + (k === pv ? ' on' : ' cha')} onClick={() => chonPv(k)}>{i === 0 && nhanh.length ? '› ' : ''}{t}</button>)}
+            </div>
+            <button className="btn btn-ai bh-chon" onClick={() => setMoPv(true)}><IcSearch /> {nhomPv === 'ch' ? 'Chọn cửa hàng' : nhomPv === 'ds' ? 'Tìm đội' : nhomPv === 'on' ? 'Chọn ID / kênh' : 'Chọn kho'}</button>
+          </div>)}
+      </>)}
 
       {/* ===== hàng công cụ (1 hàng): kỳ · so với · ngành · cấp sản phẩm · làm mới · xuất ===== */}
       <div className="dbc-cu bh-cu">
@@ -173,8 +198,8 @@ export default function BaoCaoHH() {
           {che === 'ban' && <div className="dbc-sel bh-sel-ss"><Sel value={ssHop} onChange={setSs} options={SS.map(([v, label]) => ({ value: v, label,
             disabled: (v === 'tuan' && n > 7) || (v === 'thang' && n > 31) }))} /></div>}
         </>)}
-        <div className="dbc-sel bh-sel-ng"><Sel value={ng} onChange={setNg} options={[{ value: '', label: 'Mọi ngành' }, ...Object.entries(NG_TEN).map(([v, label]) => ({ value: v, label }))]} /></div>
-        <div className="dbc-sel bh-sel-cap" title={CAP_GHI[cap]}><Sel value={cap} onChange={setCap} options={Object.entries(CAP_TEN).map(([v, label]) => ({ value: v, label: 'Theo ' + label.toLowerCase() }))} /></div>
+        {che !== 'ban' && <div className="dbc-sel bh-sel-ng"><Sel value={ng} onChange={setNg} options={[{ value: '', label: 'Mọi ngành' }, ...Object.entries(NG_TEN).map(([v, label]) => ({ value: v, label }))]} /></div>}
+        {che !== 'ban' && <div className="dbc-sel bh-sel-cap" title={CAP_GHI[cap]}><Sel value={cap} onChange={setCap} options={Object.entries(CAP_TEN).map(([v, label]) => ({ value: v, label: 'Theo ' + label.toLowerCase() }))} /></div>}
         <button className="odn-nut-phu dbc-lm" onClick={() => tai(true)} disabled={dang} title="Tính lại từ số mới nhất"><IcRefresh /> {dang ? 'Đang tính…' : 'Làm mới'}</button>
         <NutXuat sanSang={!!kqDung && !kqDung.khong_ban} taoBaoCao={taoBaoCao} taoDuLieu={taoDuLieu}
           ghiChu="Báo cáo PDF khổ A4 dọc để in · Excel đủ số liệu đang xem" />
@@ -199,12 +224,12 @@ export default function BaoCaoHH() {
       {!kqDung ? <div className="odn-bang-khung"><div className="odn-trong">{dang ? (dai ? 'Kỳ dài — máy chủ đang tính kỹ, có thể mất 10–30 giây…' : 'Đang tính báo cáo…') : loi ? 'Chưa tải được' : 'Chưa có số liệu'}</div></div>
         : kqDung.khong_ban ? (
           <div className="odn-bang-khung"><div className="odn-trong">Kho tổng không bán hàng — chuyển sang <button className="tts-link" onClick={() => setChe('ton')}>Tồn kho</button> để xem.</div></div>)
-        : che === 'ban' ? <Ban d={kqDung} n={nTb} cap={cap} ng={ng} cay={cay} chonPv={laCH ? null : chonPv} moSp={setSp} ssTen={(SS.find((x) => x[0] === L?.ss) || SS[0])[1].replace('So với ', '')} />
-        : che === 'ton' ? <Ton d={kqDung} cap={cap} chonPv={laCH ? null : chonPv} moSp={setSp} />
-        : <KetHop d={kqDung} n={nTb} cap={cap} chonPv={laCH ? null : chonPv} moSp={setSp} />}
+        : che === 'ban' ? <Ban d={kqDung} n={nTb} cay={cay} chonPv={laCH ? null : chonPv} moSp={moSp} ssTen={(SS.find((x) => x[0] === L?.ss) || SS[0])[1].replace('So với ', '')} />
+        : che === 'ton' ? <Ton d={kqDung} cap={cap} chonPv={laCH ? null : chonPv} moSp={moSp} />
+        : <KetHop d={kqDung} n={nTb} cap={cap} chonPv={laCH ? null : chonPv} moSp={moSp} />}
 
-      {moPv && cay && createPortal(<ChonPhamVi cay={cay} pv={pv} onChon={chonPv} onDong={() => setMoPv(false)} />, document.body)}
-      {sp && createPortal(<ChiTiet token={user?.token} loc={{ ...loc, ...(che === 'ton' ? { tu: kTu, den: kDen } : {}) }} k={sp} cap={cap} tenPv={P?.ten}
+      {moPv && cay && createPortal(<ChonPhamVi cay={cay} pv={pv} moNhom={nhomPv === 'all' ? 'ch' : nhomPv} onChon={chonPv} onDong={() => setMoPv(false)} />, document.body)}
+      {sp && createPortal(<ChiTiet token={user?.token} loc={{ ...loc, cap: sp.cap, ...(che === 'ton' ? { tu: kTu, den: kDen } : {}) }} k={sp.k} cap={sp.cap} tenPv={P?.ten}
         onDong={() => setSp(null)} chonPv={laCH ? null : (k) => { setSp(null); chonPv(k); }} baoToast={baoToast} />, document.body)}
     </div>
   );
@@ -214,8 +239,8 @@ export default function BaoCaoHH() {
 const boDau = (x) => String(x ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 const TT_NHOM = [['KENH', 'Kênh công ty'], ['CH', 'ID cửa hàng'], ['DOISALE', 'ID đội sale'], ['KOL', 'Nhà sáng tạo ngoài'], ['KHAC', 'ID khác']];
 
-function ChonPhamVi({ cay, pv, onChon, onDong }) {
-  const [nhom, setNhom] = useState(() => (pv.startsWith('ch') ? 'ch' : pv.startsWith('ds') ? 'ds' : pv.startsWith('on') ? 'on' : pv.startsWith('kho') ? 'kho' : 'ch'));
+function ChonPhamVi({ cay, pv, moNhom, onChon, onDong }) {
+  const [nhom, setNhom] = useState(() => moNhom || (pv.startsWith('ch') ? 'ch' : pv.startsWith('ds') ? 'ds' : pv.startsWith('on') ? 'on' : pv.startsWith('kho') ? 'kho' : 'ch'));
   const [q, setQ] = useState('');
   useEffect(() => {
     const h = (e) => { if (e.key === 'Escape') onDong(); };

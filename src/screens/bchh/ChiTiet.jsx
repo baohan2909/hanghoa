@@ -5,8 +5,7 @@
 // ============================================================================
 import { useEffect, useState } from 'react';
 import { goiBc } from './goi.js';
-import { AnhSp } from '../../lib/bao-cao/thanhPhan.jsx';
-import { fmt, tien, Lech, NG_TEN, CAP_TEN, tenNhom, mauNhom, giaTxt, ngayVN, tbN, ptTxt, giaTron, thuSize, mauSize, NgayDu, BdNgay, BdCot, ThanhCoCau, DongThanh, dsGio } from './chung.jsx';
+import { fmt, Lech, Anh, hinhUrl, NG_TEN, CAP_TEN, tenNhom, mauNhom, giaTxt, ngayVN, tbN, ptTxt, thuSize, mauSize, NgayDu, BdNgay, BdCot, ThanhCoCau, DongThanh, dsGio } from './chung.jsx';
 
 export default function ChiTiet({ token, loc, k, cap, tenPv, onDong, chonPv }) {
   const [d, setD] = useState(null);
@@ -32,23 +31,24 @@ export default function ChiTiet({ token, loc, k, cap, tenPv, onDong, chonPv }) {
   const tb = T.sl / Math.max(1, n);
   const du = tb > 0 ? (S.ton + S.ve) / tb : S.ton + S.ve > 0 ? Infinity : 0;
   const m = d?.spm?.[k] || [];
+  const giaChinh = (d?.gia || []).length ? [...d.gia].sort((a, b) => b[1] - a[1])[0][0] : null;
   const ngay = (() => {
     if (!d) return [];
     const mm = Object.fromEntries((d.ngay || []).map((r) => [r[0], r]));
     const out = []; const a = new Date(L.tu + 'T00:00:00');
-    for (let i = 0; i < n; i++) { const x = new Date(a); x.setDate(a.getDate() + i); const s = x.toISOString().slice(0, 10); const r = mm[s]; out.push({ n: s, sl: r ? +r[1] : 0, dt: r ? +r[2] : 0 }); }
+    for (let i = 0; i < n; i++) { const x = new Date(a); x.setDate(a.getDate() + i); const s = x.toISOString().slice(0, 10); const r = mm[s]; out.push({ n: s, sl: r ? +r[1] : 0 }); }
     return out;
   })();
   const bt = (d?.bt || []).map((r) => ({ k: r[0], sl: +r[1], ton: +r[2], ve: +r[3] }));
   if (cap !== 'mau') bt.sort((a, b) => thuSize(String(a.k).split('-').pop()) - thuSize(String(b.k).split('-').pop()));
   const tenBt = cap === 'mau' ? 'Theo màu (mẫu + màu)' : cap === 'mm' ? 'Theo size' : 'Size';
-  const dv = (d?.dv || []).map((r) => ({ k: r[0], ten: r[1], sl: +r[2], dt: +r[3], ton: +r[4], ve: +r[5], sl0: +r[6] }));
+  const dv = (d?.dv || []).map((r) => ({ k: r[0], ten: r[1], sl: +r[2], ton: +r[4], ve: +r[5], sl0: +r[6] }));
   const maxDv = Math.max(1, ...dv.map((x) => x.sl));
   return (
     <div className="modal-nen bh-ct-nen" onClick={onDong}>
       <aside className="bh-ct" role="dialog" aria-label={'Chi tiết ' + k} onClick={(e) => e.stopPropagation()}>
         <div className="bh-ct-dau">
-          <AnhSp url={m[0]} ma={k} ten={m[2]} co={64} />
+          <Anh url={hinhUrl(m[0])} ma={k} ten={m[2]} co={104} phong={420} />
           <div className="bh-ct-ten">
             <small>{CAP_TEN[cap]} · {tenPv} · {L.tu ? (L.tu === L.den ? ngayVN(L.tu) : `${ngayVN(L.tu)} – ${ngayVN(L.den)}`) : ''}</small>
             <b>{k}</b>
@@ -60,7 +60,7 @@ export default function ChiTiet({ token, loc, k, cap, tenPv, onDong, chonPv }) {
           <div className="bh-ct-than">
             <div className="bh-ct-kpi">
               <div><span>Bán</span><b>{fmt(T.sl)}</b><em>TB {tbN(T.sl, n)}/ngày {d.co0 && T.sl0 > 0 ? <Lech moi={T.sl / n} cu={n0 ? T.sl0 / n0 : 0} /> : null}</em></div>
-              <div><span>Doanh thu</span><b>{tien(T.dt)}</b><em>giá TB {giaTron(T.sl > 0 ? T.dt / T.sl : 0)}</em></div>
+              <div><span>Mức giá bán</span><b className="chu">{giaChinh != null ? giaTxt(giaChinh) : '—'}</b><em>{(d.gia || []).length > 1 ? `${d.gia.length} mức giá · nhiều nhất ở mức này` : 'niêm yết ' + (S.gny ? fmt(S.gny) : '—')}</em></div>
               <div><span>Tồn + về</span><b>{fmt(S.ton)}{S.ve ? <small> +{fmt(S.ve)}</small> : null}</b><em>{fmt(S.so_dv)} kho giữ · niêm yết {S.gny ? fmt(S.gny) : '—'}</em></div>
               <div><span>Đủ bán</span><b className={du < 7 ? 'it' : du > 60 ? 'lau' : ''}>{du === Infinity ? 'không bán' : du <= 0 ? 'hết' : Math.round(du).toLocaleString('vi')}</b><em>ngày (tồn + về ÷ bán TB) · bán {T.ngay_ban}/{n} ngày</em></div>
             </div>
@@ -84,7 +84,7 @@ export default function ChiTiet({ token, loc, k, cap, tenPv, onDong, chonPv }) {
               <div className="bh-ct-khoi"><b>{tenBt}</b>
                 <div className="bh-ct-bt">{bt.map((x) => { const t2 = x.sl / Math.max(1, n); const du2 = t2 > 0 ? (x.ton + x.ve) / t2 : x.ton + x.ve > 0 ? Infinity : 0; const sz = String(x.k).split('-').pop(); return (
                   <div key={x.k} className="bh-ct-bt-o">
-                    {cap === 'mau' ? <AnhSp url={d.btm?.[x.k]?.[0]} ma={x.k} co={40} /> : <i className="bh-ct-sz" style={{ background: mauSize(sz) }}>{sz}</i>}
+                    {cap === 'mau' ? <Anh url={hinhUrl(d.btm?.[x.k]?.[0])} ma={x.k} co={64} /> : <i className="bh-ct-sz" style={{ background: mauSize(sz) }}>{sz}</i>}
                     <span><b>{x.k}</b><small>bán {fmt(x.sl)} ({ptTxt(x.sl, T.sl)}) · tồn {fmt(x.ton)}{x.ve ? ' +' + fmt(x.ve) : ''}</small></span>
                     <NgayDu v={du2} />
                   </div>); })}</div>

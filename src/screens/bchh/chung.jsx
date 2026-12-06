@@ -4,10 +4,12 @@
 //   · Fanpage/Zalo #E87BA4 · Cửa hàng #7A6A55 · Kho tổng #8A94A8
 // ============================================================================
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { fmt, tien, tyLe } from '../../lib/bao-cao/hangSo.js';
 import { Lech } from '../../lib/bao-cao/thanhPhan.jsx';
 
 export { fmt, tien, tyLe, Lech };
+export { hinhUrl } from './hinh.js';
 
 export const NG_TEN = { BH: 'Mũ bảo hiểm', NV: 'Nón vải', PK: 'Phụ kiện' };
 export const NG_MAU = { BH: '#1E5F63', NV: '#3FB6A8', PK: '#CBA45A' };
@@ -176,36 +178,41 @@ export function useRong(mac = 900) {
 }
 const tronTren = (v) => { const p = 10 ** Math.floor(Math.log10(Math.max(1, v))); const m = v / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; };
 
-// ---------- biểu đồ cột theo ngày: cột = kỳ này · nét xám = kỳ so sánh (cùng thứ tự ngày) · nét vàng = TB/ngày ----------
-export function BdNgay({ ds, ds0, nd, nhanKySs, dvTien }) {
+// ---------- biểu đồ cột theo ngày (chỉ SỐ LƯỢNG): cột = kỳ này (xếp chồng theo ngành nếu có r.ngs) · nét xám = kỳ so sánh · nét vàng = TB/ngày ----------
+// NEW - 3.180.0: bỏ doanh thu; thêm xếp chồng mũ bảo hiểm / nón vải / phụ kiện
+const NG_XEP = ['BH', 'NV', 'PK'];
+export function BdNgay({ ds, ds0, nd, nhanKySs, cao = 250 }) {
   const [ref, rong] = useRong();
   const [tro, setTro] = useState(null);
-  const [cs, setCs] = useState('sl');
-  const cao = 240, le = { t: 14, r: 14, b: 28, l: 58 };
+  const le = { t: 16, r: 14, b: 28, l: 50 };
   const w = rong - le.l - le.r, h = cao - le.t - le.b, k = ds.length;
-  const gt = (r) => Number(cs === 'sl' ? r.sl : r.dt) || 0;
+  const gt = (r) => Number(r.sl) || 0;
   const truoc = (ds0 || []).map(gt);
   const tong = ds.reduce((a, r) => a + gt(r), 0);
   const tb = tong / Math.max(1, nd || k);
   const max = tronTren(Math.max(1, ...ds.map(gt), ...truoc.slice(0, k)));
-  const bw = Math.max(3, Math.min(26, (w / Math.max(1, k)) * 0.62));
+  const bw = Math.max(3, Math.min(30, (w / Math.max(1, k)) * 0.64));
   const x = (i) => le.l + (i + 0.5) * (w / Math.max(1, k));
   const y = (v) => le.t + h - (Math.max(0, v) / max) * h;
   const buoc = Math.max(1, Math.ceil(k / Math.max(2, Math.floor(w / 54))));
-  const dd = (v) => (cs === 'dt' ? tien(v) : fmt(Math.round(v)));
+  const dd = (v) => fmt(Math.round(v));
   const duong = (a) => a.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const coNg = ds.some((r) => r.ngs);
   return (
     <div className="tts-bd dbc-bd" ref={ref}>
-      <div className="tss-seg nho bh-bd-cs">{[['sl', 'Số lượng'], ['dt', dvTien || 'Doanh thu']].map(([kk, t]) => (
-        <button key={kk} className={cs === kk ? 'on' : ''} onClick={() => setCs(kk)}>{t}</button>))}</div>
-      <svg width={rong} height={cao} role="img" aria-label="Bán ra theo ngày"
+      <svg width={rong} height={cao} role="img" aria-label="Số lượng bán theo ngày"
         onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); const i = Math.floor(((e.clientX - r.left - le.l) / w) * k); setTro(i >= 0 && i < k ? i : null); }}
         onMouseLeave={() => setTro(null)}>
         {[0, 0.25, 0.5, 0.75, 1].map((p) => (<g key={p}><line x1={le.l} x2={le.l + w} y1={y(p * max)} y2={y(p * max)} className="tts-bd-luoi" />
           <text x={le.l - 8} y={y(p * max) + 4} textAnchor="end" className="tts-bd-truc">{dd(p * max)}</text></g>))}
-        {ds.map((r, i) => { const v = gt(r); return (
-          <rect key={r.n} x={x(i) - bw / 2} y={y(v)} width={bw} height={Math.max(0, le.t + h - y(v))} rx={Math.min(4, bw / 2)}
-            fill={i === k - 1 ? 'var(--teal)' : 'var(--teal-deep)'} opacity={tro != null && tro !== i ? 0.45 : 0.9} />); })}
+        {ds.map((r, i) => {
+          const v = gt(r); const mo = tro != null && tro !== i ? 0.45 : 0.95;
+          if (!coNg || !r.ngs) return (<rect key={r.n} x={x(i) - bw / 2} y={y(v)} width={bw} height={Math.max(0, le.t + h - y(v))} rx={Math.min(4, bw / 2)}
+            fill={i === k - 1 ? 'var(--teal)' : 'var(--teal-deep)'} opacity={mo} />);
+          let nen = 0;
+          return (<g key={r.n} opacity={mo}>{NG_XEP.map((g) => { const s = Math.max(0, Number(r.ngs[g]) || 0); if (!s) return null; const y1 = y(nen + s), y0 = y(nen); nen += s;
+            return <rect key={g} x={x(i) - bw / 2} y={y1} width={bw} height={Math.max(0, y0 - y1 - (y0 - y1 > 3 ? 1 : 0))} rx={Math.min(2.5, bw / 2)} fill={NG_MAU[g]} />; })}</g>);
+        })}
         {truoc.length > 1 && <path d={duong(truoc.slice(0, k))} className="dbc-bd-truoc" />}
         <line x1={le.l} x2={le.l + w} y1={y(tb)} y2={y(tb)} className="dbc-bd-tb" />
         <text x={le.l + 6} y={y(tb) - 6} textAnchor="start" className="dbc-bd-tb-t">TB {dd(tb)}/ngày</text>
@@ -215,13 +222,39 @@ export function BdNgay({ ds, ds0, nd, nhanKySs, dvTien }) {
       {tro != null && ds[tro] && (() => { const r = ds[tro]; const r0 = ds0?.[tro]; return (
         <div className="tts-bd-hop" style={{ left: Math.min(x(tro) + 14, rong - 230), top: 8 }}>
           <b>{THU[new Date(r.n + 'T00:00:00').getDay() || 7]}, {ngayVN(r.n)}</b>
-          <div><i style={{ background: 'var(--teal-deep)' }} /><span>Bán</span><b>{fmt(r.sl)} cái</b></div>
-          <div><i style={{ background: '#E3EEF0' }} /><span>Doanh thu</span><b>{tien(r.dt)}</b></div>
-          {r.don != null && <div><i style={{ background: '#C9D1DC' }} /><span>Đơn</span><b>{fmt(r.don)}</b></div>}
-          {r0 && <div><i style={{ background: '#9AA4B5' }} /><span>{nhanKySs || 'Kỳ so sánh'} {ddmm(r0.n)}</span><b>{cs === 'sl' ? fmt(r0.sl) : tien(r0.dt)}</b></div>}
+          <div><i style={{ background: 'var(--ink)' }} /><span>Bán ra</span><b>{fmt(r.sl)} cái</b></div>
+          {r.ngs && NG_XEP.filter((g) => r.ngs[g] > 0).map((g) => (
+            <div key={g}><i style={{ background: NG_MAU[g] }} /><span>{NG_TEN[g]}</span><b>{fmt(r.ngs[g])} · {ptTxt(r.ngs[g], r.sl)}</b></div>))}
+          {r0 && <div><i style={{ background: '#9AA4B5' }} /><span>{nhanKySs || 'Kỳ so sánh'} {ddmm(r0.n)}</span><b>{fmt(r0.sl)}</b></div>}
         </div>); })()}
     </div>
   );
+}
+
+// ---------- hình sản phẩm cỡ lớn: rê chuột phóng to (mặc định 340px), bấm xem toàn màn ----------
+export function Anh({ url, ma, ten, co = 56, phong = 340 }) {
+  const [loi, setLoi] = useState(false);
+  const [vt, setVt] = useState(null);
+  const [xem, setXem] = useState(false);
+  useEffect(() => { setLoi(false); }, [url]);
+  useEffect(() => {
+    if (!xem) return undefined;
+    const h = (e) => { if (e.key === 'Escape') setXem(false); };
+    window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h);
+  }, [xem]);
+  const kt = { width: co, height: co };
+  if (!url || loi) return <span className="bh-anh trong" style={kt} aria-hidden="true">{String(ma || '').slice(0, 2)}</span>;
+  const viTri = (e) => setVt({ x: e.clientX, y: e.clientY });
+  const P = Math.min(phong, window.innerWidth - 24, window.innerHeight - 24);
+  return (<>
+    <img className="bh-anh" style={kt} src={url} alt={ma || ''} loading="lazy" decoding="async" onError={() => setLoi(true)}
+      onMouseEnter={viTri} onMouseMove={viTri} onMouseLeave={() => setVt(null)}
+      onClick={(e) => { e.stopPropagation(); setVt(null); setXem(true); }} />
+    {vt && !xem && createPortal(<figure className="bh-zoom" style={{ width: P, left: vt.x + 22 + P > window.innerWidth - 8 ? Math.max(8, vt.x - 22 - P) : vt.x + 22,
+      top: Math.max(8, Math.min(vt.y - P / 2, window.innerHeight - P - 44)) }}><img src={url} alt="" style={{ width: P, height: P }} />{ma && <figcaption><b>{ma}</b>{ten ? ' · ' + ten : ''}</figcaption>}</figure>, document.body)}
+    {xem && createPortal(<div className="img-lightbox tts-anh-xem" onClick={(e) => { e.stopPropagation(); setXem(false); }}>
+      <figure><img src={url} alt={ma} /><figcaption><b>{ma}</b>{ten ? <span>{ten}</span> : null}</figcaption></figure></div>, document.body)}
+  </>);
 }
 
 // ---------- biểu đồ cột đơn giản (giờ / thứ / mức giá…): ds = [{k, nhan, v, phu}] ----------
