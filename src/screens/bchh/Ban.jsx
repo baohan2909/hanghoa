@@ -1,4 +1,5 @@
 // ============================================================================
+// NEW - 3.180.1: mọi "mức giá" trong báo cáo = GIÁ NIÊM YẾT trong danh mục (SQL 323), không còn theo giá bán thật
 // NEW - 3.180.0: BÁO CÁO HÀNG HÓA › HÀNG BÁN — THIẾT KẾ LẠI (fn_bc_ban + SQL 322)
 //   Chỉ nói về HÀNG (số lượng, tỷ trọng, tăng giảm) — không doanh thu, không giá trị đơn.
 //   1. Thẻ số: Tổng bán · Mũ bảo hiểm · Nón vải · Phụ kiện · Mẫu bán được · Hàng trả (kèm TB/ngày, tỷ trọng, ▲▼)
@@ -74,7 +75,7 @@ export default function Ban({ d, n, cay, chonPv, moSp, ssTen }) {
     if (m?.sl > 0) ds.push({ loai: 'tt', Ic: IcTrophy, nhan: 'Mẫu bán tốt nhất', chinh: m.k, so: fmt(m.sl), phu: `${ptTxt(m.sl, t)} · ${m.soMm} màu · ${giaTxt(m.g)}`, h: m.h, bam: () => moSp(m.k, 'mau') });
     if (mm?.sl > 0) ds.push({ loai: 'tt', Ic: IcSpark, nhan: 'Màu bán tốt nhất', chinh: mm.k, so: fmt(mm.sl), phu: `${ptTxt(mm.sl, t)} · TB ${tbN(mm.sl, n)}/ngày`, h: mm.h, bam: () => moSp(mm.k, 'mm') });
     const gia = ['BH', 'NV'].map((g) => { const a = giaNganh(rows, g).sort((x, y) => y.sl - x.sl)[0]; return a?.sl > 0 ? { ng: g, ...a } : null; }).filter(Boolean);
-    if (gia.length) ds.push({ loai: 'tt', Ic: IcTag, nhan: 'Mức giá bán mạnh nhất', chinh: gia.map((x) => `${x.ng === 'BH' ? 'Mũ BH' : 'Nón vải'} ${giaTxt(x.g)}`).join(' · '),
+    if (gia.length) ds.push({ loai: 'tt', Ic: IcTag, nhan: 'Giá niêm yết bán mạnh nhất', chinh: gia.map((x) => `${x.ng === 'BH' ? 'Mũ BH' : 'Nón vải'} ${giaTxt(x.g)}`).join(' · '),
       phu: gia.map((x) => `${fmt(x.sl)} cái (${ptTxt(x.sl, kNg[x.ng])} ${x.ng === 'BH' ? 'mũ BH' : 'nón vải'})`).join(' · '), bam: () => nhay({ ng: gia[0].ng, g: gia[0].g, cap: 'mau' }) });
     if (co0) {
       const a = theoMau.filter((x) => x.sl > 0 || x.sl0 > 0).map((x) => ({ ...x, c: tb(x.sl) - tb0(x.sl0) }));
@@ -184,12 +185,12 @@ function GiaNganh({ ng, rows, tongNg, n, n0, co0, pt, chon }) {
   const slLe = le.reduce((a, x) => a + x.sl, 0), sl0Le = le.reduce((a, x) => a + x.sl0, 0);
   const manh = [...ds].sort((a, b) => b.sl - a.sl)[0];
   return (
-    <Khung cls="bh-gia" tieu={<span className="bh-gia-tieu"><i style={{ background: NG_MAU[ng] }} />Mức giá · {NG_TEN[ng]}</span>}
+    <Khung cls="bh-gia" tieu={<span className="bh-gia-tieu"><i style={{ background: NG_MAU[ng] }} />Giá niêm yết · {NG_TEN[ng]}</span>}
       phu={tongNg > 0 ? `${fmt(tongNg)} cái · ${chinh.length} mức giá chính${manh ? ` · mạnh nhất ${giaTxt(manh.g)}` : ''}` : 'chưa bán trong kỳ'}>
       {tongNg > 0 ? (<>
         <ThanhCoCau phan={hien.map((x, i) => ({ k: x.g, ten: giaTxt(x.g), v: x.sl, mau: mauGia(i, hien.length) }))} cao={14} chu={false} />
         <div className="bh-gia-bang" role="table" aria-label={'Mức giá ' + NG_TEN[ng]}>
-          <div className="bh-gia-dau" role="row"><span>Mức giá</span><span>Số lượng</span><span>Tỷ trọng</span><span>TB / ngày</span>{co0 && <span>So kỳ trước</span>}<span>Mẫu</span></div>
+          <div className="bh-gia-dau" role="row"><span>Giá niêm yết</span><span>Số lượng</span><span>Tỷ trọng</span><span>TB / ngày</span>{co0 && <span>So kỳ trước</span>}<span>Mẫu</span></div>
           {hien.map((x, i) => (
             <button key={x.g} role="row" className={'bh-gia-dong' + (pt.ng === ng && pt.g === x.g ? ' on' : '') + (manh && x.g === manh.g ? ' manh' : '')} onClick={() => chon(x.g)} title="Bấm để xem các mẫu ở mức giá này">
               <span className="bh-gia-ten"><i style={{ background: mauGia(i, hien.length) }} /><b>{giaTxt(x.g)}</b></span>
@@ -275,7 +276,7 @@ function PhanTich({ rows, sp, pt, setPt, tong, n, n0, co0, moSp, nb }) {
             <th className="stt">#</th>{th('k', CAP_XEM_TEN[cap])}{th('sl', 'Số lượng bán', 'g')}<th className="g">Tỷ trọng</th>{th('tb', 'TB / ngày', 'g')}
             {co0 && th('chenh', 'So kỳ trước', 'g')}{sap === 'chay' && <th className="g" title="Cộng dồn từ dòng đầu — nhận ra nhóm làm nên 80% số bán">Lũy kế</th>}
             {(cap === 'n3' || cap === 'gia') && th('soMau', 'Số mẫu', 'g')}{cap !== 'mm' && th('soMm', 'Số màu', 'g')}
-            {cap !== 'gia' ? th('g', 'Mức giá', 'g') : <th className="g">Ngành</th>}
+            {cap !== 'gia' ? th('g', 'Giá niêm yết', 'g') : <th className="g">Ngành</th>}
             {cap === 'mm' ? <><th className="g">Xu hướng</th><th className="g">Size</th></> : null}
             <th>{cap === 'mm' ? 'Nhóm hàng' : 'Màu bán chạy nhất'}</th>
           </tr></thead>

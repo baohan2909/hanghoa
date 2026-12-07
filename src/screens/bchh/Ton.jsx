@@ -115,7 +115,7 @@ function CoCauGiaTon({ d, k }) {
   }, [goc, kieu]);   // eslint-disable-line react-hooks/exhaustive-deps
   const hien = ds.filter((x) => x.ton > 0 || x.ve > 0);
   return (
-    <Khung tieu={'Tồn theo mức giá' + (d.gds ? ' · giá bán của đội sale' : ' · giá niêm yết')}
+    <Khung tieu="Tồn theo giá niêm yết"
       phu={d.gds ? 'mỗi mẫu+màu lấy giá sale bán nhiều nhất 60 ngày của đội — so được với cơ cấu bán' : 'giá niêm yết của mã'}
       them={<div className="tss-seg nho">{[['dung', 'Từng mức giá'], ['khoang', 'Khoảng giá']].map(([kk, t]) => (
         <button key={kk} className={kieu === kk ? 'on' : ''} onClick={() => setKieu(kk)}>{t}</button>))}</div>}>
