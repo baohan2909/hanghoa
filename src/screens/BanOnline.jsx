@@ -7,7 +7,8 @@ import { useApp } from '../App.jsx';
 import { Sel, DateBox, isoVN } from '../lib/ui.jsx';
 import { IcRefresh, IcSearch, IcAlert, IcClock, IcGuiLen, IcCheck } from '../lib/icons.jsx';
 import NutXuat from '../lib/bao-cao/NutXuat.jsx';   // NEW - 3.154
-import { Lech, useSap, useHienDan, Khung, Dong, AnhSp } from '../lib/bao-cao/thanhPhan.jsx';   // NEW - 3.173: chuyển sang tệp dùng chung (Đội Sale › Báo cáo dùng lại)
+import { Lech, useSap, useHienDan, Khung, Dong, AnhSp } from '../lib/bao-cao/thanhPhan.jsx';
+import PhieuNhapNhanh from './PhieuNhapNhanh.jsx';   // NEW - 3.181.0: thẻ Phiếu nhập Nhanh.vn (SQL 324)   // NEW - 3.173: chuyển sang tệp dùng chung (Đội Sale › Báo cáo dùng lại)
 
 /* ================= tiện ích ================= */
 // NEW - 3.154: hằng số + định dạng dùng chung với file xuất (lib/bao-cao/hangSo.js)
@@ -263,7 +264,7 @@ export default function BanOnline() {
         <div className="odn-the" role="tablist">
           {[['tq', 'Tổng quan'], ['kenh', 'Kênh & gian hàng', bc?.shop?.length], ['sp', 'Sản phẩm', bc?.sp?.length], ['nganh', 'Ngành · Chính / Sale'],
             ['vc', 'Vận chuyển & hoàn', bc?.hvc?.length], ['nv', 'Nhân viên chốt đơn', bc?.nv?.length], ['tinh', 'Khu vực', bc?.tinh?.length],
-            ['tt', 'TikTok × ID', bc?.tiktok?.don || null], ['don', 'Đơn hàng', ds || null], ['ds', 'Đối soát'], ['kn', api?.ket_noi ? 'Kết nối' : 'Kết nối ●']].map(([k, ten, so]) => (
+            ['tt', 'TikTok × ID', bc?.tiktok?.don || null], ['don', 'Đơn hàng', ds || null], ['pn', 'Phiếu nhập Nhanh.vn'], ['ds', 'Đối soát'], ['kn', api?.ket_noi ? 'Kết nối' : 'Kết nối ●']].map(([k, ten, so]) => (
             <button key={k} role="tab" aria-selected={the === k} className={the === k ? 'on' : ''} onClick={() => setThe(k)}>
               {ten}{so != null && so !== 0 && <i>{fmt(so)}</i>}
             </button>
@@ -274,6 +275,7 @@ export default function BanOnline() {
         {the === 'kn' ? <KetNoi api={api} xong={taiApi} />
           : the === 'ds' ? <DoiSoatFile pLoc={{ tu: loc.tu, den: loc.den }} phienBan={phienBan} apiXong={apiXong} moNap={() => setNap(true)} />
           : the === 'don' ? <DsDon pLoc={pLoc} phienBan={phienBan} apiXong={apiXong} />
+          : the === 'pn' ? <PhieuNhapNhanh tu={loc.tu} den={loc.den} />   /* NEW - 3.181.0 */
           : !bc ? <div className="odn-bang-khung"><div className="odn-trong">{dang ? 'Đang tải báo cáo…' : 'Chưa có số liệu'}</div></div>
           : the === 'tq' ? <TongQuan bc={bc} chonKenh={(k) => setLoc((l) => ({ ...l, kenh: String(k) }))} />
           : the === 'kenh' ? <BangKenh bc={bc} chonShop={(s) => { setLoc((l) => ({ ...l, shop: s })); baoToast('Đang lọc theo gian hàng ' + s); }} />

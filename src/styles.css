@@ -8672,3 +8672,49 @@ b.bh-pvc-o { display: inline-flex; align-items: center; cursor: default; }
 }
 @media (max-width: 560px) { .bh-dn { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .bh-pvt-o, .bh-dn-o.bam, .bh-gia-dong, .bh-cm-o, .bh-mui { transition: none; } .bh-pvt-o:hover { transform: none; } }
+
+/* ============================================================================
+   NEW - 3.181.0: PHIẾU NHẬP NHANH.VN (Online › thẻ "Phiếu nhập Nhanh.vn")
+   Giữ bộ màu app: teal #1E5F63 · magenta #D6006C (số lớn) · chip odn-chip sẵn có · điều khiển cao 36px · không tím.
+   ============================================================================ */
+.pnn { display: flex; flex-direction: column; gap: 12px; }
+.pnn-dau { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pnn-dau .odn-nut-phu { height: 36px; display: inline-flex; align-items: center; gap: 6px; }
+.pnn-dau .odn-nut-phu svg { width: 16px; height: 16px; }
+.pnn-lay { display: flex; flex-direction: column; margin-right: auto; font-size: 12.5px; color: var(--ink-2, #5A6782); }
+.pnn-lay b { color: #1E5F63; }
+.pnn-lay small { font-size: 11px; }
+.pnn-tim { flex: 0 1 380px; min-width: 240px; height: 36px; }
+.pnn-kpi { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pnn-kpi .odn-k { cursor: default; text-align: center; }
+.pnn-kpi .odn-k b { color: var(--magenta); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.pnn-kpi .odn-k.do b { color: #B0115C; }
+.pnn-loc button i { font-style: normal; font-weight: 800; margin-left: 4px; opacity: .8; }
+.pnn-canh { border: 1px solid #F3C6DA; background: #FDF0F6; border-radius: 12px; padding: 10px 14px; }
+.pnn-canh > b { display: flex; align-items: center; gap: 6px; color: #B0115C; font-size: 13px; }
+.pnn-canh > b svg { width: 16px; height: 16px; }
+.pnn-canh-ds { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; font-size: 12.5px; color: #1D2433; }
+.pnn-bang td small { display: block; font-size: 11px; color: var(--ink-2, #5A6782); margin-top: 1px; }
+.pnn-bang td.g, .pnn-bang th.g { text-align: center; }
+.pnn-bang tr.bam { cursor: pointer; }
+.pnn-bang tr.bam:hover td { background: #F1F7F6; }
+.pnn-bang tr.pnn-lech td { background: #FDF5F9; }
+.pnn-bang tfoot td { font-weight: 700; background: #F6F8FA; border-top: 2px solid #D9E0E7; }
+.pnn-so { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #1E5F63; font-weight: 700; }
+.pnn-sl { color: var(--magenta); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; }
+.pnn-ghi { max-width: 360px; }
+.pnn-ghi span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.modal-hop.pnn-hop { width: min(1080px, 96vw); max-height: 92vh; display: flex; flex-direction: column; }
+.pnn-hop .modal-dau b { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pnn-tt { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 16px; border: 1px solid #E1E6EC; border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; }
+.pnn-tt > div { display: flex; flex-direction: column; min-width: 0; }
+.pnn-tt .rong { grid-column: span 2; }
+.pnn-tt span { font-size: 11px; color: var(--ink-2, #5A6782); }
+.pnn-tt b { font-size: 13.5px; color: #1D2433; overflow-wrap: anywhere; }
+.pnn-hop .odn-kpi { margin-bottom: 12px; }
+.pnn-nut { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.pnn-nut .odn-nut-phu { height: 36px; }
+@media (max-width: 860px) {
+  .pnn-kpi, .pnn-tt { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pnn-tim { flex: 1 1 100%; }
+}
