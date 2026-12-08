@@ -1,5 +1,7 @@
 // ============================================================================
-// NEW - 3.181.0: PHIẾU NHẬP NHANH.VN — menu Online › thẻ "Phiếu nhập Nhanh.vn" (SQL 324 · fn_nh_nhap_ds)
+// NEW - 3.181.0: PHIẾU NHẬP NHANH.VN (SQL 324 · fn_nh_nhap_ds)
+//   3.181.1: tách thành MÀN RIÊNG ở menu KHO & ĐƠN › "Phiếu nhập Nhanh" — có bộ lọc ngày riêng (Từ / Đến + Hôm nay · Hôm qua · 7 ngày …),
+//            lọc kho · kiểu · người nhập · đối chiếu, ô tìm; không còn nằm lẫn trong thẻ của màn Online
 //   Xem kho có vừa nhập phiếu nào vào Nhanh.vn không, nhập những gì.
 //   · Danh sách phiếu nhập theo khoảng ngày đang xem (mới nhất trước) — bấm 1 phiếu → chi tiết từng mã + số lượng (có hình).
 //   · Đối chiếu phiếu Odoo (mã PDCK / XKDC trong ghi chú): Khớp · Lệch · Odoo chưa ghi xuất · Nhập khác (không có phiếu Odoo).
@@ -10,6 +12,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { sb } from '../lib/supabase.js';
+import { Sel, DateBox, isoVN } from '../lib/ui.jsx';
 import { useApp } from '../App.jsx';
 import { IcRefresh, IcSearch, IcAlert } from '../lib/icons.jsx';
 import { useSap, useHienDan, AnhSp } from '../lib/bao-cao/thanhPhan.jsx';
@@ -34,8 +37,25 @@ function doiChieu(p) {
   return { k: 'lech', ten: l === 0 ? 'Lệch từng mã' : (l > 0 ? 'Nhập dư ' : 'Nhập thiếu ') + fmt(Math.abs(l)), cls: 'do' };
 }
 
-export default function PhieuNhapNhanh({ tu, den }) {
+const truNgay = (n, tu = new Date()) => { const d = new Date(tu); d.setDate(d.getDate() - n); return isoVN(d); };
+const NHANH = [
+  ['Hôm nay', () => [isoVN(), isoVN()]],
+  ['Hôm qua', () => [truNgay(1), truNgay(1)]],
+  ['7 ngày', () => [truNgay(6), isoVN()]],
+  ['30 ngày', () => [truNgay(29), isoVN()]],
+  ['Tháng này', () => { const d = new Date(); return [isoVN(new Date(d.getFullYear(), d.getMonth(), 1)), isoVN()]; }],
+  ['Tháng trước', () => { const d = new Date(); return [isoVN(new Date(d.getFullYear(), d.getMonth() - 1, 1)), isoVN(new Date(d.getFullYear(), d.getMonth(), 0))]; }],
+];
+const nho = { tu: null, den: null };   // nhớ khoảng ngày trong phiên
+
+export default function PhieuNhapNhanh() {
   const { user, baoToast } = useApp();
+  const [tu, setTu] = useState(nho.tu || truNgay(6));
+  const [den, setDen] = useState(nho.den || isoVN());
+  useEffect(() => { nho.tu = tu; nho.den = den; }, [tu, den]);
+  const [kho, setKho] = useState('');
+  const [kieu, setKieu] = useState('');
+  const [nguoi, setNguoi] = useState('');
   const [d, setD] = useState(null);
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
@@ -68,11 +88,12 @@ export default function PhieuNhapNhanh({ tu, den }) {
   }, [ds]);
   const loc = useMemo(() => {
     const t = q.trim().toUpperCase();
-    return ds.filter((p) => (!loai || p.dck === loai) && (!t
+    return ds.filter((p) => (!loai || p.dck === loai) && (!kho || String(p.kho) === kho) && (!kieu || String(p.kieu) === kieu)
+      && (!nguoi || (p.nguoi || '') === nguoi) && (!t
       || String(p.id).includes(t) || String(p.mo_ta || '').toUpperCase().includes(t) || p.odoo_txt.toUpperCase().includes(t)
       || String(p.nguoi || '').toUpperCase().includes(t)
       || (p.dong || []).some((x) => String(x[1] || '').toUpperCase().includes(t) || String(x[0] || '').includes(t))));
-  }, [ds, q, loai]);
+  }, [ds, q, loai, kho, kieu, nguoi]);
   const [rows, th] = useSap(loc, { k: 'luc', d: -1 });
   const [hien, chan] = useHienDan(rows, 200);
   const T = useMemo(() => {
@@ -81,6 +102,8 @@ export default function PhieuNhapNhanh({ tu, den }) {
     return o;
   }, [loc]);
   const chua = d?.chua || [];
+  const opt = (k, ten, f) => [{ value: '', label: ten }, ...[...new Set(ds.map((p) => String(p[k] ?? '')).filter(Boolean))].sort().map((v) => ({ value: v, label: f ? f(v) : v }))];
+  const coLoc = !!(q || loai || kho || kieu || nguoi);
   const phieuMo = mo ? ds.find((p) => p.id === mo) : null;
 
   const layMoi = async () => {
@@ -120,16 +143,29 @@ export default function PhieuNhapNhanh({ tu, den }) {
   };
 
   return (
-    <div className="pnn">
-      <div className="pnn-dau">
-        <div className="pnn-lay">
-          <span>Lấy phiếu từ Nhanh lần gần nhất: <b>{gioDu(d?.lay?.luc || d?.lay?.ton_luc)}</b></span>
-          <small>Tự lấy cùng lượt tồn kho online (~20 phút / lần) · 3 ngày gần nhất</small>
-        </div>
-        <label className="odn-tim pnn-tim"><IcSearch />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Số phiếu, mã Odoo PDCK / XKDC, mã hàng, barcode, người nhập…" /></label>
-        <button className="odn-nut-phu" onClick={layMoi}><IcRefresh /> Lấy phiếu mới</button>
+    <>
+      <div className="cmdbar">
+        <h1>Phiếu nhập Nhanh.vn</h1>
+        <div className="sub">Kho có vừa nhập phiếu nào vào Nhanh.vn không, nhập những gì — bấm 1 phiếu để xem từng mã, số lượng, đối chiếu phiếu Odoo.</div>
+      </div>
+      <div className="odn tts bo pnn">
+      <div className="odn-loc pnn-thanh">
+        <label className="odn-tim"><IcSearch />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Số phiếu, mã PDCK / XKDC, mã hàng, barcode, người nhập…" /></label>
+        <DateBox label="Từ" value={tu} onChange={(v) => setTu(v > den ? den : v)} />
+        <DateBox label="Đến" value={den} onChange={(v) => setDen(v < tu ? tu : v)} />
+        <Sel value={kho} onChange={setKho} placeholder="Kho" options={opt('kho', 'Mọi kho', (v) => tenKho(v))} />
+        <Sel value={kieu} onChange={setKieu} placeholder="Kiểu nhập" options={opt('kieu', 'Mọi kiểu', (v) => tenKieu(v))} />
+        <Sel value={nguoi} onChange={setNguoi} placeholder="Người nhập" options={opt('nguoi', 'Mọi người nhập')} />
+        {coLoc && <button className="odn-nut-phu" onClick={() => { setQ(''); setLoai(''); setKho(''); setKieu(''); setNguoi(''); }}>Bỏ lọc</button>}
+        <span className="pnn-gian" />
+        <button className="odn-nut-phu" onClick={layMoi} title="Lấy ngay tồn online + phiếu nhập mới từ Nhanh (~1 phút)"><IcRefresh /> Lấy phiếu mới</button>
         <button className="odn-nut-phu" disabled={!d || !loc.length} onClick={xuatExcel}>Xuất Excel</button>
+      </div>
+      <div className="tts-nhanh pnn-ngay">
+        {NHANH.map(([ten, f]) => { const [a, b] = f(); return <button key={ten} className={tu === a && den === b ? 'on' : ''} onClick={() => { setTu(a); setDen(b); }}>{ten}</button>; })}
+        <span className="odn-phu">Lấy từ Nhanh lần gần nhất: <b>{gioDu(d?.lay?.luc || d?.lay?.ton_luc)}</b> · tự lấy ~20 phút / lần</span>
+        {dang && <span className="odn-phu">Đang tải…</span>}
       </div>
 
       {loi && <div className="odn-bao do"><IcAlert /> Không tải được: {loi} <button onClick={() => setLan((x) => x + 1)}>Thử lại</button></div>}
@@ -145,7 +181,6 @@ export default function PhieuNhapNhanh({ tu, den }) {
         {[['', 'Tất cả', ds.length], ['khop', 'Khớp Odoo', dem.khop], ['lech', 'Lệch', dem.lech], ['cho', 'Odoo chưa ghi xuất', dem.cho], ['khac', 'Không có phiếu Odoo', dem.khac]].map(([k, ten, so]) => (
           <button key={k || 'all'} className={loai === k ? 'on' : ''} onClick={() => setLoai(k)}>{ten} <i>{fmt(so)}</i></button>
         ))}
-        {dang && <span className="odn-phu">Đang tải…</span>}
       </div>
 
       {chua.length > 0 && (
@@ -158,7 +193,7 @@ export default function PhieuNhapNhanh({ tu, den }) {
 
       <div className="odn-bang-khung">
         {!d ? <div className="odn-trong">{dang ? 'Đang tải phiếu nhập…' : 'Chưa có số liệu'}</div>
-          : !loc.length ? <div className="odn-trong">Không có phiếu nhập nào trong khoảng ngày này{q || loai ? ' (theo bộ lọc đang chọn)' : ''}</div> : (
+          : !loc.length ? <div className="odn-trong">Không có phiếu nhập nào trong khoảng ngày này{coLoc ? ' (theo bộ lọc đang chọn)' : ''}</div> : (
           <table className="odn-bang pnn-bang">
             <thead><tr>
               {th('luc', 'Giờ tạo')}{th('id', 'Phiếu Nhanh')}{th('nguoi', 'Người nhập')}{th('mo_ta', 'Ghi chú · Phiếu Odoo')}
@@ -187,7 +222,8 @@ export default function PhieuNhapNhanh({ tu, den }) {
       </div>
 
       {phieuMo && <ChiTiet p={phieuMo} sp={sp} dong={() => setMo(null)} />}
-    </div>
+      </div>
+    </>
   );
 }
 

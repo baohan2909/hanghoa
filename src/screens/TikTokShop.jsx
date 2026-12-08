@@ -1,4 +1,5 @@
 import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import TheBar from '../lib/TheBar.jsx';   // NEW - 3.181.1: thanh thẻ 1 hàng
 import { createPortal } from 'react-dom';
 import { sb } from '../lib/supabase.js';
 import { useApp } from '../App.jsx';
@@ -375,16 +376,11 @@ export default function TikTokShop() {
         )}
 
         {/* Thẻ */}
-        <div className="odn-the" role="tablist">
-          {[['tq', 'Tổng quan'], ['ss', 'So sánh kênh'], ['td', 'Theo dõi ★', td.length || null], ['doi', 'Đội sale'], ['sp', 'Sản phẩm', bc?.sp?.length], ['nb', 'Người bán', bc ? new Set([...(bc.nb || []).map((x) => x.nb).filter(Boolean), ...Object.keys(bc.live_nb || {}), ...Object.keys(bc.video_nb || {})]).size : null],
+        <TheBar nhan="Mục TikTok Shop" chon={the} doi={setThe}
+          ds={[['tq', 'Tổng quan'], ['ss', 'So sánh kênh'], ['td', 'Theo dõi ★', td.length || null], ['doi', 'Đội sale'], ['sp', 'Sản phẩm', bc?.sp?.length], ['nb', 'Người bán', bc ? new Set([...(bc.nb || []).map((x) => x.nb).filter(Boolean), ...Object.keys(bc.live_nb || {}), ...Object.keys(bc.video_nb || {})]).size : null],
             ['vl', 'Video & LIVE', bc ? (bc.live_top || []).length + (bc.video_top || []).length : null],
-            ['ch', 'Cửa hàng', bc?.ch?.length], ['don', 'Đơn hàng', tongDon], ['gan', 'Gán cửa hàng', bc?.chua_gan || null],
-            ['ds', 'Đối soát', soLech(api) || null]].map(([k, ten, so]) => (
-            <button key={k} role="tab" aria-selected={the === k} className={the === k ? 'on' : ''} onClick={() => setThe(k)}>
-              {ten}{so != null && so !== 0 && <i className={k === 'gan' || k === 'ds' ? 'canh' : ''}>{fmt(so)}</i>}
-            </button>
-          ))}
-        </div>
+            ['ch', 'Cửa hàng', bc?.ch?.length], ['don', 'Đơn hàng', tongDon], ['gan', 'Gán cửa hàng', bc?.chua_gan || null, 'canh'],
+            ['ds', 'Đối soát', soLech(api) || null, 'canh']]} />
 
         <SoNgay.Provider value={nKy}>
         {the === 'ss' ? <TtSoSanh loc={loc} phienBan={phienBan} apiXong={apiXong} chonNb={(nb) => setCtId(nb)} Anh={AnhMa} />   // NEW - 3.175.0

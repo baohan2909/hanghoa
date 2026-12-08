@@ -8678,13 +8678,10 @@ b.bh-pvc-o { display: inline-flex; align-items: center; cursor: default; }
    Giữ bộ màu app: teal #1E5F63 · magenta #D6006C (số lớn) · chip odn-chip sẵn có · điều khiển cao 36px · không tím.
    ============================================================================ */
 .pnn { display: flex; flex-direction: column; gap: 12px; }
-.pnn-dau { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.pnn-dau .odn-nut-phu { height: 36px; display: inline-flex; align-items: center; gap: 6px; }
-.pnn-dau .odn-nut-phu svg { width: 16px; height: 16px; }
-.pnn-lay { display: flex; flex-direction: column; margin-right: auto; font-size: 12.5px; color: var(--ink-2, #5A6782); }
-.pnn-lay b { color: #1E5F63; }
-.pnn-lay small { font-size: 11px; }
-.pnn-tim { flex: 0 1 380px; min-width: 240px; height: 36px; }
+.pnn-thanh .odn-nut-phu { height: 36px; display: inline-flex; align-items: center; gap: 6px; }
+.pnn-thanh .odn-nut-phu svg { width: 16px; height: 16px; }
+.pnn-gian { flex: 1 1 0; }
+.pnn-ngay .odn-phu b { color: #1E5F63; }
 .pnn-kpi { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .pnn-kpi .odn-k { cursor: default; text-align: center; }
 .pnn-kpi .odn-k b { color: var(--magenta); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
@@ -8718,3 +8715,23 @@ b.bh-pvc-o { display: inline-flex; align-items: center; cursor: default; }
   .pnn-kpi, .pnn-tt { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pnn-tim { flex: 1 1 100%; }
 }
+
+/* ============================================================================
+   NEW - 3.181.1: THANH THẺ 1 HÀNG (TheBar) — Online · TikTok Shop
+   Không xuống 2 tầng nữa: thẻ vừa chỗ hiện trên hàng, phần thừa gom vào nút "Thêm ▾" cuối hàng (thẻ đang chọn luôn hiện).
+   ============================================================================ */
+.odn-the.the-bar { flex-wrap: nowrap; position: relative; align-items: stretch; }
+.the-bar .the-do { position: absolute; left: 0; top: 0; display: flex; gap: 0 4px; width: max-content; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+.the-them { position: relative; flex: none; display: flex; }
+.the-them-nut { flex: none; padding: 8px 12px; font-size: 13px; font-weight: 700; color: var(--ink-2); border-bottom: 2px solid transparent; margin-bottom: -1px; display: inline-flex; align-items: center; gap: 6px; }
+.the-them-nut:hover, .the-them-nut.mo { color: #1E5F63; }
+.the-them-nut i { font-style: normal; font-size: 11px; font-weight: 800; padding: 0 6px; border-radius: 999px; background: #EEF0F3; color: #5A6782; }
+.the-them-nut i.canh { background: #FBF0D9; color: #8A5A00; }
+.the-them-nut span { font-size: 10px; }
+.the-them-ds { position: absolute; top: calc(100% + 4px); right: 0; z-index: 60; min-width: 230px; background: #fff; border: 1px solid #E1E6EC;
+  border-radius: 12px; box-shadow: 0 12px 32px rgba(23, 37, 52, .14); padding: 6px; display: flex; flex-direction: column; }
+.the-bar .the-them-ds button.the-muc { justify-content: space-between; width: 100%; border-bottom: 0; margin: 0; border-radius: 8px; padding: 9px 12px; text-align: left; }
+.the-bar .the-them-ds button.the-muc:hover { background: #F1F7F6; color: #1E5F63; }
+.the-bar .the-them-ds button.the-muc.on { background: #1E5F63; color: #fff; }
+.the-bar .the-them-ds button.the-muc.on i { background: rgba(255,255,255,.2); color: #fff; }
+@media print { .the-them { display: none; } }
