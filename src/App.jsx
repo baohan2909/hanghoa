@@ -34,7 +34,7 @@ const ChiaOnline = lazy(() => import('./screens/ChiaOnline.jsx'));   // NEW - 3.
 const HuongDan = lazy(() => import('./screens/HuongDan.jsx'));
 const XemBan = lazy(() => import('./screens/XemBan.jsx'));         // NEW - 3.176 Theo dõi hàng bán (tài khoản XEM_BAN)
 const BaoCaoHH = lazy(() => import('./screens/BaoCaoHH.jsx'));     // NEW - 3.179 Báo cáo hàng hóa 360°
-const PhieuNhapNhanh = lazy(() => import('./screens/PhieuNhapNhanh.jsx'));   // NEW - 3.181.1 Phiếu nhập Nhanh.vn — màn riêng
+const DoiSoatKhoNhanh = lazy(() => import('./screens/DoiSoatKhoNhanh.jsx'));   // NEW - 3.183.0 Đối soát Kho - Nhanh (thay màn Phiếu nhập Nhanh 3.181)
 
 const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
@@ -60,7 +60,7 @@ const MENU = [
     { id: 'tonkd',     ten: 'Tồn khả dụng',   Ic: IcBox,   roles: ['KHO', 'DIEU_PHOI', 'ADMIN'] },   // v3.118.0: ẩn với cửa hàng
     { id: 'odoo',      ten: 'Đơn hàng Odoo',  Ic: IcGuiLen, roles: ['CH', 'KHO', 'DIEU_PHOI', 'ADMIN'] },
     { id: 'vandon',    ten: 'Vận đơn',        Ic: IcTruck, roles: ['CH', 'KHO', 'DIEU_PHOI', 'ADMIN'] },
-    { id: 'phieunhap', ten: 'Phiếu nhập Nhanh', Ic: IcBox, roles: ['DIEU_PHOI', 'ADMIN'] },   // NEW - 3.181.1 (SQL 324)
+    { id: 'phieunhap', ten: 'Đối soát Kho - Nhanh', Ic: IcBox, roles: ['DIEU_PHOI', 'ADMIN'] },   // NEW - 3.183.0 (SQL 325) — đổi tên từ "Phiếu nhập Nhanh", giữ id màn
   ]},
   { nhom: 'BÁO CÁO', items: [
     { id: 'baocaohh',  ten: 'Báo cáo hàng hóa', Ic: IcCot, roles: ['CH', 'DIEU_PHOI', 'ADMIN'] },   // NEW - 3.179 bán · tồn · bán + tồn — 3.179.1 mở cho Điều phối + cửa hàng (SQL 319/320/321 đã chạy)
@@ -303,7 +303,7 @@ export default function App() {
   if (baoTri?.khoa) return <ManBaoTri bt={baoTri} user={user} onKiem={hoiBaoTri} dangXuat={dangXuat} />;
 
   const Screen = { dashboard: Dashboard, xinhang: XinHang, duyet: Duyet, kho: Kho, lich: Lich, dautruong: DauTruong,
-    giamsat: GiamSat, chiamoi: ChiaHangMoi, doisale: DoiSale, dacbiet: DacBiet, online: TheoDoiOnline, vandon: VanDon, thamso: ThamSo, doisoat: DoiSoat, ycdp: YeuCauDieuPhoi, chatluong: ChatLuongDN, dieuhanh: PhongDieuHanh, baocaotg: BaoCaoTelegram, odoo: OdooDon, tiktok: TikTokShop, banonline: BanOnline, tonkd: TonKho, huongdan: HuongDan, chiaonline: ChiaOnline, baocaohh: BaoCaoHH, phieunhap: PhieuNhapNhanh }[tab]
+    giamsat: GiamSat, chiamoi: ChiaHangMoi, doisale: DoiSale, dacbiet: DacBiet, online: TheoDoiOnline, vandon: VanDon, thamso: ThamSo, doisoat: DoiSoat, ycdp: YeuCauDieuPhoi, chatluong: ChatLuongDN, dieuhanh: PhongDieuHanh, baocaotg: BaoCaoTelegram, odoo: OdooDon, tiktok: TikTokShop, banonline: BanOnline, tonkd: TonKho, huongdan: HuongDan, chiaonline: ChiaOnline, baocaohh: BaoCaoHH, phieunhap: DoiSoatKhoNhanh }[tab]
     || (user.vai_tro === 'KHO' ? Kho : XinHang);
   const tabDem = user.vai_tro === 'KHO' ? 'kho' : 'duyet';
   const chonTab = (id) => { setTab(id); setMoMenu(false); };
