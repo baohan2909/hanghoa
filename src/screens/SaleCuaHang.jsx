@@ -45,8 +45,10 @@ export default function SaleCuaHang() {
 
   const tq = kq?.tq || {};
   const soNgay = kq?.so_ngay || 1;
-  const dsKv = kq?.khu_vuc || [];
-  const dsCh = kq?.ds_ch || [];
+  const dsKv = useMemo(() => kq?.khu_vuc || [], [kq]);
+  const dsCh = useMemo(() => kq?.ds_ch || [], [kq]);
+
+  if (!kq && !dang && !loi) return null;
 
   return (
     <div className="odn-k" style={{ maxWidth: 960 }}>
@@ -205,7 +207,7 @@ function TabSanPham({ ds, soNgay }) {
   const soB = ds.filter(s => s.hang === 'B').length;
   const soC = ds.filter(s => s.hang === 'C').length;
   const soD = ds.filter(s => s.hang === 'D').length;
-  const chuaBan = (kq?.chien_dich ? 858 : 0) - ds.length;   // SP chưa có đơn nào
+  // SP chưa bán không hiện trong ds (chỉ SP có đơn mới lên)
 
   return (<>
     <div style={{ display: 'flex', gap: 6, marginBottom: 8, flexWrap: 'wrap' }}>
