@@ -291,6 +291,16 @@ export default function XinHang() {
 
   // Lịch đề nghị của cửa hàng (banner nhắc + lịch sắp tới 14 ngày)
   const [dckCH, setDckCH] = useState(null);   // trạng thái điều chuyển thật (mã DK) theo ngày
+  // NEW - 3.186.0 (SQL 328): CH thuộc chiến dịch Sale cửa hàng → được đề nghị mọi mã sale (kể cả mã thu hồi)
+  const [saleCH, setSaleCH] = useState(null);   // { ten, bat_dau, so_ma, ds:[barcode] } | null
+  const saleSet = useMemo(() => new Set(saleCH?.ds || []), [saleCH]);
+  useEffect(() => {
+    setSaleCH(null);
+    if (!maCH) return undefined;
+    let huy = false;
+    sb.rpc('fn_sale_ch_cua_ch', { p_ma_ch: maCH }).then(({ data }) => { if (!huy) setSaleCH(data || null); });
+    return () => { huy = true; };
+  }, [maCH]);
   useEffect(() => {
     if (!maCH) { setLichCH(null); setDckCH(null); return; }
     (async () => {
@@ -354,10 +364,10 @@ export default function XinHang() {
 
   // Số lượng theo từng nhóm để hiện badge trên tab
   const demNhom = useMemo(() => {
-    const d = { BH_C: 0, BH_S: 0, NV_C: 0, NV_S: 0 };
-    (rows || []).forEach((r) => { if (r.sl_xin > 0) d[nhomCua(r)] += r.sl_xin; });
+    const d = { BH_C: 0, BH_S: 0, NV_C: 0, NV_S: 0, SALE_CH: 0 };
+    (rows || []).forEach((r) => { if (r.sl_xin > 0) { d[nhomCua(r)] += r.sl_xin; if (saleSet.has(r.barcode)) d.SALE_CH += r.sl_xin; } });
     return d;
-  }, [rows]);
+  }, [rows, saleSet]);
 
   const hienAll = useMemo(() => {
     if (!rows) return [];
@@ -370,7 +380,9 @@ export default function XinHang() {
     const base = rows;
     // Khi tìm: tìm xuyên TẤT CẢ nhóm (gõ mã là ra, kể cả mã sale ở tab khác).
     // Không tìm: lọc theo nhóm tab đang xem.
-    let v = (dangTim || nhomXem === 'ALL') ? base : base.filter((r) => nhomCua(r) === nhomXem);
+    let v = (dangTim || nhomXem === 'ALL') ? base
+      : nhomXem === 'SALE_CH' ? base.filter((r) => saleSet.has(r.barcode))   // NEW - 3.186.0
+      : base.filter((r) => nhomCua(r) === nhomXem);
     if (q) {
       const k = q.toUpperCase();
       v = v.filter((r) => [r.barcode, r.sku, r.ma_tham_chieu].some((x) => (x || '').toUpperCase().includes(k)));
@@ -450,7 +462,7 @@ export default function XinHang() {
       v = [...v.filter((r) => !laCSX(r)), ...v.filter(laCSX)];
     }
     return v;
-  }, [rows, nhomXem, q, sortBy, flt]);
+  }, [rows, nhomXem, q, sortBy, flt, saleSet]);
   const hien = useMemo(() => hienAll.slice(0, gioiHan), [hienAll, gioiHan]);
   useEffect(() => { setGioiHan(200); }, [nhomXem, q]);
 
@@ -671,6 +683,15 @@ export default function XinHang() {
         )}
       </div>
 
+      {saleCH && (
+        <div className="lich-banner-thin sale-ch-banner">
+          <span className="lbt-txt">
+            <b>Cửa hàng thuộc chiến dịch {saleCH.ten}</b> từ {String(saleCH.bat_dau || '').split('-').reverse().slice(0, 2).join('/')} — được đề nghị
+            {' '}<b>{Number(saleCH.so_ma || 0).toLocaleString('vi')} mã sale</b>, kể cả mã đang thu hồi. Bấm thẻ <b>Sale CH</b> để xem riêng; mã đã bán sẽ được AI tự đề nghị bổ sung.
+          </span>
+        </div>
+      )}
+
       {lichCH !== null && (() => {
         const homNay = isoVN();
         // Cửa hàng CHƯA có lịch nào -> vẫn hiện banner cảnh báo (trước đây ẩn hẳn gây khó hiểu)
@@ -764,11 +785,18 @@ export default function XinHang() {
                 {demNhom[n.id] > 0 && <span className="nhom-badge">{demNhom[n.id]}</span>}
               </button>
             ))}
+            {saleCH && (
+              <button className={'nhom-tab nhom-tab-sale' + (nhomXem === 'SALE_CH' ? ' on' : '')} onClick={() => setNhomXem('SALE_CH')}
+                title="Mã sale của chiến dịch Sale cửa hàng — cửa hàng được đề nghị, kể cả mã đang thu hồi">
+                Sale CH
+                {demNhom.SALE_CH > 0 && <span className="nhom-badge">{demNhom.SALE_CH}</span>}
+              </button>
+            )}
             <button className={'nhom-tab' + (nhomXem === 'ALL' ? ' on' : '')} onClick={() => setNhomXem('ALL')}>
               Xem tất cả
             </button>
             <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
-              {nhomXem !== 'ALL' &&
+              {nhomXem !== 'ALL' && nhomXem !== 'SALE_CH' &&
                 <button className="btn btn-ghost btn-h" onClick={() => xuatNhom(nhomXem)}><IcDown /> Xuất nhóm này</button>}
               <button className="btn btn-gold btn-h" onClick={xuatTatCa}><IcDown /> Xuất tất cả (1 file)</button>
               {odoo && <button className="btn btn-ai btn-h od-nut" onClick={taoOdoo} title="Tạo đơn điều chuyển thẳng trên Odoo — không cần xuất Excel">
@@ -968,7 +996,8 @@ export default function XinHang() {
                           }
                           if (!r.tinh_trang) return null;
                           const t = r.tinh_trang;
-                          const cls = t.startsWith('Hàng thu hồi') ? 'tt-dp-thuhoi'
+                          const cls = t.startsWith('Hàng sale CH') ? 'tt-salech'
+                            : t.startsWith('Hàng thu hồi') ? 'tt-dp-thuhoi'
                             : t.startsWith('Hàng mới') ? 'tt-dp-moi'
                             : t.startsWith('Hết hàng') || t === 'Vừa hết hàng' ? 'tt-het'
                             : t === 'Đang bán tốt' ? 'tt-tot'
@@ -978,6 +1007,7 @@ export default function XinHang() {
                           let noiDung;
                           if (t.startsWith('Hết hàng ') && t !== 'Hết hàng, chưa từng bán')
                             noiDung = <>Hết hàng<br/>{t.replace('Hết hàng ', '')}</>;
+                          else if (t.startsWith('Hàng sale CH')) noiDung = <>Hàng sale CH<br/>được xin</>;
                           else if (t.startsWith('Hàng thu hồi')) noiDung = <>Hàng thu hồi<br/>ĐP xử lý</>;
                           else if (t.startsWith('Hàng mới')) noiDung = <>Hàng mới<br/>{t.replace(/^Hàng mới\s*[—-]\s*/, '')}</>;
                           else if (t.startsWith('Không bán')) noiDung = <>Không bán<br/>{t.replace('Không bán ', '')}</>;

@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, useCallback, lazy, Suspense, createContext, useContext, Component } from 'react';
 import { sb } from './lib/supabase.js';
-import { IcPulse, IcCart, IcCheck, IcSplit, IcTruck, IcGear, IcClock, IcBox, IcAlert, IcSearch, IcOut, IcTrophy, IcRadar, IcChat2, IcTeam, IcGuiLen, IcTui, IcOnline, IcChiaOnl, IcCot } from './lib/icons.jsx';
+import { IcPulse, IcCart, IcCheck, IcSplit, IcTruck, IcGear, IcClock, IcBox, IcAlert, IcSearch, IcOut, IcTrophy, IcRadar, IcChat2, IcTeam, IcGuiLen, IcTui, IcOnline, IcChiaOnl, IcCot, IcTem, IcGoi } from './lib/icons.jsx';
 import Login from './screens/Login.jsx';
 import XinHang from './screens/XinHang.jsx';
 import { OdooHost } from './lib/OdooHop.jsx';
@@ -68,10 +68,12 @@ const MENU = [
     { id: 'baocaohh',  ten: 'Báo cáo hàng hóa', Ic: IcCot, roles: ['CH', 'DIEU_PHOI', 'ADMIN'] },   // NEW - 3.179 bán · tồn · bán + tồn — 3.179.1 mở cho Điều phối + cửa hàng (SQL 319/320/321 đã chạy)
     { id: 'banonline', ten: 'Online',         Ic: IcOnline,  roles: ['DIEU_PHOI', 'ADMIN'] },   // NEW - 3.153 Nhanh.vn
     { id: 'tiktok',    ten: 'TikTok Shop',    Ic: IcTui,   roles: ['DIEU_PHOI', 'ADMIN'] },   // NEW - 3.140
-    { id: 'ttlienhe', ten: 'TikTok · Liên hệ', Ic: IcTui, roles: ['DIEU_PHOI', 'ADMIN'] },   // NEW - 3.184.0
-    { id: 'salech',   ten: 'Sale cửa hàng',  Ic: IcTrophy, roles: ['DIEU_PHOI', 'ADMIN'] },   // NEW - 3.185.0
+    { id: 'ttlienhe', ten: 'TikTok · Liên hệ', Ic: IcGoi, roles: ['DIEU_PHOI', 'ADMIN'] },   // NEW - 3.184.0 · 3.186.0 làm lại
     { id: 'giamsat',   ten: 'Thiếu hàng',     Ic: IcAlert, roles: ['CH', 'DIEU_PHOI', 'ADMIN'] },
     { id: 'chatluong', ten: 'Chất lượng ĐN', Ic: IcAlert, roles: ['DIEU_PHOI', 'ADMIN', 'KHO'] },
+  ]},
+  { nhom: 'CHIẾN DỊCH', items: [   // NEW - 3.186.0: nhóm riêng theo dõi các chiến dịch kinh doanh
+    { id: 'salech',   ten: 'Sale cửa hàng',  Ic: IcTem, roles: ['DIEU_PHOI', 'ADMIN'] },   // NEW - 3.185.0 · 3.186.0 (SQL 327 + 328)
   ]},
   { nhom: 'THI ĐUA', items: [
     { id: 'dautruong', ten: 'Đấu trường',     Ic: IcTrophy, roles: ['CH', 'KHO', 'DIEU_PHOI', 'ADMIN'] },

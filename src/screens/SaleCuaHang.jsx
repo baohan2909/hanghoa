@@ -1,317 +1,189 @@
 // ============================================================================
-// NEW - 3.185.0: BÁO CÁO SALE CỬA HÀNG (SQL 327: fn_sale_ch_bao_cao)
-//   40 cửa hàng DT < 60tr/tháng triển khai bán sản phẩm sale đặc biệt.
-//   Báo cáo: tổng quan KPI, biểu đồ bán theo ngày, xếp hạng SP (ABCD),
-//   bán theo cửa hàng, so sánh trước/sau triển khai, lọc khu vực/cửa hàng.
+// NEW - 3.185.0 · làm lại 3.186.0: SALE CỬA HÀNG (SQL 327 + 328)
+//   Chiến dịch bán mã sale đặc biệt tại nhóm cửa hàng doanh số thấp. Theo dõi riêng + quản lý trên app.
+//   Lọc: kỳ (mặc định từ ngày triển khai), khu vực, NHÓM cửa hàng tự chọn (nhớ trên máy).
+//   Thẻ: Tổng quan (điểm chính, biểu đồ, khu vực) · Trước / Sau (TB / ngày, đối chứng) · Sản phẩm (ABCD, mẫu / mã)
+//        · Cửa hàng · Theo ngày · Quản lý (thêm / gỡ CH, mã, trạng thái). Xuất: Báo cáo PDF A4 + Dữ liệu Excel.
 // ============================================================================
-import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { sb } from '../lib/supabase.js';
 import { useApp } from '../App.jsx';
 import { Sel, DateBox, isoVN } from '../lib/ui.jsx';
-import { IcRefresh } from '../lib/icons.jsx';
+import { IcRefresh, IcAlert } from '../lib/icons.jsx';
+import { Lech } from '../lib/bao-cao/thanhPhan.jsx';
+import NutXuat from '../lib/bao-cao/NutXuat.jsx';
+import { fmt, tien, tbN, tbTien, ngayVN, n0, pt, ngayHet, TT_CD, tinhTruocSau } from './salech/chung.jsx';
+import { TongQuan, TruocSau, SanPham, CuaHang, TheoNgay } from './salech/Tab.jsx';
+import QuanLy from './salech/QuanLy.jsx';
 
-const f = (n) => n == null ? '—' : Number(n).toLocaleString('vi');
-const fk = (n) => n == null ? '—' : Number(n) >= 1e6 ? (Number(n) / 1e6).toFixed(1) + 'tr' : f(n);
-const pt = (a, b) => b > 0 ? ((a / b) * 100).toFixed(1) + '%' : '—';
-const pss = (t, s) => { if (!s || s === 0) return '—'; const r = ((t - s) / Math.abs(s)) * 100; return (r >= 0 ? '+' : '') + r.toFixed(1) + '%'; };
-const HANG_MAU = { A: 'var(--cam)', B: 'var(--teal)', C: 'var(--ink-2)', D: 'var(--ink-3)' };
+const LS = 'ns_salech_v1';
+const docLs = () => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch { return {}; } };
+const ghiLs = (o) => { try { localStorage.setItem(LS, JSON.stringify(o)); } catch { /* bỏ qua */ } };
+const truNgay = (iso, n) => { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() - n); return isoVN(d); };
+const THE = [['tq', 'Tổng quan'], ['ts', 'Trước / Sau'], ['sp', 'Sản phẩm'], ['ch', 'Cửa hàng'], ['ng', 'Theo ngày'], ['ql', 'Quản lý']];
 
 export default function SaleCuaHang() {
   const { user, baoToast } = useApp();
+  const ls0 = useMemo(docLs, []);
+  const [tu, setTu] = useState(ls0.tu || '');           // '' = từ ngày triển khai
+  const [den, setDen] = useState(ls0.den || '');        // '' = ngày có số bán mới nhất
+  const [kv, setKv] = useState(ls0.kv || '');
+  const [chon, setChon] = useState(ls0.chon || []);
+  const [the, setThe] = useState(ls0.the || 'tq');
+  const [d, setD] = useState(null);
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState('');
-  const [kq, setKq] = useState(null);
-  const [tu, setTu] = useState(() => { const d = new Date(); d.setDate(d.getDate() - 6); return isoVN(d); });
-  const [den, setDen] = useState(isoVN());
-  const [maCh, setMaCh] = useState('');
-  const [khuVuc, setKhuVuc] = useState('');
-  const [tab, setTab] = useState('tq');   // tq | ngay | sp | ch | ss
-  const lan = useRef(0);
+  const [lan, setLan] = useState(0);
+  const [moChon, setMoChon] = useState(false);
+  const goi = useRef(0);
 
-  const tai = useCallback(async () => {
-    const l = ++lan.current;
+  useEffect(() => { ghiLs({ tu, den, kv, chon, the }); }, [tu, den, kv, chon, the]);
+  useEffect(() => {
+    const l = ++goi.current;
     setDang(true); setLoi('');
-    const { data, error } = await sb.rpc('fn_sale_ch_bao_cao', {
-      p_token: user?.token, p_tu: tu, p_den: den,
-      p_ma_ch: maCh || null, p_khu_vuc: khuVuc || null
-    });
-    if (l !== lan.current) return;
-    setDang(false);
-    if (error) { setLoi(error.message || 'Lỗi'); return; }
-    setKq(data);
-  }, [user?.token, tu, den, maCh, khuVuc]);
+    sb.rpc('fn_sale_ch_bao_cao', { p_token: user.token, p_tu: tu || null, p_den: den || null, p_ds_ch: chon.length ? chon : null, p_khu_vuc: kv || null })
+      .then(({ data, error }) => {
+        if (l !== goi.current) return;
+        setDang(false);
+        if (error) {
+          setLoi(/could not find|does not exist|PGRST202/i.test(error.message || '') ? 'Máy chủ chưa cập nhật phần Sale cửa hàng' : error.message || 'Không tải được');
+          return;
+        }
+        setD(data);
+      });
+  }, [tu, den, kv, chon, lan, user.token]);
 
-  useEffect(() => { tai(); }, [tai]);
-
-  const tq = kq?.tq || {};
-  const soNgay = kq?.so_ngay || 1;
-  const dsKv = useMemo(() => kq?.khu_vuc || [], [kq]);
-  const dsCh = useMemo(() => kq?.ds_ch || [], [kq]);
-
-  if (!kq && !dang && !loi) return null;
+  const cd = d?.chien_dich || {};
+  const dsCh = d?.ds_ch || [];
+  const dsKv = useMemo(() => [...new Set(dsCh.map((c) => c.kv).filter(Boolean))].sort(), [dsCh]);
+  const n = d?.so_ngay || 1;
+  const tq = d?.tq || {}, tq0 = d?.tq0 || {};
+  const tonSale = (d?.theo_ch || []).reduce((s, c) => s + n0(c.ton_sale), 0);
+  const chBan = (d?.theo_ch || []).filter((c) => n0(c.sl_sale)).length;
+  const ts = useMemo(() => (d ? tinhTruocSau(d) : null), [d]);
+  const homQua = truNgay(isoVN(), 1);
+  const NHANH = [
+    ['Từ ngày triển khai', '', ''],
+    ['Hôm qua', homQua, homQua],
+    ['7 ngày qua', truNgay(homQua, 6), homQua],
+    ['30 ngày qua', truNgay(homQua, 29), homQua],
+    ['Tháng này', isoVN().slice(0, 8) + '01', isoVN()],
+  ];
+  const phamVi = chon.length ? `${chon.length} cửa hàng tự chọn` : kv ? `Khu vực ${kv} · ${d?.so_ch_chon ?? '…'} cửa hàng` : `Toàn bộ ${cd.so_ch ?? '…'} cửa hàng`;
+  const chonCh = (ma) => { setChon([ma]); setKv(''); setThe('tq'); };
+  const coLoc = tu || den || kv || chon.length;
 
   return (
-    <div className="odn-k" style={{ maxWidth: 960 }}>
-      {/* ===== Header ===== */}
-      <div className="cmdbar" style={{ marginBottom: 12 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <span style={{ fontWeight: 700, fontSize: 15 }}>Sale cửa hàng</span>
-          <span className="odn-chip xam" style={{ fontSize: 11 }}>{kq?.chien_dich?.ten || '…'}</span>
+    <>
+      <div className="cmdbar dh-cmd">
+        <div className="dh-cmd-chu">
+          <h1>Sale cửa hàng</h1>
+          <div className="sub">
+            {cd.ten ? <>{cd.ten} · bắt đầu {ngayVN(cd.bat_dau)} · {fmt(cd.so_ch)} cửa hàng · {fmt(cd.so_ma)} mã sale · số bán đến {ngayVN(d?.moi)}</>
+              : 'Theo dõi chiến dịch bán mã sale đặc biệt tại nhóm cửa hàng'}
+            {cd.trang_thai && <span className={'odn-chip sch-tt ' + (TT_CD[cd.trang_thai]?.[1] || 'xam')}>{TT_CD[cd.trang_thai]?.[0]}</span>}
+          </div>
+        </div>
+        <div className="dh-cmd-nut">
+          <button className="dh-nut-trang" onClick={() => setLan((x) => x + 1)} disabled={dang}><IcRefresh /> {dang ? 'Đang tải…' : 'Tải lại'}</button>
         </div>
       </div>
 
-      {/* ===== Bộ lọc ===== */}
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
-        <DateBox value={tu} onChange={setTu} label="Từ" />
-        <DateBox value={den} onChange={setDen} label="Đến" />
-        <Sel value={khuVuc} onChange={setKhuVuc}
-          ds={[['', 'Tất cả khu vực'], ...dsKv.map(k => [k.khu_vuc, k.khu_vuc + ' (' + k.so_ch + ')'])]} />
-        <Sel value={maCh} onChange={setMaCh}
-          ds={[['', 'Tất cả CH'], ...dsCh.map(c => [c.ma_ch, c.ten])]} />
-        <button className="btn btn-sm" onClick={tai} disabled={dang} title="Tải lại">
-          <IcRefresh style={{ width: 16, height: 16 }} /> {dang ? 'Đang tải…' : ''}
-        </button>
-      </div>
-      {loi && <div style={{ color: 'var(--magenta)', fontSize: 13, marginBottom: 8 }}>{loi}</div>}
+      <div className="odn tts bo sch">
+        <div className="odn-loc">
+          <DateBox label="Từ" value={tu || d?.tu || ''} onChange={(v) => { setTu(v); if (den && v > den) setDen(v); }} />
+          <DateBox label="Đến" value={den || d?.den || ''} onChange={(v) => { setDen(v); if (tu && v < tu) setTu(v); }} />
+          <Sel value={kv} onChange={(v) => { setKv(v); setChon([]); }} placeholder="Khu vực"
+            options={[{ value: '', label: 'Mọi khu vực' }, ...dsKv.map((k) => ({ value: k, label: k, sub: `${dsCh.filter((c) => c.kv === k).length} cửa hàng` }))]} />
+          <button className={'odn-nut-phu sch-nut-nhom' + (chon.length ? ' on' : '')} onClick={() => setMoChon(true)}>
+            {chon.length ? `Nhóm: ${chon.length} cửa hàng` : 'Chọn nhóm cửa hàng'}</button>
+          {coLoc ? <button className="odn-nut-phu" onClick={() => { setTu(''); setDen(''); setKv(''); setChon([]); }}>Bỏ lọc</button> : null}
+          <span className="sch-day" />
+          <NutXuat sanSang={!!d && !dang}
+            taoBaoCao={async (bao) => (await import('./salech/xuat.js')).taoPdf(d, { pham: phamVi, nguoi: user.ten || user.ma_dang_nhap }, bao)}
+            taoDuLieu={async (bao) => (await import('./salech/xuat.js')).taoExcel(d, { pham: phamVi }, bao)}
+            ghiChu="Xuất đúng kỳ và phạm vi cửa hàng đang xem" />
+        </div>
+        <div className="tts-nhanh">
+          {NHANH.map(([ten, a, b]) => <button key={ten} className={tu === a && den === b ? 'on' : ''} onClick={() => { setTu(a); setDen(b); }}>{ten}</button>)}
+          {d && <span className="odn-phu">{phamVi} · {n} ngày · so với kỳ trước {ngayVN(d.tu0).slice(0, 5)} – {ngayVN(d.den0).slice(0, 5)}</span>}
+        </div>
 
-      {/* ===== KPI ===== */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8, marginBottom: 14 }}>
-        <Kpi label="Doanh số" so={fk(tq.dt)} sub={f(Math.round((tq.dt || 0) / soNgay)) + ' / ngày'} mau="var(--magenta)" />
-        <Kpi label="Số lượng" so={f(tq.sl)} sub={f(Math.round((tq.sl || 0) / soNgay)) + ' / ngày'} />
-        <Kpi label="DT SP sale" so={fk(tq.dt_sale)} sub={pt(tq.dt_sale, tq.dt) + ' tổng DT'} mau="var(--cam)" />
-        <Kpi label="SL SP sale" so={f(tq.sl_sale)} sub={pt(tq.sl_sale, tq.sl) + ' tổng SL'} mau="var(--teal)" />
-        <Kpi label="Cửa hàng" so={f(tq.so_ch)} sub={'/ ' + (dsCh.length || '…') + ' CH'} />
+        {loi && <div className="odn-bao do"><IcAlert /> Không tải được: {loi} <button onClick={() => setLan((x) => x + 1)}>Thử lại</button></div>}
+
+        <div className="odn-kpi sch-kpi">
+          <div className="odn-k"><span>Doanh số</span><b>{d ? tien(tq.dt) : '…'}</b>
+            <em>TB {tbTien(tq.dt, n)} / ngày {d && <Lech moi={tq.dt} cu={tq0.dt} />}</em></div>
+          <div className="odn-k"><span>Số lượng bán</span><b>{d ? fmt(tq.sl) : '…'}</b>
+            <em>TB {tbN(tq.sl, n)} cái / ngày {d && <Lech moi={tq.sl} cu={tq0.sl} />}</em></div>
+          <div className="odn-k sale"><span>Doanh số hàng sale</span><b>{d ? tien(tq.dt_sale) : '…'}</b>
+            <em>{pt(tq.dt_sale, tq.dt)} doanh số · TB {tbTien(tq.dt_sale, n)} / ngày</em></div>
+          <div className="odn-k sale"><span>Số lượng hàng sale</span><b>{d ? fmt(tq.sl_sale) : '…'}</b>
+            <em>TB {tbN(tq.sl_sale, n)} cái / ngày {d && <Lech moi={tq.sl_sale} cu={tq0.sl_sale} />}</em></div>
+          <div className="odn-k"><span>Cửa hàng có bán sale</span><b>{d ? `${chBan}/${d.so_ch_chon}` : '…'}</b>
+            <em>{fmt(tq.so_ma_ban)} mã sale có bán</em></div>
+          <div className="odn-k"><span>Tồn hàng sale tại CH</span><b>{d ? fmt(tonSale) : '…'}</b>
+            <em>{ngayHet(tonSale, tq.sl_sale, n) ? `đủ bán ~${fmt(ngayHet(tonSale, tq.sl_sale, n))} ngày theo nhịp hiện tại` : 'cái'}</em></div>
+          <div className={'odn-k' + (ts?.chenh != null && ts.chenh < 0 ? ' do' : '')}><span>Hiệu quả riêng chiến dịch</span>
+            <b>{ts?.chenh == null ? '—' : `${ts.chenh >= 0 ? '+' : '−'}${Math.abs(ts.chenh).toLocaleString('vi', { maximumFractionDigits: 1 })}%`}</b>
+            <em>tăng trưởng TB / CH / ngày so với {fmt(ts?.doiChung.so_ch)} CH đối chứng</em></div>
+        </div>
+
+        <div className="tss-seg sch-the">
+          {THE.map(([k, t]) => <button key={k} className={the === k ? 'on' : ''} onClick={() => setThe(k)}>{t}</button>)}
+        </div>
+
+        {the === 'ql' ? <QuanLy user={user} baoToast={baoToast} doi={() => setLan((x) => x + 1)} />
+          : !d ? <div className="odn-trong">{dang ? 'Đang tải số liệu…' : 'Chưa có số liệu'}</div>
+            : the === 'tq' ? <TongQuan d={d} chonKv={(k) => { setKv(k); setChon([]); }} />
+              : the === 'ts' ? <TruocSau d={d} chonCh={chonCh} />
+                : the === 'sp' ? <SanPham d={d} />
+                  : the === 'ch' ? <CuaHang d={d} chonCh={chonCh} />
+                    : <TheoNgay d={d} />}
       </div>
 
-      {/* ===== Tabs ===== */}
-      <div className="tss-seg" style={{ marginBottom: 12 }}>
-        {[['tq', 'Tổng quan'], ['ngay', 'Theo ngày'], ['sp', 'SP sale'], ['ch', 'Cửa hàng'], ['ss', 'Trước / Sau']].map(([k, t]) =>
-          <button key={k} className={'tss-seg-btn' + (tab === k ? ' on' : '')} onClick={() => setTab(k)}>{t}</button>
-        )}
-      </div>
-
-      {/* ===== Nội dung tab ===== */}
-      {tab === 'tq' && <TabTongQuan kq={kq} soNgay={soNgay} />}
-      {tab === 'ngay' && <TabTheoNgay ds={kq?.theo_ngay || []} />}
-      {tab === 'sp' && <TabSanPham ds={kq?.theo_sp || []} soNgay={soNgay} />}
-      {tab === 'ch' && <TabCuaHang ds={kq?.theo_ch || []} soNgay={soNgay} />}
-      {tab === 'ss' && <TabSoSanh ds={kq?.so_sanh || []} />}
-    </div>
+      {moChon && <ChonNhom ds={dsCh} chon={chon} dong={() => setMoChon(false)} luu={(x) => { setChon(x); setKv(''); setMoChon(false); }} />}
+    </>
   );
 }
 
-function Kpi({ label, so, sub, mau }) {
-  return (
-    <div className="card" style={{ padding: '10px 12px', textAlign: 'center' }}>
-      <div style={{ fontSize: 11, color: 'var(--ink-2)', marginBottom: 2 }}>{label}</div>
-      <div style={{ fontSize: 20, fontWeight: 800, fontFamily: 'var(--mono)', color: mau || 'var(--ink)' }}>{so}</div>
-      {sub && <div style={{ fontSize: 11, color: 'var(--ink-3)' }}>{sub}</div>}
-    </div>
-  );
-}
-
-/* ===== TAB: Tổng quan — tóm tắt khu vực + nhanh ===== */
-function TabTongQuan({ kq, soNgay }) {
-  const dsKv = kq?.khu_vuc || [];
-  const thCh = kq?.theo_ch || [];
-  if (!thCh.length) return <p style={{ color: 'var(--ink-3)', fontSize: 13 }}>Chưa có dữ liệu bán hàng trong kỳ</p>;
-  // Gộp theo khu vực
-  const kvMap = {};
-  thCh.forEach(c => {
-    const kv = c.kv || 'Khác';
-    if (!kvMap[kv]) kvMap[kv] = { kv, sl: 0, dt: 0, sl_sale: 0, dt_sale: 0, so_ch: 0 };
-    kvMap[kv].sl += (c.sl || 0); kvMap[kv].dt += (c.dt || 0);
-    kvMap[kv].sl_sale += (c.sl_sale || 0); kvMap[kv].dt_sale += (c.dt_sale || 0);
-    kvMap[kv].so_ch += 1;
-  });
-  const dsKvAgg = Object.values(kvMap).sort((a, b) => (b.dt || 0) - (a.dt || 0));
-
-  return (
-    <div className="odn-bang">
-      <table>
-        <thead><tr><th>Khu vực</th><th>Số CH</th><th>SL</th><th>Doanh số</th><th>SL sale</th><th>DT sale</th><th>TB / ngày</th></tr></thead>
-        <tbody>{dsKvAgg.map(k => (
-          <tr key={k.kv}>
-            <td>{k.kv}</td>
-            <td className="cen">{k.so_ch}</td>
-            <td className="cen">{f(k.sl)}</td>
-            <td className="cen">{fk(k.dt)}</td>
-            <td className="cen">{f(k.sl_sale)}</td>
-            <td className="cen">{fk(k.dt_sale)}</td>
-            <td className="cen">{f(Math.round((k.dt || 0) / soNgay))}</td>
-          </tr>
-        ))}</tbody>
-        <tfoot><tr>
-          <td style={{ fontWeight: 700 }}>Tổng</td>
-          <td className="cen">{dsKvAgg.reduce((s, k) => s + k.so_ch, 0)}</td>
-          <td className="cen">{f(dsKvAgg.reduce((s, k) => s + k.sl, 0))}</td>
-          <td className="cen">{fk(dsKvAgg.reduce((s, k) => s + k.dt, 0))}</td>
-          <td className="cen">{f(dsKvAgg.reduce((s, k) => s + k.sl_sale, 0))}</td>
-          <td className="cen">{fk(dsKvAgg.reduce((s, k) => s + k.dt_sale, 0))}</td>
-          <td className="cen">{f(Math.round(dsKvAgg.reduce((s, k) => s + k.dt, 0) / soNgay))}</td>
-        </tr></tfoot>
-      </table>
-    </div>
-  );
-}
-
-/* ===== TAB: Theo ngày — biểu đồ cột doanh số ===== */
-function TabTheoNgay({ ds }) {
-  if (!ds.length) return <p style={{ color: 'var(--ink-3)', fontSize: 13 }}>Chưa có dữ liệu</p>;
-  const max = Math.max(...ds.map(d => d.dt || 0), 1);
-  return (
-    <div style={{ overflowX: 'auto' }}>
-      <div style={{ display: 'flex', gap: 2, alignItems: 'flex-end', minHeight: 160, padding: '0 4px' }}>
-        {ds.map(d => {
-          const h = Math.max(4, ((d.dt || 0) / max) * 140);
-          const hs = Math.max(0, ((d.dt_sale || 0) / max) * 140);
-          return (
-            <div key={d.ngay} style={{ flex: '1 1 24px', minWidth: 20, textAlign: 'center' }}>
-              <div style={{ fontSize: 10, color: 'var(--ink-2)', marginBottom: 2 }}>{fk(d.dt)}</div>
-              <div style={{ position: 'relative', height: h, background: 'var(--teal-light, #e0f2f0)', borderRadius: '3px 3px 0 0' }}>
-                <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: hs, background: 'var(--cam)', borderRadius: '3px 3px 0 0', opacity: 0.7 }} />
-              </div>
-              <div style={{ fontSize: 9, color: 'var(--ink-3)', marginTop: 2 }}>{d.ngay?.slice(5)}</div>
-            </div>
-          );
-        })}
+// Hộp chọn NHÓM cửa hàng: tick từng cửa hàng hoặc cả khu vực
+function ChonNhom({ ds, chon, dong, luu }) {
+  const [x, setX] = useState(new Set(chon));
+  const [q, setQ] = useState('');
+  useEffect(() => { const h = (e) => { if (e.key === 'Escape') dong(); }; window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h); }, [dong]);
+  const nhom = useMemo(() => {
+    const m = new Map(); const k = q.trim().toLowerCase();
+    for (const c of ds) { if (k && !(`${c.ten} ${c.ma_ch}`).toLowerCase().includes(k)) continue; const a = m.get(c.kv || 'Khác') || []; a.push(c); m.set(c.kv || 'Khác', a); }
+    return [...m.entries()];
+  }, [ds, q]);
+  const doi = (ma) => setX((s) => { const t = new Set(s); if (t.has(ma)) t.delete(ma); else t.add(ma); return t; });
+  const doiKv = (cs) => setX((s) => { const t = new Set(s); const het = cs.every((c) => t.has(c.ma_ch)); cs.forEach((c) => (het ? t.delete(c.ma_ch) : t.add(c.ma_ch))); return t; });
+  return createPortal(
+    <div className="modal-nen" onClick={dong}>
+      <div className="modal-hop sch-chon" role="dialog" aria-label="Chọn nhóm cửa hàng" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-dau"><b>Chọn nhóm cửa hàng</b><button className="modal-x" onClick={dong} aria-label="Đóng">✕</button></div>
+        <div className="modal-than">
+          <div className="odn-loc">
+            <label className="odn-tim"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm cửa hàng…" /></label>
+            <button className="odn-nut-phu" onClick={() => setX(new Set())}>Bỏ chọn hết</button>
+          </div>
+          <div className="sch-chon-ds">
+            {nhom.map(([k, cs]) => (
+              <div key={k} className="sch-chon-kv">
+                <button className={'sch-chon-dau' + (cs.every((c) => x.has(c.ma_ch)) ? ' on' : '')} onClick={() => doiKv(cs)}>
+                  <i className="sch-o-tick" />{k} <small>{cs.filter((c) => x.has(c.ma_ch)).length}/{cs.length}</small></button>
+                {cs.map((c) => (
+                  <button key={c.ma_ch} className={'sch-chon-ch' + (x.has(c.ma_ch) ? ' on' : '')} onClick={() => doi(c.ma_ch)}>
+                    <i className="sch-o-tick" />{c.ten} <small>{c.ma_ch}</small></button>))}
+              </div>))}
+          </div>
+          <div className="xuat-nut-ds">
+            <button className="btn btn-ai" onClick={() => luu([...x])}>{x.size ? `Xem ${x.size} cửa hàng đã chọn` : 'Xem tất cả cửa hàng'}</button>
+            <button className="odn-nut-phu" onClick={dong}>Đóng</button>
+          </div>
+        </div>
       </div>
-      <div style={{ display: 'flex', gap: 12, fontSize: 11, color: 'var(--ink-2)', marginTop: 6, justifyContent: 'center' }}>
-        <span><span style={{ display: 'inline-block', width: 10, height: 10, background: 'var(--teal-light, #e0f2f0)', borderRadius: 2, marginRight: 3 }} />Tổng DT</span>
-        <span><span style={{ display: 'inline-block', width: 10, height: 10, background: 'var(--cam)', borderRadius: 2, marginRight: 3, opacity: 0.7 }} />DT SP sale</span>
-      </div>
-      {/* Bảng chi tiết */}
-      <div className="odn-bang" style={{ marginTop: 10 }}>
-        <table>
-          <thead><tr><th>Ngày</th><th>SL</th><th>Doanh số</th><th>SL sale</th><th>DT sale</th></tr></thead>
-          <tbody>{ds.map(d => (
-            <tr key={d.ngay}>
-              <td>{d.ngay}</td>
-              <td className="cen">{f(d.sl)}</td>
-              <td className="cen">{fk(d.dt)}</td>
-              <td className="cen">{f(d.sl_sale)}</td>
-              <td className="cen">{fk(d.dt_sale)}</td>
-            </tr>
-          ))}</tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
-
-/* ===== TAB: Sản phẩm sale — xếp hạng ABCD ===== */
-function TabSanPham({ ds, soNgay }) {
-  const [loc, setLoc] = useState('');
-  const dsLoc = loc ? ds.filter(s => s.hang === loc) : ds;
-  const soA = ds.filter(s => s.hang === 'A').length;
-  const soB = ds.filter(s => s.hang === 'B').length;
-  const soC = ds.filter(s => s.hang === 'C').length;
-  const soD = ds.filter(s => s.hang === 'D').length;
-  // SP chưa bán không hiện trong ds (chỉ SP có đơn mới lên)
-
-  return (<>
-    <div style={{ display: 'flex', gap: 6, marginBottom: 8, flexWrap: 'wrap' }}>
-      {[['', 'Tất cả (' + ds.length + ')'], ['A', 'A — ' + soA], ['B', 'B — ' + soB], ['C', 'C — ' + soC], ['D', 'D — ' + soD]].map(([k, t]) =>
-        <button key={k} className={'odn-chip' + (loc === k ? ' ok' : ' xam')} onClick={() => setLoc(k)}>{t}</button>
-      )}
-    </div>
-    <div className="odn-bang">
-      <table>
-        <thead><tr><th>Hạng</th><th>Mã</th><th>Mã mẹ</th><th>Ngành</th><th>Giá gốc</th><th>Giá sale</th><th>SL</th><th>DT</th><th>TB/ngày</th><th>Số CH</th></tr></thead>
-        <tbody>{dsLoc.map((s, i) => (
-          <tr key={s.barcode || i}>
-            <td className="cen"><span style={{ fontWeight: 700, color: HANG_MAU[s.hang] || 'var(--ink)' }}>{s.hang}</span></td>
-            <td style={{ fontSize: 12 }}>{s.mtc || s.barcode}</td>
-            <td style={{ fontSize: 12 }}>{s.ma_me}</td>
-            <td className="cen">{s.nganh}</td>
-            <td className="cen">{f(s.gia_goc)}</td>
-            <td className="cen">{f(s.gia_sale)}</td>
-            <td className="cen">{f(s.sl)}</td>
-            <td className="cen">{fk(s.dt)}</td>
-            <td className="cen">{f(Math.round((s.sl || 0) / soNgay))}</td>
-            <td className="cen">{s.so_ch}</td>
-          </tr>
-        ))}</tbody>
-        {dsLoc.length > 0 && <tfoot><tr>
-          <td colSpan={6} style={{ fontWeight: 700 }}>Tổng {dsLoc.length} mã</td>
-          <td className="cen">{f(dsLoc.reduce((s, x) => s + (x.sl || 0), 0))}</td>
-          <td className="cen">{fk(dsLoc.reduce((s, x) => s + (x.dt || 0), 0))}</td>
-          <td className="cen">{f(Math.round(dsLoc.reduce((s, x) => s + (x.sl || 0), 0) / soNgay))}</td>
-          <td />
-        </tr></tfoot>}
-      </table>
-    </div>
-  </>);
-}
-
-/* ===== TAB: Cửa hàng ===== */
-function TabCuaHang({ ds, soNgay }) {
-  if (!ds.length) return <p style={{ color: 'var(--ink-3)', fontSize: 13 }}>Chưa có dữ liệu</p>;
-  return (
-    <div className="odn-bang">
-      <table>
-        <thead><tr><th>Cửa hàng</th><th>Khu vực</th><th>SL</th><th>DT</th><th>SL sale</th><th>DT sale</th><th>% sale</th><th>TB/ngày</th></tr></thead>
-        <tbody>{ds.map(c => (
-          <tr key={c.ma_ch}>
-            <td>{c.ten || c.ma_ch}</td>
-            <td>{c.kv}</td>
-            <td className="cen">{f(c.sl)}</td>
-            <td className="cen">{fk(c.dt)}</td>
-            <td className="cen">{f(c.sl_sale)}</td>
-            <td className="cen">{fk(c.dt_sale)}</td>
-            <td className="cen">{pt(c.dt_sale, c.dt)}</td>
-            <td className="cen">{f(Math.round((c.dt || 0) / soNgay))}</td>
-          </tr>
-        ))}</tbody>
-        <tfoot><tr>
-          <td style={{ fontWeight: 700 }}>Tổng {ds.length} CH</td>
-          <td />
-          <td className="cen">{f(ds.reduce((s, c) => s + (c.sl || 0), 0))}</td>
-          <td className="cen">{fk(ds.reduce((s, c) => s + (c.dt || 0), 0))}</td>
-          <td className="cen">{f(ds.reduce((s, c) => s + (c.sl_sale || 0), 0))}</td>
-          <td className="cen">{fk(ds.reduce((s, c) => s + (c.dt_sale || 0), 0))}</td>
-          <td className="cen">{pt(ds.reduce((s, c) => s + (c.dt_sale || 0), 0), ds.reduce((s, c) => s + (c.dt || 0), 0))}</td>
-          <td className="cen">{f(Math.round(ds.reduce((s, c) => s + (c.dt || 0), 0) / soNgay))}</td>
-        </tr></tfoot>
-      </table>
-    </div>
-  );
-}
-
-/* ===== TAB: So sánh trước / sau triển khai ===== */
-function TabSoSanh({ ds }) {
-  if (!ds.length) return <p style={{ color: 'var(--ink-3)', fontSize: 13 }}>Chưa có dữ liệu</p>;
-  return (
-    <div className="odn-bang">
-      <table>
-        <thead><tr><th>Cửa hàng</th><th>Khu vực</th><th>Bắt đầu</th><th>SL trước</th><th>DT trước</th><th>SL sau</th><th>DT sau</th><th>Tăng trưởng</th></tr></thead>
-        <tbody>{ds.map(c => {
-          const tang = pss(c.dt_sau, c.dt_truoc);
-          const laTang = (c.dt_sau || 0) >= (c.dt_truoc || 0);
-          return (
-            <tr key={c.ma_ch}>
-              <td>{c.ten_ch || c.ma_ch}</td>
-              <td>{c.khu_vuc}</td>
-              <td className="cen">{c.bat_dau}</td>
-              <td className="cen">{f(c.sl_truoc)}</td>
-              <td className="cen">{fk(c.dt_truoc)}</td>
-              <td className="cen">{f(c.sl_sau)}</td>
-              <td className="cen">{fk(c.dt_sau)}</td>
-              <td className="cen" style={{ fontWeight: 700, color: laTang ? 'var(--teal)' : 'var(--magenta)' }}>{tang}</td>
-            </tr>
-          );
-        })}</tbody>
-        <tfoot><tr>
-          <td colSpan={3} style={{ fontWeight: 700 }}>Tổng {ds.length} CH</td>
-          <td className="cen">{f(ds.reduce((s, c) => s + (c.sl_truoc || 0), 0))}</td>
-          <td className="cen">{fk(ds.reduce((s, c) => s + (c.dt_truoc || 0), 0))}</td>
-          <td className="cen">{f(ds.reduce((s, c) => s + (c.sl_sau || 0), 0))}</td>
-          <td className="cen">{fk(ds.reduce((s, c) => s + (c.dt_sau || 0), 0))}</td>
-          <td className="cen" style={{ fontWeight: 700, color: 'var(--teal)' }}>
-            {pss(ds.reduce((s, c) => s + (c.dt_sau || 0), 0), ds.reduce((s, c) => s + (c.dt_truoc || 0), 0))}
-          </td>
-        </tr></tfoot>
-      </table>
-    </div>
-  );
+    </div>, document.body);
 }
