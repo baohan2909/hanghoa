@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, useCallback, lazy, Suspense, createContext, useContext, Component } from 'react';
 import { sb } from './lib/supabase.js';
-import { IcPulse, IcCart, IcCheck, IcSplit, IcTruck, IcGear, IcClock, IcBox, IcAlert, IcSearch, IcOut, IcTrophy, IcRadar, IcChat2, IcTeam, IcGuiLen, IcTui, IcOnline, IcChiaOnl, IcCot, IcTem, IcGoi } from './lib/icons.jsx';
+import { IcPulse, IcCart, IcCheck, IcSplit, IcTruck, IcGear, IcClock, IcBox, IcAlert, IcSearch, IcOut, IcTrophy, IcRadar, IcChat2, IcTeam, IcGuiLen, IcTui, IcOnline, IcChiaOnl, IcCot, IcTem, IcGoi, IcShield } from './lib/icons.jsx';
 import Login from './screens/Login.jsx';
 import XinHang from './screens/XinHang.jsx';
 import { OdooHost } from './lib/OdooHop.jsx';
@@ -37,6 +37,7 @@ const BaoCaoHH = lazy(() => import('./screens/BaoCaoHH.jsx'));     // NEW - 3.17
 const DoiSoatKhoNhanh = lazy(() => import('./screens/DoiSoatKhoNhanh.jsx'));   // NEW - 3.183.0 Đối soát Kho - Nhanh (thay màn Phiếu nhập Nhanh 3.181)
 const DonTikTokLienHe = lazy(() => import('./screens/DonTikTokLienHe.jsx'));   // NEW - 3.184.0 Đơn TikTok · Liên hệ (SĐT khách)
 const SaleCuaHang = lazy(() => import('./screens/SaleCuaHang.jsx'));           // NEW - 3.185.0 Báo cáo Sale cửa hàng
+const QuanTri = lazy(() => import('./screens/QuanTri.jsx'));                   // NEW - 3.187.0 Quản Trị (mở bằng key, SQL 330)
 
 const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
@@ -44,7 +45,8 @@ export const useApp = () => useContext(Ctx);
 // Menu "bàn làm việc": chia nhóm theo tư duy quản lý
 // NEW - 3.157: menu cơ cấu lại theo việc — Tổng quan · Chia hàng · Kho & đơn · Báo cáo · Thi đua · Hỗ trợ · Cấu hình
 //   (giữ nguyên tên "Đề nghị hàng" — cửa hàng đã quen; id màn không đổi nên Siêu trí tuệ / đường dẫn cũ vẫn đúng)
-const MENU = [
+export const MENU = [   // NEW - 3.187.0: export để Nhật ký Quản Trị đọc tên màn hình
+
   { nhom: 'TỔNG QUAN', items: [
     { id: 'dashboard', ten: 'Tổng quan',      Ic: IcPulse, roles: ['DIEU_PHOI', 'ADMIN'] },
     { id: 'dieuhanh',  ten: 'Phòng điều hành', Ic: IcRadar, roles: ['DIEU_PHOI', 'ADMIN'] },
@@ -80,6 +82,9 @@ const MENU = [
   ]},
   { nhom: 'HỖ TRỢ', items: [
     { id: 'huongdan',  ten: 'Hướng dẫn cập nhật', Ic: IcCheck, roles: ['CH', 'KHO', 'DIEU_PHOI', 'ADMIN'] },
+  ]},
+  { nhom: 'QUẢN TRỊ', items: [   // NEW - 3.187.0: doanh thu toàn kênh + kiểm soát + nhật ký — vào bằng key riêng
+    { id: 'quantri',  ten: 'Quản Trị',       Ic: IcShield, roles: ['DIEU_PHOI', 'ADMIN'] },
   ]},
   { nhom: 'CẤU HÌNH', items: [
     { id: 'lich',      ten: 'Lịch đề nghị',   Ic: IcClock, roles: ['DIEU_PHOI', 'ADMIN'] },
@@ -309,7 +314,7 @@ export default function App() {
   if (baoTri?.khoa) return <ManBaoTri bt={baoTri} user={user} onKiem={hoiBaoTri} dangXuat={dangXuat} />;
 
   const Screen = { dashboard: Dashboard, xinhang: XinHang, duyet: Duyet, kho: Kho, lich: Lich, dautruong: DauTruong,
-    giamsat: GiamSat, chiamoi: ChiaHangMoi, doisale: DoiSale, dacbiet: DacBiet, online: TheoDoiOnline, vandon: VanDon, thamso: ThamSo, doisoat: DoiSoat, ycdp: YeuCauDieuPhoi, chatluong: ChatLuongDN, dieuhanh: PhongDieuHanh, baocaotg: BaoCaoTelegram, odoo: OdooDon, tiktok: TikTokShop, banonline: BanOnline, tonkd: TonKho, huongdan: HuongDan, chiaonline: ChiaOnline, baocaohh: BaoCaoHH, phieunhap: DoiSoatKhoNhanh, ttlienhe: DonTikTokLienHe, salech: SaleCuaHang }[tab]
+    giamsat: GiamSat, chiamoi: ChiaHangMoi, doisale: DoiSale, dacbiet: DacBiet, online: TheoDoiOnline, vandon: VanDon, thamso: ThamSo, doisoat: DoiSoat, ycdp: YeuCauDieuPhoi, chatluong: ChatLuongDN, dieuhanh: PhongDieuHanh, baocaotg: BaoCaoTelegram, odoo: OdooDon, tiktok: TikTokShop, banonline: BanOnline, tonkd: TonKho, huongdan: HuongDan, chiaonline: ChiaOnline, baocaohh: BaoCaoHH, phieunhap: DoiSoatKhoNhanh, ttlienhe: DonTikTokLienHe, salech: SaleCuaHang, quantri: QuanTri }[tab]
     || (user.vai_tro === 'KHO' ? Kho : XinHang);
   const tabDem = user.vai_tro === 'KHO' ? 'kho' : 'duyet';
   const chonTab = (id) => { setTab(id); setMoMenu(false); };
