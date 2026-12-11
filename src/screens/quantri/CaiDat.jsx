@@ -56,7 +56,7 @@ function MucTieu({ goi, chu, baoToast, doi }) {
         {chu && <span className="odn-phu">Để trống cả hai ô rồi bấm Lưu để bỏ mục tiêu của khối đó.</span>}
       </div>
       {!mt ? <Trong chu="Đang tải mục tiêu…" /> : (
-        <div className="odn-bang-khung">
+        <div className="qt-bang-khung">
           <table className="odn-bang sch-bang qt-bang">
             <thead><tr><th>Khối</th><th className="g">Doanh thu mục tiêu</th><th className="g">Số lượng mục tiêu</th><th>Người đặt</th>{chu && <th className="g" />}</tr></thead>
             <tbody>{KHOI_MT.map(([k, ten]) => (
@@ -103,7 +103,7 @@ function Phien({ goi, chu, baoToast }) {
       <div className="sch-khung-dau"><b>Phiên Quản Trị đang mở</b><span>{d ? `${fmt(ds.length)} phiên` : ''}</span></div>
       {ch && <p className="sch-ghi">Mỗi phiên tự đóng sau {ch.phien_gio} giờ. Nhập sai key {ch.khoa_sau} lần thì tài khoản đó bị khoá {ch.khoa_phut} phút; nhiều tài khoản cùng nhập sai liên tục thì khoá chung.</p>}
       {!d ? <Trong chu="Đang tải…" /> : !ds.length ? <Trong chu="Không có phiên nào" /> : (
-        <div className="odn-bang-khung">
+        <div className="qt-bang-khung">
           <table className="odn-bang sch-bang qt-bang">
             <thead><tr><th className="qt-stt">#</th><th>Người dùng</th><th className="g">Mở lúc</th><th className="g">Hết hạn</th><th>Địa chỉ mạng</th>{chu && <th className="g" />}</tr></thead>
             <tbody>{ds.map((p, i) => (

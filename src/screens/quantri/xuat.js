@@ -39,9 +39,10 @@ export async function taoPdf(c, { nguoi }, bao) {
   const noiDung = [
     dauTrang({ tieuDe: 'Quản Trị · Doanh thu toàn công ty', ky: ky(c), soSanh: `kỳ trước ${kyTruoc(c)}`, loc: 'Cửa hàng · Online · Đội sale — không gồm phụ kiện' }),
     luoiKpi([
-      { ten: 'Doanh thu', so: tien(tong.dt), phu: `TB ${tbTien(tong.dt, n)} / ngày`, lech: lech(tong.dt, tong0.dt) },
-      { ten: 'Số lượng bán', so: fmt(tong.sl), phu: `TB ${tbN(tong.sl, n)} cái / ngày`, lech: lech(tong.sl, tong0.sl) },
-      ...ds.map((k) => ({ ten: k.ten, so: tien(k.x.dt), phu: `${tyTrong(k.x.dt, tong.dt)} · ${fmt(k.x.sl)} cái`, lech: lech(k.x.dt, k.x0.dt), mau: k.mau })),
+      // 3.190.0: số lớn là TRUNG BÌNH / NGÀY, tổng kỳ ở dòng dưới (giống màn hình)
+      { ten: 'Doanh thu · TB / ngày', so: tbTien(tong.dt, n), phu: `tổng ${tien(tong.dt)}`, lech: lech(tong.dt, tong0.dt) },
+      { ten: 'Số lượng · TB / ngày', so: `${tbN(tong.sl, n)} cái`, phu: `tổng ${fmt(tong.sl)} cái`, lech: lech(tong.sl, tong0.sl) },
+      ...ds.map((k) => ({ ten: `${k.ngan} · TB / ngày`, so: tbTien(k.x.dt, n), phu: `tổng ${tien(k.x.dt)} · ${tyTrong(k.x.dt, tong.dt)}`, lech: lech(k.x.dt, k.x0.dt) })),
       { ten: 'Phụ kiện (riêng)', so: fmt(pk.sl), phu: tien(pk.dt) },
       { ten: 'Cần xử lý', so: fmt(cb.filter((x) => x.muc === 'do').length), phu: `${fmt(cb.filter((x) => x.muc === 'vang').length)} điểm cần xem`, mau: cb.some((x) => x.muc === 'do') ? MAU.do : undefined },
     ]),

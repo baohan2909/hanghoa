@@ -9,16 +9,17 @@ export const pt = (a, b) => (n0(b) > 0 ? ((n0(a) / n0(b)) * 100).toLocaleString(
 export const ptLech = (moi, cu) => { const v = tyLe(n0(moi), n0(cu)); return v == null ? 'mới' : (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toLocaleString('vi', { maximumFractionDigits: 1 }) + '%'; };
 
 export const KHOI = {
-  CH: { ten: 'Cửa hàng', mau: '#1E5F63' },
-  ONL: { ten: 'Online', mau: '#3FB6A8' },
-  DOI: { ten: 'Đội sale', mau: '#CBA45A' },
+  CH: { ten: 'Cửa hàng', mau: '#1F6FA8' },
+  ONL: { ten: 'Online', mau: '#2FA597' },
+  DOI: { ten: 'Đội sale', mau: '#B98F3A' },
 };
 // 4 "kênh bán" lãnh đạo theo dõi — thứ tự cố định trên mọi màn và báo cáo
+// 3.190.0: đổi màu — bộ 4 màu đã kiểm cho người mù màu (lam · cam · xanh ngọc · vàng đồng), không tím, không đỏ
 export const KENH_BAN = [
-  { k: 'ch_chinh', ten: 'Cửa hàng · bán chính', ngan: 'CH bán chính', mau: '#1E5F63', loc: (r) => r.khoi === 'CH' && r.loai === 'chinh' },
+  { k: 'ch_chinh', ten: 'Cửa hàng · bán chính', ngan: 'CH bán chính', mau: '#1F6FA8', loc: (r) => r.khoi === 'CH' && r.loai === 'chinh' },
   { k: 'ch_sale', ten: 'Cửa hàng · sale tại cửa hàng', ngan: 'CH sale', mau: '#D9822B', loc: (r) => r.khoi === 'CH' && r.loai === 'sale' },
-  { k: 'onl', ten: 'Online · kênh và sàn', ngan: 'Online', mau: '#3FB6A8', loc: (r) => r.khoi === 'ONL' },
-  { k: 'doi', ten: 'Đội sale triển khai', ngan: 'Đội sale', mau: '#CBA45A', loc: (r) => r.khoi === 'DOI' },
+  { k: 'onl', ten: 'Online · kênh và sàn', ngan: 'Online', mau: '#2FA597', loc: (r) => r.khoi === 'ONL' },
+  { k: 'doi', ten: 'Đội sale triển khai', ngan: 'Đội sale', mau: '#B98F3A', loc: (r) => r.khoi === 'DOI' },
 ];
 export const NGANH_DS = ['BH', 'NV', 'PK', '?'];
 export const MAU_NGANH = { BH: '#1E5F63', NV: '#3FB6A8', PK: '#CBA45A', '?': '#A7B0BF' };
@@ -117,6 +118,20 @@ export function theoDv(c, khoi) {
   }).sort((a, b) => b.dt - a.dt);
 }
 
+// NEW - 3.190.0: gộp đơn vị theo khu vực (cửa hàng / đội) — để lãnh đạo xem nhanh vùng nào mạnh, yếu
+export function theoKv(ds, n) {
+  const m = new Map();
+  for (const x of ds) {
+    const k = x.kv || 'Chưa có khu vực';
+    const o = m.get(k) || { kv: k, so: 0, co_ban: 0, dt: 0, sl: 0, dt0: 0, dt_sale: 0 };
+    o.so += 1; if (x.dt > 0) o.co_ban += 1;
+    o.dt += x.dt; o.sl += x.sl; o.dt0 += x.dt0; o.dt_sale += x.dt_sale;
+    m.set(k, o);
+  }
+  return [...m.values()].map((o) => ({ ...o, tb: o.dt / n, tb_sl: o.sl / n, tb_dv: o.co_ban ? o.dt / o.co_ban / n : 0,
+    lech: tyLe(o.dt, o.dt0), ty_sale: o.dt ? o.dt_sale / o.dt : 0 })).sort((a, b) => b.dt - a.dt);
+}
+
 // Theo ngành × khối
 export function theoNganh(c) {
   return NGANH_DS.map((g) => {
@@ -150,7 +165,8 @@ export function thangNay(c) {
 export function canhBao(c) {
   const out = [];
   const hom = c.hom_nay;
-  const truNgay = (iso, n) => { const x = new Date(iso + 'T00:00:00'); x.setDate(x.getDate() - n); return x.toISOString().slice(0, 10); };
+  // 3.190.0: tính theo UTC — bản cũ đổi giờ máy (UTC+7) sang ISO nên lùi thêm 1 ngày, cảnh báo trễ dữ liệu bị chậm 1 ngày
+  const truNgay = (iso, n) => { const x = new Date(String(iso).slice(0, 10) + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() - n); return x.toISOString().slice(0, 10); };
   const qua = truNgay(hom, 1);
   // 1. Độ trễ dữ liệu
   const dl = c.du_lieu || {};

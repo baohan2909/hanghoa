@@ -90,7 +90,7 @@ function BangQt({ ds, chonMa }) {
   const [rows, th] = useSap(ds, { k: 'id', d: -1 });
   if (!ds.length) return <Trong chu="Chưa có thao tác nào trong khoảng này" />;
   return (
-    <div className="odn-bang-khung">
+    <div className="qt-bang-khung">
       <table className="odn-bang sch-bang qt-bang">
         <thead><tr><th className="qt-stt">#</th>{th('id', 'Lúc')}{th('ten', 'Người dùng')}{th('hd', 'Hành động')}{th('kq', 'Kết quả', 'g')}
           <th>Chi tiết</th>{th('ip', 'Địa chỉ mạng')}{th('ua', 'Thiết bị')}</tr></thead>
@@ -100,7 +100,7 @@ function BangQt({ ds, chonMa }) {
             <td><b>{r.ten || r.ma}</b><small className="sch-phu">{r.ma} · {r.vai_tro}</small></td>
             <td>{HD[r.hd] || r.hd}</td>
             <td className="g"><span className={'odn-chip ' + (KQ[r.kq]?.[1] || 'xam')}>{KQ[r.kq]?.[0] || r.kq}</span></td>
-            <td>{chiTiet(r)}</td><td className="qt-so">{r.ip || '—'}</td><td>{thietBi(r.ua)}</td>
+            <td className="qt-man">{chiTiet(r)}</td><td className="qt-so">{r.ip || '—'}</td><td>{thietBi(r.ua)}</td>
           </tr>))}</tbody>
       </table>
       {ds.length >= 3000 && <p className="sch-ghi">Hiện 3.000 thao tác mới nhất — thu hẹp khoảng ngày để xem cũ hơn.</p>}
@@ -112,7 +112,7 @@ function BangNguoi({ ds, chonMa }) {
   const [rows, th] = useSap(ds, { k: 'lan_cuoi', d: -1 });
   if (!ds.length) return <Trong chu="Chưa ai vào Quản Trị trong khoảng này" />;
   return (
-    <div className="odn-bang-khung">
+    <div className="qt-bang-khung">
       <table className="odn-bang sch-bang qt-bang">
         <thead><tr><th className="qt-stt">#</th>{th('ten', 'Người dùng')}{th('vai_tro', 'Vai trò')}{th('vao', 'Lần mở khoá', 'g')}
           {th('bi_chan', 'Bị chặn', 'g')}{th('thao_tac', 'Thao tác', 'g')}{th('so_ip', 'Số địa chỉ mạng', 'g')}{th('lan_cuoi', 'Lần cuối', 'g')}</tr></thead>
@@ -133,7 +133,7 @@ function BangApp({ ds, dong, ma, chonMa }) {
   const [rows2, th2] = useSap(dong, { k: 'bd', d: -1 });
   if (!ds.length) return <Trong chu="Không có hoạt động trong khoảng này" />;
   return (<>
-    <div className="odn-bang-khung">
+    <div className="qt-bang-khung">
       <table className="odn-bang sch-bang qt-bang">
         <thead><tr><th className="qt-stt">#</th>{th('ten', 'Người dùng')}{th('vai_tro', 'Vai trò')}{th('ma_ch', 'Cửa hàng', 'g')}
           {th('so_lan', 'Lượt mở', 'g')}{th('phut', 'Phút dùng', 'g')}{th('lan_dau', 'Lần đầu', 'g')}{th('lan_cuoi', 'Lần cuối', 'g')}{th('so_man', 'Màn đã mở')}</tr></thead>
@@ -150,7 +150,7 @@ function BangApp({ ds, dong, ma, chonMa }) {
       <section className="sch-khung">
         <div className="sch-khung-dau"><b>Từng lượt dùng app của {ma}</b><span>{fmt(dong.length)} lượt · mỗi nhịp ≈ 1 phút đang mở</span></div>
         {!dong.length ? <Trong chu="Không có lượt nào" /> : (
-          <div className="odn-bang-khung">
+          <div className="qt-bang-khung">
             <table className="odn-bang sch-bang qt-bang">
               <thead><tr><th className="qt-stt">#</th>{th2('bd', 'Bắt đầu')}{th2('cuoi', 'Nhịp cuối')}{th2('man', 'Màn hình')}{th2('nhip', 'Số nhịp', 'g')}</tr></thead>
               <tbody>{rows2.map((r, i) => (
@@ -167,7 +167,7 @@ function BangPhien({ ds, cauHinh }) {
     {cauHinh && <p className="sch-ghi">Mỗi phiên Quản Trị tự đóng sau {cauHinh.phien_gio} giờ. Nhập sai key {cauHinh.khoa_sau} lần thì tài khoản bị khoá {cauHinh.khoa_phut} phút.
       Key đổi lần cuối {gio(cauHinh.doi_luc)}{cauHinh.doi_boi ? ` bởi ${cauHinh.doi_boi === 'KHOI_TAO' ? 'lúc khởi tạo' : cauHinh.doi_boi}` : ''}.</p>}
     {!ds.length ? <Trong chu="Không có phiên nào đang mở" /> : (
-      <div className="odn-bang-khung">
+      <div className="qt-bang-khung">
         <table className="odn-bang sch-bang qt-bang">
           <thead><tr><th className="qt-stt">#</th><th>Người dùng</th><th className="g">Mở lúc</th><th className="g">Hết hạn</th><th>Địa chỉ mạng</th></tr></thead>
           <tbody>{ds.map((r, i) => (

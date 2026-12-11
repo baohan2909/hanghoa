@@ -11,10 +11,9 @@ import { sb } from '../lib/supabase.js';
 import { useApp } from '../App.jsx';
 import { DateBox, isoVN } from '../lib/ui.jsx';
 import { IcRefresh, IcAlert, IcShield } from '../lib/icons.jsx';
-import { Lech } from '../lib/bao-cao/thanhPhan.jsx';
 import NutXuat from '../lib/bao-cao/NutXuat.jsx';
-import { fmt, tien, tbN, tbTien, ngayVN, n0, pt, chuan, tongKenh, thangNay, canhBao } from './quantri/chung.js';
-import { TongQuan, CuaHang, DoiSale, Online, NganhHang, KiemSoat } from './quantri/Tab.jsx';
+import { fmt, tien, tbN, tbTien, ngayVN, pt, chuan, tongKenh, thangNay, canhBao } from './quantri/chung.js';
+import { TongQuan, CuaHang, DoiSale, Online, NganhHang, KiemSoat, TheSo } from './quantri/Tab.jsx';
 import NhatKy from './quantri/NhatKy.jsx';
 import CaiDat from './quantri/CaiDat.jsx';
 
@@ -245,21 +244,22 @@ function BanDieuKhien({ user, phien, goi, baoToast, thoat }) {
             {c && <span className="odn-phu">{kyChu} · so với {ngayVN(c.tu0).slice(0, 5)} – {ngayVN(c.den0).slice(0, 5)}</span>}
           </div>
           {loi && <div className="odn-bao do"><IcAlert /> Không tải được: {loi} <button onClick={() => setLan((x) => x + 1)}>Thử lại</button></div>}
-          <div className="odn-kpi sch-kpi">
-            <div className="odn-k"><span>Doanh thu</span><b>{c ? tien(t.dt) : '…'}</b>
-              <em>TB {tbTien(t.dt, n)} / ngày {c && <Lech moi={t.dt} cu={t0.dt} />}</em></div>
-            <div className="odn-k"><span>Số lượng bán</span><b>{c ? fmt(t.sl) : '…'}</b>
-              <em>TB {tbN(t.sl, n)} cái / ngày {c && <Lech moi={t.sl} cu={t0.sl} />}</em></div>
-            <div className="odn-k"><span>Giá trị TB / cái</span><b>{c && t.sl ? tien(t.dt / t.sl) : '…'}</b>
-              <em>kỳ trước {t0.sl ? tien(t0.dt / t0.sl) : '—'}</em></div>
-            <div className="odn-k"><span>Đơn online</span><b>{don ? fmt(don.so) : '…'}</b>
-              <em>{don ? `huỷ / hoàn ${fmt(don.huy)} đơn · ${pt(don.huy, don.so + don.huy)}` : ''}</em></div>
-            <div className="odn-k"><span>Phụ kiện (tính riêng)</span><b>{c ? fmt(tk.pk.sl) : '…'}</b>
-              <em>{c ? `${tien(tk.pk.dt)} · không cộng vào tổng` : ''}</em></div>
-            <div className={'odn-k' + (tTh?.datDu != null && tTh.datDu < 0.9 ? ' do' : '')}><span>Tháng này</span><b>{tTh ? tien(tTh.dt) : '…'}</b>
-              <em>{tTh ? (tTh.muc?.dt ? `đạt ${Math.round(tTh.dat * 100)}% mục tiêu · dự báo ${Math.round(tTh.datDu * 100)}%` : `dự báo cuối tháng ${tien(tTh.du)}`) : ''}</em></div>
-            <div className={'odn-k' + (nDo ? ' do' : '')}><span>Cần xử lý</span><b>{c ? fmt(nDo) : '…'}</b>
-              <em>{c ? `${fmt(cb.length - nDo)} điểm theo dõi khác` : ''}</em></div>
+          {/* 3.190.0: ô tổng hợp — TB / NGÀY là số lớn; tổng kỳ và so kỳ trước ở dòng dưới */}
+          <div className="qt-kpi">
+            <TheSo lon ten="Doanh thu · trung bình mỗi ngày" so={c ? tbTien(t.dt, n) : '…'} donVi="/ ngày"
+              tong={c ? `Tổng ${tien(t.dt)} trong ${n} ngày` : ''} moi={t.dt} cu={c ? t0.dt : null}
+              phu={c ? `Không gồm phụ kiện (${fmt(tk.pk.sl)} cái · ${tien(tk.pk.dt)} tính riêng)` : ''} />
+            <TheSo lon ten="Số lượng bán · trung bình mỗi ngày" so={c ? tbN(t.sl, n) : '…'} donVi="cái / ngày"
+              tong={c ? `Tổng ${fmt(t.sl)} cái` : ''} moi={t.sl} cu={c ? t0.sl : null}
+              phu={c && t.sl ? `Giá trị TB ${tien(t.dt / t.sl)} / cái · kỳ trước ${t0.sl ? tien(t0.dt / t0.sl) : '—'}` : ''} />
+            <TheSo ten="Tháng này" muc={tTh?.datDu != null ? (tTh.datDu >= 1 ? 'ok' : tTh.datDu >= 0.9 ? 'vang' : 'do') : ''}
+              so={tTh ? (tTh.muc?.dt ? `${Math.round(tTh.dat * 100)}%` : tien(tTh.dt)) : '…'} donVi={tTh?.muc?.dt ? 'mục tiêu' : ''}
+              tong={tTh ? (tTh.muc?.dt ? `Đạt ${tien(tTh.dt)} / ${tien(tTh.muc.dt)}` : `TB ${tien(tTh.dt / Math.max(1, th.qua))} / ngày`) : ''}
+              phu={tTh ? (tTh.muc?.dt ? `Dự báo cuối tháng ${Math.round(tTh.datDu * 100)}%` : `Dự báo cuối tháng ${tien(tTh.du)}`) : ''} />
+            <TheSo ten="Đơn online" so={don ? fmt(don.so) : '…'} donVi="đơn"
+              tong={don ? `TB ${tbN(don.so, n)} đơn / ngày` : ''} phu={don ? `Huỷ / hoàn ${fmt(don.huy)} đơn · ${pt(don.huy, don.so + don.huy)}` : ''} />
+            <TheSo ten="Cần xử lý" muc={nDo ? 'do' : c ? 'ok' : ''} so={c ? fmt(nDo) : '…'} donVi="điểm"
+              tong={c ? `${fmt(cb.length - nDo)} điểm theo dõi khác` : ''} phu={c ? 'Bấm để xem thẻ Kiểm soát' : ''} onClick={c ? () => setThe('ks') : undefined} />
           </div>
         </>)}
 
