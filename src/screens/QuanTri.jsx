@@ -80,7 +80,9 @@ function Cong({ user, moKhoa }) {
   const [dang, setDang] = useState(false);
   const [bao, setBao] = useState(null);   // { muc, chu }
   const o = useRef(null);
-  useEffect(() => { o.current?.focus(); }, []);
+  const [tt, setTt] = useState(null);     // NEW - 3.189.0: { co_key, chu } — chưa có key thì chủ hệ thống cài key lần đầu ngay tại đây
+  useEffect(() => { sb.rpc('fn_qt_trang_thai', { p_token: user.token }).then(({ data }) => setTt(data || { co_key: true }), () => setTt({ co_key: true })); }, [user.token]);
+  useEffect(() => { o.current?.focus(); }, [tt]);
   const gui = async (e) => {
     e?.preventDefault();
     if (!key.trim() || dang) return;
@@ -94,6 +96,8 @@ function Cong({ user, moKhoa }) {
     else setBao({ muc: data?.con > 1 ? 'vang' : 'do', chu: data?.con > 0 ? `Key không đúng — còn ${data.con} lần thử trước khi tạm khoá.` : 'Key không đúng — Quản Trị đã tạm khoá với tài khoản này.' });
     o.current?.focus();
   };
+  if (!tt) return <div className="odn-trong">Đang mở Quản Trị…</div>;
+  if (!tt.co_key) return <CaiKeyDau user={user} chu={!!tt.chu} xong={() => setTt({ ...tt, co_key: true })} />;
   return (
     <div className="qt-cong">
       <form className="qt-cong-hop" onSubmit={gui}>
@@ -107,6 +111,49 @@ function Cong({ user, moKhoa }) {
         </label>
         {bao && <div className={'odn-bao ' + bao.muc}><IcAlert /> {bao.chu}</div>}
         <button className="btn btn-ai" type="submit" disabled={!key.trim() || dang}>{dang ? 'Đang kiểm tra…' : 'Mở khoá'}</button>
+        <small>Đăng nhập: {user.ten || user.ma_dang_nhap} · {user.ma_dang_nhap}</small>
+      </form>
+    </div>
+  );
+}
+
+/* NEW - 3.189.0: Cài key lần đầu — chỉ tài khoản chủ hệ thống (NS00490), chỉ khi Quản Trị chưa có key.
+   Máy chủ (fn_qt_khoi_tao) tự từ chối nếu đã có key hoặc không phải chủ; mọi lần thử đều ghi nhật ký. */
+function CaiKeyDau({ user, chu, xong }) {
+  const [moi, setMoi] = useState('');
+  const [lai, setLai] = useState('');
+  const [hien, setHien] = useState(false);
+  const [dang, setDang] = useState(false);
+  const [bao, setBao] = useState(null);
+  const gui = async (e) => {
+    e.preventDefault(); setBao(null);
+    if (!/^\S{6,32}$/.test(moi)) { setBao({ muc: 'do', chu: 'Key cần 6–32 ký tự, không có khoảng trắng.' }); return; }
+    if (moi !== lai) { setBao({ muc: 'do', chu: 'Hai lần nhập key chưa khớp.' }); return; }
+    setDang(true);
+    const { data, error } = await sb.rpc('fn_qt_khoi_tao', { p_token: user.token, p_key_moi: moi });
+    setDang(false);
+    if (error || !data?.ok) { setBao({ muc: 'do', chu: error?.message || data?.loi || 'Không cài được key' }); return; }
+    setMoi(''); setLai(''); xong();
+  };
+  return (
+    <div className="qt-cong">
+      <form className="qt-cong-hop" onSubmit={gui}>
+        <div className="qt-cong-ic"><IcShield /></div>
+        <h1>Cài key Quản Trị</h1>
+        {chu ? <>
+          <p>Quản Trị chưa có key. Anh đặt key lần đầu tại đây; từ lần sau mọi người phải nhập key này mới vào được. Đổi key về sau ở thẻ Cài đặt.</p>
+          <label className="qt-cong-o">
+            <input type={hien ? 'text' : 'password'} value={moi} onChange={(e) => setMoi(e.target.value)} autoFocus
+              autoComplete="new-password" autoCapitalize="off" spellCheck={false} placeholder="Key mới (6–32 ký tự)" aria-label="Key mới" />
+            <button type="button" className="tts-link" onClick={() => setHien((x) => !x)}>{hien ? 'Ẩn' : 'Hiện'}</button>
+          </label>
+          <label className="qt-cong-o">
+            <input type={hien ? 'text' : 'password'} value={lai} onChange={(e) => setLai(e.target.value)}
+              autoComplete="new-password" autoCapitalize="off" spellCheck={false} placeholder="Nhập lại key" aria-label="Nhập lại key" />
+          </label>
+          {bao && <div className={'odn-bao ' + bao.muc}><IcAlert /> {bao.chu}</div>}
+          <button className="btn btn-ai" type="submit" disabled={dang || !moi || !lai}>{dang ? 'Đang cài…' : 'Cài key'}</button>
+        </> : <p>Quản Trị chưa có key. Tài khoản quản trị chính cần cài key lần đầu trước khi mọi người vào được.</p>}
         <small>Đăng nhập: {user.ten || user.ma_dang_nhap} · {user.ma_dang_nhap}</small>
       </form>
     </div>
