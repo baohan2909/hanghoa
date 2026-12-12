@@ -17,10 +17,10 @@ export const CAP_TEN = { mau: 'Mẫu', mm: 'Mẫu + màu', ma: 'Mã chi tiết' 
 export const CAP_GHI = { mau: 'gộp màu + size (MC037A)', mm: 'gộp size (MC037A-XR2)', ma: 'từng mã có size' };
 
 const NHOM_TEN = {
-  ch: 'Cửa hàng', ds: 'Đội sale', 'tt:KENH': 'TikTok · Kênh công ty', 'tt:CH': 'TikTok · ID cửa hàng', 'tt:DOISALE': 'TikTok · ID đội sale',
+  ch: 'Cửa hàng', ds: 'Đội sale', dsc: 'Đội sale · theo cửa hàng sale', 'tt:KENH': 'TikTok · Kênh công ty', 'tt:CH': 'TikTok · ID cửa hàng', 'tt:DOISALE': 'TikTok · ID đội sale',
   'tt:KOL': 'TikTok · Nhà sáng tạo ngoài', 'tt:KHAC': 'TikTok · ID khác', 'nh:42': 'Shopee', 'nh:10': 'Website', 'nh:41': 'Lazada', 'nh:web': 'Fanpage · Zalo · Tổng đài',
 };
-const NHOM_MAU = { ch: '#7A6A55', ds: '#1BAF7A', 'tt:KENH': '#14213A', 'tt:CH': '#34466B', 'tt:DOISALE': '#56688F', 'tt:KOL': '#7B8BB0', 'tt:KHAC': '#A3AFC8',
+const NHOM_MAU = { ch: '#7A6A55', ds: '#1BAF7A', dsc: '#1BAF7A', 'tt:KENH': '#14213A', 'tt:CH': '#34466B', 'tt:DOISALE': '#56688F', 'tt:KOL': '#7B8BB0', 'tt:KHAC': '#A3AFC8',
   'nh:42': '#E8743B', 'nh:10': '#2A78D6', 'nh:41': '#CBA45A', 'nh:web': '#E87BA4' };
 export const tenNhom = (k) => NHOM_TEN[k] || k;
 export const mauNhom = (k) => NHOM_MAU[k] || '#8A94A8';

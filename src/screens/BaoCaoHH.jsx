@@ -138,7 +138,7 @@ export default function BaoCaoHH() {
     ['ds', 'Đội Sale', cay ? `${(cay.doi || []).filter((r) => r[2]).length} đội` : 'tất cả đội'], ['on', 'Online', 'TikTok · Shopee · Website · Lazada · Fanpage'],
     ...(che === 'ton' || nhomPv === 'kho' ? [['kho', 'Kho tổng', 'chỉ xem tồn']] : [])];
   const nhanh = !cay ? [] : nhomPv === 'ch' ? (cay.kv || []).map(([kv]) => ['ch:kv:' + kv, kv.replace(/^Khu vực\s+/, '')])
-    : nhomPv === 'ds' ? (cay.doi || []).filter((r) => r[2]).map((r) => ['ds:' + r[0], r[1]])
+    : nhomPv === 'ds' ? [['ds:ch', 'Theo cửa hàng sale'], ...(cay.doi || []).filter((r) => r[2]).map((r) => ['ds:' + r[0], r[1]])]   // NEW - 3.193.0
     : nhomPv === 'on' ? [['on:tt', 'TikTok Shop'], ['on:nh:42', 'Shopee'], ['on:nh:10', 'Website'], ['on:nh:41', 'Lazada'], ['on:nh:web', 'Fanpage · Zalo · Tổng đài']]
     : nhomPv === 'kho' ? (cay.kho || []).map((r) => ['kho:' + r[0], r[1]]) : [];
   const tenTatCa = { ch: 'Tất cả cửa hàng', ds: 'Tất cả đội', on: 'Tất cả kênh', kho: 'Tất cả kho' }[nhomPv];
@@ -181,7 +181,7 @@ export default function BaoCaoHH() {
               {nhanh.map(([k, t]) => <button key={k} className={'bh-pvc-o' + (pv === k ? ' on' : duong.some(([q]) => q === k) ? ' cha' : '')} onClick={() => chonPv(k)}>{t}</button>)}
               {duoi.map(([k, t], i) => <button key={k} className={'bh-pvc-o sau' + (k === pv ? ' on' : ' cha')} onClick={() => chonPv(k)}>{i === 0 && nhanh.length ? '› ' : ''}{t}</button>)}
             </div>
-            <button className="btn btn-ai bh-chon" onClick={() => setMoPv(true)}><IcSearch /> {nhomPv === 'ch' ? 'Chọn cửa hàng' : nhomPv === 'ds' ? 'Tìm đội' : nhomPv === 'on' ? 'Chọn ID / kênh' : 'Chọn kho'}</button>
+            <button className="btn btn-ai bh-chon" onClick={() => setMoPv(true)}><IcSearch /> {nhomPv === 'ch' ? 'Chọn cửa hàng' : nhomPv === 'ds' ? 'Tìm đội / cửa hàng sale' : nhomPv === 'on' ? 'Chọn ID / kênh' : 'Chọn kho'}</button>
           </div>)}
       </>)}
 
@@ -265,6 +265,10 @@ function ChonPhamVi({ cay, pv, moNhom, onChon, onDong }) {
   if (nhom === 'ds' || tim) {
     if (!tim) ds.push(<Muc key="ds" k="ds" ten="Tất cả đội sale" phu={`${(cay.doi || []).length} đội`} />);
     (cay.doi || []).filter(([m, t]) => khop(m, t)).forEach(([m, t, hd]) => ds.push(<Muc key={m} k={'ds:' + m} ten={t} phu={m + (hd ? '' : ' · ngừng')} cap={1} tat={!hd} />));
+    // NEW - 3.193.0: đội sale theo cửa hàng sale (cột K "TÊN ĐỘI" của file bán = cửa hàng nơi đội đứng sale)
+    const dsc = (cay.dsc || []).filter(([m, t]) => khop(m, t));
+    if (!tim || dsc.length) ds.push(<Muc key="dsch" k="ds:ch" ten="Theo cửa hàng sale" phu={`${(cay.dsc || []).length} cửa hàng có đội đứng bán · 120 ngày`} />);
+    dsc.forEach(([m, t, sl]) => ds.push(<Muc key={'dsc' + m} k={'ds:ch:' + m} ten={t} phu={`${String(m).startsWith('?') ? 'tên chưa khớp danh sách cửa hàng' : m} · ${Number(sl).toLocaleString('vi')} cái / 120 ngày`} cap={1} />));
   }
   if (nhom === 'on' || tim) {
     if (!tim) {
