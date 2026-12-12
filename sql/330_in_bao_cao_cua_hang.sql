@@ -9,8 +9,8 @@
 --                        phần tồn hiện tại = các lô nhận GẦN NHẤT cộng dồn cho đủ số tồn. Dữ liệu nhận hàng có từ 26/08/2026 —
 --                        phần tồn không được lô nào giải thích = nhận TRƯỚC mốc đó → tuổi tính tối thiểu từ mốc, đánh dấu "+".
 --   TỒN HỆ THỐNG = tồn hiện tại của mọi cửa hàng + điểm bán (CH…, DB…). KHO TỔNG = các kho trong tham số kho_tong_ma.
---   Tốc độ: app gọi fn_in_ch_bc theo lô 24 cửa hàng / lần (giới hạn 3 giây / lệnh) — số đo thật ghi sau khi chạy trên máy chủ.
--- CHƯA CHẠY (12/12/2026) — chờ anh xác nhận rồi mới chạy trên máy chủ
+--   Tốc độ đo thật 12/12: fn_in_ch_ds (190 cửa hàng, 537 mã gộp) ~1,2 giây · fn_in_ch_bc 24 cửa hàng / lần 0,5 – 0,9 giây (8 lô, ~35.000 dòng).
+-- ĐÃ CHẠY 12/12/2026 (kèm: drop hàm thử cũ chiahang._fn_in_ch_bc(text[], date, date, text[]))
 -- =====================================================================================================
 set search_path = chiahang, public;
 
@@ -43,23 +43,23 @@ begin
     where b.ngay between p_tu and p_den and (b.ma_ch like 'CH%' or b.ma_ch like 'DB%') group by 1, 2),
   ban as materialized (
     select b.ma_ch, g.ng, g.ma, greatest(sum(b.sl), 0) sl from ban0 b join g on g.barcode = b.barcode where g.ma is not null group by 1, 2, 3),
-  hinh as (   -- hình đại diện: biến thể (màu / size) bán nhiều nhất toàn hệ thống trong kỳ, có hình
+  hinh as materialized (   -- hình đại diện: biến thể (màu / size) bán nhiều nhất toàn hệ thống trong kỳ, có hình
     select distinct on (g.ng, g.ma) g.ng, g.ma, g.hinh
     from g left join (select barcode, sum(sl) sl from ban0 group by 1) s on s.barcode = g.barcode
     where g.hinh is not null and g.ma is not null order by g.ng, g.ma, coalesce(s.sl, 0) desc, g.barcode),
-  nhom as (
+  nhom as materialized (
     select k.ng, k.ma, coalesce(t.ton_ht, 0) ton_ht, coalesce(t.kho, 0) kho, coalesce(b.sl, 0) ban_ht
     from (select ng, ma from ton where not la_kho union select ng, ma from ban) k
     left join (select ng, ma, sum(ton) filter (where not la_kho) ton_ht, sum(ton) filter (where la_kho) kho from ton group by 1, 2) t on t.ng = k.ng and t.ma = k.ma
     left join (select ng, ma, sum(sl) sl from ban group by 1, 2) b on b.ng = k.ng and b.ma = k.ma),
-  ch as (
+  ch as materialized (
     select c.ma_ch, c.ten, nullif(regexp_replace(coalesce(c.khu_vuc, ''), '^Khu vực\s*', ''), '') kv,
-      coalesce(t.so_ma, 0) so_ma, coalesce(t.ton, 0) ton, coalesce(b.sl, 0) ban,
-      (select count(*) from ban b2 where b2.ma_ch = c.ma_ch and b2.sl > 0
-         and not exists (select 1 from ton t2 where t2.ma_ch = c.ma_ch and t2.ng = b2.ng and t2.ma = b2.ma)) so_het
+      coalesce(t.so_ma, 0) so_ma, coalesce(t.ton, 0) ton, coalesce(b.sl, 0) ban, coalesce(h.n, 0) so_het
     from cua_hang c
     left join (select ma_ch, count(*) so_ma, sum(ton) ton from ton where not la_kho group by 1) t on t.ma_ch = c.ma_ch
     left join (select ma_ch, sum(sl) sl from ban group by 1) b on b.ma_ch = c.ma_ch
+    left join (select b2.ma_ch, count(*) n from ban b2 left join ton t2 on t2.ma_ch = b2.ma_ch and t2.ng = b2.ng and t2.ma = b2.ma
+               where b2.sl > 0 and t2.ma_ch is null group by 1) h on h.ma_ch = c.ma_ch
     where (c.ma_ch like 'CH%' or c.ma_ch like 'DB%') and (c.hoat_dong or t.ton > 0))
   select jsonb_build_object(
     'tu', p_tu, 'den', p_den, 'so_ngay', p_den - p_tu + 1, 'nay', v_nay, 'nhap_tu', v_dau, 'kho_tong', to_jsonb(v_kho),
