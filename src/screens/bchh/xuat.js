@@ -68,7 +68,7 @@ function pdfBan(d, meta) {
     const hien = chinh.map((x) => ({ ten: giaTxt(x.g), sl: x.sl, sl0: x.sl0, soMau: x.soMau }));
     if (le.length && chinh.length) hien.push({ ten: `${le.length} mức giá lẻ`, sl: le.reduce((a, x) => a + x.sl, 0), sl0: le.reduce((a, x) => a + x.sl0, 0), soMau: null });
     const max = Math.max(1, ...hien.map((x) => x.sl));
-    return [muc('Mức giá · ' + NG_TEN[g], `${so(tg)} cái`, { rong: NUA }), bang([
+    return [muc((d.gds ? 'Giá sale · ' : 'Giá niêm yết · ') + NG_TEN[g], `${so(tg)} cái`, { rong: NUA }), bang([
       { ten: 'Mức giá', rong: 54, f: (x) => ({ text: x.ten, bold: true }) }, { ten: '', rong: 44, f: (x) => (x.tong ? '' : thanhO(x.sl, max, NG_MAU[g], 42)) },
       { ten: 'SL', rong: 34, canh: 'right', f: (x) => so(x.sl) }, { ten: '%', rong: 30, canh: 'right', f: (x) => tyTrong(x.sl, tg) }, { ten: 'TB/ngày', rong: 32, canh: 'right', f: (x) => tbN(x.sl, n) },
       ...(co0 ? [{ ten: '±', rong: '*', canh: 'right', f: (x) => (x.sl0 > 0 ? lech(x.sl / n, t0(x.sl0)) : 'mới') }] : [{ ten: 'Mẫu', rong: '*', canh: 'right', f: (x) => (x.soMau == null ? '' : so(x.soMau)) }]),
@@ -222,7 +222,7 @@ export async function taoExcel(d, meta) {
         ['Đơn vị có bán', k.so_dv, null, co0 ? k0.so_dv : null], ['Hàng trả (cái)', k.tra, tb(k.tra, n), co0 ? k0.tra : null], ['Túi / bao bì tặng (không tính)', d.tang, null, null]] },
       { ten: 'Theo ngày', ghiChu: ghiB, cot: [{ ten: 'Ngày', k: 0, w: 12 }, { ten: 'Bán (cái)', k: 1, kieu: 'so' }, { ten: 'Mũ bảo hiểm', f: (r) => mg[r[0]]?.BH || 0, kieu: 'so' },
         { ten: 'Nón vải', f: (r) => mg[r[0]]?.NV || 0, kieu: 'so' }, { ten: 'Phụ kiện', f: (r) => mg[r[0]]?.PK || 0, kieu: 'so' }], dong: d.ngay || [] },
-      ...['BH', 'NV'].map((g) => ({ ten: 'Giá ' + (g === 'BH' ? 'mũ BH' : 'nón vải'), ghiChu: ghiB + ' · ' + NG_TEN[g], cot: [{ ten: 'Mức giá (đ)', k: 'g', kieu: 'tien' }, ...cotChung.map((c) => (c.ten === 'Tỷ trọng' ? { ...c, ten: 'Tỷ trọng trong ngành', f: (x) => (k.ng?.[g] ? x.sl / k.ng[g] : null), w: 20 } : c)),
+      ...['BH', 'NV'].map((g) => ({ ten: 'Giá ' + (g === 'BH' ? 'mũ BH' : 'nón vải'), ghiChu: ghiB + ' · ' + NG_TEN[g] + (d.gds ? ' · giá sale' : ' · giá niêm yết'), cot: [{ ten: 'Mức giá (đ)', k: 'g', kieu: 'tien' }, ...cotChung.map((c) => (c.ten === 'Tỷ trọng' ? { ...c, ten: 'Tỷ trọng trong ngành', f: (x) => (k.ng?.[g] ? x.sl / k.ng[g] : null), w: 20 } : c)),
         { ten: 'Số mẫu', k: 'soMau', kieu: 'so' }, { ten: 'Số màu', k: 'soMm', kieu: 'so' }], dong: giaNganh(rows, g) })),
       { ten: 'Nhóm hàng', ghiChu: ghiB, cot: [{ ten: 'Nhóm hàng', k: 'k', w: 40 }, { ten: 'Ngành', f: (x) => NG_TEN[x.ng] || x.ng, w: 14 }, ...cotChung, { ten: 'Số mẫu', k: 'soMau', kieu: 'so' }, { ten: 'Số màu', k: 'soMm', kieu: 'so' }],
         dong: gop(rows, 'n3').sort((a, b) => b.sl - a.sl) },

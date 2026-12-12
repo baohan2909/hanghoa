@@ -5,7 +5,7 @@
 // ============================================================================
 import { useEffect, useState } from 'react';
 import { goiBc } from './goi.js';
-import { fmt, Lech, Anh, hinhUrl, NG_TEN, CAP_TEN, tenNhom, mauNhom, giaTxt, ngayVN, tbN, ptTxt, thuSize, mauSize, NgayDu, BdNgay, BdCot, ThanhCoCau, DongThanh, dsGio } from './chung.jsx';
+import { fmt, Lech, Anh, hinhUrl, NG_TEN, CAP_TEN, tenNhom, mauNhom, giaTxt, tenGia, ngayVN, tbN, ptTxt, thuSize, mauSize, NgayDu, BdNgay, BdCot, ThanhCoCau, DongThanh, dsGio } from './chung.jsx';
 
 export default function ChiTiet({ token, loc, k, cap, tenPv, onDong, chonPv }) {
   const [d, setD] = useState(null);
@@ -60,7 +60,7 @@ export default function ChiTiet({ token, loc, k, cap, tenPv, onDong, chonPv }) {
           <div className="bh-ct-than">
             <div className="bh-ct-kpi">
               <div><span>Bán</span><b>{fmt(T.sl)}</b><em>TB {tbN(T.sl, n)}/ngày {d.co0 && T.sl0 > 0 ? <Lech moi={T.sl / n} cu={n0 ? T.sl0 / n0 : 0} /> : null}</em></div>
-              <div><span>Giá niêm yết</span><b className="chu">{giaChinh != null ? giaTxt(giaChinh) : '—'}</b><em>{(d.gia || []).length > 1 ? `${d.gia.length} mức giá · nhiều nhất ở mức này` : 'niêm yết ' + (S.gny ? fmt(S.gny) : '—')}</em></div>
+              <div><span>{tenGia(d.gds)}</span><b className="chu">{giaChinh != null ? giaTxt(giaChinh) : '—'}</b><em>{(d.gia || []).length > 1 ? `${d.gia.length} mức giá · nhiều nhất ở mức này` : 'niêm yết ' + (S.gny ? fmt(S.gny) : '—')}</em></div>
               <div><span>Tồn + về</span><b>{fmt(S.ton)}{S.ve ? <small> +{fmt(S.ve)}</small> : null}</b><em>{fmt(S.so_dv)} kho giữ · niêm yết {S.gny ? fmt(S.gny) : '—'}</em></div>
               <div><span>Đủ bán</span><b className={du < 7 ? 'it' : du > 60 ? 'lau' : ''}>{du === Infinity ? 'không bán' : du <= 0 ? 'hết' : Math.round(du).toLocaleString('vi')}</b><em>ngày (tồn + về ÷ bán TB) · bán {T.ngay_ban}/{n} ngày</em></div>
             </div>
@@ -90,7 +90,7 @@ export default function ChiTiet({ token, loc, k, cap, tenPv, onDong, chonPv }) {
                   </div>); })}</div>
               </div>)}
             <div className="bh-ct-2">
-              {(d.gia || []).length > 0 && <div className="bh-ct-khoi"><b>Giá niêm yết</b>
+              {(d.gia || []).length > 0 && <div className="bh-ct-khoi"><b>{tenGia(d.gds)}</b>
                 <div className="bh-dt-ds">{(d.gia || []).map((r) => <DongThanh key={r[0]} ten={giaTxt(r[0])} v={+r[1]} max={Math.max(...d.gia.map((x) => +x[1]))} so={fmt(r[1])} ty={ptTxt(+r[1], T.sl)} />)}</div></div>}
               {(d.kenh || []).length > 0 && <div className="bh-ct-khoi"><b>Kênh</b>
                 <ThanhCoCau phan={(d.kenh || []).map((r) => ({ k: r[0], ten: tenNhom(r[0]), v: +r[1], mau: mauNhom(r[0]) }))} /></div>}

@@ -8,7 +8,7 @@ import { useMemo, useState } from 'react';
 import { IcSearch } from '../../lib/icons.jsx';
 import { useSap, useHienDan, AnhSp } from '../../lib/bao-cao/thanhPhan.jsx';
 import {
-  fmt, tien, NG_TEN, NG_MAU, CAP_TEN, giaTxt, KHOANG, khoangCua, nenGopKhoang, mauDv, ptTxt, thuSize, tbN,
+  fmt, tien, NG_TEN, NG_MAU, CAP_TEN, giaTxt, tenGia, KHOANG, khoangCua, nenGopKhoang, mauDv, ptTxt, thuSize, tbN,
   TheSo, Khung, HaiThanh, NgayDu, useRong,
 } from './chung.jsx';
 
@@ -122,7 +122,7 @@ function SoSanhGia({ d, n }) {
     goc.forEach((r) => { const i = khoangCua(r[0]); const o = m.get(i) || { k: i, ten: KHOANG[i][2], sl: 0, ton: 0, ve: 0 }; o.sl += r[1]; o.ton += r[2]; o.ve += r[3]; m.set(i, o); });
     return [...m.values()].sort((a, b) => a.k - b.k);
   }, [d]);   // eslint-disable-line react-hooks/exhaustive-deps
-  return <SoSanhDoi tieu="Bán vs tồn theo giá niêm yết" ds={ds} n={n} giuThuTu />;
+  return <SoSanhDoi tieu={'Bán vs tồn theo ' + tenGia(d.gds).toLowerCase()} ds={ds} n={n} giuThuTu />;
 }
 
 /* ---------- bản đồ 4 góc: trục ngang = thứ hạng bán TB/ngày, trục dọc = thứ hạng tồn (0–100%, giữa = trung vị) ---------- */

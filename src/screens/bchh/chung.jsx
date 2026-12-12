@@ -40,7 +40,8 @@ export function mauDv(k, i = 0) {
 }
 export const DAY_MAU = ['#1E5F63', '#3FB6A8', '#CBA45A', '#2A78D6', '#E8743B', '#14213A', '#E87BA4', '#1BAF7A', '#7A6A55', '#8A94A8'];
 
-// mức giá
+// mức giá — NEW - 3.192.0: phạm vi Đội sale tính theo GIÁ SALE (máy chủ trả cờ gds), còn lại theo giá niêm yết
+export const tenGia = (gds) => (gds ? 'Giá sale' : 'Giá niêm yết');
 export const giaTxt = (g) => {
   const v = Number(g) || 0;
   if (v <= 0) return '0đ (tặng)';

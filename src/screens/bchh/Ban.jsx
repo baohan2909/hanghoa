@@ -14,7 +14,7 @@ import { IcTrophy, IcSpark, IcTag, IcTeam, IcBox, IcSearch, IcPulse, IcAlert, Ic
 import { useSap, useHienDan } from '../../lib/bao-cao/thanhPhan.jsx';
 import { BieuDoDuong } from '../../lib/bao-cao/bieuDo.jsx';
 import {
-  fmt, Lech, NG_TEN, NG_MAU, tenNhom, mauNhom, mauDv, giaTxt, mauGia, ddmm, ngayVN, THU, THU_NGAN, tbN, ptTxt,
+  fmt, Lech, NG_TEN, NG_MAU, tenNhom, mauNhom, mauDv, giaTxt, tenGia, mauGia, ddmm, ngayVN, THU, THU_NGAN, tbN, ptTxt,
   thuSize, mauSize, TheSo, Khung, ThanhCoCau, DongThanh, BdNgay, BdCot, dsGio, Anh,
 } from './chung.jsx';
 import { docSp, docDv, docCay, gop, giaNganh, CAP_XEM, CAP_XEM_TEN } from './cay.js';
@@ -75,7 +75,7 @@ export default function Ban({ d, n, cay, chonPv, moSp, ssTen }) {
     if (m?.sl > 0) ds.push({ loai: 'tt', Ic: IcTrophy, nhan: 'Mẫu bán tốt nhất', chinh: m.k, so: fmt(m.sl), phu: `${ptTxt(m.sl, t)} · ${m.soMm} màu · ${giaTxt(m.g)}`, h: m.h, bam: () => moSp(m.k, 'mau') });
     if (mm?.sl > 0) ds.push({ loai: 'tt', Ic: IcSpark, nhan: 'Màu bán tốt nhất', chinh: mm.k, so: fmt(mm.sl), phu: `${ptTxt(mm.sl, t)} · TB ${tbN(mm.sl, n)}/ngày`, h: mm.h, bam: () => moSp(mm.k, 'mm') });
     const gia = ['BH', 'NV'].map((g) => { const a = giaNganh(rows, g).sort((x, y) => y.sl - x.sl)[0]; return a?.sl > 0 ? { ng: g, ...a } : null; }).filter(Boolean);
-    if (gia.length) ds.push({ loai: 'tt', Ic: IcTag, nhan: 'Giá niêm yết bán mạnh nhất', chinh: gia.map((x) => `${x.ng === 'BH' ? 'Mũ BH' : 'Nón vải'} ${giaTxt(x.g)}`).join(' · '),
+    if (gia.length) ds.push({ loai: 'tt', Ic: IcTag, nhan: tenGia(d.gds) + ' bán mạnh nhất', chinh: gia.map((x) => `${x.ng === 'BH' ? 'Mũ BH' : 'Nón vải'} ${giaTxt(x.g)}`).join(' · '),
       phu: gia.map((x) => `${fmt(x.sl)} cái (${ptTxt(x.sl, kNg[x.ng])} ${x.ng === 'BH' ? 'mũ BH' : 'nón vải'})`).join(' · '), bam: () => nhay({ ng: gia[0].ng, g: gia[0].g, cap: 'mau' }) });
     if (co0) {
       const a = theoMau.filter((x) => x.sl > 0 || x.sl0 > 0).map((x) => ({ ...x, c: tb(x.sl) - tb0(x.sl0) }));
@@ -147,12 +147,12 @@ export default function Ban({ d, n, cay, chonPv, moSp, ssTen }) {
 
       {/* ===== 4. cơ cấu theo mức giá — tách riêng mũ bảo hiểm | nón vải ===== */}
       <div className="bh-luoi-2">
-        {['BH', 'NV'].map((g) => <GiaNganh key={g} ng={g} rows={rows} tongNg={kNg[g] || 0} n={n} n0={n0} co0={co0} pt={pt} chon={(gia) => nhay({ ng: g, g: gia, cap: 'mau' })} />)}
+        {['BH', 'NV'].map((g) => <GiaNganh key={g} gds={d.gds} ng={g} rows={rows} tongNg={kNg[g] || 0} n={n} n0={n0} co0={co0} pt={pt} chon={(gia) => nhay({ ng: g, g: gia, cap: 'mau' })} />)}
       </div>
 
       {/* ===== 5. phân tích hàng hóa ===== */}
       <div ref={refPt} className="bh-neo" />
-      <PhanTich rows={rows} sp={sp} pt={pt} setPt={setPt} tong={tong} n={n} n0={n0} co0={co0} moSp={moSp} nb={Math.min(12, L.n || 1)} />
+      <PhanTich gds={d.gds} rows={rows} sp={sp} pt={pt} setPt={setPt} tong={tong} n={n} n0={n0} co0={co0} moSp={moSp} nb={Math.min(12, L.n || 1)} />
 
       {/* ===== 6. so sánh đơn vị ===== */}
       {dv.length > 0 && <SoSanhDv d={d} dv={dv} n={n} n0={n0} co0={co0} cay={cay} chonPv={chonPv} moSp={moSp} rows={rows} />}
@@ -174,7 +174,7 @@ export default function Ban({ d, n, cay, chonPv, moSp, ssTen }) {
 }
 
 /* ================= 4. MỨC GIÁ CỦA 1 NGÀNH ================= */
-function GiaNganh({ ng, rows, tongNg, n, n0, co0, pt, chon }) {
+function GiaNganh({ gds, ng, rows, tongNg, n, n0, co0, pt, chon }) {
   const [du, setDu] = useState(false);
   const ds = useMemo(() => giaNganh(rows, ng).filter((x) => x.sl !== 0 || x.sl0 !== 0), [rows, ng]);
   // mức giá lẻ (dưới 1% số bán của ngành — thường do giảm giá online) gom xuống cuối, bấm để mở
@@ -185,12 +185,12 @@ function GiaNganh({ ng, rows, tongNg, n, n0, co0, pt, chon }) {
   const slLe = le.reduce((a, x) => a + x.sl, 0), sl0Le = le.reduce((a, x) => a + x.sl0, 0);
   const manh = [...ds].sort((a, b) => b.sl - a.sl)[0];
   return (
-    <Khung cls="bh-gia" tieu={<span className="bh-gia-tieu"><i style={{ background: NG_MAU[ng] }} />Giá niêm yết · {NG_TEN[ng]}</span>}
+    <Khung cls="bh-gia" tieu={<span className="bh-gia-tieu"><i style={{ background: NG_MAU[ng] }} />{tenGia(gds)} · {NG_TEN[ng]}</span>}
       phu={tongNg > 0 ? `${fmt(tongNg)} cái · ${chinh.length} mức giá chính${manh ? ` · mạnh nhất ${giaTxt(manh.g)}` : ''}` : 'chưa bán trong kỳ'}>
       {tongNg > 0 ? (<>
         <ThanhCoCau phan={hien.map((x, i) => ({ k: x.g, ten: giaTxt(x.g), v: x.sl, mau: mauGia(i, hien.length) }))} cao={14} chu={false} />
         <div className="bh-gia-bang" role="table" aria-label={'Mức giá ' + NG_TEN[ng]}>
-          <div className="bh-gia-dau" role="row"><span>Giá niêm yết</span><span>Số lượng</span><span>Tỷ trọng</span><span>TB / ngày</span>{co0 && <span>So kỳ trước</span>}<span>Mẫu</span></div>
+          <div className="bh-gia-dau" role="row"><span>{tenGia(gds)}</span><span>Số lượng</span><span>Tỷ trọng</span><span>TB / ngày</span>{co0 && <span>So kỳ trước</span>}<span>Mẫu</span></div>
           {hien.map((x, i) => (
             <button key={x.g} role="row" className={'bh-gia-dong' + (pt.ng === ng && pt.g === x.g ? ' on' : '') + (manh && x.g === manh.g ? ' manh' : '')} onClick={() => chon(x.g)} title="Bấm để xem các mẫu ở mức giá này">
               <span className="bh-gia-ten"><i style={{ background: mauGia(i, hien.length) }} /><b>{giaTxt(x.g)}</b></span>
@@ -216,7 +216,7 @@ function GiaNganh({ ng, rows, tongNg, n, n0, co0, pt, chon }) {
 
 /* ================= 5. PHÂN TÍCH HÀNG HÓA (đi sâu nhiều cấp) ================= */
 const SAP = [['chay', 'Bán chạy'], ['cham', 'Bán chậm'], ['tang', 'Tăng mạnh'], ['giam', 'Giảm mạnh'], ['moi', 'Mới có bán']];
-function PhanTich({ rows, sp, pt, setPt, tong, n, n0, co0, moSp, nb }) {
+function PhanTich({ gds, rows, sp, pt, setPt, tong, n, n0, co0, moSp, nb }) {
   const [sap, setSap] = useState('chay');
   const [mo, setMo] = useState(null);   // mẫu đang mở xem các màu
   const dat = (o) => { setPt((x) => ({ ...x, ...o })); setMo(null); };
@@ -276,7 +276,7 @@ function PhanTich({ rows, sp, pt, setPt, tong, n, n0, co0, moSp, nb }) {
             <th className="stt">#</th>{th('k', CAP_XEM_TEN[cap])}{th('sl', 'Số lượng bán', 'g')}<th className="g">Tỷ trọng</th>{th('tb', 'TB / ngày', 'g')}
             {co0 && th('chenh', 'So kỳ trước', 'g')}{sap === 'chay' && <th className="g" title="Cộng dồn từ dòng đầu — nhận ra nhóm làm nên 80% số bán">Lũy kế</th>}
             {(cap === 'n3' || cap === 'gia') && th('soMau', 'Số mẫu', 'g')}{cap !== 'mm' && th('soMm', 'Số màu', 'g')}
-            {cap !== 'gia' ? th('g', 'Giá niêm yết', 'g') : <th className="g">Ngành</th>}
+            {cap !== 'gia' ? th('g', tenGia(gds), 'g') : <th className="g">Ngành</th>}
             {cap === 'mm' ? <><th className="g">Xu hướng</th><th className="g">Size</th></> : null}
             <th>{cap === 'mm' ? 'Nhóm hàng' : 'Màu bán chạy nhất'}</th>
           </tr></thead>
