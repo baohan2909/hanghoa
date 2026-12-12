@@ -142,6 +142,15 @@ export default function BaoCaoHH() {
     : nhomPv === 'on' ? [['on:tt', 'TikTok Shop'], ['on:nh:42', 'Shopee'], ['on:nh:10', 'Website'], ['on:nh:41', 'Lazada'], ['on:nh:web', 'Fanpage · Zalo · Tổng đài']]
     : nhomPv === 'kho' ? (cay.kho || []).map((r) => ['kho:' + r[0], r[1]]) : [];
   const tenTatCa = { ch: 'Tất cả cửa hàng', ds: 'Tất cả đội', on: 'Tất cả kênh', kho: 'Tất cả kho' }[nhomPv];
+  // NEW - 3.194.0: chọn đội → chọn tiếp cửa hàng sale đội đã đứng bán (cay.dst = [đội, mã CH, tên CH, số cái, ngày cuối]); chọn 1 cửa hàng sale → chọn đội
+  const mPv = pv.split(':');
+  const doiChon = nhomPv === 'ds' && mPv[1] && mPv[1] !== 'ch' ? mPv[1] : null;
+  const chSale = nhomPv === 'ds' && mPv[1] === 'ch' && mPv[2] ? mPv.slice(2).join(':') : null;
+  const tenDoi = Object.fromEntries((cay?.doi || []).map((r) => [r[0], r[1]]));
+  const dsDoiCh = doiChon ? (cay?.dst || []).filter((r) => r[0] === doiChon) : [];
+  const dsChDoi = chSale ? (cay?.dst || []).filter((r) => r[1] === chSale) : [];
+  const soVN = (v) => Number(v || 0).toLocaleString('vi');
+  const ddmmVN = (s) => (s ? String(s).slice(8, 10) + '/' + String(s).slice(5, 7) : '');
   const duoi = duong.filter(([k]) => k !== 'all' && k !== nhomPv && !nhanh.some(([q]) => q === k));   // phần phạm vi sâu hơn các nút nhanh
 
   // xuất PDF / Excel theo đúng màn đang xem
@@ -182,6 +191,26 @@ export default function BaoCaoHH() {
               {duoi.map(([k, t], i) => <button key={k} className={'bh-pvc-o sau' + (k === pv ? ' on' : ' cha')} onClick={() => chonPv(k)}>{i === 0 && nhanh.length ? '› ' : ''}{t}</button>)}
             </div>
             <button className="btn btn-ai bh-chon" onClick={() => setMoPv(true)}><IcSearch /> {nhomPv === 'ch' ? 'Chọn cửa hàng' : nhomPv === 'ds' ? 'Tìm đội / cửa hàng sale' : nhomPv === 'on' ? 'Chọn ID / kênh' : 'Chọn kho'}</button>
+          </div>)}
+        {doiChon && dsDoiCh.length > 0 && (
+          <div className="bh-pvc doi-ch">
+            <span className="bh-pvc-nhan">Cửa hàng sale của {tenDoi[doiChon] || doiChon}</span>
+            <div className="bh-pvc-ds">
+              <button className={'bh-pvc-o' + (pv === 'ds:' + doiChon ? ' on' : '')} onClick={() => chonPv('ds:' + doiChon)}>Mọi cửa hàng</button>
+              {dsDoiCh.map((r) => (
+                <button key={r[1]} className={'bh-pvc-o' + (pv === `ds:${doiChon}:${r[1]}` ? ' on' : '')} onClick={() => chonPv(`ds:${doiChon}:${r[1]}`)}
+                  title={`${soVN(r[3])} cái trong 120 ngày · bán lần cuối ${ddmmVN(r[4])}`}>{r[2]}<small>đến {ddmmVN(r[4])}</small></button>))}
+            </div>
+          </div>)}
+        {chSale && dsChDoi.length > 0 && (
+          <div className="bh-pvc doi-ch">
+            <span className="bh-pvc-nhan">Các đội đã đứng bán</span>
+            <div className="bh-pvc-ds">
+              <button className={'bh-pvc-o' + (pv === 'ds:ch:' + chSale ? ' on' : '')} onClick={() => chonPv('ds:ch:' + chSale)}>Mọi đội</button>
+              {dsChDoi.map((r) => (
+                <button key={r[0]} className={'bh-pvc-o' + (pv === `ds:${r[0]}:${chSale}` ? ' on' : '')} onClick={() => chonPv(`ds:${r[0]}:${chSale}`)}
+                  title={`${soVN(r[3])} cái trong 120 ngày · bán lần cuối ${ddmmVN(r[4])}`}>{tenDoi[r[0]] || r[0]}<small>{soVN(r[3])}</small></button>))}
+            </div>
           </div>)}
       </>)}
 
@@ -264,7 +293,14 @@ function ChonPhamVi({ cay, pv, moNhom, onChon, onDong }) {
   }
   if (nhom === 'ds' || tim) {
     if (!tim) ds.push(<Muc key="ds" k="ds" ten="Tất cả đội sale" phu={`${(cay.doi || []).length} đội`} />);
-    (cay.doi || []).filter(([m, t]) => khop(m, t)).forEach(([m, t, hd]) => ds.push(<Muc key={m} k={'ds:' + m} ten={t} phu={m + (hd ? '' : ' · ngừng')} cap={1} tat={!hd} />));
+    (cay.doi || []).forEach(([m, t, hd]) => {   // NEW - 3.194.0: dưới mỗi đội là các cửa hàng sale đội đã đứng bán
+      const chs = (cay.dst || []).filter((r) => r[0] === m);
+      const doiKhop = khop(m, t), chKhop = chs.filter((r) => khop(r[1], r[2]));
+      if (!doiKhop && !chKhop.length) return;
+      ds.push(<Muc key={m} k={'ds:' + m} ten={t} phu={m + (hd ? '' : ' · ngừng') + (chs.length ? ` · ${chs.length} cửa hàng sale` : '')} cap={1} tat={!hd} />);
+      (tim && !doiKhop ? chKhop : chs).forEach((r) => ds.push(<Muc key={m + r[1]} k={`ds:${m}:${r[1]}`} ten={r[2]}
+        phu={`${Number(r[3]).toLocaleString('vi')} cái · bán lần cuối ${String(r[4] || '').slice(8, 10)}/${String(r[4] || '').slice(5, 7)}`} cap={2} />));
+    });
     // NEW - 3.193.0: đội sale theo cửa hàng sale (cột K "TÊN ĐỘI" của file bán = cửa hàng nơi đội đứng sale)
     const dsc = (cay.dsc || []).filter(([m, t]) => khop(m, t));
     if (!tim || dsc.length) ds.push(<Muc key="dsch" k="ds:ch" ten="Theo cửa hàng sale" phu={`${(cay.dsc || []).length} cửa hàng có đội đứng bán · 120 ngày`} />);

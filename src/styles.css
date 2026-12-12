@@ -9144,3 +9144,27 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
 .ibc-ghi { font-size: 12px; color: var(--ink-2); line-height: 1.55; margin: 0; }
 @media (max-width: 1100px) { .ibc-kpi { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .ibc-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* NEW - 3.194.0: Báo cáo hàng hóa — chọn mức giá (kèm tỷ lệ) + giá bán TB · cơ cấu giá từng dòng + cửa hàng sale của đội */
+.bh-pt-gia { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 4px; }
+.bh-pt-gia-nhan { font-size: 12px; font-weight: 700; color: var(--ink-2); margin-right: 2px; }
+.bh-gc { position: relative; display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px 3px; border: 1px solid var(--line); border-radius: 10px;
+  background: #fff; cursor: pointer; font: inherit; color: var(--ink); overflow: hidden; }
+.bh-gc:hover { border-color: var(--teal-deep); }
+.bh-gc i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.bh-gc b { font-family: var(--font-mono); font-size: 13px; font-weight: 800; }
+.bh-gc em { font-style: normal; font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; color: var(--ink-2); }
+.bh-gc u { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #EEF1F5; text-decoration: none; }
+.bh-gc u s { display: block; height: 100%; text-decoration: none; }
+.bh-gc.tat b { font-family: var(--font-body); font-size: 12.5px; }
+.bh-gc.on { background: #1E5F63; border-color: #1E5F63; color: #fff; }
+.bh-gc.on em { color: rgba(255, 255, 255, .85); }
+.bh-gc.on u { background: rgba(255, 255, 255, .25); }
+.bh-gc:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.bh-gtb { display: inline-flex; flex-direction: column; align-items: center; gap: 3px; min-width: 104px; }
+.bh-gtb b { font-family: var(--font-mono); font-size: 13.5px; font-weight: 800; color: var(--ink); }
+.bh-gtb-vach { display: flex; width: 104px; height: 7px; border-radius: 4px; overflow: hidden; background: #EEF1F5; gap: 1px; }
+.bh-gtb-vach i { display: block; height: 100%; }
+.bh-gtb small { font-size: 10.5px; color: var(--ink-2); white-space: nowrap; }
+.bh-pvc.doi-ch { border-style: dashed; }
+.bh-pvc-o small { font-family: var(--font-mono); font-weight: 600; font-size: 11px; opacity: .75; margin-left: 6px; }

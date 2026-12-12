@@ -48,7 +48,8 @@ function pdfBan(d, meta) {
     ngKpi('BH'), ngKpi('NV'), ngKpi('PK'),
     { ten: 'MẪU BÁN ĐƯỢC', so: so(soMau) + ' mẫu', phu: `${soMau ? (k.sl / soMau).toLocaleString('vi', { maximumFractionDigits: 1 }) : '—'} cái/mẫu`, lech: co0 ? lech(soMau, mau.filter((x) => x.sl0 > 0).length) : null },
     { ten: 'MẪU + MÀU BÁN ĐƯỢC', so: so(soMm) + ' mã', phu: `${soMau ? (soMm / soMau).toLocaleString('vi', { maximumFractionDigits: 1 }) : '—'} màu/mẫu` },
-    { ten: 'HÀNG TRẢ', so: so(k.tra) + ' cái', phu: `${tyTrong(k.tra, k.sl + (k.tra || 0))} số bán`, lech: co0 && k0.tra ? lech(k.tra / n, t0(k0.tra), true) : null },
+    // NEW - 3.194.0: bỏ HÀNG TRẢ (anh yêu cầu 12/12) → GIÁ BÁN TB / CÁI = doanh số ÷ số lượng (đội sale: giá sale TB)
+    { ten: d.gds ? 'GIÁ SALE TB / CÁI' : 'GIÁ BÁN TB / CÁI', so: k.sl > 0 ? giaTxt(k.dt / k.sl) : '—', phu: 'doanh số ÷ số lượng bán', lech: co0 && k0.sl > 0 && k.sl > 0 ? lech(k.dt / k.sl, k0.dt / k0.sl) : null },
     { ten: 'ĐƠN VỊ CÓ BÁN', so: so(k.so_dv), phu: `${k.ngay_ban}/${n} ngày có bán` },
   ];
   const cau = [];
@@ -78,7 +79,7 @@ function pdfBan(d, meta) {
     { ten: '#', rong: 14, f: (x) => String(ds.indexOf(x) + 1) },
     { ten, rong: '*', f: (x) => ({ stack: [{ text: x.k, bold: true }, { text: x.n3 || '', fontSize: 6.3, color: MAU.mo }] }) },
     { ten: 'Bán', rong: 38, canh: 'right', f: (x) => so(x.sl) }, { ten: 'TB/ngày', rong: 36, canh: 'right', f: (x) => tbN(x.sl, n) },
-    { ten: 'Tỷ trọng', rong: 38, canh: 'right', f: (x) => tyTrong(x.sl, k.sl) }, { ten: 'Mức giá', rong: 40, canh: 'right', f: (x) => giaTxt(x.g) },
+    { ten: 'Tỷ trọng', rong: 38, canh: 'right', f: (x) => tyTrong(x.sl, k.sl) }, { ten: 'Giá TB', rong: 40, canh: 'right', f: (x) => giaTxt(x.giaTb || x.g) },
     ...(coMau ? [{ ten: 'Số màu', rong: 32, canh: 'right', f: (x) => so(x.soMm) }, { ten: 'Màu chạy nhất', rong: 92, f: (x) => (x.top ? `${x.top} (${so(x.topSl)})` : '—') }] : []),
     ...(co0 ? [{ ten: 'Kỳ trước', rong: 36, canh: 'right', f: (x) => so(x.sl0) }, { ten: '±', rong: 38, canh: 'right', f: (x) => (x.sl0 > 0 ? lech(x.sl / n, t0(x.sl0)) : 'mới') }] : []),
   ], ds, { coChu: 6.8 });
@@ -219,7 +220,7 @@ export async function taoExcel(d, meta) {
       dong: [['Tổng bán ra (cái)', k.sl, tb(k.sl, n), co0 ? k0.sl : null], ...['BH', 'NV', 'PK'].map((g) => [NG_TEN[g] + ' (cái)', k.ng?.[g] || 0, tb(k.ng?.[g] || 0, n), co0 ? k0.ng?.[g] || 0 : null]),
         ['Số mẫu bán được', gop(rows, 'mau').filter((x) => x.sl > 0).length, null, co0 ? gop(rows, 'mau').filter((x) => x.sl0 > 0).length : null],
         ['Số mẫu + màu bán được', gop(rows, 'mm').filter((x) => x.sl > 0).length, null, co0 ? gop(rows, 'mm').filter((x) => x.sl0 > 0).length : null],
-        ['Đơn vị có bán', k.so_dv, null, co0 ? k0.so_dv : null], ['Hàng trả (cái)', k.tra, tb(k.tra, n), co0 ? k0.tra : null], ['Túi / bao bì tặng (không tính)', d.tang, null, null]] },
+        ['Đơn vị có bán', k.so_dv, null, co0 ? k0.so_dv : null], [(d.gds ? 'Giá sale TB / cái (đ)' : 'Giá bán TB / cái (đ)'), k.sl > 0 ? Math.round(k.dt / k.sl) : null, null, co0 && k0.sl > 0 ? Math.round(k0.dt / k0.sl) : null], ['Túi / bao bì tặng (không tính)', d.tang, null, null]] },
       { ten: 'Theo ngày', ghiChu: ghiB, cot: [{ ten: 'Ngày', k: 0, w: 12 }, { ten: 'Bán (cái)', k: 1, kieu: 'so' }, { ten: 'Mũ bảo hiểm', f: (r) => mg[r[0]]?.BH || 0, kieu: 'so' },
         { ten: 'Nón vải', f: (r) => mg[r[0]]?.NV || 0, kieu: 'so' }, { ten: 'Phụ kiện', f: (r) => mg[r[0]]?.PK || 0, kieu: 'so' }], dong: d.ngay || [] },
       ...['BH', 'NV'].map((g) => ({ ten: 'Giá ' + (g === 'BH' ? 'mũ BH' : 'nón vải'), ghiChu: ghiB + ' · ' + NG_TEN[g] + (d.gds ? ' · giá sale' : ' · giá niêm yết'), cot: [{ ten: 'Mức giá (đ)', k: 'g', kieu: 'tien' }, ...cotChung.map((c) => (c.ten === 'Tỷ trọng' ? { ...c, ten: 'Tỷ trọng trong ngành', f: (x) => (k.ng?.[g] ? x.sl / k.ng[g] : null), w: 20 } : c)),
@@ -227,10 +228,10 @@ export async function taoExcel(d, meta) {
       { ten: 'Nhóm hàng', ghiChu: ghiB, cot: [{ ten: 'Nhóm hàng', k: 'k', w: 40 }, { ten: 'Ngành', f: (x) => NG_TEN[x.ng] || x.ng, w: 14 }, ...cotChung, { ten: 'Số mẫu', k: 'soMau', kieu: 'so' }, { ten: 'Số màu', k: 'soMm', kieu: 'so' }],
         dong: gop(rows, 'n3').sort((a, b) => b.sl - a.sl) },
       { ten: 'Mẫu', ghiChu: ghiB + ' · gộp mọi màu của mẫu', cot: [{ ten: 'Mẫu', k: 'k', w: 16 }, { ten: 'Nhóm hàng', k: 'n3', w: 36 }, { ten: 'Ngành', f: (x) => NG_TEN[x.ng] || x.ng, w: 14 }, ...cotChung,
-        { ten: 'Mức giá chính', k: 'g', kieu: 'tien' }, { ten: 'Số màu', k: 'soMm', kieu: 'so' }, { ten: 'Màu chạy nhất', k: 'top', w: 18 }, { ten: 'SL màu đó', k: 'topSl', kieu: 'so' }],
+        { ten: 'Mức giá chính', k: 'g', kieu: 'tien' }, { ten: 'Giá bán TB', f: (x) => (x.giaTb ? Math.round(x.giaTb) : null), kieu: 'tien' }, { ten: 'Số màu', k: 'soMm', kieu: 'so' }, { ten: 'Màu chạy nhất', k: 'top', w: 18 }, { ten: 'SL màu đó', k: 'topSl', kieu: 'so' }],
         dong: gop(rows, 'mau').sort((a, b) => b.sl - a.sl) },
       { ten: 'Mẫu + màu', ghiChu: ghiB + ' · từng màu', cot: [{ ten: 'Mẫu + màu', k: 'k', w: 20 }, { ten: 'Mẫu', f: (x) => String(x.k).split('-')[0], w: 14 }, { ten: 'Nhóm hàng', k: 'n3', w: 36 }, { ten: 'Ngành', f: (x) => NG_TEN[x.ng] || x.ng, w: 14 },
-        ...cotChung, { ten: 'Mức giá chính', k: 'g', kieu: 'tien' }], dong: gop(rows, 'mm').sort((a, b) => b.sl - a.sl) },
+        ...cotChung, { ten: 'Mức giá chính', k: 'g', kieu: 'tien' }, { ten: 'Giá bán TB', f: (x) => (x.giaTb ? Math.round(x.giaTb) : null), kieu: 'tien' }], dong: gop(rows, 'mm').sort((a, b) => b.sl - a.sl) },
       { ten: 'Kênh', ghiChu: ghiB, cot: [{ ten: 'Kênh', f: (r) => tenNhom(r[0]), w: 30 }, { ten: 'Bán', k: 1, kieu: 'so' }, { ten: 'Bán kỳ so sánh', k: 3, kieu: 'so' }], dong: d.kenh || [] },
       { ten: 'Đơn vị', ghiChu: ghiB, cot: [{ ten: 'Đơn vị', k: 'ten', w: 30 }, { ten: 'Mã phạm vi', k: 'k', w: 22 }, { ten: 'Bán', k: 'sl', kieu: 'so' }, { ten: 'TB / ngày', f: (x) => tb(x.sl, n), kieu: 'thap' },
         { ten: 'Mũ bảo hiểm', f: (x) => dvng[x.k]?.BH || 0, kieu: 'so' }, { ten: 'Nón vải', f: (x) => dvng[x.k]?.NV || 0, kieu: 'so' }, { ten: 'Phụ kiện', f: (x) => dvng[x.k]?.PK || 0, kieu: 'so' },

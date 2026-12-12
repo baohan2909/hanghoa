@@ -2,7 +2,8 @@
 // NEW - 3.180.1: mọi "mức giá" trong báo cáo = GIÁ NIÊM YẾT trong danh mục (SQL 323), không còn theo giá bán thật
 // NEW - 3.180.0: BÁO CÁO HÀNG HÓA › HÀNG BÁN — THIẾT KẾ LẠI (fn_bc_ban + SQL 322)
 //   Chỉ nói về HÀNG (số lượng, tỷ trọng, tăng giảm) — không doanh thu, không giá trị đơn.
-//   1. Thẻ số: Tổng bán · Mũ bảo hiểm · Nón vải · Phụ kiện · Mẫu bán được · Hàng trả (kèm TB/ngày, tỷ trọng, ▲▼)
+//   1. Thẻ số: Tổng bán · Mũ bảo hiểm · Nón vải · Phụ kiện · Mẫu bán được · Giá bán TB / cái (kèm TB/ngày, tỷ trọng, ▲▼)
+//      NEW - 3.194.0: bỏ thẻ Hàng trả (anh yêu cầu 12/12) → thay bằng Giá bán TB / cái (đội sale: giá sale TB)
 //   2. Điểm nhấn: 1 dải thẻ ngắn (nhóm hàng / mẫu / màu / mức giá bán tốt nhất, tăng giảm mạnh nhất) — bấm là nhảy tới phần phân tích
 //   3. Diễn biến theo ngày (cột xếp chồng theo ngành) + Tỷ trọng ngành / nhóm hàng
 //   4. Cơ cấu theo mức giá: TÁCH RIÊNG mũ bảo hiểm | nón vải, đúng từng mức giá thật — bấm 1 mức để xem các mẫu ở mức đó
@@ -44,6 +45,9 @@ export default function Ban({ d, n, cay, chonPv, moSp, ssTen }) {
   const soMau = theoMau.filter((x) => x.sl > 0).length, soMau0 = theoMau.filter((x) => x.sl0 > 0).length;
   const soMm = theoMm.filter((x) => x.sl > 0).length;
   const mauNg = (g) => theoMau.filter((x) => x.sl > 0 && x.ng === g).length;
+  // NEW - 3.194.0: giá bán TB / cái theo ngành (doanh số ÷ số lượng)
+  const gTbNg = useMemo(() => { const o = {}; ['BH', 'NV', 'PK'].forEach((g) => { const a = gop(rows.filter((r) => r.ng === g), 'n3'); const sl = a.reduce((s, x) => s + x.sl, 0);
+    o[g] = sl > 0 ? a.reduce((s, x) => s + x.giaTb * x.sl, 0) / sl : 0; }); return o; }, [rows]);
 
   // ----- trạng thái phần phân tích (điểm nhấn / mức giá / tỷ trọng bấm vào sẽ đổi) -----
   const [pt, setPt] = useState({ ng: '', cap: 'n3', n3: null, g: null, q: '' });
@@ -109,9 +113,9 @@ export default function Ban({ d, n, cay, chonPv, moSp, ssTen }) {
             tach={[[ptTxt(kNg[g] || 0, tong), 'tỷ trọng'], [fmt(mauNg(g)), 'mẫu']]} />))}
         <TheSo nhan="Mẫu bán được" goiY="Số mẫu (không tính màu) có bán trong kỳ" so={fmt(soMau)} dv="mẫu" nhanTb="Mẫu + màu" tb={fmt(soMm)} dvTb="mã màu"
           moi={soMau} cu={soMau0} co={co0} tach={[[soMau ? soTxt(tong / soMau) : '—', 'cái/mẫu'], [soMau ? soTxt(soMm / soMau) : '—', 'màu/mẫu']]} />
-        <TheSo nhan="Hàng trả" goiY="Số khách trả lại trong kỳ (đã trừ khỏi số bán)" so={fmt(k.tra)} dv="cái" tb={tbN(k.tra, n)} dvTb="cái/ngày"
-          moi={tb(k.tra)} cu={tb0(k0.tra)} co={co0 && k0.tra > 0} nguoc canh={k.tra > tong * 0.03}
-          tach={[[ptTxt(k.tra, tong + (k.tra || 0)), 'tỷ lệ trả'], d.trang?.BH ? [fmt(d.trang.BH), 'mũ BH'] : null, d.trang?.NV ? [fmt(d.trang.NV), 'nón vải'] : null]} />
+        <TheSo nhan={d.gds ? 'Giá sale TB / cái' : 'Giá bán TB / cái'} goiY="Doanh số ÷ số lượng bán ra — số tiền thu trung bình trên mỗi cái (đội sale: theo giá sale)"
+          so={k.sl > 0 ? giaTxt(k.dt / k.sl) : '—'} moi={k.sl > 0 ? k.dt / k.sl : 0} cu={k0.sl > 0 ? k0.dt / k0.sl : 0} co={co0 && k0.sl > 0 && k.sl > 0}
+          tach={['BH', 'NV'].map((g) => (gTbNg[g] > 0 ? [giaTxt(gTbNg[g]), NG_TEN[g].toLowerCase()] : null))} />
       </div>
 
       {/* ===== 2. điểm nhấn ===== */}
@@ -224,6 +228,11 @@ function PhanTich({ gds, rows, sp, pt, setPt, tong, n, n0, co0, moSp, nb }) {
   const loc = useMemo(() => rows.filter((r) => (!pt.ng || r.ng === pt.ng) && (!pt.n3 || r.n3 === pt.n3) && (pt.g == null || r.g === pt.g)
     && (!tim || boDau(r.mm + ' ' + r.n3).includes(tim))), [rows, pt.ng, pt.n3, pt.g, tim]);
   const tongLoc = loc.reduce((a, r) => a + r.sl, 0);
+  // NEW - 3.194.0: các mức giá trong phạm vi đang lọc (bỏ qua lọc giá) → hàng chọn giá + tỷ lệ từng giá; màu giá dùng chung cho thanh cơ cấu từng dòng
+  const locKG = useMemo(() => rows.filter((r) => (!pt.ng || r.ng === pt.ng) && (!pt.n3 || r.n3 === pt.n3) && (!tim || boDau(r.mm + ' ' + r.n3).includes(tim))), [rows, pt.ng, pt.n3, tim]);
+  const giaDs = useMemo(() => { const m = new Map(); locKG.forEach((r) => m.set(r.g, (m.get(r.g) || 0) + r.sl)); return [...m.entries()].filter((x) => x[1] > 0).sort((a, b) => a[0] - b[0]); }, [locKG]);
+  const tongKG = giaDs.reduce((a, x) => a + x[1], 0);
+  const mauCua = useMemo(() => Object.fromEntries(giaDs.map(([g], i) => [g, mauGia(i, giaDs.length)])), [giaDs]);
   const spMap = useMemo(() => Object.fromEntries(sp.map((x) => [x.k, x])), [sp]);
   const ds = useMemo(() => {
     let a = gop(loc, pt.cap).map((x) => ({ ...x, tb: x.sl / Math.max(1, n), tb0: n0 ? x.sl0 / n0 : 0 })).map((x) => ({ ...x, chenh: x.tb - x.tb0,
@@ -270,19 +279,29 @@ function PhanTich({ gds, rows, sp, pt, setPt, tong, n, n0, co0, moSp, nb }) {
         <div className="tts-nhanh nho">{SAP.filter(([s]) => co0 || !['tang', 'giam', 'moi'].includes(s)).map(([s, t]) => (
           <button key={s} className={sap === s ? 'on' : ''} onClick={() => setSap(s)}>{t}</button>))}</div>
       </div>
+      {cap !== 'gia' && giaDs.length > 0 && (
+        <div className="bh-pt-gia" role="group" aria-label="Chọn mức giá">
+          <span className="bh-pt-gia-nhan">{tenGia(gds)}</span>
+          <button className={'bh-gc tat' + (pt.g == null ? ' on' : '')} onClick={() => dat({ g: null })}><b>Mọi giá</b><em>{fmt(tongKG)} cái</em></button>
+          {giaDs.map(([g, s]) => (
+            <button key={g} className={'bh-gc' + (pt.g === g ? ' on' : '')} onClick={() => dat({ g: pt.g === g ? null : g })} title={`${giaTxt(g)}: ${fmt(s)} cái · ${ptTxt(s, tongKG)} · TB ${tbN(s, n)} cái/ngày`}>
+              <i style={{ background: mauCua[g] }} /><b>{giaTxt(g)}</b><em>{ptTxt(s, tongKG)}</em>
+              <u><s style={{ width: (s / Math.max(1, tongKG)) * 100 + '%', background: mauCua[g] }} /></u>
+            </button>))}
+        </div>)}
       <div className="odn-bang-khung dbc-bang-khung">
         <table className={'odn-bang dbc-bang bh-bang bh-pt-bang' + (coHinh ? ' hinh' : '')}>
           <thead><tr>
             <th className="stt">#</th>{th('k', CAP_XEM_TEN[cap])}{th('sl', 'Số lượng bán', 'g')}<th className="g">Tỷ trọng</th>{th('tb', 'TB / ngày', 'g')}
             {co0 && th('chenh', 'So kỳ trước', 'g')}{sap === 'chay' && <th className="g" title="Cộng dồn từ dòng đầu — nhận ra nhóm làm nên 80% số bán">Lũy kế</th>}
             {(cap === 'n3' || cap === 'gia') && th('soMau', 'Số mẫu', 'g')}{cap !== 'mm' && th('soMm', 'Số màu', 'g')}
-            {cap !== 'gia' ? th('g', tenGia(gds), 'g') : <th className="g">Ngành</th>}
+            {cap !== 'gia' ? th('giaTb', gds ? 'Giá sale TB · cơ cấu giá' : 'Giá bán TB · cơ cấu giá', 'g') : <th className="g">Ngành</th>}
             {cap === 'mm' ? <><th className="g">Xu hướng</th><th className="g">Size</th></> : null}
             <th>{cap === 'mm' ? 'Nhóm hàng' : 'Màu bán chạy nhất'}</th>
           </tr></thead>
           <tbody>
             {hien.map((x, i) => (<FragmentDong key={x.k} x={x} i={i} cap={cap} sap={sap} co0={co0} max={max} tongLoc={tongLoc} n={n} bam={bam} mo={mo === x.k}
-              spMap={spMap} nb={nb} moSp={moSp} soCot={soCot} rows={rows} n0={n0} />))}
+              spMap={spMap} nb={nb} moSp={moSp} soCot={soCot} rows={rows} n0={n0} mauCua={mauCua} />))}
             {!ds.length && <tr><td colSpan={soCot} className="odn-trong">{tim ? `Không thấy hàng nào khớp "${pt.q}" trong phạm vi đang xem` : 'Không có dòng nào'}</td></tr>}
           </tbody>
           {ds.length > 1 && <tfoot><tr><td className="stt" /><td><b>Tổng</b> · {fmt(ds.length)} dòng</td><td className="g"><b>{fmt(ds.reduce((a, x) => a + x.sl, 0))}</b></td>
@@ -295,7 +314,7 @@ function PhanTich({ gds, rows, sp, pt, setPt, tong, n, n0, co0, moSp, nb }) {
   );
 }
 
-function FragmentDong({ x, i, cap, sap, co0, max, tongLoc, n, n0, bam, mo, spMap, nb, moSp, soCot, rows }) {
+function FragmentDong({ x, i, cap, sap, co0, max, tongLoc, n, n0, bam, mo, spMap, nb, moSp, soCot, rows, mauCua }) {
   const s = cap === 'mm' ? spMap[x.k] : null;
   return (<>
     <tr className={mo ? 'on' : ''} onClick={() => bam(x)}>
@@ -313,7 +332,7 @@ function FragmentDong({ x, i, cap, sap, co0, max, tongLoc, n, n0, bam, mo, spMap
       {sap === 'chay' && <td className="g"><span className={'bh-lk' + (x.lk / Math.max(1, tongLoc) <= 0.8 ? ' a' : '')}>{ptTxt(x.lk, tongLoc)}</span></td>}
       {(cap === 'n3' || cap === 'gia') && <td className="g">{fmt(x.soMau)}</td>}
       {cap !== 'mm' && <td className="g">{fmt(x.soMm)}</td>}
-      {cap !== 'gia' ? <td className="g">{x.soGia > 1 && cap !== 'mm' ? <span title={`${x.soGia} mức giá · bán nhiều nhất ở ${giaTxt(x.g)}`}>{giaTxt(x.gMin)} – {giaTxt(x.gMax)}</span> : giaTxt(x.g)}</td>
+      {cap !== 'gia' ? <td className="g"><GiaTb x={x} mauCua={mauCua} /></td>
         : <td className="g">{NG_TEN[x.ng]}</td>}
       {cap === 'mm' && <><td className="g">{s ? <SparkNho o={s.spc} nb={nb} /> : <span className="odn-phu">—</span>}</td>
         <td className="g">{s ? <SizeNho sz={s.spz} /> : <span className="odn-phu">—</span>}</td></>}
@@ -323,6 +342,19 @@ function FragmentDong({ x, i, cap, sap, co0, max, tongLoc, n, n0, bam, mo, spMap
     </tr>
     {mo && cap === 'mau' && <tr className="bh-mau-mo"><td colSpan={soCot}><CacMau mau={x.k} rows={rows} n={n} n0={n0} co0={co0} moSp={moSp} /></td></tr>}
   </>);
+}
+
+// NEW - 3.194.0: giá bán TB của 1 dòng + thanh cơ cấu giá (mỗi đoạn = 1 mức giá, rộng theo số cái) — rê chuột xem từng mức
+function GiaTb({ x, mauCua }) {
+  if (!(x.sl > 0) || !x.coGia?.length) return <span className="odn-phu">—</span>;
+  const tong = x.coGia.reduce((a, c) => a + c[1], 0) || 1;
+  const nhieu = x.coGia.reduce((a, c) => (c[1] > a[1] ? c : a), x.coGia[0]);
+  return (
+    <span className="bh-gtb" title={x.coGia.map(([g, s]) => `${giaTxt(g)}: ${fmt(s)} cái (${ptTxt(s, tong)})`).join('\n')}>
+      <b>{giaTxt(x.giaTb)}</b>
+      <span className="bh-gtb-vach">{x.coGia.map(([g, s]) => <i key={g} style={{ width: (s / tong) * 100 + '%', background: mauCua?.[g] || '#C9D1DC' }} />)}</span>
+      <small>{x.coGia.length > 1 ? `${x.coGia.length} mức · nhiều nhất ${giaTxt(nhieu[0])} ${ptTxt(nhieu[1], tong)}` : `1 mức giá ${giaTxt(nhieu[0])}`}</small>
+    </span>);
 }
 
 // các màu của 1 mẫu (thẻ có hình lớn) — biết ngay màu nào chạy, màu nào chậm
