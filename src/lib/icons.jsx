@@ -39,6 +39,7 @@ export const IcThuNho  = (p) => <I d="M9 4v5H4 M15 4v5h5 M9 20v-5H4 M15 20v-5h5"
 export const IcLoc     = (p) => <I d="M3 5h18l-7 8v6l-4-2v-4L3 5z" {...p} />;
 export const IcTui     = (p) => <I d="M5 8h14l-1.2 12H6.2L5 8z M9 8V6.5a3 3 0 0 1 6 0V8" {...p} />;   // NEW - 3.140 TikTok Shop
 export const IcTem     = (p) => <I d="M3 12V4h8l10 10-8 8L3 12z M7.5 7.5h.01" {...p} />;   // NEW - 3.186.0 Sale cửa hàng (thẻ giá)
+export const IcIn      = (p) => <I d="M7 9V3h10v6 M5 9h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2 M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2 M7 14h10v7H7z" {...p} />;   // NEW - 3.191.0 In báo cáo cửa hàng (máy in)
 export const IcGoi     = (p) => <I d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" {...p} />;   // NEW - 3.186.0 TikTok · Liên hệ
 export const IcOnline  = (p) => <I d="M3 10l1.5-5h15L21 10 M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0 M5 12.5V20h14v-7.5 M10 20v-4h4v4" {...p} />;   // NEW - 3.153 Bán online
 export const IcChiaOnl = (p) => <I d="M3 8.5 10 5l7 3.5v8L10 20l-7-3.5v-8z M3 8.5l7 3.5 7-3.5 M10 12v8 M17.5 3.5a5 5 0 0 1 3.5 3.6 M16.5 6.2a2.4 2.4 0 0 1 1.6 1.7" {...p} />;   // NEW - 3.157 Chia hàng Online
