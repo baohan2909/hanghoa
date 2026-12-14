@@ -103,7 +103,7 @@ export function TruocSau({ d, chonCh }) {
           {th('tb_sl_truoc', 'SL / ngày trước', 'g')}{th('tb_sl_sau', 'SL / ngày sau', 'g')}
           {th('tb_dt_sale_sau', 'DS sale / ngày sau', 'g')}{th('tb_sl_sale_sau', 'SL sale / ngày sau', 'g')}</tr></thead>
         <tbody>{rows.map((r) => (
-          <tr key={r.ma_ch} onClick={() => chonCh(r.ma_ch)} title="Bấm để xem riêng cửa hàng này">
+          <tr key={r.ma_ch} onClick={() => chonCh(r.ma_ch)} title="Bấm để xem hồ sơ cửa hàng">
             <td><b>{r.ten}</b><small className="sch-phu">{r.ma_ch}</small></td><td>{r.kv}</td><td className="g"><ONhom x={r.nhom} /></td><td className="g">{ngayVN(r.bat_dau).slice(0, 5)}</td>
             <td className="g">{tien(r.tb_dt_truoc)}</td><td className="g"><b>{r.tb_dt_sau == null ? '—' : tien(r.tb_dt_sau)}</b></td>
             <td className="g">{r.tb_dt_sau == null ? '—' : <Lech moi={r.tb_dt_sau} cu={r.tb_dt_truoc} />}</td>
@@ -209,7 +209,7 @@ export function CuaHang({ d, chonCh }) {
           {th('dt_sale', 'DS hàng sale', 'g')}{th('sl_sale', 'SL sale', 'g')}{th('tb_sl', 'TB SL sale / ngày', 'g')}
           {th('so_ma_ban', 'Mã sale đã bán', 'g')}{th('ton_sale', 'Tồn sale', 'g')}</tr></thead>
         <tbody>{rows.map((c) => (
-          <tr key={c.ma_ch} onClick={() => chonCh(c.ma_ch)} title="Bấm để xem riêng cửa hàng này">
+          <tr key={c.ma_ch} onClick={() => chonCh(c.ma_ch)} title="Bấm để xem hồ sơ cửa hàng">
             <td><b>{c.ten}</b><small className="sch-phu">{c.ma_ch}</small></td><td>{c.kv}</td><td className="g"><ONhom x={c.nhom} /></td><td className="g"><OTk bd={c.bat_dau} /></td>
             <td className="g"><b>{tien(c.dt)}</b></td><td className="g">{tien(c.tb)}</td><td className="g"><Lech moi={c.dt} cu={c.dt_truoc} /></td>
             <td className="g">{c.dt_sale ? tien(c.dt_sale) : <span className="odn-chip do">chưa bán</span>}</td>

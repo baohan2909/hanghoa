@@ -17,6 +17,7 @@ import NutXuat from '../lib/bao-cao/NutXuat.jsx';
 import { fmt, tien, tbN, tbTien, ngayVN, n0, pt, ngayHet, TT_CD, tinhTruocSau, NHOM_SALE, tenNhomSale, tenDot } from './salech/chung.jsx';
 import { TongQuan, TruocSau, SanPham, CuaHang, TheoNgay } from './salech/Tab.jsx';
 import QuanLy from './salech/QuanLy.jsx';
+import HoSoCh from './salech/HoSoCh.jsx';   // NEW - 3.196.0: hồ sơ 1 cửa hàng (SQL 335)
 
 const LS = 'ns_salech_v1';
 const docLs = () => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch { return {}; } };
@@ -40,6 +41,7 @@ export default function SaleCuaHang() {
   const [loi, setLoi] = useState('');
   const [lan, setLan] = useState(0);
   const [moChon, setMoChon] = useState(false);
+  const [hoSo, setHoSo] = useState(null);   // NEW - 3.196.0: mã CH đang mở hồ sơ
   const goi = useRef(0);
 
   useEffect(() => { ghiLs({ tu, den, kv, chon, the, nhomS, dot }); }, [tu, den, kv, chon, the, nhomS, dot]);
@@ -91,7 +93,8 @@ export default function SaleCuaHang() {
   const locThem = [nhomS && tenNhomSale(nhomS === 'x' ? '' : nhomS), dot && (dot === 'da' ? 'Đã triển khai' : tenDot(dot === 'chua' ? '' : dot))].filter(Boolean).join(' · ');
   const phamVi = chon.length ? `${chon.length} cửa hàng tự chọn`
     : (kv || locThem) ? [kv && `Khu vực ${kv}`, locThem].filter(Boolean).join(' · ') + ` · ${d?.so_ch_chon ?? '…'} cửa hàng` : `Toàn bộ ${cd.so_ch ?? '…'} cửa hàng`;
-  const chonCh = (ma) => { setChon([ma]); setKv(''); setThe('tq'); };
+  const chonCh = (ma) => { setChon([ma]); setKv(''); setNhomS(''); setDot(''); setThe('tq'); };
+  const moCh = (ma) => setHoSo(ma);   // NEW - 3.196.0: bấm 1 cửa hàng → mở hồ sơ (lọc cả màn: nút trong hồ sơ)
   const coLoc = tu || den || kv || chon.length || nhomS || dot;
 
   return (
@@ -166,12 +169,14 @@ export default function SaleCuaHang() {
         {the === 'ql' ? <QuanLy user={user} baoToast={baoToast} doi={() => setLan((x) => x + 1)} />
           : !d ? <div className="odn-trong">{dang ? 'Đang tải số liệu…' : 'Chưa có số liệu'}</div>
             : the === 'tq' ? <TongQuan d={d} chonKv={(k) => { setKv(k); setChon([]); }} />
-              : the === 'ts' ? <TruocSau d={d} chonCh={chonCh} />
+              : the === 'ts' ? <TruocSau d={d} chonCh={moCh} />
                 : the === 'sp' ? <SanPham d={d} />
-                  : the === 'ch' ? <CuaHang d={d} chonCh={chonCh} />
+                  : the === 'ch' ? <CuaHang d={d} chonCh={moCh} />
                     : <TheoNgay d={d} />}
       </div>
 
+      {hoSo && <HoSoCh key={hoSo} ma={hoSo} user={user} tuMac={d?.tu || ''} denMac={d?.den || ''} dong={() => setHoSo(null)}
+        locCaMan={() => { chonCh(hoSo); setHoSo(null); }} />}
       {moChon && <ChonNhom ds={dsCh} chon={chon} dong={() => setMoChon(false)} luu={(x) => { setChon(x); setKv(''); setNhomS(''); setDot(''); setMoChon(false); }} />}
     </>
   );

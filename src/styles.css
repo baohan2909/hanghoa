@@ -9200,3 +9200,34 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
 .loc-thanh b { color: var(--magenta); font-family: 'JetBrains Mono', monospace; }
 .loc-thanh button { height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: #fff; font-size: 12px; font-weight: 700; color: var(--ink); cursor: pointer; }
 .loc-thanh button:first-of-type { margin-left: auto; }
+
+/* NEW - 3.196.0: HỒ SƠ CỬA HÀNG SALE (HoSoCh) — hộp lớn gần toàn màn, đầu trắng, thân nền kem, số lớn hồng mono như màn chính */
+.modal-hop.sch-hs { width: min(1320px, 96vw); height: 94vh; max-height: 94vh; background: var(--bg); }
+.hs-dau { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 18px; background: #fff; border-bottom: 1px solid var(--line); }
+.hs-ten > b { font-size: 19px; font-weight: 800; color: var(--ink); }
+.hs-the-tt { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 6px; font-size: 12px; color: var(--ink-2); }
+.hs-the-tt b { color: var(--magenta); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.hs-nut { display: flex; align-items: center; gap: 8px; flex: none; }
+.hs-than { flex: 1; overflow: auto; padding: 14px 18px 28px; display: flex; flex-direction: column; gap: 12px; }
+.hs-than > * { flex-shrink: 0; }   /* không cho thẻ / bảng bị ép dẹt trong hộp cuộn */
+.hs-kpi { margin: 0; }
+.hs-luoi { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.hs-gio { display: flex; align-items: flex-end; gap: 4px; height: 180px; padding-top: 10px; }
+.hs-gio-cot { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }
+.hs-gio-cot i { display: block; width: 100%; max-width: 28px; min-height: 1px; background: #3FB6A8; border-radius: 4px 4px 0 0; }
+.hs-gio-cot i.dinh { background: #1E5F63; }
+.hs-gio-cot small { font-size: 10px; color: #8A94A8; }
+.hs-ts { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.hs-don { font-size: 11px; color: var(--ink-2); white-space: nowrap; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.hs-ma { font-size: 12px; min-width: 180px; max-width: 320px; }
+@media (max-width: 900px) { .hs-luoi { grid-template-columns: 1fr; } }
+@media (max-width: 760px) {
+  .modal-nen:has(.sch-hs) { padding: 0; }
+  .modal-hop.sch-hs { width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+  .hs-dau { flex-direction: column; } .hs-nut { flex-wrap: wrap; }
+  .hs-than { padding: 12px 12px 24px; }
+}
+/* NEW - 3.196.0: Sale cửa hàng trên điện thoại — KHÔNG ẩn cột 2 và 5 (quy tắc chung .odn-bang ≤720px của màn khác); bảng tự cuộn ngang */
+@media (max-width: 720px) {
+  .sch .odn-bang th:nth-child(2), .sch .odn-bang td:nth-child(2), .sch .odn-bang th:nth-child(5), .sch .odn-bang td:nth-child(5) { display: table-cell; }
+}
