@@ -9314,21 +9314,32 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
 .xb.tro-ly.nho .xb-o2 .duoi { font-size: 10.5px; padding: 4px 6px 5px; }
 @media (max-width: 720px) { .xb-co input[type=range] { width: 120px; } .xb-pv { height: 30px; font-size: 12px; } }
 
-/* NEW - 3.199.0: ô TỒN ở GÓC PHẢI DƯỚI khung hình thẻ Vừa bán (trợ lý) — mã bên dưới vẫn hiện đủ, không bị cắt
-   · số = tồn hiện tại của đúng mã đó tại đúng cửa hàng / đội sale ghi trên thẻ (ton_kho, chụp theo nhịp đồng bộ tồn)
-   · còn ≥ 3: nền #E9F4F2 chữ #1E5F63 · còn 1–2: nền #FFF3DC chữ #8A5300 (sắp hết) · hết (≤ 0): nền #FDE8F2 chữ hồng --magenta "Hết"
-   · viền trắng 2px + bóng nhẹ để tách khỏi hình · số mono đậm 12px, chữ "Tồn" 10px · thẻ nhỏ (< 120px) chỉ còn con số */
-.xb-ton { position: absolute; right: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 7px; border-radius: 7px;
-  font-style: normal; background: #E9F4F2; color: #1E5F63; font: 800 12px/1 var(--font-mono); font-variant-numeric: tabular-nums;
-  border: 2px solid #fff; box-shadow: 0 1px 3px rgba(20,33,58,.12); }
-.xb-ton small { font: 600 10px/1 var(--font-body); }
-.xb-ton.it { background: #FFF3DC; color: #8A5300; }
-.xb-ton.het { background: #FDE8F2; color: var(--magenta); font: 700 11px/1 var(--font-body); }
-.xb.tro-ly.nho .xb-ton { right: 4px; bottom: 4px; height: 19px; padding: 0 5px; font-size: 10.5px; } .xb.tro-ly.nho .xb-ton small { display: none; }
+/* NEW - 3.200.0: ô TỒN 2 NGĂN trên thẻ Vừa bán — trái: tồn tại cửa hàng / đội trên thẻ │ phải: "KV" + tổng tồn các cửa hàng cùng khu vực
+   · vị trí: thẻ trợ lý = góc phải dưới khung hình · thẻ TGĐ = góc trái trên hình (phải trên là 1/3, đáy là lớp mã + giờ) · mục Kênh = góc phải dưới hình nhỏ
+   · ngăn trái: còn ≥ 3 nền #E9F4F2 chữ #1E5F63 · còn 1–2 nền #FFF3DC chữ #8A5300 · HẾT = thẻ nền hồng Nón Sơn --magenta, chữ trắng "Hết"
+   · ngăn phải: nền trắng, chữ --ink-2, "KV" 9px; khu vực cũng hết → số hồng --magenta
+   · khung: bo 7px, viền trắng 2px, bóng nhẹ; số mono đậm · cỡ nhỏ (trợ lý < 120px, TGĐ "Nhỏ") bỏ chữ "KV" */
+.xb-ton { position: absolute; right: 6px; bottom: 6px; display: inline-flex; align-items: stretch; height: 22px; border-radius: 7px; overflow: hidden;
+  font-style: normal; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(20,33,58,.14); background: #fff; font: 800 12px/1 var(--font-mono);
+  font-variant-numeric: tabular-nums; white-space: nowrap; }
+.xb-ton b { display: inline-flex; align-items: center; padding: 0 7px; background: #E9F4F2; color: #1E5F63; font-weight: 800; }
+.xb-ton.it b { background: #FFF3DC; color: #8A5300; }
+.xb-ton.het b { background: var(--magenta); color: #fff; font: 700 11px/1 var(--font-body); letter-spacing: .01em; }
+.xb-ton span { display: inline-flex; align-items: center; gap: 2px; padding: 0 6px; color: var(--ink-2); font-weight: 700; font-size: 11.5px; }
+.xb-ton b + span { border-left: 1px solid #EEECE6; }
+.xb-ton span small { font: 700 9px/1 var(--font-body); color: #8A93A3; }
+.xb-ton span.khong { color: var(--magenta); }
+.xb.tro-ly.nho .xb-ton { right: 4px; bottom: 4px; height: 19px; font-size: 10.5px; }
+.xb.tro-ly.nho .xb-ton b { padding: 0 5px; } .xb.tro-ly.nho .xb-ton span { padding: 0 4px; font-size: 10px; } .xb.tro-ly.nho .xb-ton small { display: none; }
 .xb-ton-luc { white-space: nowrap; }
-/* NEW - 3.199.1: giao diện TGĐ (thẻ .xb-o có lớp mã + giờ phủ đáy, 1/3 ở góc phải trên) → ô Tồn ở GÓC TRÁI TRÊN hình; cỡ Nhỏ chỉ còn con số */
+/* thẻ giao diện TGĐ */
 .xb-o .xb-ton { top: 6px; left: 6px; right: auto; bottom: auto; }
-.xb.mat-nho .xb-o .xb-ton { top: 4px; left: 4px; height: 19px; padding: 0 5px; font-size: 10.5px; } .xb.mat-nho .xb-o .xb-ton small { display: none; }
+.xb.mat-nho .xb-o .xb-ton { top: 4px; left: 4px; height: 19px; font-size: 10.5px; }
+.xb.mat-nho .xb-o .xb-ton b { padding: 0 5px; } .xb.mat-nho .xb-o .xb-ton span { padding: 0 4px; font-size: 10px; } .xb.mat-nho .xb-o .xb-ton small { display: none; }
+/* mục Kênh: hình nhỏ 78px — góc phải dưới hình (số bán ở góc trái trên) */
+.xb-dai-o .xb-ton { top: 57px; bottom: auto; right: 2px; height: 19px; font-size: 10.5px; border-width: 1.5px; }
+.xb-dai-o .xb-ton b { padding: 0 5px; }
+.xb-ton b small { font: 600 9px/1 var(--font-body); margin-right: 2px; }   /* mục Kênh: "Tồn 6" để không lẫn với số bán ở góc trái trên */
 
 /* NEW - 3.198.0: QUẢN LÝ TÀI KHOẢN — thẻ tài khoản trắng bo 14px, viền trái theo loại (trợ lý #1E5F63 · đặc biệt #14213A), số lớn hồng mono */
 .tk .tk-kpi { grid-template-columns: repeat(6, minmax(0, 1fr)); }

@@ -236,14 +236,18 @@ function TheSp({ x, spm, nb, hang, onMo }) {
 }
 
 // ---------- Dải hình sản phẩm bán chạy (kèm số) ----------
-function DaiSp({ ds, spm, onMo }) {
+function DaiSp({ ds, spm, onMo, tonMm }) {
   if (!ds?.length) return null;
   return (
     <div className="xb-dai">
-      {ds.map(([mm, sl]) => (
-        <button key={mm} className="xb-dai-o" onClick={() => onMo(mm)} aria-label={`${mm}: ${fmt(sl)}`}>
-          <Anh url={spm[mm]?.[0]} ma={mm} /><em>{fmt(sl)}</em><span>{mm}</span>
-        </button>))}
+      {ds.map(([mm, sl]) => {
+        const tn = tonMm ? tonMm(mm) : null;   // NEW - 3.200.0: tồn mẫu (gộp mọi size) tại cửa hàng / đội của dòng
+        return (
+        <button key={mm} className="xb-dai-o" onClick={() => onMo(mm)}
+          aria-label={`${mm}: bán ${fmt(sl)}${tn !== null ? (tn <= 0 ? ', hết hàng' : `, còn ${fmt(tn)}`) : ''}`}
+          title={tn !== null ? `Bán ${fmt(sl)} · Tồn mẫu này tại đây: ${tn <= 0 ? 'hết' : fmt(tn)}` : undefined}>
+          <Anh url={spm[mm]?.[0]} ma={mm} /><em>{fmt(sl)}</em>{tn !== null && <OTon ch={tn} kv={null} nhan />}<span>{mm}</span>
+        </button>); })}
     </div>);
 }
 
@@ -391,10 +395,11 @@ export default function XemBan({ user, dangXuat, capNhat, onThoat }) {
   const napX = useCallback((x) => napSpm(x?.spm), [napSpm]);
   const spm = spmRef.current;
   // NEW - 3.199.0: tồn hiện tại theo "nơi|mã" (cửa hàng / đội trên thẻ) — máy chủ gửi kèm mỗi lượt tải Vừa bán
-  const tonRef = useRef({ m: {}, luc: null });
+  const tonRef = useRef({ m: {}, r: {}, kv: {}, luc: null });
   const napTon = useCallback((t) => {
     if (!t?.m) return;
     Object.assign(tonRef.current.m, t.m);
+    Object.assign(tonRef.current.r, t.r || {}); Object.assign(tonRef.current.kv, t.kv || {});   // NEW - 3.200.0: tồn khu vực
     if (t.luc && (!tonRef.current.luc || t.luc > tonRef.current.luc)) tonRef.current.luc = t.luc;
     setSpmV((v) => v + 1);
   }, []);
@@ -647,7 +652,7 @@ export default function XemBan({ user, dangXuat, capNhat, onThoat }) {
         {cfg.tab === 'ban' && <VuaBan chuoi={chuoi} spm={spm} moi={moi} moiId={moiId} tong={tong} tenCon={tenCon} cfg={cfg} doi={doi} troLy={troLy} co={co} ton={tonRef.current}
           onThem={() => taiChuoi(true)} onMo={setChiTiet} />}
         {cfg.tab === 'sp' && <SanPham tong={tong} spm={spm} cfg={cfg} doi={doi} ss={ss} onMo={setChiTiet} ghimMa={ghimMa} troLy={troLy} co={co} />}
-        {cfg.tab === 'kenh' && <BcKenh d={bcKenh} spm={spm} onMo={setChiTiet} onRieng={xemRiengKenh} />}
+        {cfg.tab === 'kenh' && <BcKenh d={bcKenh} spm={spm} onMo={setChiTiet} onRieng={xemRiengKenh} />}{/* NEW - 3.200.0: bcKenh.ton = tồn mẫu tại từng cửa hàng / đội */}
         {cfg.tab === 'kv' && <BcKhuVuc d={bcKv} spm={spm} onMo={setChiTiet} onRieng={xemRiengKv} />}
       </main>
 
@@ -794,19 +799,23 @@ function VuaBan({ chuoi, spm, moi, moiId, tong, tenCon, cfg, doi, onThem, onMo, 
     io.observe(el); return () => io.disconnect();
   }, [onThem, chuoi.dong.length]);
   const ngayTong = useMemo(() => Object.fromEntries((tong?.ngay || []).map(([d, s]) => [d, s])), [tong]);
-  // NEW - 3.199.1: tồn của thẻ (dùng chung giao diện trợ lý + giao diện TGĐ)
-  const tonCua = (o) => { const v = ton?.m?.[o.c + '|' + o.ma]; return v === undefined || v === null ? null : v; };
-  const chuTon = (tn) => (tn === null ? '' : tn <= 0 ? 'hết hàng' : `còn ${fmt(tn)}`);
-  const oTon = (tn) => tn === null ? null
-    : <i className={'xb-ton' + (tn <= 0 ? ' het' : tn <= 2 ? ' it' : '')}>{tn <= 0 ? 'Hết' : <><small>Tồn</small>{fmt(tn)}</>}</i>;
+  // NEW - 3.200.0: tồn của thẻ = cửa hàng / đội trên thẻ │ cả khu vực (đội sale: khu vực của cửa hàng nơi đứng bán) — dùng chung 2 giao diện
+  const so = (v) => (v === undefined || v === null ? null : v);
+  const tonCua = (o) => {
+    const noiKv = o.g === 'ds' ? o.noi : o.c;
+    return { ch: so(ton?.m?.[o.c + '|' + o.ma]), kv: noiKv ? so(ton?.r?.[noiKv + '|' + o.ma]) : null, tenKv: noiKv ? ton?.kv?.[noiKv] : '' };
+  };
+  const chuTon = (t) => [t.ch === null ? '' : `${t.ch <= 0 ? 'hết hàng' : 'còn ' + fmt(t.ch)} tại đây`,
+    t.kv === null ? '' : `khu vực ${t.tenKv || ''} còn ${fmt(Math.max(0, t.kv))}`].filter(Boolean).join(' · ');
+  const oTon = (t) => <OTon ch={t.ch} kv={t.kv} />;
   const phan = useMemo(() => {
     const out = []; let cur = null;
-    for (const [ms, id, g, c, ma, mm, sl] of chuoi.dong) {
+    for (const [ms, id, g, c, ma, mm, sl, noi] of chuoi.dong) {   // noi = cửa hàng nơi đội sale đứng bán (NEW - 3.200.0)
       const d = ngayCua(ms);
       if (!cur || cur.d !== d) { cur = { d, o: [] }; out.push(cur); }
       // dòng số lượng lớn (vd túi giấy 100 cái): hiện tối đa 24 hình + 1 ô "+ còn lại"
-      for (let i = 0; i < Math.min(sl, 24); i += 1) cur.o.push({ k: id + '#' + i, ms, id, g, c, ma, mm, i, n: sl });
-      if (sl > 24) cur.o.push({ k: id + '#+', ms, id, g, c, ma, mm, con: sl - 24, n: sl });
+      for (let i = 0; i < Math.min(sl, 24); i += 1) cur.o.push({ k: id + '#' + i, ms, id, g, c, ma, mm, noi, i, n: sl });
+      if (sl > 24) cur.o.push({ k: id + '#+', ms, id, g, c, ma, mm, noi, con: sl - 24, n: sl });
     }
     return out;
   }, [chuoi.dong]);
@@ -822,8 +831,8 @@ function VuaBan({ chuoi, spm, moi, moiId, tong, tenCon, cfg, doi, onThem, onMo, 
           <div className="xb-seg" role="group" aria-label="Cỡ hình">
             {MAT.map(([k, t]) => <button key={k} className={cfg.mat === k ? 'on' : ''} onClick={() => doi({ mat: k })}>{t}</button>)}
           </div></>}
-        {ton?.luc && <span className="xb-dem xb-ton-luc" title="Tồn trên mỗi thẻ = tồn hiện tại của đúng mã đó tại đúng cửa hàng / đội sale trên thẻ">
-          Tồn cập nhật lúc {gio(new Date(ton.luc).getTime())}</span>}
+        {ton?.luc && <span className="xb-dem xb-ton-luc" title="Số bên trái = tồn của đúng mã đó tại cửa hàng / đội sale trên thẻ. Số bên phải (KV) = tổng tồn mã đó ở các cửa hàng cùng khu vực.">
+          Tồn: cửa hàng │ khu vực · cập nhật {gio(new Date(ton.luc).getTime())}</span>}
       </div>
       {!chuoi.dong.length && !chuoi.dang && <Trong />}
       {phan.map((p) => (
@@ -834,11 +843,11 @@ function VuaBan({ chuoi, spm, moi, moiId, tong, tenCon, cfg, doi, onThem, onMo, 
               // NEW - 3.198.0: thẻ trợ lý — trên: cửa hàng / đội + giờ · giữa: hình · dưới: mã. Không lớp nền đen.
               // NEW - 3.199.0: góc phải dưới khung hình = TỒN hiện tại của mã này tại đúng cửa hàng / đội trên thẻ (hết = hồng, 1–2 = cam, còn = xanh #1E5F63)
               const tn = tonCua(o);
-              const coTon = tn !== null;
+              const coTon = tn.ch !== null || tn.kv !== null;
               return (
               <button key={o.k} className={'xb-o2' + (moiId.has(o.id) ? ' moi' : '') + (o.con ? ' them' : '')} onClick={() => onMo(o.mm)}
                 aria-label={`${boNS(o.ma)} lúc ${gio(o.ms)} — ${tenCon(o.g, o.c)}${coTon ? ' — ' + chuTon(tn) : ''}`}
-                title={`${tenCon(o.g, o.c)} · ${gio(o.ms)} · ${boNS(o.ma)}${coTon ? ' · Tồn tại đây: ' + chuTon(tn) : ''}`}>
+                title={`${tenCon(o.g, o.c)} · ${gio(o.ms)} · ${boNS(o.ma)}${coTon ? ' · Tồn: ' + chuTon(tn) : ''}`}>
                 <span className="tren"><b>{tenCon(o.g, o.c)}</b><time>{gio(o.ms)}</time></span>
                 <span className="anh">{o.con ? <span className="con">+{fmt(o.con)}<small>cùng lượt</small></span> : <Anh url={spm[o.mm]?.[0]} ma={o.mm} />}
                   {!o.con && o.n > 1 && <em className="xb-o-n">{o.i + 1}/{o.n}</em>}
@@ -849,7 +858,8 @@ function VuaBan({ chuoi, spm, moi, moiId, tong, tenCon, cfg, doi, onThem, onMo, 
               <button key={o.k} className="xb-o them" onClick={() => onMo(o.mm)}>+{fmt(o.con)}<br /><small>{boNS(o.ma)} cùng lượt</small></button>
             ) : (
               <button key={o.k} className={'xb-o' + (moiId.has(o.id) ? ' moi' : '')} onClick={() => onMo(o.mm)}
-                aria-label={`${boNS(o.ma)} lúc ${gio(o.ms)} — ${tenCon(o.g, o.c)}${tonCua(o) !== null ? ' — ' + chuTon(tonCua(o)) : ''}`}>
+                aria-label={`${boNS(o.ma)} lúc ${gio(o.ms)} — ${tenCon(o.g, o.c)}${chuTon(tonCua(o)) ? ' — ' + chuTon(tonCua(o)) : ''}`}
+                title={chuTon(tonCua(o)) ? `Tồn: ${chuTon(tonCua(o))}` : undefined}>
                 <Anh url={spm[o.mm]?.[0]} ma={o.mm} />
                 {o.n > 1 && <em className="xb-o-n">{o.i + 1}/{o.n}</em>}
                 {oTon(tonCua(o))}{/* NEW - 3.199.1 */}
@@ -973,7 +983,18 @@ function SoSanh({ cfg, doi, d, spm, onMo, ghimMa }) {
 }
 
 // ---------- Một dòng báo cáo (kênh / khu vực): hạng · tên · số · thanh · tăng giảm · sản phẩm bán chạy ----------
-function DongBc({ hang, ten, phu, sl, sl0, soMa, max, mau, sp, spm, onMo, onRieng }) {
+// NEW - 3.200.0: ô tồn 2 ngăn — trái: tồn tại cửa hàng / đội (xanh · cam 1–2 · thẻ "Hết" nền hồng Nón Sơn) │ phải: KV + tồn cả khu vực
+function OTon({ ch, kv, nhan }) {
+  if (ch === null && kv === null) return null;
+  const lop = ch === null ? '' : ch <= 0 ? ' het' : ch <= 2 ? ' it' : '';
+  return (
+    <i className={'xb-ton' + lop}>
+      {ch !== null && <b>{ch <= 0 ? 'Hết' : <>{nhan && <small>Tồn</small>}{fmt(ch)}</>}</b>}
+      {kv !== null && <span className={kv <= 0 ? 'khong' : ''}><small>KV</small>{fmt(Math.max(0, kv))}</span>}
+    </i>);
+}
+
+function DongBc({ hang, ten, phu, sl, sl0, soMa, max, mau, sp, spm, onMo, onRieng, tonMm }) {
   return (
     <div className="xb-bc">
       <div className="xb-bc-d1">
@@ -983,7 +1004,7 @@ function DongBc({ hang, ten, phu, sl, sl0, soMa, max, mau, sp, spm, onMo, onRien
         <span className="d"><Doi sl={sl} sl0={sl0} /></span>
       </div>
       <div className="xb-bc-vach"><u style={{ width: `${(Math.max(0, sl) / max) * 100}%`, background: mau || 'var(--teal)' }} /></div>
-      <DaiSp ds={sp} spm={spm} onMo={onMo} />
+      <DaiSp ds={sp} spm={spm} onMo={onMo} tonMm={tonMm} />
       <div className="xb-bc-chan"><span>{fmt(soMa)} mã có bán</span>{onRieng && <button className="xb-lk" onClick={onRieng}>Xem riêng ›</button>}</div>
     </div>);
 }
@@ -1023,7 +1044,8 @@ function BcKenh({ d, spm, onMo, onRieng }) {
                   <div className="xb-bc-ds">
                     {(het ? dong : dong.slice(0, 6)).map((x, i) => (
                       <DongBc key={x[1]} hang={i + 1} ten={x[2]} phu={h.k === 'tt' && x[1] && x[2] !== '@' + x[1] ? '@' + x[1] : ''} sl={x[3]} sl0={x[4]} soMa={x[5]} max={max} mau={h.mau}
-                        sp={x[6]} spm={spm} onMo={onMo} onRieng={() => onRieng(h.dong.length === 1 ? x[0] : x[0] + '|' + x[1])} />))}
+                        sp={x[6]} spm={spm} onMo={onMo} onRieng={() => onRieng(h.dong.length === 1 ? x[0] : x[0] + '|' + x[1])}
+                        tonMm={(x[0] === 'ch' || x[0] === 'ds') && d.ton?.m ? (mm) => { const v = d.ton.m[x[1] + '|' + mm]; return v === undefined ? null : v; } : null} />))}
                   </div>
                   {!het && <button className="xb-them" onClick={() => setMo((m) => ({ ...m, [k]: true }))}>Xem thêm {fmt(dong.length - 6)} {TEN_CON[h.k] || 'kênh'}</button>}
                 </div>);
