@@ -2,6 +2,7 @@
 // NEW - 3.185.0 · làm lại 3.186.0: SALE CỬA HÀNG (SQL 327 + 328)
 //   Chiến dịch bán mã sale đặc biệt tại nhóm cửa hàng doanh số thấp. Theo dõi riêng + quản lý trên app.
 //   Lọc: kỳ (mặc định từ ngày triển khai), khu vực, NHÓM cửa hàng tự chọn (nhớ trên máy).
+//   NEW - 3.195.0: + Nhóm sale (Nhóm 1 / Nhóm 2 / chưa phân nhóm) + Đợt triển khai (theo ngày triển khai từng CH / chưa triển khai) — SQL 334
 //   Thẻ: Tổng quan (điểm chính, biểu đồ, khu vực) · Trước / Sau (TB / ngày, đối chứng) · Sản phẩm (ABCD, mẫu / mã)
 //        · Cửa hàng · Theo ngày · Quản lý (thêm / gỡ CH, mã, trạng thái). Xuất: Báo cáo PDF A4 + Dữ liệu Excel.
 // ============================================================================
@@ -13,7 +14,7 @@ import { Sel, DateBox, isoVN } from '../lib/ui.jsx';
 import { IcRefresh, IcAlert } from '../lib/icons.jsx';
 import { Lech } from '../lib/bao-cao/thanhPhan.jsx';
 import NutXuat from '../lib/bao-cao/NutXuat.jsx';
-import { fmt, tien, tbN, tbTien, ngayVN, n0, pt, ngayHet, TT_CD, tinhTruocSau } from './salech/chung.jsx';
+import { fmt, tien, tbN, tbTien, ngayVN, n0, pt, ngayHet, TT_CD, tinhTruocSau, NHOM_SALE, tenNhomSale, tenDot } from './salech/chung.jsx';
 import { TongQuan, TruocSau, SanPham, CuaHang, TheoNgay } from './salech/Tab.jsx';
 import QuanLy from './salech/QuanLy.jsx';
 
@@ -30,6 +31,9 @@ export default function SaleCuaHang() {
   const [den, setDen] = useState(ls0.den || '');        // '' = ngày có số bán mới nhất
   const [kv, setKv] = useState(ls0.kv || '');
   const [chon, setChon] = useState(ls0.chon || []);
+  const [nhomS, setNhomS] = useState(ls0.nhomS || '');   // NEW - 3.195.0: '' | '1' | '2' | 'x' (chưa phân nhóm)
+  const [dot, setDot] = useState(ls0.dot || '');         // NEW - 3.195.0: '' | 'da' (đã triển khai) | 'chua' | 'YYYY-MM-DD'
+  const [dsAll, setDsAll] = useState([]);                // danh sách CH đầy đủ của chiến dịch (lần tải gần nhất) để lọc nhóm / đợt
   const [the, setThe] = useState(ls0.the || 'tq');
   const [d, setD] = useState(null);
   const [dang, setDang] = useState(false);
@@ -38,11 +42,20 @@ export default function SaleCuaHang() {
   const [moChon, setMoChon] = useState(false);
   const goi = useRef(0);
 
-  useEffect(() => { ghiLs({ tu, den, kv, chon, the }); }, [tu, den, kv, chon, the]);
+  useEffect(() => { ghiLs({ tu, den, kv, chon, the, nhomS, dot }); }, [tu, den, kv, chon, the, nhomS, dot]);
+  // NEW - 3.195.0: lọc nhóm sale / đợt triển khai → tính danh sách CH gửi máy chủ (chưa có danh sách thì tải đủ trước)
+  const khopNhom = (c) => !nhomS || (nhomS === 'x' ? !c.nhom : c.nhom === nhomS);
+  const khopDot = (c) => !dot || (dot === 'chua' ? !c.bat_dau : dot === 'da' ? !!c.bat_dau : c.bat_dau === dot);
+  const dsLoc = useMemo(() => {
+    if (chon.length || (!nhomS && !dot) || !dsAll.length) return null;
+    const a = dsAll.filter((c) => (!kv || c.kv === kv) && khopNhom(c) && khopDot(c)).map((c) => c.ma_ch);
+    return a.length ? a : ['—'];
+  }, [chon, nhomS, dot, kv, dsAll]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const khoaLoc = dsLoc ? dsLoc.join(',') : '';
   useEffect(() => {
     const l = ++goi.current;
     setDang(true); setLoi('');
-    sb.rpc('fn_sale_ch_bao_cao', { p_token: user.token, p_tu: tu || null, p_den: den || null, p_ds_ch: chon.length ? chon : null, p_khu_vuc: kv || null })
+    sb.rpc('fn_sale_ch_bao_cao', { p_token: user.token, p_tu: tu || null, p_den: den || null, p_ds_ch: chon.length ? chon : dsLoc, p_khu_vuc: chon.length || dsLoc ? null : kv || null })
       .then(({ data, error }) => {
         if (l !== goi.current) return;
         setDang(false);
@@ -51,11 +64,16 @@ export default function SaleCuaHang() {
           return;
         }
         setD(data);
+        if (data?.ds_ch?.length) setDsAll(data.ds_ch);
       });
-  }, [tu, den, kv, chon, lan, user.token]);
+  }, [tu, den, kv, chon, lan, user.token, khoaLoc]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const cd = d?.chien_dich || {};
   const dsCh = d?.ds_ch || [];
+  // NEW - 3.195.0: số CH theo nhóm / đợt (đếm trong khu vực đang chọn) cho 2 ô lọc
+  const goc = useMemo(() => dsCh.filter((c) => !kv || c.kv === kv), [dsCh, kv]);
+  const dsDot = useMemo(() => [...new Set(dsCh.map((c) => c.bat_dau).filter(Boolean))].sort(), [dsCh]);
+  const demN = (f) => goc.filter((c) => khopDot(c) && f(c)).length, demD = (f) => goc.filter((c) => khopNhom(c) && f(c)).length;
   const dsKv = useMemo(() => [...new Set(dsCh.map((c) => c.kv).filter(Boolean))].sort(), [dsCh]);
   const n = d?.so_ngay || 1;
   const tq = d?.tq || {}, tq0 = d?.tq0 || {};
@@ -70,9 +88,11 @@ export default function SaleCuaHang() {
     ['30 ngày qua', truNgay(homQua, 29), homQua],
     ['Tháng này', isoVN().slice(0, 8) + '01', isoVN()],
   ];
-  const phamVi = chon.length ? `${chon.length} cửa hàng tự chọn` : kv ? `Khu vực ${kv} · ${d?.so_ch_chon ?? '…'} cửa hàng` : `Toàn bộ ${cd.so_ch ?? '…'} cửa hàng`;
+  const locThem = [nhomS && tenNhomSale(nhomS === 'x' ? '' : nhomS), dot && (dot === 'da' ? 'Đã triển khai' : tenDot(dot === 'chua' ? '' : dot))].filter(Boolean).join(' · ');
+  const phamVi = chon.length ? `${chon.length} cửa hàng tự chọn`
+    : (kv || locThem) ? [kv && `Khu vực ${kv}`, locThem].filter(Boolean).join(' · ') + ` · ${d?.so_ch_chon ?? '…'} cửa hàng` : `Toàn bộ ${cd.so_ch ?? '…'} cửa hàng`;
   const chonCh = (ma) => { setChon([ma]); setKv(''); setThe('tq'); };
-  const coLoc = tu || den || kv || chon.length;
+  const coLoc = tu || den || kv || chon.length || nhomS || dot;
 
   return (
     <>
@@ -96,9 +116,18 @@ export default function SaleCuaHang() {
           <DateBox label="Đến" value={den || d?.den || ''} onChange={(v) => { setDen(v); if (tu && v < tu) setTu(v); }} />
           <Sel value={kv} onChange={(v) => { setKv(v); setChon([]); }} placeholder="Khu vực"
             options={[{ value: '', label: 'Mọi khu vực' }, ...dsKv.map((k) => ({ value: k, label: k, sub: `${dsCh.filter((c) => c.kv === k).length} cửa hàng` }))]} />
+          <Sel value={nhomS} onChange={(v) => { setNhomS(v); setChon([]); }} placeholder="Nhóm sale"
+            options={[{ value: '', label: 'Mọi nhóm sale', sub: `${demN(() => true)} cửa hàng` },
+              ...Object.entries(NHOM_SALE).map(([k, [t, m]]) => ({ value: k, label: t, sub: `${m} · ${demN((c) => c.nhom === k)} cửa hàng` })),
+              ...(demN((c) => !c.nhom) ? [{ value: 'x', label: 'Chưa phân nhóm', sub: `${demN((c) => !c.nhom)} cửa hàng` }] : [])]} />
+          <Sel value={dot} onChange={(v) => { setDot(v); setChon([]); }} placeholder="Đợt triển khai"
+            options={[{ value: '', label: 'Mọi đợt triển khai', sub: `${demD(() => true)} cửa hàng` },
+              { value: 'da', label: 'Đã triển khai', sub: `${demD((c) => !!c.bat_dau)} cửa hàng · ${dsDot.filter((x) => demD((c) => c.bat_dau === x)).length} đợt` },
+              ...dsDot.filter((x) => x === dot || demD((c) => c.bat_dau === x)).map((x) => ({ value: x, label: tenDot(x), sub: `${demD((c) => c.bat_dau === x)} cửa hàng` })),
+              { value: 'chua', label: 'Chưa triển khai', sub: `${demD((c) => !c.bat_dau)} cửa hàng` }]} />
           <button className={'odn-nut-phu sch-nut-nhom' + (chon.length ? ' on' : '')} onClick={() => setMoChon(true)}>
             {chon.length ? `Nhóm: ${chon.length} cửa hàng` : 'Chọn nhóm cửa hàng'}</button>
-          {coLoc ? <button className="odn-nut-phu" onClick={() => { setTu(''); setDen(''); setKv(''); setChon([]); }}>Bỏ lọc</button> : null}
+          {coLoc ? <button className="odn-nut-phu" onClick={() => { setTu(''); setDen(''); setKv(''); setChon([]); setNhomS(''); setDot(''); }}>Bỏ lọc</button> : null}
           <span className="sch-day" />
           <NutXuat sanSang={!!d && !dang}
             taoBaoCao={async (bao) => (await import('./salech/xuat.js')).taoPdf(d, { pham: phamVi, nguoi: user.ten || user.ma_dang_nhap }, bao)}
@@ -143,7 +172,7 @@ export default function SaleCuaHang() {
                     : <TheoNgay d={d} />}
       </div>
 
-      {moChon && <ChonNhom ds={dsCh} chon={chon} dong={() => setMoChon(false)} luu={(x) => { setChon(x); setKv(''); setMoChon(false); }} />}
+      {moChon && <ChonNhom ds={dsCh} chon={chon} dong={() => setMoChon(false)} luu={(x) => { setChon(x); setKv(''); setNhomS(''); setDot(''); setMoChon(false); }} />}
     </>
   );
 }
@@ -176,7 +205,7 @@ function ChonNhom({ ds, chon, dong, luu }) {
                   <i className="sch-o-tick" />{k} <small>{cs.filter((c) => x.has(c.ma_ch)).length}/{cs.length}</small></button>
                 {cs.map((c) => (
                   <button key={c.ma_ch} className={'sch-chon-ch' + (x.has(c.ma_ch) ? ' on' : '')} onClick={() => doi(c.ma_ch)}>
-                    <i className="sch-o-tick" />{c.ten} <small>{c.ma_ch}</small></button>))}
+                    <i className="sch-o-tick" />{c.ten} <small>{c.ma_ch} · {tenNhomSale(c.nhom)} · {tenDot(c.bat_dau)}</small></button>))}
               </div>))}
           </div>
           <div className="xuat-nut-ds">

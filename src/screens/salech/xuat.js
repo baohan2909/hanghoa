@@ -1,7 +1,9 @@
 // NEW - 3.186.0: SALE CỬA HÀNG — Báo cáo PDF khổ A4 (để in giấy) + Dữ liệu Excel, đúng phạm vi / kỳ đang xem.
 import { MAU, RONG, so, tyTrong, lech, muc, dauTrang, luoiKpi, diemChinh as hopDiem, bieuDoCot, bang, khoi, taiLieu, taoPdfBlob } from '../../lib/bao-cao/pdf.js';
 import { excelBlob } from '../../lib/bao-cao/excel.js';
-import { fmt, tien, tbN, tbTien, ngayVN, ngayNgan, n0, pt, giam, ngayHet, tinhTruocSau, theoKhuVuc, diemChinh, MAU_SALE, MAU_KHAC } from './chung.jsx';
+import { fmt, tien, tbN, tbTien, ngayVN, ngayNgan, n0, pt, giam, ngayHet, tinhTruocSau, theoKhuVuc, diemChinh, MAU_SALE, MAU_KHAC, tenNhomSale } from './chung.jsx';
+// NEW - 3.195.0: nhóm sale + ngày triển khai trong báo cáo (CH chưa triển khai không vào trung bình trước / sau)
+const nhomNgan = (r) => (!r.ma_ch ? '' : r.nhom ? 'N' + r.nhom : '—');   // dòng Tổng không có ma_ch → để trống
 
 const ky = (d) => `${ngayVN(d.tu)} – ${ngayVN(d.den)} · ${d.so_ngay} ngày`;
 const kyTruoc = (d) => `${ngayNgan(d.tu0)} – ${ngayNgan(d.den0)}`;
@@ -31,7 +33,7 @@ export async function taoPdf(d, { pham, nguoi }, bao) {
     muc('Doanh số theo ngày', 'cam = hàng sale chiến dịch · xanh = hàng thường'),
     bieuDoCot((d.theo_ngay || []).map((r) => ({ nhan: ngayNgan(r.ngay), nhanDu: ngayVN(r.ngay), phan: [{ v: n0(r.dt) - n0(r.dt_sale), mau: MAU_KHAC }, { v: n0(r.dt_sale), mau: MAU_SALE }] })),
       { chuThich: [{ ten: 'Hàng sale chiến dịch', mau: MAU_SALE }, { ten: 'Hàng thường', mau: MAU_KHAC }] }),
-    muc('Trước / sau triển khai', `TB / cửa hàng / ngày · trước = ${ts.nT} ngày trước mốc`),
+    muc('Trước / sau triển khai', `TB / cửa hàng / ngày · trước = ${ts.nT} ngày trước mốc${ts.chua.length ? ` · ${ts.chua.length} CH chưa triển khai không tính` : ''}`),
     bang([
       { ten: 'Nhóm', rong: '*', f: (r) => ({ text: r.ten, bold: true }) },
       { ten: 'Số CH', rong: 40, canh: 'center', f: (r) => fmt(r.so_ch) },
@@ -45,7 +47,8 @@ export async function taoPdf(d, { pham, nguoi }, bao) {
     bang([
       { ten: 'Cửa hàng', rong: '*', f: (r) => r.ten },
       { ten: 'Khu vực', rong: 66, f: (r) => r.kv },
-      { ten: 'Bắt đầu', rong: 36, canh: 'center', f: (r) => ngayNgan(r.bat_dau) },
+      { ten: 'Nhóm', rong: 28, canh: 'center', f: (r) => nhomNgan(r) },
+      { ten: 'Triển khai', rong: 40, canh: 'center', f: (r) => ngayNgan(r.bat_dau) },
       { ten: 'DS / ngày trước', rong: 60, canh: 'center', f: (r) => tien(r.tb_dt_truoc) },
       { ten: 'DS / ngày sau', rong: 60, canh: 'center', f: (r) => (r.tb_dt_sau == null ? '—' : tien(r.tb_dt_sau)) },
       { ten: 'Tăng / giảm', rong: 50, canh: 'center', f: (r) => (r.tb_dt_sau == null ? '—' : lechTxt(r.tb_dt_sau, r.tb_dt_truoc)) },
@@ -74,6 +77,7 @@ export async function taoPdf(d, { pham, nguoi }, bao) {
     muc('Cửa hàng', 'xếp theo doanh số hàng sale', { truocTrang: true }),
     bang([
       { ten: 'Cửa hàng', rong: '*', f: (r) => r.ten }, { ten: 'Khu vực', rong: 62, k: 'kv' },
+      { ten: 'Nhóm', rong: 28, canh: 'center', f: (r) => nhomNgan(r) }, { ten: 'Triển khai', rong: 40, canh: 'center', f: (r) => (r.bat_dau ? ngayNgan(r.bat_dau) : r.ma_ch ? 'chưa' : '') },
       { ten: 'Doanh số', rong: 50, canh: 'center', f: (r) => tien(r.dt) }, { ten: 'TB / ngày', rong: 46, canh: 'center', f: (r) => tbTien(r.dt, n) },
       { ten: 'So kỳ trước', rong: 44, canh: 'center', f: (r) => lechTxt(r.dt, r.dt_truoc) },
       { ten: 'DS sale', rong: 46, canh: 'center', f: (r) => (n0(r.dt_sale) ? tien(r.dt_sale) : { text: 'chưa bán', color: MAU.do }) },
@@ -100,7 +104,7 @@ export async function taoExcel(d, { pham }, bao) {
   const ts = tinhTruocSau(d);
   const blob = await excelBlob([
     { ten: 'Cửa hàng', tieuDe: 'Sale cửa hàng — theo cửa hàng', ghiChu: ghi, dong: d.theo_ch || [], cot: [
-      { ten: 'Mã CH', k: 'ma_ch', w: 10 }, { ten: 'Cửa hàng', k: 'ten', w: 24 }, { ten: 'Khu vực', k: 'kv', w: 16 }, { ten: 'Bắt đầu', k: 'bat_dau', w: 11 },
+      { ten: 'Mã CH', k: 'ma_ch', w: 10 }, { ten: 'Cửa hàng', k: 'ten', w: 24 }, { ten: 'Khu vực', k: 'kv', w: 16 }, { ten: 'Nhóm sale', f: (r) => (r.ma_ch ? tenNhomSale(r.nhom) : null), w: 14 }, { ten: 'Ngày triển khai', k: 'bat_dau', w: 13 },
       { ten: 'Doanh số', k: 'dt', kieu: 'tien' }, { ten: 'DS TB / ngày', f: (r) => n0(r.dt) / n, kieu: 'tien' }, { ten: 'DS kỳ trước', k: 'dt_truoc', kieu: 'tien' },
       { ten: 'Số lượng', k: 'sl', kieu: 'so' }, { ten: 'DS hàng sale', k: 'dt_sale', kieu: 'tien' }, { ten: 'SL hàng sale', k: 'sl_sale', kieu: 'so' },
       { ten: 'SL sale TB / ngày', f: (r) => n0(r.sl_sale) / n, kieu: 'thap' }, { ten: 'Mã sale đã bán', k: 'so_ma_ban', kieu: 'so' },
@@ -112,7 +116,7 @@ export async function taoExcel(d, { pham }, bao) {
       { ten: 'Doanh số', k: 'dt', kieu: 'tien' }, { ten: 'Số CH bán', k: 'so_ch', kieu: 'so' }, { ten: 'Tồn tại CH', k: 'ton_ch', kieu: 'so' },
       { ten: 'Số CH có tồn', k: 'so_ch_ton', kieu: 'so' }, { ten: 'Kho tổng', k: 'kho', kieu: 'so' }] },
     { ten: 'Trước - Sau', tieuDe: `Trước / sau triển khai — TB / ngày (trước = ${ts.nT} ngày trước mốc)`, ghiChu: ghi, dong: ts.ds, cot: [
-      { ten: 'Mã CH', k: 'ma_ch', w: 10 }, { ten: 'Cửa hàng', k: 'ten', w: 24 }, { ten: 'Khu vực', k: 'kv', w: 16 }, { ten: 'Bắt đầu', k: 'bat_dau', w: 11 },
+      { ten: 'Mã CH', k: 'ma_ch', w: 10 }, { ten: 'Cửa hàng', k: 'ten', w: 24 }, { ten: 'Khu vực', k: 'kv', w: 16 }, { ten: 'Nhóm sale', f: (r) => (r.ma_ch ? tenNhomSale(r.nhom) : null), w: 14 }, { ten: 'Ngày triển khai', k: 'bat_dau', w: 13 },
       { ten: 'Số ngày sau', k: 'n_sau', kieu: 'so' }, { ten: 'DS / ngày trước', k: 'tb_dt_truoc', kieu: 'tien' }, { ten: 'DS / ngày sau', k: 'tb_dt_sau', kieu: 'tien' },
       { ten: 'Tăng / giảm', f: (r) => (r.tang == null ? null : r.tang / 100), kieu: 'pt' }, { ten: 'SL / ngày trước', k: 'tb_sl_truoc', kieu: 'thap' },
       { ten: 'SL / ngày sau', k: 'tb_sl_sau', kieu: 'thap' }, { ten: 'DS sale / ngày trước', k: 'tb_dt_sale_truoc', kieu: 'tien' },

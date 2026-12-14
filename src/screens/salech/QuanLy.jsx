@@ -5,7 +5,9 @@ import { sb } from '../../lib/supabase.js';
 import { Sel, DateBox, isoVN } from '../../lib/ui.jsx';
 import { useSap, useHienDan } from '../../lib/bao-cao/thanhPhan.jsx';
 import { IcSearch } from '../../lib/icons.jsx';
-import { fmt, ngayVN, TT_CD } from './chung.jsx';
+import { fmt, ngayVN, TT_CD, NHOM_SALE, tenNhomSale } from './chung.jsx';
+// NEW - 3.195.0: chọn Nhóm sale + ngày triển khai (để trống = chưa triển khai) cho từng cửa hàng
+const OP_NHOM = [...Object.entries(NHOM_SALE).map(([k, [t, m]]) => ({ value: k, label: t, sub: m })), { value: '', label: 'Chưa phân nhóm' }];
 
 export default function QuanLy({ user, baoToast, doi }) {
   const [d, setD] = useState(null);
@@ -59,13 +61,17 @@ function QlCuaHang({ d, lam }) {
   const dsKv = useMemo(() => [...new Set([...d.ds_ch.map((c) => c.kv), ...d.ch_khac.map((c) => c.kv)].filter(Boolean))].sort(), [d]);
   const [ma, setMa] = useState('');
   const [kv, setKv] = useState('');
-  const [bd, setBd] = useState(isoVN());
+  const [bd, setBd] = useState(isoVN());   // '' = chưa triển khai
+  const [nh, setNh] = useState('');
   const chCh = d.ch_khac.find((c) => c.ma_ch === ma);
   useEffect(() => { if (chCh?.kv) setKv(chCh.kv); }, [chCh]);
   const them = async () => {
     if (!ma) return;
-    const kq = await lam('them_ch', { ma_ch: ma, kv, bat_dau: bd }, (x) => `Đã thêm ${x?.ten || ma} vào chiến dịch — cửa hàng xin được hàng sale ngay`);
-    if (kq) { setMa(''); setKv(''); }
+    const bao = (x) => `Đã thêm ${x?.ten || ma} vào chiến dịch — cửa hàng xin được hàng sale ngay`;
+    let kq = await lam('them_ch', { ma_ch: ma, kv, bat_dau: bd, nhom: nh }, bd ? bao : null);
+    // máy chủ để trống ngày thì lấy hôm nay → chưa triển khai thì xoá ngày ngay sau khi thêm
+    if (kq && !bd) kq = await lam('sua_ch', { ma_ch: ma, bat_dau: '' }, bao(kq));
+    if (kq) { setMa(''); setKv(''); setNh(''); }
   };
   const [rows, th] = useSap(d.ds_ch, { k: 'kv', d: 1 });
   return (<>
@@ -75,24 +81,30 @@ function QlCuaHang({ d, lam }) {
         <Sel value={ma} onChange={setMa} placeholder="Chọn cửa hàng…" timKiem style={{ minWidth: 260 }}
           options={d.ch_khac.map((c) => ({ value: c.ma_ch, label: c.ten, sub: `${c.ma_ch}${c.kv ? ' · ' + c.kv : ''}` }))} />
         <Sel value={kv} onChange={setKv} placeholder="Khu vực" options={dsKv.map((k) => ({ value: k, label: k }))} />
-        <DateBox label="Bắt đầu" value={bd} onChange={setBd} />
+        <Sel value={nh} onChange={setNh} placeholder="Nhóm sale" options={OP_NHOM} />
+        <DateBox label="Triển khai" value={bd} onChange={setBd} />
+        <button className={'odn-nut-phu' + (!bd ? ' on' : '')} onClick={() => setBd(bd ? '' : isoVN())}>Chưa triển khai</button>
         <button className="btn btn-ai" disabled={!ma} onClick={them}>Thêm vào chiến dịch</button>
       </div>
-      <small>Ngày bắt đầu là mốc so sánh trước / sau của riêng cửa hàng đó. Cửa hàng được đề nghị mã sale ngay khi thêm, kể cả trước ngày bắt đầu (để kịp có hàng).</small>
+      <small>Ngày triển khai là mốc so sánh trước / sau của riêng cửa hàng đó; để trống = chưa triển khai, chưa tính vào so sánh. Cửa hàng xin được mã sale ngay khi thêm, kể cả trước ngày triển khai (để kịp có hàng).</small>
     </section>
     <div className="odn-bang-khung">
       <table className="odn-bang sch-bang">
-        <thead><tr>{th('ten', 'Cửa hàng')}{th('kv', 'Khu vực')}{th('bat_dau', 'Ngày bắt đầu', 'g')}{th('dt_tb', 'DS TB tháng (file)', 'g')}
+        <thead><tr>{th('ten', 'Cửa hàng')}{th('kv', 'Khu vực')}{th('nhom', 'Nhóm sale', 'g')}{th('bat_dau', 'Ngày triển khai', 'g')}{th('dt_tb', 'DS TB tháng (file)', 'g')}
           {th('so_ma', 'Mã sale có tồn', 'g')}{th('ton', 'Tồn sale (cái)', 'g')}<th className="g">Gỡ khỏi chiến dịch</th></tr></thead>
         <tbody>{rows.map((c) => (
           <tr key={c.ma_ch} className="khong-bam">
             <td><b>{c.ten}</b><small className="sch-phu">{c.ma_ch}</small></td>
             <td><Sel value={c.kv || ''} onChange={(v) => lam('sua_ch', { ma_ch: c.ma_ch, kv: v }, 'Đã đổi khu vực')} options={dsKv.map((k) => ({ value: k, label: k }))} /></td>
-            <td className="g"><DateBox value={c.bat_dau || ''} onChange={(v) => v && lam('sua_ch', { ma_ch: c.ma_ch, bat_dau: v }, `Đã đổi ngày bắt đầu ${c.ten} → ${ngayVN(v)}`)} /></td>
+            <td className="g"><Sel value={c.nhom || ''} onChange={(v) => lam('sua_ch', { ma_ch: c.ma_ch, nhom: v }, `${c.ten} → ${tenNhomSale(v)}`)} options={OP_NHOM} /></td>
+            <td className="g"><div className="sch-tk">
+              <DateBox value={c.bat_dau || ''} onChange={(v) => v && lam('sua_ch', { ma_ch: c.ma_ch, bat_dau: v }, `Đã đổi ngày triển khai ${c.ten} → ${ngayVN(v)}`)} />
+              {c.bat_dau ? <button className="sch-go" title="Đặt lại là chưa triển khai" onClick={() => lam('sua_ch', { ma_ch: c.ma_ch, bat_dau: '' }, `${c.ten} → chưa triển khai`)}>Bỏ ngày</button>
+                : <span className="odn-chip vang">chưa triển khai</span>}</div></td>
             <td className="g">{c.dt_tb ? fmt(c.dt_tb) : '—'}</td><td className="g">{fmt(c.so_ma)}</td><td className="g">{fmt(c.ton)}</td>
             <td className="g"><NutGo onGo={() => lam('bo_ch', { ma_ch: c.ma_ch }, `Đã gỡ ${c.ten} — không còn được xin mã đang thu hồi`)} /></td>
           </tr>))}</tbody>
-        <tfoot><tr><td colSpan={4}><b>{d.ds_ch.length} cửa hàng</b></td><td className="g">{fmt(d.ds_ch.reduce((s, c) => s + (c.so_ma || 0), 0))}</td>
+        <tfoot><tr><td colSpan={5}><b>{d.ds_ch.length} cửa hàng</b><small className="sch-phu">{d.ds_ch.filter((c) => c.bat_dau).length} đã triển khai · {d.ds_ch.filter((c) => !c.bat_dau).length} chưa</small></td><td className="g">{fmt(d.ds_ch.reduce((s, c) => s + (c.so_ma || 0), 0))}</td>
           <td className="g">{fmt(d.ds_ch.reduce((s, c) => s + (c.ton || 0), 0))}</td><td /></tr></tfoot>
       </table>
     </div>

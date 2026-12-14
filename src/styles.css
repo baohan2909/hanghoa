@@ -9168,3 +9168,12 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
 .bh-gtb small { font-size: 10.5px; color: var(--ink-2); white-space: nowrap; }
 .bh-pvc.doi-ch { border-style: dashed; }
 .bh-pvc-o small { font-family: var(--font-mono); font-weight: 600; font-size: 11px; opacity: .75; margin-left: 6px; }
+
+/* NEW - 3.195.0: Sale cửa hàng — nhóm sale + đợt triển khai */
+.sch-chua { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2); }
+.sch-chua b { color: var(--ink); margin-right: 2px; }
+.sch-chua .odn-chip { cursor: pointer; border: 0; font: inherit; font-size: 11px; font-weight: 600; }
+.sch-them .odn-nut-phu.on { background: #1E5F63; border-color: #1E5F63; color: #fff; }
+.odn-chip.sch-n2 { background: #1E5F63; color: #fff; }
+.sch-tk { display: inline-flex; align-items: center; gap: 6px; justify-content: center; }
+.sch-tk .datebox { min-width: 128px; }

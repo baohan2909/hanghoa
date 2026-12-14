@@ -15,19 +15,25 @@ export const n0 = (v) => Number(v) || 0;
 export const pt = (a, b) => (n0(b) > 0 ? ((n0(a) / n0(b)) * 100).toLocaleString('vi', { maximumFractionDigits: 1 }) + '%' : '—');
 export const ptLech = (moi, cu) => { const v = tyLe(n0(moi), n0(cu)); return v == null ? 'mới' : (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toLocaleString('vi', { maximumFractionDigits: 1 }) + '%'; };
 export const giam = (goc, sale) => (n0(goc) > 0 && n0(sale) > 0 ? Math.round((1 - n0(sale) / n0(goc)) * 100) : null);
+// NEW - 3.195.0 (SQL 334): nhóm sale theo danh sách giấy 14/12 + đợt triển khai = ngày triển khai thật của từng CH (trống = chưa triển khai)
+export const NHOM_SALE = { '1': ['Nhóm 1', 'DT TB dưới 60 triệu / tháng'], '2': ['Nhóm 2', 'DT TB 60 – 100 triệu / tháng'] };
+export const tenNhomSale = (x) => NHOM_SALE[x]?.[0] || 'Chưa phân nhóm';
+export const tenDot = (bd) => (bd ? 'Đợt ' + ngayVN(bd).slice(0, 5) : 'Chưa triển khai');
 // Số ngày bán hết tồn theo nhịp bán TB / ngày của kỳ
 export const ngayHet = (ton, sl, n) => { const v = n0(sl) / Math.max(1, n || 1); return n0(ton) > 0 && v > 0 ? Math.round(n0(ton) / v) : null; };
 
 // Trước / sau triển khai: TB / ngày của từng CH và của cả nhóm
 export function tinhTruocSau(d) {
   const nT = d?.n_truoc || 30;
-  const ds = (d?.truoc_sau || []).map((r) => {
+  // NEW - 3.195.0: chỉ CH ĐÃ triển khai mới vào so sánh trước / sau của nhóm; CH chưa triển khai đứng riêng cuối bảng
+  const tatCa = (d?.truoc_sau || []).map((r) => {
     const ns = Math.max(0, n0(r.n_sau));
     return { ...r, tb_dt_truoc: n0(r.dt_truoc) / nT, tb_dt_sau: ns ? n0(r.dt_sau) / ns : null, tb_sl_truoc: n0(r.sl_truoc) / nT,
       tb_sl_sau: ns ? n0(r.sl_sau) / ns : null, tb_dt_sale_sau: ns ? n0(r.dt_sale_sau) / ns : null, tb_sl_sale_sau: ns ? n0(r.sl_sale_sau) / ns : null,
       tb_dt_sale_truoc: n0(r.dt_sale_truoc) / nT,
-      tang: ns ? tyLe(n0(r.dt_sau) / ns, n0(r.dt_truoc) / nT) : null };
+      tang: ns ? tyLe(n0(r.dt_sau) / ns, n0(r.dt_truoc) / nT) : null, chua: !r.bat_dau };
   });
+  const ds = tatCa.filter((r) => !r.chua), chua = tatCa.filter((r) => r.chua);
   const soCh = ds.length || 1;
   const nSau = ds.reduce((s, r) => s + Math.max(0, n0(r.n_sau)), 0);
   const nhom = {
@@ -50,7 +56,7 @@ export function tinhTruocSau(d) {
   nhom.tang = nhom.tb_sau == null ? null : tyLe(nhom.tb_sau, nhom.tb_truoc);
   doiChung.tang = doiChung.tb_sau == null ? null : tyLe(doiChung.tb_sau, doiChung.tb_truoc);
   const chenh = nhom.tang != null && doiChung.tang != null ? nhom.tang - doiChung.tang : null;
-  return { ds, nhom, doiChung, chenh, nT };
+  return { ds, chua, tatCa, nhom, doiChung, chenh, nT };
 }
 
 // Gộp theo khu vực từ bảng cửa hàng
