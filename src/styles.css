@@ -9179,3 +9179,24 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
 .odn-chip.sch-n2 { background: #1E5F63; color: #fff; }
 .sch-tk { display: inline-flex; align-items: center; gap: 6px; justify-content: center; }
 .sch-tk .datebox { min-width: 128px; }
+
+/* NEW - 3.195.2: PHỄU LỌC Ở TIÊU ĐỀ CỘT (useSapLoc) — phễu xám mờ, đang lọc thì đặc #1E5F63; ô gõ dưới tiêu đề */
+.odn-bang th.loc-th { vertical-align: top; }
+.loc-dau { display: inline-flex; align-items: center; gap: 4px; }
+.loc-pheu { width: 20px; height: 20px; flex: none; display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: 5px; background: transparent; cursor: pointer; color: #B3BAC7; }
+.loc-pheu svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.loc-pheu:hover { color: var(--teal-deep); background: #E3F1F0; }
+.loc-pheu.on { color: #fff; background: #1E5F63; }
+.loc-pheu.on svg { fill: #fff; }
+.loc-o { display: block; width: 100%; min-width: 112px; height: 30px; margin-top: 6px; padding: 0 8px; border: 1px solid var(--line); border-radius: 7px; background: #fff;
+  font: 500 12px/1 inherit; font-family: inherit; color: var(--ink); text-align: left; }
+.loc-o.so { min-width: 76px; }
+.odn-bang th.g .loc-o { text-align: center; }
+.loc-o::placeholder { color: #B3BAC7; font-weight: 500; }
+.loc-o:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px rgba(63,182,168,.15); }
+.loc-o.on { border-color: #1E5F63; background: #F1F8F7; font-weight: 700; }
+@media (pointer: coarse) { .loc-o { font-size: 16px; height: 34px; } }   /* iPhone: chữ 16px để không tự phóng to khi gõ */
+.loc-thanh { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 12px; color: var(--ink-2); }
+.loc-thanh b { color: var(--magenta); font-family: 'JetBrains Mono', monospace; }
+.loc-thanh button { height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: #fff; font-size: 12px; font-weight: 700; color: var(--ink); cursor: pointer; }
+.loc-thanh button:first-of-type { margin-left: auto; }

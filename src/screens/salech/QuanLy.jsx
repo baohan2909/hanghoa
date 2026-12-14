@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { sb } from '../../lib/supabase.js';
 import { Sel, DateBox, isoVN } from '../../lib/ui.jsx';
-import { useSap, useHienDan } from '../../lib/bao-cao/thanhPhan.jsx';
+import { useSapLoc, useHienDan } from '../../lib/bao-cao/thanhPhan.jsx';   // NEW - 3.195.2: phễu lọc cột
 import { IcSearch } from '../../lib/icons.jsx';
 import { fmt, ngayVN, TT_CD, NHOM_SALE, tenNhomSale } from './chung.jsx';
 // NEW - 3.195.0: chọn Nhóm sale + ngày triển khai (để trống = chưa triển khai) cho từng cửa hàng
@@ -73,7 +73,7 @@ function QlCuaHang({ d, lam }) {
     if (kq && !bd) kq = await lam('sua_ch', { ma_ch: ma, bat_dau: '' }, bao(kq));
     if (kq) { setMa(''); setKv(''); setNh(''); }
   };
-  const [rows, th] = useSap(d.ds_ch, { k: 'kv', d: 1 });
+  const [rows, th, thanhLoc] = useSapLoc(d.ds_ch, { k: 'kv', d: 1 });
   return (<>
     <section className="sch-them">
       <b>Thêm cửa hàng vào chiến dịch</b>
@@ -88,9 +88,10 @@ function QlCuaHang({ d, lam }) {
       </div>
       <small>Ngày triển khai là mốc so sánh trước / sau của riêng cửa hàng đó; để trống = chưa triển khai, chưa tính vào so sánh. Cửa hàng xin được mã sale ngay khi thêm, kể cả trước ngày triển khai (để kịp có hàng).</small>
     </section>
+    {thanhLoc}
     <div className="odn-bang-khung">
       <table className="odn-bang sch-bang">
-        <thead><tr>{th('ten', 'Cửa hàng')}{th('kv', 'Khu vực')}{th('nhom', 'Nhóm sale', 'g')}{th('bat_dau', 'Ngày triển khai', 'g')}{th('dt_tb', 'DS TB tháng (file)', 'g')}
+        <thead><tr>{th('ten', 'Cửa hàng', '', { lay: (r) => `${r.ten} ${r.ma_ch}` })}{th('kv', 'Khu vực')}{th('nhom', 'Nhóm sale', 'g', { lay: (r) => tenNhomSale(r.nhom) })}{th('bat_dau', 'Ngày triển khai', 'g', { lay: (r) => (r.bat_dau ? ngayVN(r.bat_dau) : 'Chưa triển khai') })}{th('dt_tb', 'DS TB tháng (file)', 'g')}
           {th('so_ma', 'Mã sale có tồn', 'g')}{th('ton', 'Tồn sale (cái)', 'g')}<th className="g">Gỡ khỏi chiến dịch</th></tr></thead>
         <tbody>{rows.map((c) => (
           <tr key={c.ma_ch} className="khong-bam">
@@ -104,8 +105,8 @@ function QlCuaHang({ d, lam }) {
             <td className="g">{c.dt_tb ? fmt(c.dt_tb) : '—'}</td><td className="g">{fmt(c.so_ma)}</td><td className="g">{fmt(c.ton)}</td>
             <td className="g"><NutGo onGo={() => lam('bo_ch', { ma_ch: c.ma_ch }, `Đã gỡ ${c.ten} — không còn được xin mã đang thu hồi`)} /></td>
           </tr>))}</tbody>
-        <tfoot><tr><td colSpan={5}><b>{d.ds_ch.length} cửa hàng</b><small className="sch-phu">{d.ds_ch.filter((c) => c.bat_dau).length} đã triển khai · {d.ds_ch.filter((c) => !c.bat_dau).length} chưa</small></td><td className="g">{fmt(d.ds_ch.reduce((s, c) => s + (c.so_ma || 0), 0))}</td>
-          <td className="g">{fmt(d.ds_ch.reduce((s, c) => s + (c.ton || 0), 0))}</td><td /></tr></tfoot>
+        <tfoot><tr><td colSpan={5}><b>{rows.length} cửa hàng</b><small className="sch-phu">{rows.filter((c) => c.bat_dau).length} đã triển khai · {rows.filter((c) => !c.bat_dau).length} chưa</small></td><td className="g">{fmt(rows.reduce((s, c) => s + (c.so_ma || 0), 0))}</td>
+          <td className="g">{fmt(rows.reduce((s, c) => s + (c.ton || 0), 0))}</td><td /></tr></tfoot>
       </table>
     </div>
   </>);
@@ -124,7 +125,7 @@ function QlSanPham({ d, lam }) {
     return d.ds_sp.filter((r) => (loc === '' || (loc === 'kho' && r.kho > 0) || (loc === 'het' && r.dm && !r.kho) || (loc === 'th' && r.th) || (loc === 'ngoai' && !r.dm))
       && (!k || [r.bc, r.sku, r.mtc, r.ma_me].some((x) => String(x || '').toUpperCase().includes(k))));
   }, [d, q, loc]);
-  const [rows, th] = useSap(ds, { k: 'mtc', d: 1 });
+  const [rows, th, thanhLoc] = useSapLoc(ds, { k: 'mtc', d: 1 });
   const [hien, chan] = useHienDan(rows, 200);
   const themDan = async () => {
     const dong = dan.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => {
@@ -153,10 +154,11 @@ function QlSanPham({ d, lam }) {
     <div className="tts-nhanh">
       {LOC_SP.map(([k, t]) => <button key={k || 'all'} className={loc === k ? 'on' : ''} onClick={() => setLoc(k)}>{t} <i>{fmt(dem[k])}</i></button>)}
     </div>
+    {thanhLoc}
     <div className="odn-bang-khung">
       <table className="odn-bang sch-bang">
-        <thead><tr>{th('mtc', 'Mã')}{th('ma_me', 'Mẫu')}{th('nganh', 'Ngành', 'g')}{th('gia_goc', 'Giá gốc', 'g')}{th('gia', 'Giá sale', 'g')}
-          {th('ngay', 'Áp dụng', 'g')}{th('dm', 'Danh mục', 'g')}{th('th', 'Thu hồi', 'g')}{th('kho', 'Kho tổng', 'g')}{th('ton_ch', 'Tồn tại CH sale', 'g')}<th className="g">Gỡ</th></tr></thead>
+        <thead><tr>{th('mtc', 'Mã', '', { lay: (r) => `${r.mtc} ${r.bc || ''} ${r.sku || ''}` })}{th('ma_me', 'Mẫu')}{th('nganh', 'Ngành', 'g')}{th('gia_goc', 'Giá gốc', 'g')}{th('gia', 'Giá sale', 'g')}
+          {th('ngay', 'Áp dụng', 'g', { lay: (r) => (r.ngay ? ngayVN(r.ngay) : '') })}{th('dm', 'Danh mục', 'g', { lay: (r) => (r.dm ? 'Có' : 'Không có') })}{th('th', 'Thu hồi', 'g', { lay: (r) => (r.th ? 'Thu hồi' : 'Không') })}{th('kho', 'Kho tổng', 'g')}{th('ton_ch', 'Tồn tại CH sale', 'g')}<th className="g">Gỡ</th></tr></thead>
         <tbody>
           {!hien.length && <tr><td colSpan={11} className="odn-trong">Không có mã nào khớp</td></tr>}
           {hien.map((r) => (
@@ -170,8 +172,8 @@ function QlSanPham({ d, lam }) {
               <td className="g"><NutGo onGo={() => lam('bo_sp', { ds: [r.bc] }, `Đã gỡ ${r.mtc} khỏi chiến dịch`)} /></td>
             </tr>))}
         </tbody>
-        <tfoot><tr><td colSpan={8}><b>{fmt(ds.length)} mã</b></td><td className="g">{fmt(ds.reduce((s, r) => s + (r.kho || 0), 0))}</td>
-          <td className="g">{fmt(ds.reduce((s, r) => s + (r.ton_ch || 0), 0))}</td><td /></tr></tfoot>
+        <tfoot><tr><td colSpan={8}><b>{fmt(rows.length)} mã</b></td><td className="g">{fmt(rows.reduce((s, r) => s + (r.kho || 0), 0))}</td>
+          <td className="g">{fmt(rows.reduce((s, r) => s + (r.ton_ch || 0), 0))}</td><td /></tr></tfoot>
       </table>
       {chan}
     </div>
