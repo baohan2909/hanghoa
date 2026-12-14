@@ -5,6 +5,7 @@
 --     Đội sale tính theo NƠI ĐỨNG BÁN (cột K TÊN ĐỘI = cửa hàng sale → khu vực của cửa hàng đó).
 --   Chức danh tạo / sửa ngay trong app bằng tài khoản Quản trị (màn Quản lý tài khoản mới, thay khối cũ ở Tham số).
 --   Quy tắc giữ nguyên: tài khoản Trần Anh Sơn TUYỆT ĐỐI không bị đăng xuất → máy chủ không cho khoá / xoá / đăng xuất tài khoản này.
+--   Không xoá cứng dữ liệu: đăng xuất = cho phiên hết hạn ngay; xoá tài khoản = xoá mềm (da_xoa) — tạo lại đúng tên đăng nhập là khôi phục.
 -- =====================================================================================================
 set search_path = chiahang, public;
 
@@ -12,6 +13,7 @@ set search_path = chiahang, public;
 alter table chiahang.nguoi_dung add column if not exists chuc_danh text;
 alter table chiahang.nguoi_dung add column if not exists sua_luc timestamptz;
 alter table chiahang.nguoi_dung add column if not exists sua_nguoi text;
+alter table chiahang.nguoi_dung add column if not exists da_xoa boolean not null default false;   -- xoá mềm: ẩn khỏi danh sách, không đăng nhập được, khôi phục được
 
 -- 2. Đọc chức danh → phạm vi xem ----------------------------------------------------------------------
 --   "Trợ lý" / "Trợ lý -"            → tro_ly, mọi khu vực
@@ -41,15 +43,15 @@ end $$;
 -- 3. Người xem: trợ lý → nhóm kênh chỉ ds + ch, kèm danh sách cửa hàng của khu vực (pv) -------------------
 create or replace function chiahang._fn_xb_u(p_token uuid)
 returns jsonb language plpgsql stable security definer set search_path = chiahang, public as $$
-declare v_ma text; v_ten text; v_vt text; v_hd boolean; v_cd text; v text[]; c jsonb; v_pv text[];
+declare v_ma text; v_ten text; v_vt text; v_hd boolean; v_xoa boolean; v_cd text; v text[]; c jsonb; v_pv text[];
 begin
   if p_token is null then raise exception 'Chưa đăng nhập'; end if;
-  select nd.ma_dang_nhap, nd.ten, nd.vai_tro, nd.hoat_dong, nd.chuc_danh into v_ma, v_ten, v_vt, v_hd, v_cd
+  select nd.ma_dang_nhap, nd.ten, nd.vai_tro, nd.hoat_dong, nd.da_xoa, nd.chuc_danh into v_ma, v_ten, v_vt, v_hd, v_xoa, v_cd
   from phien p join nguoi_dung nd on nd.ma_dang_nhap = p.ma
   where p.token = p_token and p.het_han > now();
   if not found then raise exception 'Phiên đăng nhập không còn hiệu lực'; end if;
   if v_vt = 'XEM_BAN' then
-    if not coalesce(v_hd, true) then raise exception 'Tài khoản đã bị khoá — liên hệ quản trị'; end if;
+    if not coalesce(v_hd, true) or v_xoa then raise exception 'Tài khoản đã bị khoá — liên hệ quản trị'; end if;
     c := _fn_xb_cd(v_cd);
     if coalesce((c->>'tro_ly')::boolean, false) then                       -- NEW - 336: trợ lý
       v := array['ds', 'ch'];
@@ -178,7 +180,7 @@ begin
               'bao_ve', _fn_tk_bao_ve(d.ma_dang_nhap)) order by (c.c->>'tro_ly')::boolean desc nulls last, d.ten), '[]')
            from nguoi_dung d left join xb_quyen q on q.ma_dang_nhap = d.ma_dang_nhap
            cross join lateral (select _fn_xb_cd(d.chuc_danh) c) c
-           where d.vai_tro = 'XEM_BAN'));
+           where d.vai_tro = 'XEM_BAN' and not d.da_xoa));
 end $$;
 
 -- p = { ma, tao (true = tạo mới), ten, chuc_danh, mat_khau, nhom [..], hoat_dong }
@@ -202,12 +204,17 @@ begin
     if v_ten is null then raise exception 'Chưa nhập tên hiển thị'; end if;
     if v_mk = '' then raise exception 'Tài khoản mới cần mật khẩu (tối thiểu 6 ký tự)'; end if;
     -- đăng nhập XEM_BAN so khớp bỏ dấu + bỏ khoảng trắng → không được trùng (kể cả với mã tài khoản cửa hàng / nhân viên)
-    select d.ma_dang_nhap into v_trung from nguoi_dung d where d.ma_dang_nhap = v_ma or _fn_tt_kd(d.ma_dang_nhap) = _fn_tt_kd(v_ma) limit 1;
-    if v_trung is not null then raise exception 'Tên đăng nhập trùng với tài khoản đang có: %', v_trung; end if;
-    insert into nguoi_dung (ma_dang_nhap, ten, vai_tro, mat_khau, hoat_dong, chuc_danh, sua_luc, sua_nguoi)
-    values (v_ma, v_ten, 'XEM_BAN', crypt(v_mk, gen_salt('bf')), true, v_cd, now(), u->>'ma');
+    if exists (select 1 from nguoi_dung d where d.ma_dang_nhap = v_ma and d.vai_tro = 'XEM_BAN' and d.da_xoa) then   -- tạo lại tài khoản đã xoá = khôi phục
+      update nguoi_dung set ten = v_ten, chuc_danh = v_cd, mat_khau = crypt(v_mk, gen_salt('bf')), hoat_dong = true, da_xoa = false,
+        sua_luc = now(), sua_nguoi = u->>'ma' where ma_dang_nhap = v_ma;
+    else
+      select d.ma_dang_nhap into v_trung from nguoi_dung d where d.ma_dang_nhap = v_ma or _fn_tt_kd(d.ma_dang_nhap) = _fn_tt_kd(v_ma) limit 1;
+      if v_trung is not null then raise exception 'Tên đăng nhập trùng với tài khoản đang có: %', v_trung; end if;
+      insert into nguoi_dung (ma_dang_nhap, ten, vai_tro, mat_khau, hoat_dong, chuc_danh, sua_luc, sua_nguoi)
+      values (v_ma, v_ten, 'XEM_BAN', crypt(v_mk, gen_salt('bf')), true, v_cd, now(), u->>'ma');
+    end if;
   else
-    if not exists (select 1 from nguoi_dung where ma_dang_nhap = v_ma and vai_tro = 'XEM_BAN') then
+    if not exists (select 1 from nguoi_dung where ma_dang_nhap = v_ma and vai_tro = 'XEM_BAN' and not da_xoa) then
       raise exception 'Không tìm thấy tài khoản xem hàng bán';
     end if;
     if p ? 'hoat_dong' and not coalesce((p->>'hoat_dong')::boolean, true) and _fn_tk_bao_ve(v_ma) then
@@ -219,7 +226,7 @@ begin
       sua_luc = now(), sua_nguoi = u->>'ma'
     where ma_dang_nhap = v_ma;
     if v_mk <> '' then update nguoi_dung set mat_khau = crypt(v_mk, gen_salt('bf')) where ma_dang_nhap = v_ma; end if;
-    if p ? 'hoat_dong' and not coalesce((p->>'hoat_dong')::boolean, true) then delete from phien where ma = v_ma; end if;   -- khoá = thoát mọi máy
+    if p ? 'hoat_dong' and not coalesce((p->>'hoat_dong')::boolean, true) then update phien set het_han = now() where ma = v_ma and het_han > now(); end if;   -- khoá = thoát mọi máy
   end if;
   if jsonb_typeof(p->'nhom') = 'array' then
     insert into xb_quyen (ma_dang_nhap, nhom, cap_nhat, nguoi)
@@ -236,14 +243,13 @@ declare u jsonb;
 begin
   u := _fn_dt_u(p_token);
   if not coalesce((u->>'admin')::boolean, false) then raise exception 'Chỉ Quản trị thao tác được'; end if;
-  if not exists (select 1 from nguoi_dung where ma_dang_nhap = p_ma and vai_tro = 'XEM_BAN') then raise exception 'Không tìm thấy tài khoản xem hàng bán'; end if;
+  if not exists (select 1 from nguoi_dung where ma_dang_nhap = p_ma and vai_tro = 'XEM_BAN' and not da_xoa) then raise exception 'Không tìm thấy tài khoản xem hàng bán'; end if;
   if _fn_tk_bao_ve(p_ma) then raise exception 'Tài khoản này luôn giữ đăng nhập — không đăng xuất / xoá được'; end if;
   if p_viec = 'dang_xuat' then
-    delete from phien where ma = p_ma;
+    update phien set het_han = now() where ma = p_ma and het_han > now();
   elsif p_viec = 'xoa' then
-    delete from phien where ma = p_ma;
-    delete from xb_quyen where ma_dang_nhap = p_ma;
-    delete from nguoi_dung where ma_dang_nhap = p_ma and vai_tro = 'XEM_BAN';
+    update phien set het_han = now() where ma = p_ma and het_han > now();
+    update nguoi_dung set da_xoa = true, hoat_dong = false, sua_luc = now(), sua_nguoi = u->>'ma' where ma_dang_nhap = p_ma and vai_tro = 'XEM_BAN';
   else
     raise exception 'Việc không hợp lệ: %', p_viec;
   end if;
