@@ -11,13 +11,37 @@ import { sb } from '../../lib/supabase.js';
 import { Sel, DateBox, isoVN } from '../../lib/ui.jsx';
 import { useSapLoc, useHienDan, AnhSp, Lech } from '../../lib/bao-cao/thanhPhan.jsx';
 import { fmt, tien, tbN, tbTien, ngayVN, n0, pt, tyLe, BieuDoNgay, tenNhomSale } from './chung.jsx';
+import { giaTxt, mauGia, KHOANG, khoangCua, ThanhCoCau, ptTxt } from '../bchh/chung.jsx';   // NEW - 3.197.0: nhãn / màu / khoảng giá như Báo cáo hàng hóa
 
 const NG = { BH: 'Nón bảo hiểm', NV: 'Nón vải', PK: 'Phụ kiện' };
 const congNgay = (iso, k) => { const x = new Date(iso + 'T00:00:00'); x.setDate(x.getDate() + k); return isoVN(x); };
-const THE = [['tq', 'Tổng quan'], ['sp', 'Hàng bán'], ['don', 'Đơn bán'], ['ton', 'Tồn hàng sale'], ['ve', 'Hàng sale về']];
+const THE = [['tq', 'Tổng quan'], ['gia', 'Theo giá'], ['sp', 'Hàng bán'], ['don', 'Đơn bán'], ['ton', 'Tồn hàng sale'], ['ve', 'Hàng sale về']];
 const TT_VE = { 'Đã nhận': 'ok', 'Đã xuất': 'xanh', 'Một phần': 'vang', 'Chưa chuyển': 'xam', 'Chờ sẵn sàng': 'xam' };
 const phanTram = (v) => (v == null ? '—' : (v >= 0 ? '+' : '−') + Math.abs(v).toLocaleString('vi', { maximumFractionDigits: 1 }) + '%');
 const Trong = ({ chu }) => <div className="odn-trong">{chu}</div>;
+// NEW - 3.197.0: GỘP THEO GIÁ BÁN THỰC (giá sale nếu dòng bán có, không thì giá bán; làm tròn nghìn).
+//   Nhiều mức giá lẻ (> 10 mức chiếm từ 1% số lượng) → tự gộp khoảng giá như Báo cáo hàng hóa. Mức giá còn tồn hàng sale mà chưa bán vẫn hiện.
+const giaNghin = (g) => Math.round(n0(g) / 1000) * 1000;
+function gopGia(dongL, spLoc, kieu) {
+  const muc = new Map();
+  for (const r of dongL) { const g = giaNghin(r.gia); muc.set(g, (muc.get(g) || 0) + n0(r.sl)); }
+  const tongSl = [...muc.values()].reduce((a, b) => a + b, 0) || 1;
+  const khoang = kieu === 'khoang' || (kieu !== 'gia' && [...muc.values()].filter((v) => v / tongSl >= 0.01).length > 10);
+  const khoa = (g) => (khoang ? khoangCua(g) : giaNghin(g));
+  const ten = (k) => (khoang ? KHOANG[k][2] : giaTxt(k));
+  const m = new Map();
+  const lay = (k) => { if (!m.has(k)) m.set(k, { k, ten: ten(k), ma: new Set(), don: new Set(), sl: 0, dt: 0, bh: 0, nv: 0, pk: 0, sl_sale: 0, ton: 0, ma_ton: 0 }); return m.get(k); };
+  for (const r of dongL) {
+    const x = lay(khoa(r.gia));
+    x.ma.add(r.bc); x.don.add(r.don); x.sl += n0(r.sl); x.dt += n0(r.dt);
+    if (r.ng === 'BH') x.bh += n0(r.sl); else if (r.ng === 'NV') x.nv += n0(r.sl); else x.pk += n0(r.sl);
+    if (r.sale) x.sl_sale += n0(r.sl);
+  }
+  for (const s of spLoc) if (s.sale && n0(s.ton) > 0) { const x = lay(khoa(s.gia_sale)); x.ton += n0(s.ton); x.ma_ton += 1; }
+  const ds = [...m.values()].sort((a, b) => a.k - b.k).map((x, i, a) => ({ ...x, so_ma: x.ma.size, so_don: x.don.size, gia_tb: x.sl ? x.dt / x.sl : null, mau: mauGia(i, a.length) }));
+  return { ds, khoang, khoa };
+}
+
 const ChipLoai = ({ sale }) => (sale ? <span className="odn-chip cam">Sale</span> : <span className="odn-chip xam">Thường</span>);
 
 export default function HoSoCh({ ma, user, tuMac, denMac, dong, locCaMan }) {
@@ -147,7 +171,8 @@ export default function HoSoCh({ ma, user, tuMac, denMac, dong, locCaMan }) {
           </div>
 
           {!d ? <Trong chu={dang ? 'Đang tải hồ sơ cửa hàng…' : 'Chưa có số liệu'} />
-            : the === 'tq' ? <TongQuanCh d={d} dongL={dongL} spKy={spKy} n={n} tsTb={tsTb} ts={ts} ch={ch} />
+            : the === 'tq' ? <TongQuanCh d={d} dongL={dongL} spKy={spKy} spLoc={spLoc} n={n} tsTb={tsTb} ts={ts} ch={ch} xemGia={() => setThe('gia')} />
+              : the === 'gia' ? <TheoGia dongL={dongL} spLoc={spLoc} spMap={spMap} n={n} />
               : the === 'sp' ? <HangBan spKy={spKy} n={n} />
                 : the === 'don' ? <DonBan dongL={dongL} n={n} />
                   : the === 'ton' ? <TonSale d={d} ng={ng} daBan={daBan} n={n} />
@@ -158,7 +183,8 @@ export default function HoSoCh({ ma, user, tuMac, denMac, dong, locCaMan }) {
 }
 
 /* ---------- Tổng quan: theo ngày · giờ bán · trước / sau · bán chạy ---------- */
-function TongQuanCh({ d, dongL, spKy, n, tsTb, ts, ch }) {
+function TongQuanCh({ d, dongL, spKy, spLoc, n, tsTb, ts, ch, xemGia }) {
+  const cg = useMemo(() => gopGia(dongL, spLoc, ''), [dongL, spLoc]);
   const ngay = useMemo(() => {
     const m = new Map();
     for (let x = d.tu; x <= d.den; x = congNgay(x, 1)) m.set(x, { ngay: x, dt: 0, sl: 0, dt_sale: 0, sl_sale: 0 });
@@ -205,6 +231,13 @@ function TongQuanCh({ d, dongL, spKy, n, tsTb, ts, ch }) {
           </table>) : <Trong chu={ch.bat_dau ? 'Chưa có ngày nào sau mốc triển khai' : 'Chưa triển khai — chưa có so sánh trước / sau'} />}
       </section>
     </div>
+    <section className="sch-khung">
+      <div className="sch-khung-dau"><b>Cơ cấu giá bán</b><span>theo doanh số · giá sale nếu có, không thì giá bán{cg.khoang ? ' · đã gộp khoảng giá' : ''}</span>
+        <button className="tts-link hs-xem" onClick={xemGia}>Xem chi tiết theo giá</button></div>
+      <ThanhCoCau phan={cg.ds.map((x) => ({ k: x.k, ten: x.ten, v: x.dt, mau: x.mau }))} cao={16} dv="đ" />
+      {cg.ds.some((x) => x.sl) && <div className="hs-gia-dong">{cg.ds.filter((x) => x.sl).map((x) => (
+        <span key={x.k}><i style={{ background: x.mau }} /><b>{x.ten}</b> {fmt(x.sl)} cái · {ptTxt(x.dt, cg.ds.reduce((a, y) => a + y.dt, 0))} doanh số · TB {tbN(x.sl, n)} cái / ngày</span>))}</div>}
+    </section>
     <section className="sch-khung">
       <div className="sch-khung-dau"><b>Bán chạy nhất trong kỳ</b><span>8 mã doanh số cao nhất · xem đủ ở thẻ Hàng bán</span></div>
       {top.length ? (
@@ -434,3 +467,109 @@ function HangVe({ d, spMap, ng }) {
     </div>
   </>);
 }
+
+/* ---------- NEW - 3.197.0: Theo giá — mức giá bán thực: số lượng, doanh số, tỷ trọng, TB / ngày, ngành, tồn hàng sale; bấm 1 mức xem các mã ---------- */
+function TheoGia({ dongL, spLoc, spMap, n }) {
+  const [kieu, setKieu] = useState('');
+  const [chon, setChon] = useState(null);
+  const { ds, khoang, khoa } = useMemo(() => gopGia(dongL, spLoc, kieu), [dongL, spLoc, kieu]);
+  useEffect(() => { setChon(null); }, [kieu]);
+  const T = ds.reduce((o, x) => ({ sl: o.sl + x.sl, dt: o.dt + x.dt, bh: o.bh + x.bh, nv: o.nv + x.nv, pk: o.pk + x.pk, ton: o.ton + x.ton, don: o.don }), { sl: 0, dt: 0, bh: 0, nv: 0, pk: 0, ton: 0, don: 0 });
+  const soDon = new Set(dongL.map((r) => r.don)).size;
+  const dsN = useMemo(() => ds.map((x) => ({ ...x, tb_sl: x.sl / n, tb_dt: x.dt / n })), [ds, n]);
+  const [rows, th, thanhLoc] = useSapLoc(dsN, { k: 'k', d: 1 });
+  const maxSl = Math.max(1, ...ds.map((x) => x.sl)), maxDt = Math.max(1, ...ds.map((x) => x.dt));
+  // các mã ở mức giá đang chọn (hoặc mọi giá)
+  const ma = useMemo(() => {
+    const m = new Map();
+    for (const r of dongL) {
+      const k = khoa(r.gia);
+      if (chon != null && k !== chon) continue;
+      const x = m.get(r.bc) || { bc: r.bc, mtc: r.mtc, ng: r.ng, sale: r.sale, hinh: r.hinh, gia: new Set(), sl: 0, dt: 0, don: new Set() };
+      x.gia.add(giaNghin(r.gia)); x.sl += n0(r.sl); x.dt += n0(r.dt); x.don.add(r.don); m.set(r.bc, x);
+    }
+    return [...m.values()].map((x) => ({ ...x, gia_txt: [...x.gia].sort((a, b) => a - b).map(giaTxt).join(', '), gia_tb: x.sl ? x.dt / x.sl : null, so_don: x.don.size, tb: x.sl / n, ton: n0(spMap.get(x.bc)?.ton) }));
+  }, [dongL, chon, khoa, spMap, n]);
+  const [rowsM, thM, thanhLocM] = useSapLoc(ma, { k: 'dt', d: -1 });
+  const [hienM, chanM] = useHienDan(rowsM, 200);
+  const TM = rowsM.reduce((o, x) => ({ sl: o.sl + x.sl, dt: o.dt + x.dt, ton: o.ton + x.ton }), { sl: 0, dt: 0, ton: 0 });
+  const tenChon = chon == null ? 'mọi mức giá' : ds.find((x) => x.k === chon)?.ten;
+  if (!ds.length) return <Trong chu="Chưa có số bán trong kỳ" />;
+  return (<>
+    <div className="odn-loc">
+      <div className="tss-seg">
+        <button className={!kieu ? 'on' : ''} onClick={() => setKieu('')}>Tự động</button>
+        <button className={kieu === 'gia' ? 'on' : ''} onClick={() => setKieu('gia')}>Từng mức giá</button>
+        <button className={kieu === 'khoang' ? 'on' : ''} onClick={() => setKieu('khoang')}>Gộp khoảng giá</button>
+      </div>
+      <span className="odn-phu">Giá bán thực = giá sale nếu có, không thì giá bán (làm tròn nghìn){khoang ? ' · đang gộp khoảng giá' : ''} · theo lọc Hàng / Ngành ở trên</span>
+    </div>
+    <section className="sch-khung">
+      <div className="sch-khung-dau"><b>Tỷ trọng theo giá</b><span>thanh trên = doanh số · thanh dưới = số lượng</span></div>
+      <ThanhCoCau phan={ds.map((x) => ({ k: x.k, ten: x.ten, v: x.dt, mau: x.mau }))} cao={16} dv="đ" chu={false} />
+      <div style={{ height: 6 }} />
+      <ThanhCoCau phan={ds.map((x) => ({ k: x.k, ten: x.ten, v: x.sl, mau: x.mau }))} cao={10} chu={false} />
+      <div className="bh-pt-gia" role="group" aria-label="Chọn mức giá">
+        <button className={'bh-gc tat' + (chon == null ? ' on' : '')} onClick={() => setChon(null)}><b>Mọi giá</b><em>{fmt(T.sl)} cái</em></button>
+        {ds.map((x) => (
+          <button key={x.k} className={'bh-gc' + (chon === x.k ? ' on' : '')} onClick={() => setChon(chon === x.k ? null : x.k)}
+            title={`${x.ten}: ${fmt(x.sl)} cái (${ptTxt(x.sl, T.sl)}) · ${fmt(x.dt)}đ (${ptTxt(x.dt, T.dt)}) · TB ${tbN(x.sl, n)} cái / ngày`}>
+            <i style={{ background: x.mau }} /><b>{x.ten}</b><em>{x.sl ? ptTxt(x.dt, T.dt) : 'chưa bán'}</em>
+            <u><s style={{ width: (x.dt / Math.max(1, T.dt)) * 100 + '%', background: x.mau }} /></u>
+          </button>))}
+      </div>
+    </section>
+    {thanhLoc}
+    <div className="odn-bang-khung">
+      <table className="odn-bang sch-bang hs-gia-bang">
+        <thead><tr>{th('k', khoang ? 'Khoảng giá' : 'Giá bán', '', { lay: (r) => r.ten })}{th('so_ma', 'Số mã', 'g')}{th('so_don', 'Số đơn', 'g')}
+          {th('sl', 'Số lượng', 'g')}<th className="g">Tỷ trọng SL</th>{th('tb_sl', 'TB SL / ngày', 'g')}
+          {th('dt', 'Doanh số', 'g')}<th className="g">Tỷ trọng DS</th>{th('tb_dt', 'TB DS / ngày', 'g')}
+          {khoang && th('gia_tb', 'Giá TB / cái', 'g')}{th('bh', 'SL nón bảo hiểm', 'g')}{th('nv', 'SL nón vải', 'g')}{th('pk', 'SL phụ kiện', 'g')}
+          {th('ton', 'Tồn hàng sale ở giá này', 'g')}</tr></thead>
+        <tbody>{rows.map((x) => (
+          <tr key={x.k} className={chon === x.k ? 'on' : ''} onClick={() => setChon(chon === x.k ? null : x.k)} title="Bấm để xem các mã ở mức giá này">
+            <td><span className="hs-gia-ten"><i style={{ background: x.mau }} /><b>{x.ten}</b></span></td>
+            <td className="g">{fmt(x.so_ma)}</td><td className="g">{fmt(x.so_don)}</td><td className="g"><b>{fmt(x.sl)}</b></td>
+            <td className="g"><span className="hs-ty"><i><s style={{ width: (x.sl / maxSl) * 100 + '%', background: x.mau }} /></i><em>{ptTxt(x.sl, T.sl)}</em></span></td>
+            <td className="g">{tbN(x.sl, n)}</td><td className="g"><b>{x.dt ? tien(x.dt) : '—'}</b></td>
+            <td className="g"><span className="hs-ty"><i><s style={{ width: (x.dt / maxDt) * 100 + '%', background: x.mau }} /></i><em>{ptTxt(x.dt, T.dt)}</em></span></td>
+            <td className="g">{tbTien(x.dt, n)}</td>{khoang && <td className="g">{x.gia_tb ? fmt(Math.round(x.gia_tb)) : '—'}</td>}
+            <td className="g">{x.bh ? fmt(x.bh) : '—'}</td><td className="g">{x.nv ? fmt(x.nv) : '—'}</td><td className="g">{x.pk ? fmt(x.pk) : '—'}</td>
+            <td className="g">{x.ton ? <>{fmt(x.ton)}<small className="sch-phu">{x.ma_ton} mã</small></> : '—'}</td>
+          </tr>))}</tbody>
+        <tfoot>
+          <tr><td><b>Tổng {fmt(rows.length)} {khoang ? 'khoảng giá' : 'mức giá'}</b></td><td className="g">{fmt(new Set(dongL.map((r) => r.bc)).size)}</td><td className="g">{fmt(soDon)}</td><td className="g"><b>{fmt(T.sl)}</b></td><td className="g">100%</td>
+            <td className="g">{tbN(T.sl, n)}</td><td className="g"><b>{tien(T.dt)}</b></td><td className="g">100%</td><td className="g">{tbTien(T.dt, n)}</td>
+            {khoang && <td className="g">{T.sl ? fmt(Math.round(T.dt / T.sl)) : '—'}</td>}<td className="g">{fmt(T.bh)}</td><td className="g">{fmt(T.nv)}</td><td className="g">{fmt(T.pk)}</td><td className="g">{fmt(T.ton)}</td></tr>
+          <tr><td><b>Giá bán TB / cái</b></td><td colSpan={khoang ? 13 : 12}><b>{T.sl ? tien(T.dt / T.sl) : '—'}</b><small className="sch-phu">{soDon ? `${tien(T.dt / soDon)} / đơn · ${tbN(T.sl, soDon)} cái / đơn` : ''}</small></td></tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <section className="sch-khung-dau hs-gia-ma"><b>Các mã bán ở {tenChon}</b><span>{fmt(rowsM.length)} mã · bấm 1 dòng giá ở bảng trên hoặc 1 ô giá để đổi</span></section>
+    {thanhLocM}
+    <div className="odn-bang-khung">
+      <table className="odn-bang sch-bang">
+        <thead><tr><th className="g">Ảnh</th>{thM('mtc', 'Mã', '', { lay: (r) => `${r.mtc} ${r.bc}` })}{thM('ng', 'Ngành', 'g', { lay: (r) => NG[r.ng] || '' })}
+          {thM('sale', 'Loại', 'g', { lay: (r) => (r.sale ? 'Sale' : 'Thường') })}{thM('gia_txt', 'Giá đã bán', 'g')}{thM('sl', 'SL', 'g')}{thM('tb', 'TB / ngày', 'g')}
+          {thM('dt', 'Doanh số', 'g')}{thM('so_don', 'Số đơn', 'g')}{thM('ton', 'Tồn tại CH', 'g')}</tr></thead>
+        <tbody>
+          {!hienM.length && <tr><td colSpan={10} className="odn-trong">Không có mã nào</td></tr>}
+          {hienM.map((x) => (
+            <tr key={x.bc} className="khong-bam">
+              <td className="g"><AnhSp url={x.hinh} ma={x.mtc} co={34} /></td><td><b>{x.mtc}</b><small className="sch-phu">{x.bc}</small></td>
+              <td className="g">{x.ng}</td><td className="g"><ChipLoai sale={x.sale} /></td><td className="g">{x.gia_txt}</td>
+              <td className="g"><b>{fmt(x.sl)}</b></td><td className="g">{tbN(x.sl, n)}</td><td className="g">{tien(x.dt)}</td><td className="g">{x.so_don}</td><td className="g">{fmt(x.ton)}</td>
+            </tr>))}
+        </tbody>
+        <tfoot>
+          <tr><td colSpan={5}><b>Tổng {fmt(rowsM.length)} mã</b></td><td className="g"><b>{fmt(TM.sl)}</b></td><td className="g">{tbN(TM.sl, n)}</td><td className="g"><b>{tien(TM.dt)}</b></td><td /><td className="g">{fmt(TM.ton)}</td></tr>
+          <tr><td colSpan={5}><b>Trung bình / ngày</b></td><td className="g" colSpan={2}>{tbN(TM.sl, n)} cái</td><td className="g">{tbTien(TM.dt, n)}</td><td colSpan={2} /></tr>
+        </tfoot>
+      </table>
+      {chanM}
+    </div>
+  </>);
+}
+

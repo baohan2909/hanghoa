@@ -9245,3 +9245,18 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
 .sch .odn-bang tbody td:first-child { position: sticky; left: 0; z-index: 1; background: #fff; }
 .sch .odn-bang tbody tr:hover td:first-child { background: #F7FAFA; }
 .sch .odn-bang tbody tr:first-child td { border-top: 0; }
+
+/* NEW - 3.197.0: Hồ sơ cửa hàng › Theo giá + Cơ cấu giá bán (Tổng quan) */
+.hs-xem { margin-left: auto; }
+.hs-gia-dong { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 12px; color: var(--ink-2); }
+.hs-gia-dong i, .hs-gia-ten i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.hs-gia-dong b { color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.hs-gia-ten { white-space: nowrap; } .hs-gia-ten b { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13.5px; }
+.hs-gia-bang tbody tr { cursor: pointer; }
+.hs-gia-bang tbody tr.on td { background: #E3F1F0; }
+.hs-ty { display: inline-flex; align-items: center; gap: 8px; min-width: 120px; }
+.hs-ty i { flex: 1; height: 8px; border-radius: 4px; background: #EEF1F5; overflow: hidden; display: block; }
+.hs-ty s { display: block; height: 100%; border-radius: 4px; text-decoration: none; }
+.hs-ty em { font-style: normal; font-weight: 700; font-size: 12px; min-width: 40px; text-align: right; color: var(--ink); }
+.hs-gia-ma { margin-top: 6px; }
+
