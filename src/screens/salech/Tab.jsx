@@ -186,7 +186,7 @@ export function SanPham({ d }) {
 /* ===================== CỬA HÀNG ===================== */
 export function CuaHang({ d, chonCh }) {
   const n = d.so_ngay || 1;
-  const ds = useMemo(() => (d.theo_ch || []).map((c) => ({ ...c, tb_sl: n0(c.sl_sale) / n, tb: n0(c.dt) / n, ty: n0(c.dt) ? n0(c.dt_sale) / n0(c.dt) : 0, het: ngayHet(c.ton_sale, c.sl_sale, n) })), [d, n]);
+  const ds = useMemo(() => (d.theo_ch || []).map((c) => ({ ...c, tb_sl: n0(c.sl_sale) / n, tb: n0(c.dt) / n, })), [d, n]);   // NEW - 3.195.1: bỏ cột % sale + Đủ bán (ngày) theo anh
   const [rows, th] = useSap(ds, { k: 'dt_sale', d: -1 });
   const T = ds.reduce((o, c) => ({ dt: o.dt + n0(c.dt), dt_truoc: o.dt_truoc + n0(c.dt_truoc), dt_sale: o.dt_sale + n0(c.dt_sale), sl_sale: o.sl_sale + n0(c.sl_sale), ton: o.ton + n0(c.ton_sale) }), { dt: 0, dt_truoc: 0, dt_sale: 0, sl_sale: 0, ton: 0 });
   if (!ds.length) return <Trong chu="Chưa có cửa hàng nào trong phạm vi chọn" />;
@@ -194,21 +194,20 @@ export function CuaHang({ d, chonCh }) {
     <div className="odn-bang-khung">
       <table className="odn-bang sch-bang">
         <thead><tr>{th('ten', 'Cửa hàng')}{th('kv', 'Khu vực')}{th('nhom', 'Nhóm', 'g')}{th('bat_dau', 'Triển khai', 'g')}{th('dt', 'Doanh số', 'g')}{th('tb', 'TB / ngày', 'g')}{th('dt_truoc', 'So kỳ trước', 'g')}
-          {th('dt_sale', 'DS hàng sale', 'g')}{th('ty', '% sale', 'g')}{th('sl_sale', 'SL sale', 'g')}{th('tb_sl', 'TB SL sale / ngày', 'g')}
-          {th('so_ma_ban', 'Mã sale đã bán', 'g')}{th('ton_sale', 'Tồn sale', 'g')}{th('het', 'Đủ bán (ngày)', 'g')}</tr></thead>
+          {th('dt_sale', 'DS hàng sale', 'g')}{th('sl_sale', 'SL sale', 'g')}{th('tb_sl', 'TB SL sale / ngày', 'g')}
+          {th('so_ma_ban', 'Mã sale đã bán', 'g')}{th('ton_sale', 'Tồn sale', 'g')}</tr></thead>
         <tbody>{rows.map((c) => (
           <tr key={c.ma_ch} onClick={() => chonCh(c.ma_ch)} title="Bấm để xem riêng cửa hàng này">
             <td><b>{c.ten}</b><small className="sch-phu">{c.ma_ch}</small></td><td>{c.kv}</td><td className="g"><ONhom x={c.nhom} /></td><td className="g"><OTk bd={c.bat_dau} /></td>
             <td className="g"><b>{tien(c.dt)}</b></td><td className="g">{tien(c.tb)}</td><td className="g"><Lech moi={c.dt} cu={c.dt_truoc} /></td>
-            <td className="g">{c.dt_sale ? tien(c.dt_sale) : <span className="odn-chip do">chưa bán</span>}</td><td className="g">{pt(c.dt_sale, c.dt)}</td>
+            <td className="g">{c.dt_sale ? tien(c.dt_sale) : <span className="odn-chip do">chưa bán</span>}</td>
             <td className="g">{fmt(c.sl_sale)}</td><td className="g">{tbN(c.sl_sale, n)}</td>
             <td className="g">{fmt(c.so_ma_ban)}</td><td className="g">{fmt(c.ton_sale)}<small className="sch-phu">{fmt(c.so_ma_ton)} mã</small></td>
-            <td className="g">{c.het == null ? (c.ton_sale ? <span className="odn-chip vang">chưa bán</span> : '—') : fmt(c.het)}</td>
           </tr>))}</tbody>
         <tfoot><tr>
           <td colSpan={4}><b>Tổng {ds.length} cửa hàng</b>{ds.some((c) => !c.bat_dau) ? <small className="sch-phu">{ds.filter((c) => !c.bat_dau).length} chưa triển khai</small> : null}</td><td className="g"><b>{tien(T.dt)}</b></td><td className="g">{tbTien(T.dt, n)}</td>
-          <td className="g"><Lech moi={T.dt} cu={T.dt_truoc} /></td><td className="g"><b>{tien(T.dt_sale)}</b></td><td className="g">{pt(T.dt_sale, T.dt)}</td>
-          <td className="g">{fmt(T.sl_sale)}</td><td className="g">{tbN(T.sl_sale, n)}</td><td /><td className="g">{fmt(T.ton)}</td><td className="g">{ngayHet(T.ton, T.sl_sale, n) ?? '—'}</td>
+          <td className="g"><Lech moi={T.dt} cu={T.dt_truoc} /></td><td className="g"><b>{tien(T.dt_sale)}</b></td>
+          <td className="g">{fmt(T.sl_sale)}</td><td className="g">{tbN(T.sl_sale, n)}</td><td /><td className="g">{fmt(T.ton)}</td>
         </tr></tfoot>
       </table>
     </div>

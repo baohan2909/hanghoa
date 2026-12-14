@@ -9174,6 +9174,8 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
 .sch-chua b { color: var(--ink); margin-right: 2px; }
 .sch-chua .odn-chip { cursor: pointer; border: 0; font: inherit; font-size: 11px; font-weight: 600; }
 .sch-them .odn-nut-phu.on { background: #1E5F63; border-color: #1E5F63; color: #fff; }
+/* NEW - 3.195.1: tên cửa hàng hiện đủ trên 1 dòng, không xuống dòng */
+.sch-bang td:first-child > b { white-space: nowrap; }
 .odn-chip.sch-n2 { background: #1E5F63; color: #fff; }
 .sch-tk { display: inline-flex; align-items: center; gap: 6px; justify-content: center; }
 .sch-tk .datebox { min-width: 128px; }
