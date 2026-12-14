@@ -7,6 +7,8 @@
 //   Bố cục: đầu màn (Thêm tài khoản) · 6 số chính · dải khu vực (bao nhiêu trợ lý / khu vực, bấm = lọc) · lọc 1 hàng · lưới thẻ tài khoản.
 //   Bấm thẻ / Sửa → hộp sửa: Loại tài khoản · Khu vực phụ trách (ô bấm) · Chức danh (tự điền, gõ tay được) · Kênh · Đăng nhập · Trạng thái.
 //   Tài khoản luôn giữ đăng nhập (Trần Anh Sơn): không khoá / đăng xuất / xoá được — máy chủ cũng chặn.
+//   NEW - 3.198.1 (SQL 337): tên đăng nhập (dn) đổi được mà không đổi mã tài khoản → phiên đang mở không bị thoát;
+//     nút "Đặt mật khẩu" đặt 1 mật khẩu cho nhiều tài khoản một lần.
 // =====================================================================================================
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -46,6 +48,7 @@ export default function QuanLyTaiKhoan() {
   const [loai, setLoai] = useState('');
   const [tt, setTt] = useState('');
   const [sua, setSua] = useState(null);       // null | { tao: true } | tài khoản
+  const [moMk, setMoMk] = useState(false);    // NEW - 3.198.1: hộp đặt mật khẩu nhiều tài khoản
 
   useEffect(() => {
     let huy = false;
@@ -70,7 +73,7 @@ export default function QuanLyTaiKhoan() {
   const troLyKv = useMemo(() => { const m = {}; tk.forEach((t) => { if (t.pv?.kv) (m[t.pv.kv] = m[t.pv.kv] || []).push(t); }); return m; }, [tk]);
   const loc = useMemo(() => {
     const t = kd(q);
-    return tk.filter((x) => (!t || kd(`${x.ten} ${x.ma} ${x.chuc_danh || ''}`).includes(t))
+    return tk.filter((x) => (!t || kd(`${x.ten} ${x.ma} ${x.dn || ''} ${x.chuc_danh || ''}`).includes(t))
       && (!kv || (kv === '_all' ? loaiCua(x) === 'all' : x.pv?.kv === kv))
       && (!loai || loaiCua(x) === loai) && (!tt || (tt === 'dung' ? x.hoat_dong : !x.hoat_dong)));
   }, [tk, q, kv, loai, tt]);
@@ -96,6 +99,7 @@ export default function QuanLyTaiKhoan() {
         </div>
         <div className="dh-cmd-nut">
           <button className="dh-nut-trang" onClick={() => setLan((x) => x + 1)} disabled={dang}><IcRefresh /> {dang ? 'Đang tải…' : 'Tải lại'}</button>
+          <button className="dh-nut-trang" onClick={() => setMoMk(true)} disabled={!d}>Đặt mật khẩu</button>
           <button className="btn btn-ai tk-them" onClick={() => setSua({ tao: true })} disabled={!d}>+ Thêm tài khoản</button>
         </div>
       </div>
@@ -146,7 +150,7 @@ export default function QuanLyTaiKhoan() {
                 <article key={t.ma} className={'tk-the ' + l + (t.hoat_dong ? '' : ' khoa')}>
                   <div className="tk-dau">
                     <span className="tk-av" aria-hidden="true">{chuDau(t.ten)}</span>
-                    <div className="tk-ten"><b>{t.ten || t.ma}</b><code>{t.ma}</code></div>
+                    <div className="tk-ten"><b>{t.ten || t.dn || t.ma}</b><code title="Tên đăng nhập">{t.dn || t.ma}</code></div>
                     <span className={'odn-chip ' + (t.hoat_dong ? 'ok' : 'do')}>{t.hoat_dong ? 'Đang dùng' : 'Đã khoá'}</span>
                   </div>
                   <div className="tk-cd">
@@ -177,6 +181,7 @@ export default function QuanLyTaiKhoan() {
 
       {sua && <HopSua t={sua.tao ? null : sua} d={d} user={user} baoToast={baoToast} dong={() => setSua(null)}
         xong={(x) => { setD(x); setSua(null); }} viec={viec} />}
+      {moMk && <HopMatKhau tk={tk} user={user} baoToast={baoToast} dong={() => setMoMk(false)} xong={(x) => { if (x) setD(x); setMoMk(false); }} />}
     </>
   );
 }
@@ -189,7 +194,7 @@ function HopSua({ t, d, user, baoToast, dong, xong, viec }) {
   const [loai, setLoai] = useState(pv0.tro_ly ? 'tl' : 'db');
   const [cd, setCd] = useState(t ? t.chuc_danh || '' : 'Trợ lý');
   const [ten, setTen] = useState(t?.ten || '');
-  const [ma, setMa] = useState(t?.ma || '');
+  const [ma, setMa] = useState(t ? t.dn || t.ma : '');
   const [mk, setMk] = useState('');
   const [mk2, setMk2] = useState('');
   const [hien, setHien] = useState(false);
@@ -205,7 +210,7 @@ function HopSua({ t, d, user, baoToast, dong, xong, viec }) {
   const loiCd = loai === 'tl' ? (!pv.tro_ly ? 'Chức danh phải bắt đầu bằng "Trợ lý"' : !pv.hop_le ? `Không có khu vực "${pv.ten}" — bấm chọn khu vực ở trên` : '')
     : pv.tro_ly ? 'Chức danh "Trợ lý…" sẽ thành tài khoản trợ lý — chọn loại Trợ lý khu vực ở trên' : '';
   const loiMk = mk && mk.length < 6 ? 'Mật khẩu tối thiểu 6 ký tự' : mk !== mk2 ? 'Hai lần nhập mật khẩu chưa khớp' : tao && !mk ? 'Tài khoản mới cần mật khẩu' : '';
-  const thieu = !ten.trim() ? 'Chưa nhập tên hiển thị' : tao && !ma.trim() ? 'Chưa nhập tên đăng nhập' : '';
+  const thieu = !ten.trim() ? 'Chưa nhập tên hiển thị' : !ma.trim() ? 'Chưa nhập tên đăng nhập' : '';
   const chan = loiCd || loiMk || thieu;
 
   const luuLai = async () => {
@@ -213,7 +218,8 @@ function HopSua({ t, d, user, baoToast, dong, xong, viec }) {
     setLuu(true);
     // chức danh trợ lý lưu đúng dạng chuẩn "Trợ lý - <Khu vực>" dù anh gõ không dấu / thiếu chữ
     const cdLuu = loai === 'tl' && pv.tro_ly && pv.hop_le ? (pv.kv ? `Trợ lý - ${pv.ten}` : 'Trợ lý') : cd.trim();
-    const p = { ma: ma.trim(), tao, ten: ten.trim(), chuc_danh: cdLuu, mat_khau: mk || null };
+    const p = { ma: tao ? ma.trim() : t.ma, tao, ten: ten.trim(), chuc_danh: cdLuu, mat_khau: mk || null };
+    if (!tao && ma.trim() && ma.trim() !== (t.dn || t.ma)) p.dn = ma.trim();   // đổi tên đăng nhập, giữ mã tài khoản
     if (loai === 'db') p.nhom = nhom;
     if (!t?.bao_ve && !tao) p.hoat_dong = dung;
     const { data, error } = await sb.rpc('fn_tk_xb_luu', { p_token: user.token, p });
@@ -228,7 +234,7 @@ function HopSua({ t, d, user, baoToast, dong, xong, viec }) {
     <div className="modal-nen" onClick={dong}>
       <div className="modal-hop tk-hop" role="dialog" aria-label={tao ? 'Thêm tài khoản' : 'Sửa tài khoản ' + t.ten} onClick={(e) => e.stopPropagation()}>
         <div className="modal-dau">
-          <b>{tao ? 'Thêm tài khoản xem hàng bán' : <>Sửa tài khoản <span className="tk-ma">{t.ma}</span></>}</b>
+          <b>{tao ? 'Thêm tài khoản xem hàng bán' : <>Sửa tài khoản <span className="tk-ma">{t.dn || t.ma}</span></>}</b>
           <button className="modal-x" onClick={dong} aria-label="Đóng">✕</button>
         </div>
         <div className="modal-than tk-than">
@@ -273,8 +279,8 @@ function HopSua({ t, d, user, baoToast, dong, xong, viec }) {
 
           <section className="tk-muc tk-hai">
             <label><span>Tên hiển thị trên màn</span><input className="inp tk-inp" value={ten} onChange={(e) => setTen(e.target.value)} placeholder="Vd: Nguyễn Văn A" /></label>
-            <label><span>Tên đăng nhập {tao ? '(gõ có / không dấu đều được khi đăng nhập)' : '(cố định)'}</span>
-              <input className="inp tk-inp" value={ma} disabled={!tao} onChange={(e) => setMa(e.target.value)} placeholder="Vd: tro ly hcm" autoComplete="off" /></label>
+            <label><span>Tên đăng nhập (gõ có / không dấu, hoa / thường đều được){!tao && ma.trim() !== (t.dn || t.ma) ? ' · máy đang mở không bị thoát' : ''}</span>
+              <input className="inp tk-inp" value={ma} onChange={(e) => setMa(e.target.value)} placeholder="Vd: hochiminh" autoComplete="off" /></label>
             <label><span>{tao ? 'Mật khẩu' : 'Mật khẩu mới (để trống = giữ nguyên)'}</span>
               <input className="inp tk-inp" type={hien ? 'text' : 'password'} autoComplete="new-password" value={mk} onChange={(e) => setMk(e.target.value)} placeholder="Tối thiểu 6 ký tự" /></label>
             <label><span>Nhập lại mật khẩu</span>
@@ -301,6 +307,61 @@ function HopSua({ t, d, user, baoToast, dong, xong, viec }) {
           <span className="tk-gian" />
           <button className="odn-nut-phu" onClick={dong}>Huỷ</button>
           <button className="btn btn-ai" onClick={luuLai} disabled={luu || !!chan} title={chan || ''}>{luu ? 'Đang lưu…' : tao ? 'Tạo tài khoản' : 'Lưu'}</button>
+        </div>
+      </div>
+    </div>, document.body);
+}
+
+/* ---------- NEW - 3.198.1: đặt 1 mật khẩu cho nhiều tài khoản (mật khẩu chỉ gửi thẳng lên máy chủ, máy chủ mã hoá) ---------- */
+function HopMatKhau({ tk, user, baoToast, dong, xong }) {
+  const [chon, setChon] = useState(() => tk.filter((t) => !t.so_phien && !t.bao_ve).map((t) => t.ma));
+  const [mk, setMk] = useState('');
+  const [mk2, setMk2] = useState('');
+  const [hien, setHien] = useState(false);
+  const [dang, setDang] = useState(false);
+  useEffect(() => { const h = (e) => { if (e.key === 'Escape') dong(); }; window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h); }, [dong]);
+  const loi = !chon.length ? 'Chưa chọn tài khoản nào' : mk.length < 6 ? 'Mật khẩu tối thiểu 6 ký tự' : mk !== mk2 ? 'Hai lần nhập mật khẩu chưa khớp' : '';
+  const dat = async () => {
+    if (loi) { baoToast(loi); return; }
+    setDang(true);
+    let cuoi = null; let ok = 0; const hong = [];
+    for (const ma of chon) {
+      const { data, error } = await sb.rpc('fn_tk_xb_luu', { p_token: user.token, p: { ma, mat_khau: mk } });
+      if (error) hong.push(ma); else { ok += 1; cuoi = data; }
+    }
+    setDang(false);
+    baoToast(hong.length ? `Đã đặt ${ok} tài khoản · lỗi ${hong.length}: ${hong.join(', ')}` : `Đã đặt mật khẩu cho ${ok} tài khoản`);
+    xong(cuoi);
+  };
+  const tat = chon.length === tk.length;
+  return createPortal(
+    <div className="modal-nen" onClick={dong}>
+      <div className="modal-hop tk-hop" role="dialog" aria-label="Đặt mật khẩu nhiều tài khoản" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-dau"><b>Đặt mật khẩu cho nhiều tài khoản</b><button className="modal-x" onClick={dong} aria-label="Đóng">✕</button></div>
+        <div className="modal-than tk-than">
+          <section className="tk-muc">
+            <h4>Chọn tài khoản <button className="odn-nut-phu tk-tat" onClick={() => setChon(tat ? [] : tk.map((t) => t.ma))}>{tat ? 'Bỏ chọn hết' : 'Chọn hết'}</button></h4>
+            <div className="tk-mk-ds">
+              {tk.map((t) => {
+                const on = chon.includes(t.ma);
+                return (
+                  <button key={t.ma} className={on ? 'on' : ''} aria-pressed={on} onClick={() => setChon(on ? chon.filter((x) => x !== t.ma) : [...chon, t.ma])}>
+                    <i aria-hidden="true">{on ? '✓' : ''}</i><span><b>{t.dn || t.ma}</b><small>{t.ten}{t.so_phien ? ` · ${t.so_phien} máy đang đăng nhập` : ' · chưa đăng nhập'}</small></span>
+                  </button>);
+              })}
+            </div>
+          </section>
+          <section className="tk-muc tk-hai">
+            <label><span>Mật khẩu mới</span><input className="inp tk-inp" type={hien ? 'text' : 'password'} autoComplete="new-password" value={mk} onChange={(e) => setMk(e.target.value)} placeholder="Tối thiểu 6 ký tự" /></label>
+            <label><span>Nhập lại mật khẩu</span><input className="inp tk-inp" type={hien ? 'text' : 'password'} autoComplete="new-password" value={mk2} onChange={(e) => setMk2(e.target.value)} placeholder="Gõ lại giống ô bên trái" /></label>
+            <button className="odn-nut-phu tk-hien" onClick={() => setHien((v) => !v)}>{hien ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}</button>
+            <div className={'tk-xem' + (loi && (mk || mk2) ? ' sai' : '')}>{loi && (mk || mk2) ? loi : `Đổi mật khẩu không làm thoát máy đang đăng nhập. Sẽ đặt cho ${chon.length} tài khoản.`}</div>
+          </section>
+        </div>
+        <div className="tk-chan-hop">
+          <span className="tk-gian" />
+          <button className="odn-nut-phu" onClick={dong}>Huỷ</button>
+          <button className="btn btn-ai" onClick={dat} disabled={dang || !!loi}>{dang ? 'Đang đặt…' : `Đặt mật khẩu (${chon.length})`}</button>
         </div>
       </div>
     </div>, document.body);

@@ -9374,3 +9374,17 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
 .tk-xoa-hoi { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--magenta); font-weight: 600; flex-wrap: wrap; }
 @media (max-width: 900px) { .tk .tk-kpi { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .tk .tk-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tk-hai { grid-template-columns: 1fr; } .tk-luoi { grid-template-columns: 1fr; } }
+
+/* NEW - 3.198.1: hộp Đặt mật khẩu nhiều tài khoản — ô chọn trắng, chọn = nền #1E5F63 chữ trắng, dấu ✓ trong ô vuông */
+.tk-muc h4 .tk-tat { margin-left: 8px; height: 28px; font-size: 12px; }
+.tk-mk-ds { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.tk-mk-ds button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line); background: #fff;
+  cursor: pointer; font-family: inherit; color: var(--ink); }
+.tk-mk-ds button i { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--line); display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 12px; flex: none; }
+.tk-mk-ds button span { display: flex; flex-direction: column; min-width: 0; }
+.tk-mk-ds button b { font: 700 13px var(--font-mono, ui-monospace, monospace); }
+.tk-mk-ds button small { font-size: 11.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tk-mk-ds button.on { background: #1E5F63; border-color: #1E5F63; color: #fff; }
+.tk-mk-ds button.on i { border-color: #fff; background: #fff; color: #1E5F63; }
+.tk-mk-ds button.on small { color: rgba(255,255,255,.85); }
+
