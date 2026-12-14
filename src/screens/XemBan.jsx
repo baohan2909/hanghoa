@@ -794,6 +794,11 @@ function VuaBan({ chuoi, spm, moi, moiId, tong, tenCon, cfg, doi, onThem, onMo, 
     io.observe(el); return () => io.disconnect();
   }, [onThem, chuoi.dong.length]);
   const ngayTong = useMemo(() => Object.fromEntries((tong?.ngay || []).map(([d, s]) => [d, s])), [tong]);
+  // NEW - 3.199.1: tồn của thẻ (dùng chung giao diện trợ lý + giao diện TGĐ)
+  const tonCua = (o) => { const v = ton?.m?.[o.c + '|' + o.ma]; return v === undefined || v === null ? null : v; };
+  const chuTon = (tn) => (tn === null ? '' : tn <= 0 ? 'hết hàng' : `còn ${fmt(tn)}`);
+  const oTon = (tn) => tn === null ? null
+    : <i className={'xb-ton' + (tn <= 0 ? ' het' : tn <= 2 ? ' it' : '')}>{tn <= 0 ? 'Hết' : <><small>Tồn</small>{fmt(tn)}</>}</i>;
   const phan = useMemo(() => {
     const out = []; let cur = null;
     for (const [ms, id, g, c, ma, mm, sl] of chuoi.dong) {
@@ -812,13 +817,13 @@ function VuaBan({ chuoi, spm, moi, moiId, tong, tenCon, cfg, doi, onThem, onMo, 
           <button className={moi ? 'on' : ''} onClick={() => doi({ sxChuoi: 'moi' })}>Mới nhất</button>
           <button className={!moi ? 'on' : ''} onClick={() => doi({ sxChuoi: 'cu' })}>Cũ nhất</button>
         </div>
-        {troLy ? <><CoHinh co={co} doi={doi} />
-          {ton?.luc && <span className="xb-dem xb-ton-luc" title="Tồn trên mỗi thẻ = tồn hiện tại của đúng mã đó tại đúng cửa hàng / đội sale trên thẻ">
-            Tồn cập nhật lúc {gio(new Date(ton.luc).getTime())}</span>}</> : <>
+        {troLy ? <CoHinh co={co} doi={doi} /> : <>
           <span className="xb-dem">Cỡ hình</span>
           <div className="xb-seg" role="group" aria-label="Cỡ hình">
             {MAT.map(([k, t]) => <button key={k} className={cfg.mat === k ? 'on' : ''} onClick={() => doi({ mat: k })}>{t}</button>)}
           </div></>}
+        {ton?.luc && <span className="xb-dem xb-ton-luc" title="Tồn trên mỗi thẻ = tồn hiện tại của đúng mã đó tại đúng cửa hàng / đội sale trên thẻ">
+          Tồn cập nhật lúc {gio(new Date(ton.luc).getTime())}</span>}
       </div>
       {!chuoi.dong.length && !chuoi.dang && <Trong />}
       {phan.map((p) => (
@@ -828,26 +833,26 @@ function VuaBan({ chuoi, spm, moi, moiId, tong, tenCon, cfg, doi, onThem, onMo, 
             {troLy ? p.o.map((o) => {
               // NEW - 3.198.0: thẻ trợ lý — trên: cửa hàng / đội + giờ · giữa: hình · dưới: mã. Không lớp nền đen.
               // NEW - 3.199.0: góc phải dưới khung hình = TỒN hiện tại của mã này tại đúng cửa hàng / đội trên thẻ (hết = hồng, 1–2 = cam, còn = xanh #1E5F63)
-              const tn = ton?.m?.[o.c + '|' + o.ma];
-              const coTon = tn !== undefined && tn !== null;
-              const chuTon = !coTon ? '' : tn <= 0 ? 'hết hàng' : `còn ${fmt(tn)}`;
+              const tn = tonCua(o);
+              const coTon = tn !== null;
               return (
               <button key={o.k} className={'xb-o2' + (moiId.has(o.id) ? ' moi' : '') + (o.con ? ' them' : '')} onClick={() => onMo(o.mm)}
-                aria-label={`${boNS(o.ma)} lúc ${gio(o.ms)} — ${tenCon(o.g, o.c)}${coTon ? ' — ' + chuTon : ''}`}
-                title={`${tenCon(o.g, o.c)} · ${gio(o.ms)} · ${boNS(o.ma)}${coTon ? ' · Tồn tại đây: ' + chuTon : ''}`}>
+                aria-label={`${boNS(o.ma)} lúc ${gio(o.ms)} — ${tenCon(o.g, o.c)}${coTon ? ' — ' + chuTon(tn) : ''}`}
+                title={`${tenCon(o.g, o.c)} · ${gio(o.ms)} · ${boNS(o.ma)}${coTon ? ' · Tồn tại đây: ' + chuTon(tn) : ''}`}>
                 <span className="tren"><b>{tenCon(o.g, o.c)}</b><time>{gio(o.ms)}</time></span>
                 <span className="anh">{o.con ? <span className="con">+{fmt(o.con)}<small>cùng lượt</small></span> : <Anh url={spm[o.mm]?.[0]} ma={o.mm} />}
                   {!o.con && o.n > 1 && <em className="xb-o-n">{o.i + 1}/{o.n}</em>}
-                  {coTon && <i className={'xb-ton' + (tn <= 0 ? ' het' : tn <= 2 ? ' it' : '')}>{tn <= 0 ? 'Hết' : <><small>Tồn</small>{fmt(tn)}</>}</i>}</span>
+                  {oTon(tn)}</span>
                 <span className="duoi">{boNS(o.ma)}</span>
               </button>); })
             : p.o.map((o) => o.con ? (
               <button key={o.k} className="xb-o them" onClick={() => onMo(o.mm)}>+{fmt(o.con)}<br /><small>{boNS(o.ma)} cùng lượt</small></button>
             ) : (
               <button key={o.k} className={'xb-o' + (moiId.has(o.id) ? ' moi' : '')} onClick={() => onMo(o.mm)}
-                aria-label={`${boNS(o.ma)} lúc ${gio(o.ms)} — ${tenCon(o.g, o.c)}`}>
+                aria-label={`${boNS(o.ma)} lúc ${gio(o.ms)} — ${tenCon(o.g, o.c)}${tonCua(o) !== null ? ' — ' + chuTon(tonCua(o)) : ''}`}>
                 <Anh url={spm[o.mm]?.[0]} ma={o.mm} />
                 {o.n > 1 && <em className="xb-o-n">{o.i + 1}/{o.n}</em>}
+                {oTon(tonCua(o))}{/* NEW - 3.199.1 */}
                 <span className="phu"><b>{boNS(o.ma)}</b><span>{gio(o.ms)} · <i style={{ background: HO_CUA[o.g]?.mau }} />{tenCon(o.g, o.c)}</span></span>
               </button>))}
           </div>
