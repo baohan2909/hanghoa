@@ -3,6 +3,8 @@
 //   Chỉ xem. Không menu trái, không phân hệ khác. Máy chủ kiểm phiên + quyền nhóm kênh ở mọi lần gọi (SQL 315, 316).
 //   Không bao giờ tự đăng xuất: lỗi phiên chỉ hiện thông báo; đăng xuất duy nhất qua menu ⋯ có xác nhận.
 //   5 mục: Tổng quan · Vừa bán (mỗi sản phẩm bán ra = 1 hình, đúng thứ tự) · Sản phẩm · Kênh · Khu vực.
+//   NEW - 3.198.0 TRỢ LÝ KHU VỰC (SQL 336): chức danh "Trợ lý - <Khu vực>" chỉ thấy cửa hàng + đội sale khu vực mình (máy chủ lọc);
+//     giao diện trợ lý: thanh trượt cỡ hình; thẻ Vừa bán = tên cửa hàng / đội + giờ ở trên · hình rõ ở giữa · mã ở dưới, KHÔNG lớp nền đen.
 //   Nguyên tắc bản 2: số liệu hiện sẵn trên màn (không phải bấm vào mới thấy); thanh trên cùng cao cố định —
 //   không co giãn khi cuộn; chọn kênh ngay trên thanh (không mở bảng che màn hình); điện thoại có thanh mục ở đáy.
 // =====================================================================================================
@@ -21,6 +23,17 @@ const SX_SP = [
   { value: 'nhieu', label: 'Bán nhiều nhất' }, { value: 'tang', label: 'Tăng mạnh nhất' }, { value: 'giam', label: 'Giảm mạnh nhất' },
   { value: 'it', label: 'Bán ít nhất' }, { value: 'gan', label: 'Vừa bán gần nhất' }, { value: 'ma', label: 'Theo mã' }, { value: 'nhom', label: 'Theo nhóm sản phẩm' }];
 const MAT = [['nho', 'Nhỏ'], ['vua', 'Vừa'], ['lon', 'Lớn']];
+// NEW - 3.198.0: thanh trượt cỡ hình (trợ lý) — kéo 80 → 360 px, nhớ trên máy
+function CoHinh({ co, doi }) {
+  return (
+    <label className="xb-co" title="Kéo để phóng to / thu nhỏ hình">
+      <span>Cỡ hình</span>
+      <button type="button" onClick={() => doi({ co: Math.max(80, co - 20) })} aria-label="Thu nhỏ hình">−</button>
+      <input type="range" min="80" max="360" step="10" value={co} onChange={(e) => doi({ co: Number(e.target.value) })} aria-label="Cỡ hình" />
+      <button type="button" onClick={() => doi({ co: Math.min(360, co + 20) })} aria-label="Phóng to hình">+</button>
+      <b>{co}</b>
+    </label>);
+}
 // Họ kênh (chọn nhanh trên thanh) → các nhóm kênh của máy chủ. Màu luôn đi kèm chữ.
 const HO = [
   { k: 'tt', ten: 'TikTok', mau: '#14213A', nhom: ['tt:KENH', 'tt:CH', 'tt:DOISALE', 'tt:KOL', 'tt:KHAC'] },
@@ -360,7 +373,7 @@ const Ic = ({ k }) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none
 export default function XemBan({ user, dangXuat, capNhat, onThoat }) {
   const token = user.token;
   const [cfg, setCfg] = useState(() => ({ ky: 'hn', tu: '', den: '', kenh: [], kv: [], ng: ['BH', 'NV'], tab: 'tq', sxChuoi: 'moi', sxSp: 'nhieu',
-    kieuSp: 'the', buoc: 'ngay', ssTheo: 'ngay', ssTop: 20, ghim: [], mat: 'vua', ...docCfg() }));
+    kieuSp: 'the', buoc: 'ngay', ssTheo: 'ngay', ssTop: 20, ghim: [], mat: 'vua', co: 160, ...docCfg() }));
   const doi = useCallback((p) => setCfg((c) => { const m = { ...c, ...p }; ghiCfg(m); return m; }), []);
   const [q, setQ] = useState('');
   const [qTre, setQTre] = useState('');
@@ -416,6 +429,11 @@ export default function XemBan({ user, dangXuat, capNhat, onThoat }) {
   }, []);
 
   const kenh = useTai(true, 'fn_xb_kenh', { p_token: token }, 'k', Math.floor(nhip / 3), null, baoLoi);
+  // NEW - 3.198.0: phạm vi tài khoản (máy chủ đọc chức danh) — trợ lý → giao diện trợ lý
+  const toi = kenh?.toi;
+  const pham = toi?.pham_vi;
+  const troLy = !!pham?.tro_ly;
+  const co = Math.min(360, Math.max(80, Number(cfg.co) || 160));
   const tong = useTai(true, 'fn_xb_tong', { p_token: token, p_loc: loc }, khoaLoc, nhip, (x) => { napX(x); setLoi(''); }, baoLoi);
   // máy chủ còn đang nạp dữ liệu mới (cho > 0) → tự tải lại tối đa 5 lần
   const thuLai = useRef(0);
@@ -528,7 +546,8 @@ export default function XemBan({ user, dangXuat, capNhat, onThoat }) {
   const coKyTruoc = !tong || String(tong.tu0) <= String(tong.den0);
   return (
     <CoKyTruoc.Provider value={coKyTruoc}>
-    <div className={'xb mat-' + cfg.mat} ref={goc} onClick={() => { setMoMenu(false); }}>
+    <div className={'xb mat-' + cfg.mat + (troLy ? ' tro-ly' + (co < 120 ? ' nho' : '') : '')} ref={goc} onClick={() => { setMoMenu(false); }}
+      style={troLy ? { '--xb-o': co + 'px' } : undefined}>
       <header className="xb-dau" ref={dauRef}>
         <div className="xb-a">
           {moTim ? (
@@ -557,7 +576,7 @@ export default function XemBan({ user, dangXuat, capNhat, onThoat }) {
               <button className="xb-nut" aria-label="Thêm" onClick={() => setMoMenu((v) => !v)}>⋯</button>
               {moMenu && (
                 <div className="xb-menu">
-                  <p><b>{kenh?.toi?.ten || user.ten}</b>{capNhatLuc ? `Dữ liệu về lúc ${gio(capNhatLuc)}` : 'Đang kết nối…'}</p>
+                  <p><b>{kenh?.toi?.ten || user.ten}</b>{toi?.chuc_danh && <span className="xb-menu-cd">{toi.chuc_danh}</span>}{capNhatLuc ? `Dữ liệu về lúc ${gio(capNhatLuc)}` : 'Đang kết nối…'}</p>
                   <button onClick={() => { setMoMenu(false); setNhip((v) => v + 3); }}>Tải lại dữ liệu</button>
                   {onThoat ? <button onClick={onThoat}>Đóng xem trước</button>
                     : <button className="do" onClick={() => { setMoMenu(false); setHoiThoat(true); }}>Đăng xuất</button>}
@@ -574,6 +593,8 @@ export default function XemBan({ user, dangXuat, capNhat, onThoat }) {
           </>}
         </div>
         <div className="xb-hang" role="group" aria-label="Kênh bán và loại hàng">
+          {troLy && <span className={'xb-pv' + (pham.hop_le ? '' : ' sai')} title="Phạm vi xem của tài khoản (theo chức danh)">
+            {pham.hop_le ? <>{pham.kv ? pham.ten : 'Mọi khu vực'}{toi.so_ch ? <small> · {fmt(toi.so_ch)} cửa hàng</small> : null}</> : 'Chức danh chưa đúng khu vực — liên hệ quản trị'}</span>}
           {cfg.kv.length > 0 && <button className="xb-chip kv" onClick={() => doi({ kv: [] })} title="Bỏ lọc khu vực">Khu vực: {cfg.kv.join(', ')} ×</button>}
           <button className={'xb-chip' + (cfg.kenh.length === 0 ? ' on' : '')} onClick={() => { doi({ kenh: [] }); setMoCon(false); }}>Tất cả kênh</button>
           {hoCo.map((h) => {
@@ -615,9 +636,9 @@ export default function XemBan({ user, dangXuat, capNhat, onThoat }) {
 
         {cfg.tab === 'tq' && <TongQuan tong={tong} tk={tk} spm={spm} buoc={buoc} doi={doi} motNgay={motNgay} cap={cap} kyChon={kyChon} setKyChon={setKyChon}
           onMo={setChiTiet} sangTab={sangTab} moKy={moKy} />}
-        {cfg.tab === 'ban' && <VuaBan chuoi={chuoi} spm={spm} moi={moi} moiId={moiId} tong={tong} tenCon={tenCon} cfg={cfg} doi={doi}
+        {cfg.tab === 'ban' && <VuaBan chuoi={chuoi} spm={spm} moi={moi} moiId={moiId} tong={tong} tenCon={tenCon} cfg={cfg} doi={doi} troLy={troLy} co={co}
           onThem={() => taiChuoi(true)} onMo={setChiTiet} />}
-        {cfg.tab === 'sp' && <SanPham tong={tong} spm={spm} cfg={cfg} doi={doi} ss={ss} onMo={setChiTiet} ghimMa={ghimMa} />}
+        {cfg.tab === 'sp' && <SanPham tong={tong} spm={spm} cfg={cfg} doi={doi} ss={ss} onMo={setChiTiet} ghimMa={ghimMa} troLy={troLy} co={co} />}
         {cfg.tab === 'kenh' && <BcKenh d={bcKenh} spm={spm} onMo={setChiTiet} onRieng={xemRiengKenh} />}
         {cfg.tab === 'kv' && <BcKhuVuc d={bcKv} spm={spm} onMo={setChiTiet} onRieng={xemRiengKv} />}
       </main>
@@ -757,7 +778,7 @@ function ChuGiaiHo({ tong }) {
 // =====================================================================================================
 // MỤC 2 — VỪA BÁN: mỗi sản phẩm bán ra = 1 hình, đúng thứ tự thời gian
 // =====================================================================================================
-function VuaBan({ chuoi, spm, moi, moiId, tong, tenCon, cfg, doi, onThem, onMo }) {
+function VuaBan({ chuoi, spm, moi, moiId, tong, tenCon, cfg, doi, onThem, onMo, troLy, co }) {
   const canh = useRef(null);
   useEffect(() => {
     const el = canh.current; if (!el) return undefined;
@@ -783,17 +804,27 @@ function VuaBan({ chuoi, spm, moi, moiId, tong, tenCon, cfg, doi, onThem, onMo }
           <button className={moi ? 'on' : ''} onClick={() => doi({ sxChuoi: 'moi' })}>Mới nhất</button>
           <button className={!moi ? 'on' : ''} onClick={() => doi({ sxChuoi: 'cu' })}>Cũ nhất</button>
         </div>
-        <span className="xb-dem">Cỡ hình</span>
-        <div className="xb-seg" role="group" aria-label="Cỡ hình">
-          {MAT.map(([k, t]) => <button key={k} className={cfg.mat === k ? 'on' : ''} onClick={() => doi({ mat: k })}>{t}</button>)}
-        </div>
+        {troLy ? <CoHinh co={co} doi={doi} /> : <>
+          <span className="xb-dem">Cỡ hình</span>
+          <div className="xb-seg" role="group" aria-label="Cỡ hình">
+            {MAT.map(([k, t]) => <button key={k} className={cfg.mat === k ? 'on' : ''} onClick={() => doi({ mat: k })}>{t}</button>)}
+          </div></>}
       </div>
       {!chuoi.dong.length && !chuoi.dang && <Trong />}
       {phan.map((p) => (
         <section key={p.d} className="xb-ngay">
           <h2 className="xb-ngay-h"><span>{nhanNgay(p.d)}</span>{ngayTong[p.d] !== undefined && <b>{fmt(ngayTong[p.d])} sản phẩm</b>}</h2>
           <div className="xb-luoi">
-            {p.o.map((o) => o.con ? (
+            {troLy ? p.o.map((o) => (
+              // NEW - 3.198.0: thẻ trợ lý — trên: cửa hàng / đội + giờ · giữa: hình · dưới: mã. Không lớp nền đen.
+              <button key={o.k} className={'xb-o2' + (moiId.has(o.id) ? ' moi' : '') + (o.con ? ' them' : '')} onClick={() => onMo(o.mm)}
+                aria-label={`${boNS(o.ma)} lúc ${gio(o.ms)} — ${tenCon(o.g, o.c)}`} title={`${tenCon(o.g, o.c)} · ${gio(o.ms)} · ${boNS(o.ma)}`}>
+                <span className="tren"><b>{tenCon(o.g, o.c)}</b><time>{gio(o.ms)}</time></span>
+                <span className="anh">{o.con ? <span className="con">+{fmt(o.con)}<small>cùng lượt</small></span> : <Anh url={spm[o.mm]?.[0]} ma={o.mm} />}
+                  {!o.con && o.n > 1 && <em className="xb-o-n">{o.i + 1}/{o.n}</em>}</span>
+                <span className="duoi">{boNS(o.ma)}</span>
+              </button>))
+            : p.o.map((o) => o.con ? (
               <button key={o.k} className="xb-o them" onClick={() => onMo(o.mm)}>+{fmt(o.con)}<br /><small>{boNS(o.ma)} cùng lượt</small></button>
             ) : (
               <button key={o.k} className={'xb-o' + (moiId.has(o.id) ? ' moi' : '')} onClick={() => onMo(o.mm)}
@@ -811,7 +842,7 @@ function VuaBan({ chuoi, spm, moi, moiId, tong, tenCon, cfg, doi, onThem, onMo }
 // =====================================================================================================
 // MỤC 3 — SẢN PHẨM: thẻ đầy đủ số liệu · lưới hình · so sánh
 // =====================================================================================================
-function SanPham({ tong, spm, cfg, doi, ss, onMo, ghimMa }) {
+function SanPham({ tong, spm, cfg, doi, ss, onMo, ghimMa, troLy, co }) {
   const [gioiHan, setGioiHan] = useState(120);
   const canh = useRef(null);
   const sx = cfg.sxSp; const kieu = cfg.kieuSp;
@@ -838,8 +869,8 @@ function SanPham({ tong, spm, cfg, doi, ss, onMo, ghimMa }) {
         {[['the', 'Thẻ số liệu'], ['luoi', 'Lưới hình'], ['ss', 'So sánh']].map(([k, t]) => <button key={k} className={kieu === k ? 'on' : ''} onClick={() => doi({ kieuSp: k })}>{t}</button>)}
       </div>
       {kieu !== 'ss' && <Sel value={sx} onChange={(v) => doi({ sxSp: v })} options={SX_SP} style={{ minWidth: 190 }} />}
-      {kieu === 'luoi' && <div className="xb-seg" role="group" aria-label="Cỡ hình">
-        {MAT.map(([k, t]) => <button key={k} className={cfg.mat === k ? 'on' : ''} onClick={() => doi({ mat: k })}>{t}</button>)}</div>}
+      {kieu === 'luoi' && (troLy ? <CoHinh co={co} doi={doi} /> : <div className="xb-seg" role="group" aria-label="Cỡ hình">
+        {MAT.map(([k, t]) => <button key={k} className={cfg.mat === k ? 'on' : ''} onClick={() => doi({ mat: k })}>{t}</button>)}</div>)}
       {tong && kieu !== 'ss' && <span className="xb-dem">{fmt(ds.length)} mã</span>}
     </div>);
   if (kieu === 'ss') return <>{thanh}<SoSanh cfg={cfg} doi={doi} d={ss} spm={spm} onMo={onMo} ghimMa={ghimMa} /></>;

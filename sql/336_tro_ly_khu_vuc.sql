@@ -5,6 +5,8 @@
 --     Đội sale tính theo NƠI ĐỨNG BÁN (cột K TÊN ĐỘI = cửa hàng sale → khu vực của cửa hàng đó).
 --   Chức danh tạo / sửa ngay trong app bằng tài khoản Quản trị (màn Quản lý tài khoản mới, thay khối cũ ở Tham số).
 --   Quy tắc giữ nguyên: tài khoản Trần Anh Sơn TUYỆT ĐỐI không bị đăng xuất → máy chủ không cho khoá / xoá / đăng xuất tài khoản này.
+--   ĐÃ CHẠY 14/12/2026 (anh chạy ở SQL Editor). Kiểm tra: đọc chức danh đúng 8 / 8 mẫu; lọc Khu vực Hồ Chí Minh 7 ngày ra 2.194 dòng
+--     cửa hàng + 5.236 dòng đội sale = đúng bằng đối chiếu trực tiếp; pv rỗng → 0 dòng; tài khoản Trần Anh Sơn được bảo vệ.
 --   Không xoá cứng dữ liệu: đăng xuất = cho phiên hết hạn ngay; xoá tài khoản = xoá mềm (da_xoa) — tạo lại đúng tên đăng nhập là khôi phục.
 -- =====================================================================================================
 set search_path = chiahang, public;

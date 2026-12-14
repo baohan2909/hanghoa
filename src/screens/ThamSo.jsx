@@ -1,11 +1,9 @@
-import { useEffect, useState, lazy, Suspense } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useState } from 'react';
 import { sb } from '../lib/supabase.js';
 import { IcGear, IcCheck, IcShield, IcSearch, IcTool } from '../lib/icons.jsx';
 import { useApp } from '../App.jsx';
 import { BanTinCaiDat } from '../lib/BanTin.jsx';
 import { BaoTriCaiDat } from '../lib/BaoTri.jsx';
-const XemBan = lazy(() => import('./XemBan.jsx'));   // NEW - 3.176 xem trước giao diện Theo dõi hàng bán
 
 // NEW - 3.188.0: làm lại màn Tham số — 4 thẻ (Phát hành · Bảo trì & bản tin · Tham số hệ thống · Tài khoản),
 //   dải tóm tắt trên cùng, tham số chia nhóm nghiệp vụ có tên dễ đọc, ô nhập theo đúng kiểu (số / bật-tắt / chữ / JSON),
@@ -81,7 +79,12 @@ export default function ThamSo({ chonTab }) {
       </div>}
       {the === 'ts' && <BangThamSo ds={ds} user={user} baoToast={baoToast} tai={tai} />}
       {the === 'tk' && <div className="ts2-cot">
-        <TaiKhoanXemBan user={user} baoToast={baoToast} />
+        {/* NEW - 3.198.0: tài khoản xem hàng bán chuyển sang menu riêng Quản lý tài khoản */}
+        <section className="card ts2-khung">
+          <h3><IcCheck /> Tài khoản xem hàng bán</h3>
+          <p className="ts2-ghi">Đã chuyển sang menu riêng <b>Cấu hình › Quản lý tài khoản</b>: thêm trợ lý khu vực, đổi chức danh, mật khẩu, kênh được xem, khoá / mở khoá.</p>
+          <button className="btn btn-ai" onClick={() => window.dispatchEvent(new CustomEvent('ns-chon-tab', { detail: 'taikhoan' }))}>Mở Quản lý tài khoản</button>
+        </section>
         <div className="ts2-hai">
           <DoiMatKhau user={user} baoToast={baoToast} />
           <section className="card ts2-khung">
@@ -275,78 +278,3 @@ function BangThamSo({ ds, user, baoToast, tai }) {
   );
 }
 
-// NEW - 3.176: tài khoản Theo dõi hàng bán (XEM_BAN) — Quản trị đặt mật khẩu (máy chủ băm bcrypt, không bao giờ trả về)
-//   và cấp nhóm kênh được xem. Phiên đăng nhập của tài khoản này vĩnh viễn, không bị khoá khi bảo trì.
-function TaiKhoanXemBan({ user, baoToast }) {
-  const [d, setD] = useState(null);
-  const [sua, setSua] = useState({});        // {ma: {ten, mk, mk2, nhom}}
-  const [dang, setDang] = useState('');
-  const [xem, setXem] = useState(false);
-  const nap = (x) => { setD(x); setSua(Object.fromEntries((x?.tk || []).map((t) => [t.ma, { ten: t.ten, mk: '', mk2: '', nhom: t.nhom || [] }]))); };
-  useEffect(() => {
-    sb.rpc('fn_xb_tk_lay', { p_token: user.token }).then(({ data, error }) => { if (!error) nap(data); }, () => {});
-  }, [user.token]);
-  if (!d) return null;
-  const luu = async (t) => {
-    const s = sua[t.ma];
-    if (s.mk && s.mk.length < 6) { baoToast('Mật khẩu tối thiểu 6 ký tự'); return; }
-    if (s.mk !== s.mk2) { baoToast('Hai lần nhập mật khẩu chưa khớp'); return; }
-    setDang(t.ma);
-    const { data, error } = await sb.rpc('fn_xb_tk_luu', { p_token: user.token, p_ma: t.ma, p_ten: s.ten, p_mat_khau: s.mk || null, p_nhom: s.nhom });
-    setDang('');
-    if (error) { baoToast('Lỗi: ' + error.message); return; }
-    nap(data);
-    baoToast(s.mk ? 'Đã lưu và đặt mật khẩu mới' : 'Đã lưu');
-  };
-  return (
-    <div className="card" style={{ maxWidth: 760, marginBottom: 18 }}>
-      <h3 style={{ fontSize: 15, marginBottom: 4, display: 'flex', gap: 6, alignItems: 'center' }}>
-        <IcCheck /> Tài khoản theo dõi hàng bán</h3>
-      <div className="tq-ghi" style={{ marginBottom: 12 }}>
-        Giao diện riêng chỉ xem hàng bán. Đăng nhập bằng tên (có dấu hay không dấu đều được) — <b>không bao giờ tự đăng xuất</b>,
-        không bị khoá khi bảo trì, máy chủ chặn mọi phân hệ khác. Mật khẩu chỉ đặt ở đây, máy chủ lưu dạng mã hoá.
-        <button className="btn btn-ghost" style={{ marginLeft: 8, height: 30 }} onClick={() => setXem(true)}>Xem trước giao diện</button>
-      </div>
-      {d.tk.map((t) => {
-        const s = sua[t.ma] || {};
-        const dat = (p) => setSua((v) => ({ ...v, [t.ma]: { ...v[t.ma], ...p } }));
-        return (
-          <div key={t.ma} style={{ borderTop: '1px solid var(--line)', paddingTop: 12 }}>
-            {/* NEW - 3.176.1: ghi rõ nhãn từng ô — tên đăng nhập cố định, ô "Tên hiển thị" KHÔNG dùng để đăng nhập */}
-            <div className="xbq-dn">
-              <span>Tên đăng nhập</span><b>{t.ma}</b>
-              <em>gõ có dấu hay không dấu đều được · {t.so_phien > 0 ? `đang đăng nhập trên ${t.so_phien} máy` : 'chưa đăng nhập máy nào'}</em>
-            </div>
-            <div className="xbq-hang">
-              <label className="xbq-o"><span>Tên hiển thị trên màn (không dùng để đăng nhập)</span>
-                <input className="inp" style={{ width: '100%' }} placeholder="Vd: Trần Anh Sơn" value={s.ten || ''}
-                  onChange={(e) => dat({ ten: e.target.value })} /></label>
-              <span />
-              <label className="xbq-o"><span>Mật khẩu mới (để trống = giữ nguyên)</span>
-                <input className="inp" style={{ width: '100%' }} type="password" autoComplete="new-password"
-                  placeholder="Tối thiểu 6 ký tự" value={s.mk || ''} onChange={(e) => dat({ mk: e.target.value })} /></label>
-              <label className="xbq-o"><span>Nhập lại mật khẩu mới</span>
-                <input className="inp" style={{ width: '100%' }} type="password" autoComplete="new-password"
-                  placeholder="Gõ lại giống ô bên trái" value={s.mk2 || ''} onChange={(e) => dat({ mk2: e.target.value })} /></label>
-            </div>
-            <div style={{ fontSize: 12.5, fontWeight: 600 }}>Kênh được xem</div>
-            <div className="xbq-nhom">
-              {d.nhom.map(([k, ten]) => {
-                const on = (s.nhom || []).includes(k);
-                return <button key={k} className={on ? 'on' : ''} aria-pressed={on}
-                  onClick={() => dat({ nhom: on ? s.nhom.filter((x) => x !== k) : [...(s.nhom || []), k] })}>{ten}</button>;
-              })}
-            </div>
-            <button className="btn btn-ai" style={{ boxShadow: '0 0 10px rgba(63,182,168,.28)' }} disabled={dang === t.ma} onClick={() => luu(t)}>
-              {dang === t.ma ? 'Đang lưu…' : 'Lưu'}</button>
-          </div>);
-      })}
-      {xem && createPortal(
-        <div className="xb-xem-truoc">
-          <Suspense fallback={<div className="xb-cho">Đang mở…</div>}>
-            <XemBan user={user} dangXuat={() => setXem(false)} capNhat={null} onThoat={() => setXem(false)} />
-          </Suspense>
-        </div>, document.body)}
-    </div>
-  );
-}
