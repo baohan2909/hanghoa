@@ -390,6 +390,14 @@ export default function XemBan({ user, dangXuat, capNhat, onThoat }) {
   const napSpm = useCallback((m) => { if (m) { Object.assign(spmRef.current, m); setSpmV((v) => v + 1); } }, []);
   const napX = useCallback((x) => napSpm(x?.spm), [napSpm]);
   const spm = spmRef.current;
+  // NEW - 3.199.0: tồn hiện tại theo "nơi|mã" (cửa hàng / đội trên thẻ) — máy chủ gửi kèm mỗi lượt tải Vừa bán
+  const tonRef = useRef({ m: {}, luc: null });
+  const napTon = useCallback((t) => {
+    if (!t?.m) return;
+    Object.assign(tonRef.current.m, t.m);
+    if (t.luc && (!tonRef.current.luc || t.luc > tonRef.current.luc)) tonRef.current.luc = t.luc;
+    setSpmV((v) => v + 1);
+  }, []);
 
   const [loi, setLoi] = useState('');
   const [nhip, setNhip] = useState(0);              // tăng → mọi mục tải lại êm (không xoá số đang xem)
@@ -471,14 +479,14 @@ export default function XemBan({ user, dangXuat, capNhat, onThoat }) {
       const d = await goi('fn_xb_chuoi', { p_token: token, p_loc: loc, p_moc: cuoi ? { luc: cuoi[0], id: cuoi[1] } : null,
         p_huong: moi ? 'cu' : 'moi', p_so: 300 });
       if (id !== lanChuoi.current) return;
-      napSpm(d.spm);
+      napSpm(d.spm); napTon(d.ton);
       setChuoi((c) => ({ dong: them ? [...c.dong, ...d.dong] : d.dong, het: d.het, dang: false }));
       if (!them) setChoMoi([]);
     } catch (e) {
       if (id !== lanChuoi.current) return;
       baoLoi(e); setChuoi((c) => ({ ...c, dang: false }));
     }
-  }, [token, khoaLoc, moi, napSpm, baoLoi]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [token, khoaLoc, moi, napSpm, napTon, baoLoi]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (cfg.tab === 'ban') taiChuoi(false); }, [cfg.tab, taiChuoi]);
   // lượt bán mới về theo nhịp
   useEffect(() => {
@@ -489,7 +497,7 @@ export default function XemBan({ user, dangXuat, capNhat, onThoat }) {
     const id = lanChuoi.current;
     goi('fn_xb_chuoi', { p_token: token, p_loc: loc, p_moc: { luc: moc[0], id: moc[1] }, p_huong: 'moi', p_so: 400 }).then((d) => {
       if (id !== lanChuoi.current || !d.dong.length) return;
-      napSpm(d.spm);
+      napSpm(d.spm); napTon(d.ton);
       setMoiId(new Set(d.dong.map((x) => x[1])));
       if (!moi) { setChuoi((x) => ({ ...x, dong: [...x.dong, ...d.dong] })); return; }
       const dao = [...d.dong].reverse();
@@ -636,7 +644,7 @@ export default function XemBan({ user, dangXuat, capNhat, onThoat }) {
 
         {cfg.tab === 'tq' && <TongQuan tong={tong} tk={tk} spm={spm} buoc={buoc} doi={doi} motNgay={motNgay} cap={cap} kyChon={kyChon} setKyChon={setKyChon}
           onMo={setChiTiet} sangTab={sangTab} moKy={moKy} />}
-        {cfg.tab === 'ban' && <VuaBan chuoi={chuoi} spm={spm} moi={moi} moiId={moiId} tong={tong} tenCon={tenCon} cfg={cfg} doi={doi} troLy={troLy} co={co}
+        {cfg.tab === 'ban' && <VuaBan chuoi={chuoi} spm={spm} moi={moi} moiId={moiId} tong={tong} tenCon={tenCon} cfg={cfg} doi={doi} troLy={troLy} co={co} ton={tonRef.current}
           onThem={() => taiChuoi(true)} onMo={setChiTiet} />}
         {cfg.tab === 'sp' && <SanPham tong={tong} spm={spm} cfg={cfg} doi={doi} ss={ss} onMo={setChiTiet} ghimMa={ghimMa} troLy={troLy} co={co} />}
         {cfg.tab === 'kenh' && <BcKenh d={bcKenh} spm={spm} onMo={setChiTiet} onRieng={xemRiengKenh} />}
@@ -778,7 +786,7 @@ function ChuGiaiHo({ tong }) {
 // =====================================================================================================
 // MỤC 2 — VỪA BÁN: mỗi sản phẩm bán ra = 1 hình, đúng thứ tự thời gian
 // =====================================================================================================
-function VuaBan({ chuoi, spm, moi, moiId, tong, tenCon, cfg, doi, onThem, onMo, troLy, co }) {
+function VuaBan({ chuoi, spm, moi, moiId, tong, tenCon, cfg, doi, onThem, onMo, troLy, co, ton }) {
   const canh = useRef(null);
   useEffect(() => {
     const el = canh.current; if (!el) return undefined;
@@ -804,7 +812,9 @@ function VuaBan({ chuoi, spm, moi, moiId, tong, tenCon, cfg, doi, onThem, onMo, 
           <button className={moi ? 'on' : ''} onClick={() => doi({ sxChuoi: 'moi' })}>Mới nhất</button>
           <button className={!moi ? 'on' : ''} onClick={() => doi({ sxChuoi: 'cu' })}>Cũ nhất</button>
         </div>
-        {troLy ? <CoHinh co={co} doi={doi} /> : <>
+        {troLy ? <><CoHinh co={co} doi={doi} />
+          {ton?.luc && <span className="xb-dem xb-ton-luc" title="Tồn trên mỗi thẻ = tồn hiện tại của đúng mã đó tại đúng cửa hàng / đội sale trên thẻ">
+            Tồn cập nhật lúc {gio(new Date(ton.luc).getTime())}</span>}</> : <>
           <span className="xb-dem">Cỡ hình</span>
           <div className="xb-seg" role="group" aria-label="Cỡ hình">
             {MAT.map(([k, t]) => <button key={k} className={cfg.mat === k ? 'on' : ''} onClick={() => doi({ mat: k })}>{t}</button>)}
@@ -815,15 +825,22 @@ function VuaBan({ chuoi, spm, moi, moiId, tong, tenCon, cfg, doi, onThem, onMo, 
         <section key={p.d} className="xb-ngay">
           <h2 className="xb-ngay-h"><span>{nhanNgay(p.d)}</span>{ngayTong[p.d] !== undefined && <b>{fmt(ngayTong[p.d])} sản phẩm</b>}</h2>
           <div className="xb-luoi">
-            {troLy ? p.o.map((o) => (
+            {troLy ? p.o.map((o) => {
               // NEW - 3.198.0: thẻ trợ lý — trên: cửa hàng / đội + giờ · giữa: hình · dưới: mã. Không lớp nền đen.
+              // NEW - 3.199.0: góc phải dưới khung hình = TỒN hiện tại của mã này tại đúng cửa hàng / đội trên thẻ (hết = hồng, 1–2 = cam, còn = xanh #1E5F63)
+              const tn = ton?.m?.[o.c + '|' + o.ma];
+              const coTon = tn !== undefined && tn !== null;
+              const chuTon = !coTon ? '' : tn <= 0 ? 'hết hàng' : `còn ${fmt(tn)}`;
+              return (
               <button key={o.k} className={'xb-o2' + (moiId.has(o.id) ? ' moi' : '') + (o.con ? ' them' : '')} onClick={() => onMo(o.mm)}
-                aria-label={`${boNS(o.ma)} lúc ${gio(o.ms)} — ${tenCon(o.g, o.c)}`} title={`${tenCon(o.g, o.c)} · ${gio(o.ms)} · ${boNS(o.ma)}`}>
+                aria-label={`${boNS(o.ma)} lúc ${gio(o.ms)} — ${tenCon(o.g, o.c)}${coTon ? ' — ' + chuTon : ''}`}
+                title={`${tenCon(o.g, o.c)} · ${gio(o.ms)} · ${boNS(o.ma)}${coTon ? ' · Tồn tại đây: ' + chuTon : ''}`}>
                 <span className="tren"><b>{tenCon(o.g, o.c)}</b><time>{gio(o.ms)}</time></span>
                 <span className="anh">{o.con ? <span className="con">+{fmt(o.con)}<small>cùng lượt</small></span> : <Anh url={spm[o.mm]?.[0]} ma={o.mm} />}
-                  {!o.con && o.n > 1 && <em className="xb-o-n">{o.i + 1}/{o.n}</em>}</span>
+                  {!o.con && o.n > 1 && <em className="xb-o-n">{o.i + 1}/{o.n}</em>}
+                  {coTon && <i className={'xb-ton' + (tn <= 0 ? ' het' : tn <= 2 ? ' it' : '')}>{tn <= 0 ? 'Hết' : <><small>Tồn</small>{fmt(tn)}</>}</i>}</span>
                 <span className="duoi">{boNS(o.ma)}</span>
-              </button>))
+              </button>); })
             : p.o.map((o) => o.con ? (
               <button key={o.k} className="xb-o them" onClick={() => onMo(o.mm)}>+{fmt(o.con)}<br /><small>{boNS(o.ma)} cùng lượt</small></button>
             ) : (

@@ -9314,6 +9314,19 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
 .xb.tro-ly.nho .xb-o2 .duoi { font-size: 10.5px; padding: 4px 6px 5px; }
 @media (max-width: 720px) { .xb-co input[type=range] { width: 120px; } .xb-pv { height: 30px; font-size: 12px; } }
 
+/* NEW - 3.199.0: ô TỒN ở GÓC PHẢI DƯỚI khung hình thẻ Vừa bán (trợ lý) — mã bên dưới vẫn hiện đủ, không bị cắt
+   · số = tồn hiện tại của đúng mã đó tại đúng cửa hàng / đội sale ghi trên thẻ (ton_kho, chụp theo nhịp đồng bộ tồn)
+   · còn ≥ 3: nền #E9F4F2 chữ #1E5F63 · còn 1–2: nền #FFF3DC chữ #8A5300 (sắp hết) · hết (≤ 0): nền #FDE8F2 chữ hồng --magenta "Hết"
+   · viền trắng 2px + bóng nhẹ để tách khỏi hình · số mono đậm 12px, chữ "Tồn" 10px · thẻ nhỏ (< 120px) chỉ còn con số */
+.xb-ton { position: absolute; right: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 7px; border-radius: 7px;
+  font-style: normal; background: #E9F4F2; color: #1E5F63; font: 800 12px/1 var(--font-mono); font-variant-numeric: tabular-nums;
+  border: 2px solid #fff; box-shadow: 0 1px 3px rgba(20,33,58,.12); }
+.xb-ton small { font: 600 10px/1 var(--font-body); }
+.xb-ton.it { background: #FFF3DC; color: #8A5300; }
+.xb-ton.het { background: #FDE8F2; color: var(--magenta); font: 700 11px/1 var(--font-body); }
+.xb.tro-ly.nho .xb-ton { right: 4px; bottom: 4px; height: 19px; padding: 0 5px; font-size: 10.5px; } .xb.tro-ly.nho .xb-ton small { display: none; }
+.xb-ton-luc { white-space: nowrap; }
+
 /* NEW - 3.198.0: QUẢN LÝ TÀI KHOẢN — thẻ tài khoản trắng bo 14px, viền trái theo loại (trợ lý #1E5F63 · đặc biệt #14213A), số lớn hồng mono */
 .tk .tk-kpi { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .tk .odn-k b { color: var(--magenta); font-family: var(--font-mono, ui-monospace, monospace); }
