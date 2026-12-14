@@ -9260,3 +9260,18 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
 .hs-ty em { font-style: normal; font-weight: 700; font-size: 12px; min-width: 40px; text-align: right; color: var(--ink); }
 .hs-gia-ma { margin-top: 6px; }
 
+/* NEW - 3.197.1: dùng chung cho bảng có phễu lọc (useSapLoc) ở MỌI màn — trước chỉ Sale cửa hàng
+   · .giu-dau: khung bảng cao vừa màn, cuộn trong bảng → tiêu đề + ô lọc luôn đứng trên; cột đầu đứng yên khi cuộn ngang
+   · tiêu đề được xuống dòng, ô lọc thẳng hàng ở đáy; điện thoại không ẩn cột 2 / 5 */
+.odn-bang th.loc-th { white-space: normal; vertical-align: bottom; }
+.odn-bang-khung.giu-dau { max-height: calc(100vh - 150px); overscroll-behavior: contain; }
+.modal-than .odn-bang-khung.giu-dau { max-height: 62vh; }
+.giu-dau .odn-bang th { z-index: 2; }
+.giu-dau .odn-bang thead th:first-child { position: sticky; left: 0; z-index: 3; }
+.giu-dau .odn-bang tbody td:first-child { position: sticky; left: 0; z-index: 1; background: #fff; }
+.giu-dau .odn-bang tbody tr:hover td:first-child { background: #F1F7F6; }
+.giu-dau .pnn-bang tbody tr.pnn-lech td:first-child { background: #FDF5F9; }
+@media (max-width: 720px) {
+  .giu-dau .odn-bang th:nth-child(2), .giu-dau .odn-bang td:nth-child(2), .giu-dau .odn-bang th:nth-child(5), .giu-dau .odn-bang td:nth-child(5) { display: table-cell; }
+}
+

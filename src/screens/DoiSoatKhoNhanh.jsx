@@ -13,7 +13,7 @@ import { sb } from '../lib/supabase.js';
 import { Sel, DateBox, isoVN } from '../lib/ui.jsx';
 import { useApp } from '../App.jsx';
 import { IcRefresh, IcSearch, IcAlert } from '../lib/icons.jsx';
-import { useSap, useHienDan, AnhSp } from '../lib/bao-cao/thanhPhan.jsx';
+import { useSapLoc, useHienDan, AnhSp } from '../lib/bao-cao/thanhPhan.jsx';   // NEW - 3.197.1: phễu lọc cột + giữ tiêu đề như Sale cửa hàng
 import { fmt, ngayVN, soNgayKy, tbN } from '../lib/bao-cao/hangSo.js';
 
 const TIEN_TO_HINH = 'https://nonson.vn/vnt_upload/product/';
@@ -113,7 +113,7 @@ export default function DoiSoatKhoNhanh() {
     return o;
   }, [opKho]);
   const opLoc = useMemo(() => opKho.filter((o) => !locOp || o.k === locOp), [opKho, locOp]);
-  const [opRows, thOp] = useSap(opLoc, { k: 'ngay', d: -1 });
+  const [opRows, thOp, thanhOp] = useSapLoc(opLoc, { k: 'ngay', d: -1 });
   const [opHien, opChan] = useHienDan(opRows, 200);
 
   // dòng chảy 3 bước (trên các phiếu Odoo đang xem theo kho / tìm)
@@ -130,10 +130,10 @@ export default function DoiSoatKhoNhanh() {
     || String(p.nguoi || '').toUpperCase().includes(t) || (p.dong || []).some((x) => String(x[1] || '').toUpperCase().includes(t) || String(x[0] || '').includes(t))), [nhAll, t]);
   const demNh = useMemo(() => { const o = { khop: 0, lech: 0, cho: 0, khac: 0, sl_khac: 0 }; nhTim.forEach((p) => { o[p.dck]++; if (p.dck === 'khac') o.sl_khac += p.sl || 0; }); return o; }, [nhTim]);
   const nhLoc = useMemo(() => nhTim.filter((p) => !locNh || p.dck === locNh), [nhTim, locNh]);
-  const [nhRows, thNh] = useSap(nhLoc, { k: 'luc', d: -1 });
+  const [nhRows, thNh, thanhNh] = useSapLoc(nhLoc, { k: 'luc', d: -1 });
   const [nhHien, nhChan] = useHienDan(nhRows, 200);
-  const Tnh = useMemo(() => nhLoc.reduce((o, p) => ({ sl: o.sl + (p.sl || 0), od: o.od + (p.sl_odoo || 0) }), { sl: 0, od: 0 }), [nhLoc]);
-  const Top = useMemo(() => opLoc.reduce((o, p) => ({ yc: o.yc + (p.sl_yc || 0), xuat: o.xuat + (p.sl_xuat || 0), nh: o.nh + (p.sl_nhanh || 0) }), { yc: 0, xuat: 0, nh: 0 }), [opLoc]);
+  const Tnh = useMemo(() => nhRows.reduce((o, p) => ({ sl: o.sl + (p.sl || 0), od: o.od + (p.sl_odoo || 0) }), { sl: 0, od: 0 }), [nhRows]);
+  const Top = useMemo(() => opRows.reduce((o, p) => ({ yc: o.yc + (p.sl_yc || 0), xuat: o.xuat + (p.sl_xuat || 0), nh: o.nh + (p.sl_nhanh || 0) }), { yc: 0, xuat: 0, nh: 0 }), [opRows]);
 
   const optKho = (k, ten) => [{ value: '', label: ten }, ...[...new Set(opAll.map((o) => o[k]).filter(Boolean))].sort().map((v) => ({ value: v, label: tenKhoOdoo(v) }))];
   const coLoc = !!(q || khoXuat || khoNhan || locOp || locNh);
@@ -266,14 +266,17 @@ export default function DoiSoatKhoNhanh() {
           {xem === 'op' && locOp && <span className="odn-phu">Đang lọc: <b>{TT_OP[locOp].ten}</b> — {TT_OP[locOp].mo}</span>}
         </div>
 
-        {xem === 'op' ? (
-          <div className="odn-bang-khung">
+        {xem === 'op' ? (<>
+          {thanhOp}
+          <div className="odn-bang-khung giu-dau">
             {!d ? <div className="odn-trong">{dang ? 'Đang đối soát…' : 'Chưa có số liệu'}</div>
               : !opLoc.length ? <div className="odn-trong">Không có phiếu Odoo nào {locOp ? `ở trạng thái "${TT_OP[locOp].ten}"` : 'về kho online'} trong khoảng ngày này</div> : (
               <table className="odn-bang pnn-bang">
                 <thead><tr>
-                  {thOp('ngay', 'Ngày')}{thOp('name', 'Phiếu Odoo')}{thOp('xuat', 'Kho xuất → nhận')}{thOp('tt', 'Trạng thái Odoo')}
-                  {thOp('sl_yc', 'Yêu cầu', 'g')}{thOp('sl_xuat', 'Kho xuất', 'g')}{thOp('sl_nhanh', 'Nhanh nhập', 'g')}{thOp('lech', 'Lệch', 'g')}{thOp('treo', 'Treo', 'g')}{thOp('k', 'Đối soát', 'g')}
+                  {thOp('ngay', 'Ngày', '', { lay: (o) => ngayVN(o.ngay) })}{thOp('name', 'Phiếu Odoo', '', { lay: (o) => `${o.name} ${o.xk_txt} ${o.nh_txt}` })}
+                  {thOp('xuat', 'Kho xuất → nhận', '', { lay: (o) => `${o.xuat} ${o.nhan} ${d?.kho?.[o.xuat] || ''} ${d?.kho?.[o.nhan] || ''}` })}{thOp('tt', 'Trạng thái Odoo', '', { lay: (o) => `${o.tt || ''} ${o.ct || ''}` })}
+                  {thOp('sl_yc', 'Yêu cầu', 'g')}{thOp('sl_xuat', 'Kho xuất', 'g')}{thOp('sl_nhanh', 'Nhanh nhập', 'g')}{thOp('lech', 'Lệch', 'g')}{thOp('treo', 'Treo (ngày)', 'g')}
+                  {thOp('k', 'Đối soát', 'g', { lay: (o) => TT_OP[o.k]?.ten || '' })}
                 </tr></thead>
                 <tbody>{opHien.map((o) => (
                   <tr key={o.name} className={'bam' + (o.k === 'chua_xuat' || o.k === 'chua_nhap' ? ' pnn-lech' : '')} onClick={() => setMoOp(o.name)} title="Bấm xem từng mã">
@@ -289,20 +292,22 @@ export default function DoiSoatKhoNhanh() {
                     <td className="g"><span className={'odn-chip ' + TT_OP[o.k].cls}>{TT_OP[o.k].ten}</span></td>
                   </tr>))}</tbody>
                 <tfoot><tr>
-                  <td colSpan={4}><b>Tổng {fmt(opLoc.length)} phiếu</b> · TB {tbN(Top.xuat, nKy)} cái xuất / ngày</td>
+                  <td colSpan={4}><b>Tổng {fmt(opRows.length)} phiếu</b> · TB {tbN(Top.xuat, nKy)} cái xuất / ngày</td>
                   <td className="g">{fmt(Top.yc)}</td><td className="g">{fmt(Top.xuat)}</td><td className="g"><b>{fmt(Top.nh)}</b></td><td className="g">{fmt(Top.nh - Top.xuat)}</td><td /><td />
                 </tr></tfoot>
               </table>)}
             {opChan}
           </div>
-        ) : (
-          <div className="odn-bang-khung">
+        </>) : (<>
+          {thanhNh}
+          <div className="odn-bang-khung giu-dau">
             {!d ? <div className="odn-trong">{dang ? 'Đang đối soát…' : 'Chưa có số liệu'}</div>
               : !nhLoc.length ? <div className="odn-trong">Không có phiếu nhập Nhanh nào trong khoảng ngày này{coLoc ? ' (theo bộ lọc đang chọn)' : ''}</div> : (
               <table className="odn-bang pnn-bang">
                 <thead><tr>
-                  {thNh('luc', 'Giờ tạo')}{thNh('id', 'Phiếu Nhanh')}{thNh('nguoi', 'Người nhập')}{thNh('mo_ta', 'Ghi chú · Phiếu Odoo')}
-                  {thNh('so_ma', 'Số mã', 'g')}{thNh('sl', 'SL nhập', 'g')}{thNh('sl_odoo', 'Odoo xuất', 'g')}{thNh('dck', 'Đối chiếu', 'g')}
+                  {thNh('luc', 'Giờ tạo', '', { lay: (p) => `${gio(p.luc)} ${tenKho(p.kho)} ${tenKieu(p.kieu)}` })}{thNh('id', 'Phiếu Nhanh', '', { lay: (p) => '#' + p.id })}
+                  {thNh('nguoi', 'Người nhập')}{thNh('mo_ta', 'Ghi chú · Phiếu Odoo', '', { lay: (p) => `${p.mo_ta || ''} ${p.odoo_txt} ${p.tt_odoo || ''}` })}
+                  {thNh('so_ma', 'Số mã', 'g')}{thNh('sl', 'SL nhập', 'g')}{thNh('sl_odoo', 'Odoo xuất', 'g')}{thNh('dck', 'Đối chiếu', 'g', { lay: (p) => p.dc.ten })}
                 </tr></thead>
                 <tbody>{nhHien.map((p) => (
                   <tr key={p.id} className="bam" onClick={() => setMoNh(p.id)} title="Bấm xem chi tiết phiếu">
@@ -316,13 +321,13 @@ export default function DoiSoatKhoNhanh() {
                     <td className="g"><span className={'odn-chip ' + p.dc.cls}>{p.dc.ten}</span></td>
                   </tr>))}</tbody>
                 <tfoot><tr>
-                  <td colSpan={5}><b>Tổng {fmt(nhLoc.length)} phiếu</b> · TB {tbN(Tnh.sl, nKy)} cái nhập / ngày</td>
+                  <td colSpan={5}><b>Tổng {fmt(nhRows.length)} phiếu</b> · TB {tbN(Tnh.sl, nKy)} cái nhập / ngày</td>
                   <td className="g"><b>{fmt(Tnh.sl)}</b></td><td className="g">{fmt(Tnh.od)}</td><td />
                 </tr></tfoot>
               </table>)}
             {nhChan}
           </div>
-        )}
+        </>)}
       </div>
 
       {opMo && <ChiTietOdoo o={opMo} sp={sp} tenKhoOdoo={tenKhoOdoo} moNhanh={(id) => { setMoOp(null); setMoNh(id); }} dong={() => setMoOp(null)} />}
@@ -342,8 +347,9 @@ function ChiTietOdoo({ o, sp, tenKhoOdoo, moNhanh, dong }) {
     const s = sp[x[0]] || [];
     return { bc: x[0], ma: s[4] || x[0], yc: x[1], xuat: x[2], nh: x[3], lech: coNh ? (x[3] || 0) - (x[2] || 0) : null, n3: s[0] || '', ng: s[1] || '', h: hinh(s[2]) };
   }), [o, sp, coNh]);
-  const [rows, th] = useSap(ds, { k: 'yc', d: -1 });
+  const [rows, th, thanhLoc] = useSapLoc(ds, { k: 'yc', d: -1 });
   const T = ds.reduce((a, r) => ({ yc: a.yc + (r.yc || 0), xuat: a.xuat + (r.xuat || 0), nh: a.nh + (r.nh || 0) }), { yc: 0, xuat: 0, nh: 0 });
+  const TL = rows.reduce((a, r) => ({ yc: a.yc + (r.yc || 0), xuat: a.xuat + (r.xuat || 0), nh: a.nh + (r.nh || 0) }), { yc: 0, xuat: 0, nh: 0 });   // dòng Tổng theo dòng đang lọc
   const soLech = ds.filter((r) => r.lech != null && r.lech !== 0).length;
   const x = TT_OP[o.k];
   return createPortal(
@@ -371,11 +377,12 @@ function ChiTietOdoo({ o, sp, tenKhoOdoo, moNhanh, dong }) {
             <div className="odn-k"><b>{coNh ? fmt(o.sl_nhanh) : '—'}</b><span>Nhanh đã nhập</span><em>{coNh ? o.nhanh.length + ' phiếu nhập' : 'chưa nhập'}</em></div>
             <div className={'odn-k' + (soLech ? ' do' : '')}><b>{coNh ? fmt(soLech) : '—'}</b><span>Mã lệch</span><em>{coNh ? ((o.sl_nhanh || 0) - (o.sl_xuat || 0) === 0 ? 'tổng khớp' : 'chênh ' + ((o.sl_nhanh || 0) - (o.sl_xuat || 0) > 0 ? '+' : '') + fmt((o.sl_nhanh || 0) - (o.sl_xuat || 0)) + ' cái') : ''}</em></div>
           </div>
-          <div className="odn-bang-khung trong">
+          {thanhLoc}
+          <div className="odn-bang-khung trong giu-dau">
             {!ds.length ? <div className="odn-trong">Chưa có dòng mã của phiếu này (Odoo chưa đồng bộ chi tiết)</div> : (
             <table className="odn-bang pnn-bang">
               <thead><tr>
-                <th className="g">Hình</th>{th('ma', 'Mã hàng')}{th('n3', 'Nhóm hàng')}{th('yc', 'Yêu cầu', 'g')}{th('xuat', 'Kho xuất', 'g')}{th('nh', 'Nhanh nhập', 'g')}{th('lech', 'Lệch', 'g')}
+                <th className="g">Hình</th>{th('ma', 'Mã hàng', '', { lay: (r) => `${r.ma} ${r.bc}` })}{th('n3', 'Nhóm hàng', '', { lay: (r) => `${r.n3} ${r.ng}` })}{th('yc', 'Yêu cầu', 'g')}{th('xuat', 'Kho xuất', 'g')}{th('nh', 'Nhanh nhập', 'g')}{th('lech', 'Lệch', 'g')}
               </tr></thead>
               <tbody>{rows.map((r) => (
                 <tr key={r.bc} className={r.lech != null && r.lech !== 0 ? 'pnn-lech' : ''}>
@@ -388,9 +395,9 @@ function ChiTietOdoo({ o, sp, tenKhoOdoo, moNhanh, dong }) {
                   <td className="g">{r.lech == null ? '—' : r.lech === 0 ? <span className="odn-chip ok">khớp</span> : <span className="odn-chip do">{r.lech > 0 ? '+' : ''}{fmt(r.lech)}</span>}</td>
                 </tr>))}</tbody>
               <tfoot><tr>
-                <td colSpan={3}><b>Tổng {fmt(ds.length)} mã</b></td>
-                <td className="g">{fmt(T.yc)}</td><td className="g">{fmt(T.xuat)}</td><td className="g"><b>{coNh ? fmt(T.nh) : '—'}</b></td>
-                <td className="g">{coNh ? (T.nh - T.xuat === 0 ? '✓' : (T.nh - T.xuat > 0 ? '+' : '') + fmt(T.nh - T.xuat)) : '—'}</td>
+                <td colSpan={3}><b>Tổng {fmt(rows.length)} mã</b></td>
+                <td className="g">{fmt(TL.yc)}</td><td className="g">{fmt(TL.xuat)}</td><td className="g"><b>{coNh ? fmt(TL.nh) : '—'}</b></td>
+                <td className="g">{coNh ? (TL.nh - TL.xuat === 0 ? '✓' : (TL.nh - TL.xuat > 0 ? '+' : '') + fmt(TL.nh - TL.xuat)) : '—'}</td>
               </tr></tfoot>
             </table>)}
           </div>
@@ -411,8 +418,9 @@ function ChiTietNhanh({ p, sp, dong }) {
     const s = sp[x[0]] || [];
     return { bc: x[0], ma: x[1] || s[4] || x[0], sl: x[2] || 0, od: x[3], lech: x[3] == null ? null : (x[2] || 0) - x[3], n3: s[0] || '', ng: s[1] || '', h: hinh(s[2]), gia: s[3] };
   }), [p, sp]);
-  const [rows, th] = useSap(ds, { k: 'sl', d: -1 });
+  const [rows, th, thanhLoc] = useSapLoc(ds, { k: 'sl', d: -1 });
   const T = ds.reduce((o, r) => ({ sl: o.sl + r.sl, od: o.od + (r.od || 0) }), { sl: 0, od: 0 });
+  const TL = rows.reduce((o, r) => ({ sl: o.sl + r.sl, od: o.od + (r.od || 0) }), { sl: 0, od: 0 });   // dòng Tổng theo dòng đang lọc
   const soLech = ds.filter((r) => coOdoo && r.lech !== 0).length;
 
   const inPhieu = () => {
@@ -464,10 +472,11 @@ function ChiTietNhanh({ p, sp, dong }) {
             <div className="odn-k"><b>{coOdoo ? fmt(T.od) : '—'}</b><span>Odoo đã xuất</span></div>
             <div className={'odn-k' + (soLech ? ' do' : '')}><b>{coOdoo ? fmt(soLech) : '—'}</b><span>Mã lệch Odoo</span><em>{coOdoo ? (T.sl - T.od === 0 ? 'tổng khớp' : 'chênh ' + (T.sl - T.od > 0 ? '+' : '') + fmt(T.sl - T.od) + ' cái') : ''}</em></div>
           </div>
-          <div className="odn-bang-khung trong">
+          {thanhLoc}
+          <div className="odn-bang-khung trong giu-dau">
             <table className="odn-bang pnn-bang">
               <thead><tr>
-                <th className="g">Hình</th>{th('ma', 'Mã hàng')}{th('n3', 'Nhóm hàng')}{th('gia', 'Giá niêm yết', 'g')}{th('sl', 'SL nhập', 'g')}
+                <th className="g">Hình</th>{th('ma', 'Mã hàng', '', { lay: (r) => `${r.ma} ${r.bc}` })}{th('n3', 'Nhóm hàng', '', { lay: (r) => `${r.n3} ${r.ng}` })}{th('gia', 'Giá niêm yết', 'g')}{th('sl', 'SL nhập', 'g')}
                 {coOdoo && th('od', 'Odoo xuất', 'g')}{coOdoo && th('lech', 'Lệch', 'g')}
               </tr></thead>
               <tbody>{rows.map((r) => (
@@ -482,9 +491,9 @@ function ChiTietNhanh({ p, sp, dong }) {
                     : <span className="odn-chip do">{r.lech > 0 ? '+' : ''}{fmt(r.lech)}</span>}</td>}
                 </tr>))}</tbody>
               <tfoot><tr>
-                <td colSpan={4}><b>Tổng {fmt(ds.filter((r) => r.sl > 0).length)} mã</b></td>
-                <td className="g"><b>{fmt(T.sl)}</b></td>
-                {coOdoo && <td className="g">{fmt(T.od)}</td>}{coOdoo && <td className="g">{T.sl - T.od === 0 ? '✓' : (T.sl - T.od > 0 ? '+' : '') + fmt(T.sl - T.od)}</td>}
+                <td colSpan={4}><b>Tổng {fmt(rows.filter((r) => r.sl > 0).length)} mã</b></td>
+                <td className="g"><b>{fmt(TL.sl)}</b></td>
+                {coOdoo && <td className="g">{fmt(TL.od)}</td>}{coOdoo && <td className="g">{TL.sl - TL.od === 0 ? '✓' : (TL.sl - TL.od > 0 ? '+' : '') + fmt(TL.sl - TL.od)}</td>}
               </tr></tfoot>
             </table>
           </div>
