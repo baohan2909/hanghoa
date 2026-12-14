@@ -9188,9 +9188,9 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
 .loc-pheu:hover { color: var(--teal-deep); background: #E3F1F0; }
 .loc-pheu.on { color: #fff; background: #1E5F63; }
 .loc-pheu.on svg { fill: #fff; }
-.loc-o { display: block; width: 100%; min-width: 112px; height: 30px; margin-top: 6px; padding: 0 8px; border: 1px solid var(--line); border-radius: 7px; background: #fff;
+.loc-o { display: block; width: 100%; min-width: 56px; height: 30px; margin-top: 6px; padding: 0 8px; border: 1px solid var(--line); border-radius: 7px; background: #fff;
   font: 500 12px/1 inherit; font-family: inherit; color: var(--ink); text-align: left; }
-.loc-o.so { min-width: 76px; }
+.loc-o.so { min-width: 56px; }
 .odn-bang th.g .loc-o { text-align: center; }
 .loc-o::placeholder { color: #B3BAC7; font-weight: 500; }
 .loc-o:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px rgba(63,182,168,.15); }
@@ -9231,3 +9231,17 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
 @media (max-width: 720px) {
   .sch .odn-bang th:nth-child(2), .sch .odn-bang td:nth-child(2), .sch .odn-bang th:nth-child(5), .sch .odn-bang td:nth-child(5) { display: table-cell; }
 }
+
+/* NEW - 3.196.1: Sale cửa hàng — GIỮ TIÊU ĐỀ khi cuộn + KHÔNG MẤT CỘT
+   · Khung bảng cao tối đa vừa màn → cuộn trong bảng, dòng tiêu đề (kèm ô lọc) luôn đứng trên cùng
+   · Ô gọn hơn (lề 8px), tiêu đề được xuống dòng, ô lọc không ép rộng cột → máy tính thấy đủ cột
+   · Màn hẹp (điện thoại) vẫn phải cuộn ngang: cột đầu (tên cửa hàng / mã) đứng yên bên trái */
+.sch .odn-bang-khung { max-height: calc(100vh - 150px); overscroll-behavior: contain; }
+.sch-hs .odn-bang-khung { max-height: calc(94vh - 160px); }
+.sch .odn-bang th, .sch .odn-bang td, .sch .odn-bang tfoot td { padding-left: 8px; padding-right: 8px; }
+.sch .odn-bang th.loc-th { white-space: normal; vertical-align: bottom; }   /* ô lọc các cột thẳng một hàng dưới đáy */
+.sch .odn-bang th { z-index: 2; }
+.sch .odn-bang thead th:first-child { position: sticky; left: 0; z-index: 3; }
+.sch .odn-bang tbody td:first-child { position: sticky; left: 0; z-index: 1; background: #fff; }
+.sch .odn-bang tbody tr:hover td:first-child { background: #F7FAFA; }
+.sch .odn-bang tbody tr:first-child td { border-top: 0; }
