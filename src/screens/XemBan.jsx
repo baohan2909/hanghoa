@@ -808,14 +808,18 @@ function VuaBan({ chuoi, spm, moi, moiId, tong, tenCon, cfg, doi, onThem, onMo, 
   const chuTon = (t) => [t.ch === null ? '' : `${t.ch <= 0 ? 'hết hàng' : 'còn ' + fmt(t.ch)} tại đây`,
     t.kv === null ? '' : `khu vực ${t.tenKv || ''} còn ${fmt(Math.max(0, t.kv))}`].filter(Boolean).join(' · ');
   const oTon = (t) => <OTon ch={t.ch} kv={t.kv} />;
+  // NEW - 3.201.0: giá trên thẻ — bán đúng giá niêm yết = giá chính; thấp hơn = giá sale (hồng) + giá niêm yết gạch; 0đ = "Tặng"
+  const giaCua = (o) => (o.gia === undefined || o.gia === null ? null : { gia: o.gia, gny: o.gny || 0, sale: o.gia > 0 && o.gny > 0 && o.gia < o.gny });
+  const chuGia = (p) => (!p ? '' : p.gia <= 0 ? 'hàng tặng 0đ' : p.sale ? `giá sale ${fmt(p.gia)}đ (niêm yết ${fmt(p.gny)}đ)` : `giá ${fmt(p.gia)}đ`);
   const phan = useMemo(() => {
     const out = []; let cur = null;
-    for (const [ms, id, g, c, ma, mm, sl, noi] of chuoi.dong) {   // noi = cửa hàng nơi đội sale đứng bán (NEW - 3.200.0)
+    // noi = cửa hàng nơi đội sale đứng bán (NEW - 3.200.0) · gia = giá bán 1 sp, gny = giá niêm yết (NEW - 3.201.0)
+    for (const [ms, id, g, c, ma, mm, sl, noi, gia, gny] of chuoi.dong) {
       const d = ngayCua(ms);
       if (!cur || cur.d !== d) { cur = { d, o: [] }; out.push(cur); }
       // dòng số lượng lớn (vd túi giấy 100 cái): hiện tối đa 24 hình + 1 ô "+ còn lại"
-      for (let i = 0; i < Math.min(sl, 24); i += 1) cur.o.push({ k: id + '#' + i, ms, id, g, c, ma, mm, noi, i, n: sl });
-      if (sl > 24) cur.o.push({ k: id + '#+', ms, id, g, c, ma, mm, noi, con: sl - 24, n: sl });
+      for (let i = 0; i < Math.min(sl, 24); i += 1) cur.o.push({ k: id + '#' + i, ms, id, g, c, ma, mm, noi, gia, gny, i, n: sl });
+      if (sl > 24) cur.o.push({ k: id + '#+', ms, id, g, c, ma, mm, noi, gia, gny, con: sl - 24, n: sl });
     }
     return out;
   }, [chuoi.dong]);
@@ -846,13 +850,13 @@ function VuaBan({ chuoi, spm, moi, moiId, tong, tenCon, cfg, doi, onThem, onMo, 
               const coTon = tn.ch !== null || tn.kv !== null;
               return (
               <button key={o.k} className={'xb-o2' + (moiId.has(o.id) ? ' moi' : '') + (o.con ? ' them' : '')} onClick={() => onMo(o.mm)}
-                aria-label={`${boNS(o.ma)} lúc ${gio(o.ms)} — ${tenCon(o.g, o.c)}${coTon ? ' — ' + chuTon(tn) : ''}`}
-                title={`${tenCon(o.g, o.c)} · ${gio(o.ms)} · ${boNS(o.ma)}${coTon ? ' · Tồn: ' + chuTon(tn) : ''}`}>
+                aria-label={`${boNS(o.ma)} lúc ${gio(o.ms)} — ${tenCon(o.g, o.c)}${giaCua(o) ? ' — ' + chuGia(giaCua(o)) : ''}${coTon ? ' — ' + chuTon(tn) : ''}`}
+                title={`${tenCon(o.g, o.c)} · ${gio(o.ms)} · ${boNS(o.ma)}${giaCua(o) ? ' · ' + chuGia(giaCua(o)) : ''}${coTon ? ' · Tồn: ' + chuTon(tn) : ''}`}>
                 <span className="tren"><b>{tenCon(o.g, o.c)}</b><time>{gio(o.ms)}</time></span>
                 <span className="anh">{o.con ? <span className="con">+{fmt(o.con)}<small>cùng lượt</small></span> : <Anh url={spm[o.mm]?.[0]} ma={o.mm} />}
                   {!o.con && o.n > 1 && <em className="xb-o-n">{o.i + 1}/{o.n}</em>}
                   {oTon(tn)}</span>
-                <span className="duoi">{boNS(o.ma)}</span>
+                <span className={'duoi' + (giaCua(o) ? ' xb-hai' : '')}><span className="ma">{boNS(o.ma)}</span><Gia p={giaCua(o)} /></span>
               </button>); })
             : p.o.map((o) => o.con ? (
               <button key={o.k} className="xb-o them" onClick={() => onMo(o.mm)}>+{fmt(o.con)}<br /><small>{boNS(o.ma)} cùng lượt</small></button>
@@ -863,7 +867,10 @@ function VuaBan({ chuoi, spm, moi, moiId, tong, tenCon, cfg, doi, onThem, onMo, 
                 <Anh url={spm[o.mm]?.[0]} ma={o.mm} />
                 {o.n > 1 && <em className="xb-o-n">{o.i + 1}/{o.n}</em>}
                 {oTon(tonCua(o))}{/* NEW - 3.199.1 */}
-                <span className="phu"><b>{boNS(o.ma)}</b><span>{gio(o.ms)} · <i style={{ background: HO_CUA[o.g]?.mau }} />{tenCon(o.g, o.c)}</span></span>
+                {/* NEW - 3.201.0: có giá → 3 dòng: mã / giá · giờ / nơi bán (tên nơi bán đủ chữ); chưa có giá → 2 dòng như cũ */}
+                <span className="phu"><b>{boNS(o.ma)}</b>{giaCua(o)
+                  ? <><span><Gia p={giaCua(o)} gon /> · {gio(o.ms)}</span><span><i style={{ background: HO_CUA[o.g]?.mau }} />{tenCon(o.g, o.c)}</span></>
+                  : <span>{gio(o.ms)} · <i style={{ background: HO_CUA[o.g]?.mau }} />{tenCon(o.g, o.c)}</span>}</span>
               </button>))}
           </div>
         </section>))}
@@ -983,6 +990,17 @@ function SoSanh({ cfg, doi, d, spm, onMo, ghimMa }) {
 }
 
 // ---------- Một dòng báo cáo (kênh / khu vực): hạng · tên · số · thanh · tăng giảm · sản phẩm bán chạy ----------
+// NEW - 3.201.0: giá gọn trên thẻ — 750k · 1,8tr · giá sale: chữ "Sale" viền hồng + giá hồng + giá niêm yết gạch (thẻ TGĐ bỏ giá gạch)
+const giaGon = (v) => (v >= 1e6 ? String(Math.round(v / 1e4) / 100).replace('.', ',') + 'tr' : Math.round(v / 1000) + 'k');
+function Gia({ p, gon }) {
+  if (!p) return null;
+  if (p.gia <= 0) return <span className="xb-gia tang">Tặng</span>;
+  return (
+    <span className={'xb-gia' + (p.sale ? ' sale' : '')}>
+      {p.sale && <small>Sale</small>}<b>{giaGon(p.gia)}</b>{p.sale && !gon && <s>{giaGon(p.gny)}</s>}
+    </span>);
+}
+
 // NEW - 3.200.0: ô tồn 2 ngăn — trái: tồn tại cửa hàng / đội (xanh · cam 1–2 · thẻ "Hết" nền hồng Nón Sơn) │ phải: KV + tồn cả khu vực
 function OTon({ ch, kv, nhan }) {
   if (ch === null && kv === null) return null;

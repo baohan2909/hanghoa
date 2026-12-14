@@ -9341,6 +9341,23 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
 .xb-dai-o .xb-ton b { padding: 0 5px; }
 .xb-ton b small { font: 600 9px/1 var(--font-body); margin-right: 2px; }   /* mục Kênh: "Tồn 6" để không lẫn với số bán ở góc trái trên */
 
+/* NEW - 3.201.0: GIÁ trên thẻ Vừa bán
+   · thẻ trợ lý: hàng dưới 2 dòng — dòng 1 mã (giữa), dòng 2 giá (giữa)
+   · giá chính: mono 700 12px --ink · giá sale: chữ "Sale" viền + chữ hồng --magenta 9.5px, giá hồng 800, giá niêm yết gạch xám #8A93A3 11px · 0đ: "Tặng" xám
+   · thẻ TGĐ: lớp phủ tối 3 dòng — mã / giá · giờ / nơi bán (đủ chữ) — giá chính trắng đậm, giá sale hồng sáng #FF8AC4; cỡ Nhỏ ẩn dòng 2 như cũ */
+.xb-o2 .duoi.xb-hai { display: flex; flex-direction: column; align-items: center; gap: 3px; padding-bottom: 7px; }
+.xb-o2 .duoi .ma { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xb-gia { display: inline-flex; align-items: baseline; gap: 4px; font: 700 12px/1.1 var(--font-mono); color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.xb-gia small { align-self: center; font: 700 9.5px/1 var(--font-body); color: var(--magenta); border: 1px solid var(--magenta); border-radius: 4px; padding: 1.5px 4px; }
+.xb-gia.sale b { color: var(--magenta); font-weight: 800; }
+.xb-gia s { font: 600 11px/1 var(--font-mono); color: #8A93A3; }
+.xb-gia.tang { font: 600 11px/1.1 var(--font-body); color: #8A93A3; }
+.xb.tro-ly.nho .xb-gia { font-size: 10.5px; gap: 3px; } .xb.tro-ly.nho .xb-gia s, .xb.tro-ly.nho .xb-gia small { display: none; }
+.xb-o .phu .xb-gia { flex: none; gap: 3px; color: #fff; font-size: 11px; font-weight: 800; }
+.xb-o .phu .xb-gia.sale b { color: #FF8AC4; }
+.xb-o .phu .xb-gia small { color: #FF8AC4; border-color: #FF8AC4; font-size: 8.5px; padding: 1px 3px; }
+.xb-o .phu .xb-gia.tang { color: rgba(255,255,255,.8); font-size: 10.5px; }
+
 /* NEW - 3.198.0: QUẢN LÝ TÀI KHOẢN — thẻ tài khoản trắng bo 14px, viền trái theo loại (trợ lý #1E5F63 · đặc biệt #14213A), số lớn hồng mono */
 .tk .tk-kpi { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .tk .odn-k b { color: var(--magenta); font-family: var(--font-mono, ui-monospace, monospace); }
