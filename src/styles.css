@@ -9303,6 +9303,8 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
 .xb-o2 .tren b { flex: 1; min-width: 0; font: 700 12px/1.3 var(--font-body); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
   overflow: hidden; min-height: 2.6em; word-break: break-word; }
 .xb-o2 .tren time { flex: none; font: 700 11.5px/1.35 var(--font-mono); color: #1E5F63; font-variant-numeric: tabular-nums; }
+/* NEW - 3.202.0: chấm màu kênh trước tên nơi bán (cùng màu chấm của giao diện cũ) — TGĐ dùng giao diện này, thấy nhiều kênh */
+.xb-o2 .tren b .xb-cham { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
 .xb-o2 .anh { position: relative; display: block; aspect-ratio: 1; background: #fff; }
 .xb-o2 .anh img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .xb-o2 .anh .con { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; background: #E9F4F2; color: #1E5F63; font: 800 20px var(--font-mono); }
