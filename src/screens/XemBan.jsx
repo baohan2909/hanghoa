@@ -12,13 +12,14 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { createPortal } from 'react-dom';
 import { sb } from '../lib/supabase.js';
 import { DateBox, Sel, isoVN } from '../lib/ui.jsx';
+import CuaHang from './XemBanCuaHang.jsx';   // NEW - 3.203.0: mục Cửa hàng (doanh thu + sức bán từng cửa hàng)
 
 const CFG = 'xb_cfg_v2';
 const KY = [['hn', 'Hôm nay'], ['hq', 'Hôm qua'], ['7', '7 ngày'], ['30', '30 ngày'], ['tn', 'Tuần này'], ['th', 'Tháng này'], ['60', '60 ngày'], ['90', '90 ngày'], ['tc', 'Chọn ngày']];
 const KY_TEN = Object.fromEntries(KY);
 const NG = [['BH', 'Nón bảo hiểm'], ['NV', 'Nón vải'], ['PK', 'Phụ kiện']];
 const NG_TEN = Object.fromEntries(NG);
-const TAB = [['tq', 'Tổng quan'], ['ban', 'Vừa bán'], ['sp', 'Sản phẩm'], ['kenh', 'Kênh'], ['kv', 'Khu vực']];
+const TAB = [['tq', 'Tổng quan'], ['ban', 'Vừa bán'], ['ch', 'Cửa hàng'], ['sp', 'Sản phẩm'], ['kenh', 'Kênh'], ['kv', 'Khu vực']];   // NEW - 3.203.0: + Cửa hàng
 const SX_SP = [
   { value: 'nhieu', label: 'Bán nhiều nhất' }, { value: 'tang', label: 'Tăng mạnh nhất' }, { value: 'giam', label: 'Giảm mạnh nhất' },
   { value: 'it', label: 'Bán ít nhất' }, { value: 'gan', label: 'Vừa bán gần nhất' }, { value: 'ma', label: 'Theo mã' }, { value: 'nhom', label: 'Theo nhóm sản phẩm' }];
@@ -370,6 +371,7 @@ const IC = {
   sp: <><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></>,
   kenh: <><path d="M5 20V10M12 20V4M19 20v-7" /></>,
   kv: <><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.800 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></>,
+  ch: <><path d="M4 9.5 5.6 4.5h12.8L20 9.5" /><path d="M4 9.5h16v10.5H4z" /><path d="M9.5 20v-5h5v5" /></>,   // NEW - 3.203.0
 };
 const Ic = ({ k }) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{IC[k]}</svg>;
 
@@ -377,7 +379,7 @@ const Ic = ({ k }) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none
 export default function XemBan({ user, dangXuat, capNhat, onThoat }) {
   const token = user.token;
   const [cfg, setCfg] = useState(() => ({ ky: 'hn', tu: '', den: '', kenh: [], kv: [], ng: ['BH', 'NV'], tab: 'tq', sxChuoi: 'moi', sxSp: 'nhieu',
-    kieuSp: 'the', buoc: 'ngay', ssTheo: 'ngay', ssTop: 20, ghim: [], mat: 'vua', co: 160, ...docCfg() }));
+    kieuSp: 'the', buoc: 'ngay', ssTheo: 'ngay', ssTop: 20, ghim: [], mat: 'vua', co: 160, chMa: '', ...docCfg() }));
   const doi = useCallback((p) => setCfg((c) => { const m = { ...c, ...p }; ghiCfg(m); return m; }), []);
   const [q, setQ] = useState('');
   const [qTre, setQTre] = useState('');
@@ -465,6 +467,11 @@ export default function XemBan({ user, dangXuat, capNhat, onThoat }) {
   const tk = useTai(cfg.tab === 'tq' && !motNgay, 'fn_xb_tk', { p_token: token, p_loc: loc, p_buoc: buoc, p_top: 12 }, khoaLoc + buoc, nhip, napX, baoLoi);
   const bcKenh = useTai(cfg.tab === 'kenh', 'fn_xb_nhom', { p_token: token, p_loc: loc, p_theo: 'kenh', p_top: 6 }, khoaLoc + 'k', nhip, napX, baoLoi);
   const bcKv = useTai(cfg.tab === 'kv', 'fn_xb_nhom', { p_token: token, p_loc: loc, p_theo: 'kv', p_top: 6 }, khoaLoc + 'v', nhip, napX, baoLoi);
+  // NEW - 3.203.0: mục Cửa hàng — chỉ theo kỳ + ngành (bỏ qua lọc kênh, ô tìm lọc ngay trên máy)
+  const chLoc = useMemo(() => ({ tu, den, ng: cfg.ng }), [tu, den, cfg.ng]);
+  const chKhoa = JSON.stringify(chLoc);
+  const chDs = useTai(cfg.tab === 'ch', 'fn_xb_ch_ds', { p_token: token, p_loc: chLoc }, chKhoa, nhip, null, baoLoi);
+  const chSp = useTai(cfg.tab === 'ch' && !!cfg.chMa, 'fn_xb_ch_sp', { p_token: token, p_loc: chLoc, p_ma_ch: cfg.chMa }, chKhoa + '|' + cfg.chMa, nhip, napX, baoLoi);
   const ssKhoa = khoaLoc + cfg.ssTheo + cfg.ssTop + cfg.ghim.join(',');
   const ss = useTai(cfg.tab === 'sp' && cfg.kieuSp === 'ss', 'fn_xb_ss',
     { p_token: token, p_loc: loc, p_theo: cfg.ssTheo, p_mm: cfg.ghim.length ? cfg.ghim : null, p_top: cfg.ssTop }, ssKhoa, nhip, napX, baoLoi);
@@ -518,6 +525,7 @@ export default function XemBan({ user, dangXuat, capNhat, onThoat }) {
 
   // ---------- kênh ----------
   const cap = useMemo(() => (kenh?.nhom || []).map((x) => x[0]), [kenh]);
+  const tabs = useMemo(() => TAB.filter(([k]) => k !== 'ch' || cap.includes('ch')), [cap]);   // NEW - 3.203.0: Cửa hàng chỉ cho tài khoản xem được kênh cửa hàng
   const hoCo = useMemo(() => HO.filter((h) => h.nhom.some((g) => cap.includes(g))), [cap]);
   const tenConMap = useMemo(() => {
     const m = {};
@@ -577,7 +585,7 @@ export default function XemBan({ user, dangXuat, capNhat, onThoat }) {
                 <i>{tong ? <>TB <u>{fmt(Math.round(tb))}</u>/ngày {tong.tong0 > 0 && <Doi sl={tong.tong} sl0={tong.tong0} />}</> : 'đang tải…'}</i></span>
             </div>
             <nav className="xb-tab" role="tablist" aria-label="Mục">
-              {TAB.map(([k, t]) => <button key={k} role="tab" aria-selected={cfg.tab === k} className={cfg.tab === k ? 'on' : ''} onClick={() => sangTab(k)}>{t}</button>)}
+              {tabs.map(([k, t]) => <button key={k} role="tab" aria-selected={cfg.tab === k} className={cfg.tab === k ? 'on' : ''} onClick={() => sangTab(k)}>{t}</button>)}
             </nav>
             <label className="xb-tim rong">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
@@ -611,13 +619,14 @@ export default function XemBan({ user, dangXuat, capNhat, onThoat }) {
           {troLy && <span className={'xb-pv' + (pham.hop_le ? '' : ' sai')} title="Phạm vi xem của tài khoản (theo chức danh)">
             {pham.hop_le ? <>{pham.kv ? pham.ten : 'Mọi khu vực'}{toi.so_ch ? <small> · {fmt(toi.so_ch)} cửa hàng</small> : null}</> : 'Chức danh chưa đúng khu vực — liên hệ quản trị'}</span>}
           {toi && !troLy && <span className="xb-pv" title="Phạm vi xem của tài khoản">Toàn bộ<small> · mọi kênh, mọi khu vực</small></span>}{/* NEW - 3.202.0 */}
+          {cfg.tab !== 'ch' && <>{/* NEW - 3.203.0: mục Cửa hàng chỉ là bán tại cửa hàng → ẩn chọn kênh */}
           {cfg.kv.length > 0 && <button className="xb-chip kv" onClick={() => doi({ kv: [] })} title="Bỏ lọc khu vực">Khu vực: {cfg.kv.join(', ')} ×</button>}
           <button className={'xb-chip' + (cfg.kenh.length === 0 ? ' on' : '')} onClick={() => { doi({ kenh: [] }); setMoCon(false); }}>Tất cả kênh</button>
           {hoCo.map((h) => {
             const on = cfg.kenh.length > 0 && hoBat(cfg.kenh, h);
             return <button key={h.k} className={'xb-chip' + (on ? ' on' : '')} aria-pressed={on}
               onClick={() => { doi({ kenh: doiHo(cfg.kenh, h, cap) }); setMoCon(false); }}><i style={{ background: h.mau }} />{h.ten}</button>;
-          })}
+          })}</>}
           <span className="xb-vach" />
           {NG.map(([k, t]) => {
             const on = cfg.ng.includes(k);
@@ -625,7 +634,7 @@ export default function XemBan({ user, dangXuat, capNhat, onThoat }) {
               onClick={() => doi({ ng: on ? cfg.ng.filter((x) => x !== k) : [...cfg.ng, k] })}>{t}</button>;
           })}
         </div>
-        {hoMot && (nhomHoMot.length > 1 || dsCon.length > 1) && (
+        {cfg.tab !== 'ch' && hoMot && (nhomHoMot.length > 1 || dsCon.length > 1) && (
           <div className="xb-hang con" role="group" aria-label={'Kênh ' + hoMot.ten}>
             <span className="xb-nhan">{hoMot.ten}:</span>
             {(dsCon.length > 5 || (dsCon.length > 1 && nhomHoMot.length > 1)) && (
@@ -654,13 +663,15 @@ export default function XemBan({ user, dangXuat, capNhat, onThoat }) {
           onMo={setChiTiet} sangTab={sangTab} moKy={moKy} />}
         {cfg.tab === 'ban' && <VuaBan chuoi={chuoi} spm={spm} moi={moi} moiId={moiId} tong={tong} tenCon={tenCon} cfg={cfg} doi={doi} troLy={theMoi} co={co} ton={tonRef.current}
           onThem={() => taiChuoi(true)} onMo={setChiTiet} />}
+        {cfg.tab === 'ch' && <CuaHang ds={chDs} sp={chSp} chMa={cfg.chMa} onChon={(m) => { doi({ chMa: m }); lenDau(); }} spm={spm} onMo={setChiTiet}
+          co={co} CoHinh={CoHinh} doi={doi} q={qTre} kyNhan={nhanKyDang} />}
         {cfg.tab === 'sp' && <SanPham tong={tong} spm={spm} cfg={cfg} doi={doi} ss={ss} onMo={setChiTiet} ghimMa={ghimMa} troLy={theMoi} co={co} />}
         {cfg.tab === 'kenh' && <BcKenh d={bcKenh} spm={spm} onMo={setChiTiet} onRieng={xemRiengKenh} />}{/* NEW - 3.200.0: bcKenh.ton = tồn mẫu tại từng cửa hàng / đội */}
         {cfg.tab === 'kv' && <BcKhuVuc d={bcKv} spm={spm} onMo={setChiTiet} onRieng={xemRiengKv} />}
       </main>
 
-      <nav className="xb-day" aria-label="Mục">
-        {TAB.map(([k, t]) => <button key={k} className={cfg.tab === k ? 'on' : ''} aria-current={cfg.tab === k ? 'page' : undefined} onClick={() => sangTab(k)}><Ic k={k} /><span>{t}</span></button>)}
+      <nav className="xb-day" aria-label="Mục" style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}>
+        {tabs.map(([k, t]) => <button key={k} className={cfg.tab === k ? 'on' : ''} aria-current={cfg.tab === k ? 'page' : undefined} onClick={() => sangTab(k)}><Ic k={k} /><span>{t}</span></button>)}
       </nav>
 
       {chiTiet && <ChiTiet token={token} loc={loc} mm={chiTiet} sp={spm[chiTiet]} ghim={cfg.ghim} onGhim={ghimMa} onDong={() => setChiTiet(null)} />}
