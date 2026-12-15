@@ -1,7 +1,7 @@
 // =====================================================================================================
 // NEW - 3.203.0: THEO DÕI HÀNG BÁN — mục "CỬA HÀNG"
 //   1) Thẻ DOANH THU của phạm vi xem (trợ lý: khu vực · TGĐ: toàn bộ) — TB/ngày, so kỳ trước, doanh thu gồm gì (ngành, giá chính/sale)
-//   2) Bảng xếp hạng cửa hàng theo doanh thu + tình trạng hàng (đứt hàng / sắp hết / không bán)
+//   2) Bảng xếp hạng cửa hàng theo doanh thu + tình trạng hàng (hết hàng / sắp hết — 3.203.1 bỏ cột Sale, Đủ bán, Không bán)
 //   3) Bấm 1 cửa hàng → HỒ SƠ: doanh thu gồm gì (ngành, giá, theo ngày/giờ, top mẫu) + SỨC BÁN TỪNG MẪU (30 ngày gần nhất),
 //      tồn, đủ bán, so trung bình khu vực, từng size.
 // Máy chủ: fn_xb_ch_ds (bảng) · fn_xb_ch_sp (hồ sơ) — sql/342_xb_cua_hang.sql
@@ -33,12 +33,12 @@ const soNgayGiua = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a 
 const NGUONG_SAP = 7;
 const NGUONG_CHAM = 60;
 const SB = {
-  dut: ['Đứt hàng', 'Đang bán nhưng cửa hàng đã hết tồn — cần bổ sung'],
+  dut: ['Hết hàng', 'Đang bán nhưng cửa hàng đã hết tồn — cần bổ sung'],   // 3.203.1: "Đứt hàng" → "Hết hàng" theo anh Hân
   sap: ['Sắp hết', `Tồn chỉ đủ bán ${NGUONG_SAP} ngày hoặc ít hơn`],
   on: ['Bán ổn', `Tồn đủ bán ${NGUONG_SAP + 1}–${NGUONG_CHAM} ngày`],
   cham: ['Bán chậm', `Tồn đủ bán hơn ${NGUONG_CHAM} ngày`],
   khong: ['Không bán', 'Có tồn nhưng 30 ngày qua không bán được'],
-  xong: ['Đã hết', 'Hết tồn, 30 ngày qua không bán'],
+  xong: ['Ngừng bán', 'Hết tồn và 30 ngày qua không bán'],
 };
 const SB_THU_TU = ['dut', 'sap', 'on', 'cham', 'khong', 'xong'];
 const sucBan = (ton, sl30) => (sl30 > 0 ? (ton <= 0 ? 'dut' : ton * 30 / sl30 <= NGUONG_SAP ? 'sap' : ton * 30 / sl30 <= NGUONG_CHAM ? 'on' : 'cham')
@@ -186,7 +186,7 @@ function BangCh({ d, onChon, kyNhan }) {
         </div>
         <div className="xbc-dt-c">
           <div><small>Tồn tại cửa hàng</small><b>{fmt(T.ton)}</b><em>đủ bán ≈ {chuDu(duBan(T.ton, T.sl30))}</em></div>
-          <div className="do"><small>Mẫu đứt hàng</small><b>{fmt(T.dut)}</b><em>đang bán mà hết tồn</em></div>
+          <div className="do"><small>Mẫu hết hàng</small><b>{fmt(T.dut)}</b><em>đang bán mà hết tồn</em></div>
           <div><small>Mẫu không bán 30 ngày</small><b>{fmt(T.khong)}</b><em>{fmt(T.ton_khong)} sp đang nằm kho</em></div>
         </div>
       </section>
@@ -209,9 +209,8 @@ function BangCh({ d, onChon, kyNhan }) {
                 <span className="h2">TB {tien(x.dt / n)}/ngày <Tang a={x.dt} b={x.dt0} co={coKy0} /> · {fmt(x.sl)} sp · {fmt(x.don)} đơn{dsKv.length > 1 ? ` · ${x.kv}` : ''}</span>
                 <span className="h3">
                   <span>Tồn {fmt(x.ton)}</span>
-                  {x.dut > 0 && <i className="xbc-sb s-dut">Đứt {fmt(x.dut)}</i>}
+                  {x.dut > 0 && <i className="xbc-sb s-dut">Hết hàng {fmt(x.dut)}</i>}
                   {x.sap > 0 && <i className="xbc-sb s-sap">Sắp hết {fmt(x.sap)}</i>}
-                  {x.khong > 0 && <i className="xbc-sb s-khong">Không bán {fmt(x.khong)}</i>}
                 </span>
               </button></li>))}
             {!hang2.length && <li className="trong">Không có cửa hàng nào khớp.</li>}
@@ -228,20 +227,16 @@ function BangCh({ d, onChon, kyNhan }) {
                 <Th k="sl" sx={sx} onSx={setSx}>Sản phẩm</Th>
                 <Th k="don" sx={sx} onSx={setSx}>Đơn</Th>
                 <Th k="gtb" sx={sx} onSx={setSx}>Giá TB / sp</Th>
-                <Th k="pSale" sx={sx} onSx={setSx} title="Tỷ lệ doanh thu từ hàng bán giá sale">Sale</Th>
                 <Th k="ton" sx={sx} onSx={setSx}>Tồn</Th>
-                <Th k="du" sx={sx} onSx={setSx} title="Tồn chia sức bán 30 ngày">Đủ bán</Th>
-                <Th k="dut" sx={sx} onSx={setSx} title={SB.dut[1]}>Đứt hàng</Th>
+                <Th k="dut" sx={sx} onSx={setSx} title={SB.dut[1]}>Hết hàng</Th>
                 <Th k="sap" sx={sx} onSx={setSx} title={SB.sap[1]}>Sắp hết</Th>
-                <Th k="khong" sx={sx} onSx={setSx} title={SB.khong[1]}>Không bán</Th>
               </tr></thead>
               <tbody>
                 <tr className="tong">
                   <td /><td className="trai">Tổng {fmt(loc.length)} cửa hàng</td>
                   <td><b>{tien(T.dt)}</b></td><td>{tien(T.dt / n)}</td><td><Tang a={T.dt} b={T.dt0} co={coKy0} /></td>
                   <td>{fmt(T.sl)}</td><td>{fmt(T.don)}</td><td>{T.sl > 0 ? tien(T.dt / T.sl) : '—'}</td>
-                  <td>{T.dt > 0 ? Math.round(T.dt_sale / T.dt * 100) + '%' : '—'}</td>
-                  <td>{fmt(T.ton)}</td><td>{chuDu(duBan(T.ton, T.sl30))}</td><td>{fmt(T.dut)}</td><td>{fmt(T.sap)}</td><td>{fmt(T.khong)}</td>
+                  <td>{fmt(T.ton)}</td><td>{fmt(T.dut)}</td><td>{fmt(T.sap)}</td>
                 </tr>
                 {hang2.map((x) => (
                   <tr key={x.ma} onClick={() => onChon(x.ma)} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') onChon(x.ma); }}>
@@ -252,16 +247,14 @@ function BangCh({ d, onChon, kyNhan }) {
                     <td><Tang a={x.dt} b={x.dt0} co={coKy0} /></td>
                     <td>{fmt(x.sl)}</td><td>{fmt(x.don)}</td>
                     <td>{x.sl > 0 ? tien(x.dt / x.sl) : '—'}</td>
-                    <td>{x.dt > 0 ? Math.round(x.dt_sale / x.dt * 100) + '%' : '—'}</td>
-                    <td>{fmt(x.ton)}</td><td>{chuDu(duBan(x.ton, x.sl30))}</td>
+                    <td>{fmt(x.ton)}</td>
                     <td>{x.dut > 0 ? <i className="xbc-sb s-dut">{fmt(x.dut)}</i> : '—'}</td>
                     <td>{x.sap > 0 ? <i className="xbc-sb s-sap">{fmt(x.sap)}</i> : '—'}</td>
-                    <td>{x.khong > 0 ? fmt(x.khong) : '—'}</td>
                   </tr>))}
               </tbody>
             </table>
           </div>)}
-        <p className="xb-ghi">Doanh thu = giá bán tại quầy × số lượng, đã trừ hàng trả. Kỳ đang chọn ở thanh thời gian phía trên. Đứt hàng / sắp hết / không bán tính trên 30 ngày gần nhất và tồn lúc {d.luc_ton ? new Date(d.luc_ton).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '—'}. Bấm một cửa hàng để xem chi tiết.</p>
+        <p className="xb-ghi">Doanh thu = giá bán tại quầy × số lượng, đã trừ hàng trả. Kỳ đang chọn ở thanh thời gian phía trên. Hết hàng / sắp hết tính trên 30 ngày gần nhất và tồn lúc {d.luc_ton ? new Date(d.luc_ton).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '—'}. Bấm một cửa hàng để xem chi tiết.</p>
       </section>
     </div>);
 }
@@ -337,7 +330,7 @@ function HoSo({ d, ds, chMa, onChon, spm, onMo, co, CoHinh, doi, q, kyNhan }) {
         <div className="xb-kpi"><small>Tồn tại cửa hàng</small><b>{fmt(tonTong)}</b>
           <em>{fmt(sp.filter((x) => x.ton > 0).length)} mẫu · đủ bán ≈ {chuDu(duBan(tonTong, tq.sl30))}</em></div>
         <button className={'xb-kpi do' + (loc === 'dut' ? ' on' : '')} onClick={() => setLoc(loc === 'dut' ? '' : 'dut')}>
-          <small>Mẫu đứt hàng</small><b>{fmt(dem.dut)}</b><em>đang bán mà hết tồn · bấm để lọc</em></button>
+          <small>Mẫu hết hàng</small><b>{fmt(dem.dut)}</b><em>đang bán mà hết tồn · bấm để lọc</em></button>
         <button className={'xb-kpi' + (loc === 'khong' ? ' on' : '')} onClick={() => setLoc(loc === 'khong' ? '' : 'khong')}>
           <small>Mẫu không bán 30 ngày</small><b>{fmt(dem.khong)}</b><em>{fmt(tonKhong)} sp nằm kho · bấm để lọc</em></button>
       </div>

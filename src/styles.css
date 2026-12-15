@@ -9439,7 +9439,7 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
    NEW - 3.203.0: THEO DÕI HÀNG BÁN — mục "CỬA HÀNG" (.xbc-*)
    · Thẻ DOANH THU ở đầu mục: số lớn hồng --magenta mono 38px, số đầy đủ xám nhỏ, TB/ngày + so kỳ trước, cơ cấu ngành / giá (thanh xếp chồng)
    · Bảng xếp hạng cửa hàng: tiêu đề bấm sắp xếp, số căn giữa, hàng Tổng nền #F6F5F1, cột doanh thu có thanh tỉ lệ hồng nhạt phía sau số
-   · Màu sức bán (chữ + nền): Đứt hàng = nền hồng Nón Sơn chữ trắng · Sắp hết #FFF3DC/#8A5300 · Bán ổn #E9F4F2/#1E5F63
+   · Màu sức bán (chữ + nền): Hết hàng (trước là Đứt hàng) = nền hồng Nón Sơn chữ trắng · Sắp hết #FFF3DC/#8A5300 · Bán ổn #E9F4F2/#1E5F63
      · Bán chậm #F3EEE2/#7A6A45 · Không bán #EEF0F3/#5B6474 · Đã hết #F4F4F2/#9AA3B2 — viền đầu thẻ sản phẩm cùng màu đậm
    · Ngành: Mũ bảo hiểm #1E5F63 · Nón vải #3FB6A8 · Phụ kiện #C9B38A — không xanh dương / tím
    ===================================================================================================== */
