@@ -14,7 +14,7 @@ thiết kế: nêu rõ tên class, mã màu, kích thước, gradient, hiệu �
 ## 1. Dự án
 
 - Tên hiển thị **ĐIỀU PHỐI HÀNG HÓA** (tên cũ NS FLOW đã bỏ).
-- Repo GitHub Pages: `hanghoa` (baohan2909.github.io/hanghoa/), React + Vite, PWA.
+- Repo GitHub Pages: `hanghoa`, tên miền **https://dphh.nonson.vn** (từ 15/12/2026; link cũ baohan2909.github.io/hanghoa/ tự chuyển sang). React + Vite, PWA. `base: './'` — KHÔNG đặt lại `/hanghoa/` (vỡ app trên tên miền riêng). APP_URL trong edge `nhanh`, `tiktok-shop` vẫn trỏ link cũ (vẫn chạy nhờ chuyển hướng), lần sửa sau đổi sang dphh.nonson.vn.
 - Supabase Pro, schema **`chiahang`** — tuyệt đối không đổi tên schema.
 - Đồng bộ: Google Apps Script đọc Google Sheets → Supabase, chạy mỗi giờ.
 - Mã đơn Odoo: `NS-{id}`. Mã lệnh điều chuyển ngang: `DPyyyymmdd-HHmm`.
