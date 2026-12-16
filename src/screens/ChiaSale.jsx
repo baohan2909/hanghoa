@@ -296,7 +296,16 @@ export default function ChiaSale() {
     else if (k === 'ArrowUp') { e.preventDefault(); diChuyen(r - 1, c); }
     else if (k === 'ArrowRight') { e.preventDefault(); diChuyen(r, c + 1); }
     else if (k === 'ArrowLeft') { e.preventDefault(); diChuyen(r, c - 1); }
-  }, [diChuyen]);
+    else if (k === 'Tab') {
+      // NEW - 3.209.2: Tab = CHÉP số ô đang đứng sang ô bên phải rồi sang ô đó (bấm Tab liên tiếp = chép cho các cửa hàng kế tiếp)
+      //   Shift+Tab = sang trái, không chép. Ô đang trống thì chỉ sang phải, không xoá ô bên phải.
+      e.preventDefault();
+      if (e.shiftKey) { diChuyen(r, c - 1); return; }
+      const p = hangRef.current[r]; const m = cotRef.current[c + 1]; const v = String(e.currentTarget.value || '').replace(/\D/g, '');
+      if (p && m && v) datSo(p.barcode, m, v);
+      diChuyen(r, c + 1);
+    }
+  }, [diChuyen, datSo]);
   // dán khối số từ Excel: điền từ ô đang đứng sang phải / xuống dưới
   const dan = useCallback((e, r, c) => {
     const t = e.clipboardData?.getData('text') || '';
@@ -565,7 +574,7 @@ export default function ChiaSale() {
           {vuot.length > 0 && <span className="vuot">⚠ {vuot.length} mã vượt tồn</span>}
           <small>{giuTt?.ok === false ? <span className="cs-giu loi">● Chưa giữ được hàng trên hệ thống ({giuTt.loi}) — người khác chưa thấy số anh đang chia</span>
             : giuTt?.ok ? <span className="cs-giu">● Đang giữ {fmt(giuTt.toi?.tong || 0)} sp cho anh{giuTt.nguoi_khac ? ` · ${giuTt.nguoi_khac} người khác đang chia cùng kho (số "−" dưới cột Tồn)` : ''} · bỏ dở {Math.round((giuTt.phut || 240) / 60)} giờ không thao tác thì tự trả</span>
-            : null}{' '}Mỗi (kho nguồn × cửa hàng) = 1 đơn · Enter / mũi tên để đi ô · dán được khối số từ Excel</small>
+            : null}{' '}Mỗi (kho nguồn × cửa hàng) = 1 đơn · Enter / mũi tên để đi ô · Tab chép số sang ô phải · dán được khối số từ Excel</small>
         </div>
         <button className="odn-nut-phu" onClick={() => xuatExcel()} disabled={!tongTat}>Xuất Excel</button>
         {odoo
