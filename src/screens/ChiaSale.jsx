@@ -204,6 +204,18 @@ export default function ChiaSale() {
     });
     return o;
   }, [nhom, hangDu, sl, cot, thamChieu]);
+  // NEW - 3.208.1: mọi tổng trên đầu bảng tính theo ĐÚNG các mã đang hiện (chọn Mũ bảo hiểm → chỉ cộng mũ bảo hiểm)
+  const tk = useMemo(() => {
+    const ch = {}; cot.forEach((m) => { ch[m] = { co: 0, ban: 0, chia: 0 }; });
+    let ton = 0, chia = 0, soMa = 0, rb = 0, rt = 0, rtb = 0;
+    hangDu.forEach((p) => {
+      ton += Math.max(0, p.ton); let c = 0;
+      cot.forEach((m) => { const v = sl[p.barcode]?.[m] || 0; const x = ch[m]; x.co += tonCh[m]?.o[p.i] || 0; x.ban += ban?.ch[m]?.b.get(p.barcode) || 0; x.chia += v; c += v; });
+      chia += c; if (c) soMa++;
+      const r = thamChieu(p); if (r) { rb += r.b; rt += r.t; rtb += r.tb; }
+    });
+    return { ch, ton, chia, soMa, rb, rt, rtb };
+  }, [hangDu, cot, sl, tonCh, ban, thamChieu]);
   const coLoc = !!(ng || mau || nhanh.some((k) => k !== 'con') || Object.values(locCot).some((v) => String(v || '').trim()));
   const boMoiLoc = () => { setNg(''); setMau(''); setNhanh(['con']); setLocCot({}); setSapCot(null); };
   const datLocCot = (k, v) => setLocCot((c) => { const z = { ...c }; if (String(v || '').trim()) z[k] = v; else delete z[k]; return z; });
@@ -395,10 +407,10 @@ export default function ChiaSale() {
           → <input type="date" value={ky.den} onChange={(e) => setKy({ ...ky, den: e.target.value })} aria-label="Đến ngày" /></span>}
         <span className="cs-tc-mo">{!tcHieu ? 'Bấm tên một cửa hàng trên đầu cột để xem số bán + tồn của cửa hàng đó'
           : dangBan && !ban ? 'Đang tải số bán…'
-          : tcHieu === '*' ? <>Cộng {cot.length} cửa hàng · bán <b>{fmt(cot.reduce((t, m) => t + (ban?.ch[m]?.t || 0), 0))}</b> · {kyNgan}</>
-          : !tcInfo || !tcInfo.n ? <>{chMap[tcHieu]?.bd ? 'Chưa có ngày bán trong kỳ' : 'Chưa triển khai — chưa có số bán sale'} · tồn cửa hàng <b>{fmt(tonCh[tcHieu]?.t || 0)}</b></>
-          : <>{ngayVN(tcInfo.tu)} → {ngayVN(tcInfo.den)} · {tcInfo.n} ngày · bán <b>{fmt(tcInfo.t)}</b> · <b>{fmt1(tcInfo.t / tcInfo.n)}</b>/ngày · tồn cửa hàng <b>{fmt(tonCh[tcHieu]?.t || 0)}</b></>}
-          {dangBan && ban ? ' · đang cập nhật…' : ''}</span>
+          : tcHieu === '*' ? <>Cộng {cot.length} cửa hàng · {kyNgan} · bán <b>{fmt(tk.rb)}</b> · <b>{fmt1(tk.rtb)}</b>/ngày · tồn cửa hàng <b>{fmt(tk.rt)}</b></>
+          : !tcInfo || !tcInfo.n ? <>{chMap[tcHieu]?.bd ? 'Chưa có ngày bán trong kỳ' : 'Chưa triển khai — chưa có số bán sale'} · tồn cửa hàng <b>{fmt(tk.rt)}</b></>
+          : <>{ngayVN(tcInfo.tu)} → {ngayVN(tcInfo.den)} · {tcInfo.n} ngày · bán <b>{fmt(tk.rb)}</b> · <b>{fmt1(tk.rb / tcInfo.n)}</b>/ngày · tồn cửa hàng <b>{fmt(tk.rt)}</b></>}
+          {tcHieu && coLoc ? <i className="cs-tc-loc"> · theo các mã đang hiện</i> : null}{dangBan && ban ? ' · đang cập nhật…' : ''}</span>
       </div>}
 
       {!d ? <div className="odn-trong">{dang ? 'Đang tải hàng sale và tồn kho…' : 'Chưa có dữ liệu'}</div> : (
@@ -419,18 +431,21 @@ export default function ChiaSale() {
                   loc={locCot.con} onLoc={(v) => datLocCot('con', v)} giaTri={() => sp.map((p) => p.ton - tongSp(p.barcode))} />
                 {tcHieu && <ThCot k="rb" className="g c-rb cs-tcc" sap={sapCot} onSap={setSapCot} loc={locCot.rb} onLoc={(v) => datLocCot('rb', v)} giaTri={() => sp.map((p) => thamChieu(p)?.b || 0)}
                   nhan="Bán (tham chiếu)" title={`Số bán ${kyNgan} của ${tcHieu === '*' ? 'các cửa hàng đang chia' : chMap[tcHieu]?.ten || tcHieu} — dòng nhỏ: trung bình / ngày`}
-                  ten={<span className="cs-tcd"><i>{tcHieu === '*' ? 'Σ cột' : tenGon(chMap[tcHieu]?.ten || tcHieu)}</i>Bán</span>} />}
+                  ten="Bán" />}
                 {tcHieu && <ThCot k="rt" className="g c-rt cs-tcc" sap={sapCot} onSap={setSapCot} loc={locCot.rt} onLoc={(v) => datLocCot('rt', v)} giaTri={() => sp.map((p) => thamChieu(p)?.t || 0)}
-                  nhan="Tồn cửa hàng (tham chiếu)" title="Tồn hiện tại tại cửa hàng tham chiếu" ten={<span className="cs-tcd"><i>{kyNgan}</i>Tồn CH</span>} />}
+                  nhan="Tồn cửa hàng (tham chiếu)" title={`Tồn hiện tại tại ${tcHieu === '*' ? 'các cửa hàng đang chia' : chMap[tcHieu]?.ten || tcHieu}`} ten="Tồn CH" />}
                 {cot.map((m) => {
                   const ch = chMap[m] || { ten: m };
                   return (
                     <th key={m} className={'c-ch' + (tcHieu === m ? ' tc-on' : '')} onClick={() => setTc(m)}
                       title={`${ch.ten} (${m})${ch.kv ? ' · ' + ch.kv : ''}${ch.nhom ? ' · ' + NHOM[ch.nhom] : ''}\nBấm để xem số bán + tồn của cửa hàng này ở cột Tham chiếu`}>
-                      <span className="ten">{tenGon(ch.ten)}</span>
+                      <span className="ten"><span>{tenGon(ch.ten)}</span></span>
                       <span className="phu">{tinhCua(ch.ten) || m}{ch.nhom ? ' · N' + ch.nhom : ''}</span>
-                      <span className="co" title="Tồn hàng sale đang có tại cửa hàng">có {fmt(tonCh[m]?.t || 0)}</span>
-                      <span className="co bn" title={`Bán ${kyNgan}${ban?.ch[m]?.n ? ` (${ban.ch[m].n} ngày) · trung bình ${fmt1(ban.ch[m].t / ban.ch[m].n)}/ngày` : ''}`}>{ban?.ch[m]?.n ? <>bán <em>{fmt(ban.ch[m].t)}</em></> : chMap[m]?.bd ? 'chưa bán' : 'chưa TK'}</span>
+                      <span className="so">
+                        <span title="Tồn hàng sale tại cửa hàng (các mã đang hiện)"><i>có</i>{fmt(tk.ch[m]?.co || 0)}</span>
+                        <span className="bn" title={ban?.ch[m]?.n ? `Bán ${kyNgan} (${ban.ch[m].n} ngày, các mã đang hiện) · trung bình ${fmt1((tk.ch[m]?.ban || 0) / ban.ch[m].n)}/ngày` : chMap[m]?.bd ? 'Chưa có số bán trong kỳ' : 'Chưa triển khai'}>
+                          <i>bán</i>{ban?.ch[m]?.n ? fmt(tk.ch[m]?.ban || 0) : '–'}</span>
+                      </span>
                       <button className="bo" onClick={(e) => { e.stopPropagation(); boCh(m); }} aria-label={'Bỏ cột ' + m} tabIndex={-1}>×</button>
                     </th>);
                 })}
@@ -448,13 +463,13 @@ export default function ChiaSale() {
               </tr>
               <tr className="tong">
                 <th className="g c-stt">Σ</th>
-                <th className="g c-sp l">Tổng chia <small>{fmt(soMaChia)} mã · {cot.length} cửa hàng</small></th>
-                <th className="g c-ton" title="Tổng tồn các mã đang hiện">{fmt(hangDu.reduce((t, p) => t + Math.max(0, p.ton), 0))}</th>
-                <th className="g c-chia"><b>{fmt(tongTat)}</b></th>
-                <th className="g c-con" />
-                {tcHieu && <th className="g c-rb cs-tcc" title={`Tổng bán ${kyNgan}`}><b className="on-tc">{fmt(hangDu.reduce((t, p) => t + (thamChieu(p)?.b || 0), 0))}</b></th>}
-                {tcHieu && <th className="g c-rt cs-tcc" title="Tổng tồn cửa hàng các mã đang hiện">{fmt(hangDu.reduce((t, p) => t + (thamChieu(p)?.t || 0), 0))}</th>}
-                {cot.map((m) => <th key={m} className="c-ch"><b className={tongCh[m] ? 'on' : ''}>{fmt(tongCh[m] || 0)}</b></th>)}
+                <th className="g c-sp l" title={coLoc ? `Theo các mã đang hiện — toàn bộ đã chia: ${fmt(tongTat)} sản phẩm (xem thanh dưới cùng)` : ''}>Tổng <small>{coLoc ? 'theo lọc · ' : ''}{fmt(tk.soMa)} mã chia</small></th>
+                <th className="g c-ton" title="Tổng tồn kho sale các mã đang hiện">{fmt(tk.ton)}</th>
+                <th className="g c-chia"><b>{fmt(tk.chia)}</b></th>
+                <th className="g c-con">{tk.chia ? fmt(tk.ton - tk.chia) : ''}</th>
+                {tcHieu && <th className="g c-rb cs-tcc" title={`Tổng bán ${kyNgan} các mã đang hiện`}><b className="on-tc">{fmt(tk.rb)}</b></th>}
+                {tcHieu && <th className="g c-rt cs-tcc" title="Tổng tồn cửa hàng các mã đang hiện">{fmt(tk.rt)}</th>}
+                {cot.map((m) => <th key={m} className="c-ch"><b className={tk.ch[m]?.chia ? 'on' : ''}>{fmt(tk.ch[m]?.chia || 0)}</b></th>)}
               </tr>
             </thead>
             <tbody>
