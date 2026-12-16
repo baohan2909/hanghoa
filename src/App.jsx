@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, useCallback, lazy, Suspense, createContext, useContext, Component } from 'react';
 import { sb } from './lib/supabase.js';
-import { IcPulse, IcCart, IcCheck, IcSplit, IcTruck, IcGear, IcClock, IcBox, IcAlert, IcSearch, IcOut, IcTrophy, IcRadar, IcChat2, IcTeam, IcGuiLen, IcTui, IcOnline, IcChiaOnl, IcCot, IcTem, IcGoi, IcShield, IcIn } from './lib/icons.jsx';
+import { IcPulse, IcCart, IcCheck, IcSplit, IcTruck, IcGear, IcClock, IcBox, IcAlert, IcSearch, IcOut, IcTrophy, IcRadar, IcChat2, IcTeam, IcGuiLen, IcTui, IcOnline, IcChiaOnl, IcCot, IcTem, IcGoi, IcShield, IcIn, IcTag } from './lib/icons.jsx';
 import Login from './screens/Login.jsx';
 import XinHang from './screens/XinHang.jsx';
 import { OdooHost } from './lib/OdooHop.jsx';
@@ -37,8 +37,10 @@ const DonTikTokLienHe = lazy(() => import('./screens/DonTikTokLienHe.jsx'));   /
 const SaleCuaHang = lazy(() => import('./screens/SaleCuaHang.jsx'));           // NEW - 3.185.0 Báo cáo Sale cửa hàng
 const QuanTri = lazy(() => import('./screens/QuanTri.jsx'));
 const QuanLyTaiKhoan = lazy(() => import('./screens/QuanLyTaiKhoan.jsx'));   // NEW - 3.198.0 Quản lý tài khoản (trợ lý khu vực · SQL 336)                   // NEW - 3.187.0 Quản Trị (mở bằng key, SQL 330)
-const ChiaHang = lazy(() => import('./screens/ChiaHang.jsx'));   // NEW - 3.206.0: mục Chia hàng gom 4 loại chia
-const CHIA_MA = ['chiahang', 'chiamoi', 'doisale', 'chiaonline', 'chiasale'];
+const ChiaHangMoi = lazy(() => import('./screens/ChiaHangMoi.jsx'));
+const DoiSale = lazy(() => import('./screens/DoiSale.jsx'));
+const ChiaOnline = lazy(() => import('./screens/ChiaOnline.jsx'));   // NEW - 3.157 Chia hàng Online
+const ChiaSale = lazy(() => import('./screens/ChiaSale.jsx'));       // NEW - 3.206.0 Chia hàng cửa hàng sale (SQL 344)
 
 const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
@@ -56,12 +58,11 @@ export const MENU = [   // NEW - 3.187.0: export để Nhật ký Quản Trị �
     { id: 'xinhang',   ten: 'Đề nghị hàng',   Ic: IcCart,  roles: ['CH', 'DIEU_PHOI', 'ADMIN'] },
     { id: 'duyet',     ten: 'Điều phối',      Ic: IcCheck, roles: ['DIEU_PHOI', 'ADMIN'] },
     { id: 'ycdp',      ten: 'Yêu cầu ĐP',     Ic: IcCart,  roles: ['DIEU_PHOI', 'KHO', 'ADMIN'] },
-    // NEW - 3.206.0: gom 4 loại chia hàng về 1 mục "Chia hàng" (thẻ bên trong) — các mã màn cũ vẫn mở được (an: ẩn khỏi menu)
-    { id: 'chiahang',  ten: 'Chia hàng',      Ic: IcSplit, roles: ['DIEU_PHOI', 'ADMIN'] },
-    { id: 'chiamoi',   ten: 'Chia hàng mới',  Ic: IcSplit, roles: ['DIEU_PHOI', 'ADMIN'], an: true },
-    { id: 'doisale',   ten: 'Chia hàng đội sale', Ic: IcTeam,  roles: ['DIEU_PHOI', 'ADMIN'], an: true },
-    { id: 'chiaonline', ten: 'Chia hàng online', Ic: IcChiaOnl, roles: ['DIEU_PHOI', 'ADMIN'], an: true },   // NEW - 3.157
-    { id: 'chiasale',  ten: 'Chia hàng cửa hàng sale', Ic: IcSplit, roles: ['DIEU_PHOI', 'ADMIN'], an: true },   // NEW - 3.206.0 (SQL 344)
+    // NEW - 3.206.1: 4 loại chia hàng nằm thẳng trên menu trái, cùng nhóm CHIA HÀNG
+    { id: 'chiamoi',   ten: 'Chia hàng mới',  Ic: IcSplit, roles: ['DIEU_PHOI', 'ADMIN'] },
+    { id: 'doisale',   ten: 'Chia hàng đội sale', Ic: IcTeam,  roles: ['DIEU_PHOI', 'ADMIN'] },
+    { id: 'chiaonline', ten: 'Chia hàng online', Ic: IcChiaOnl, roles: ['DIEU_PHOI', 'ADMIN'] },   // NEW - 3.157
+    { id: 'chiasale',  ten: 'Chia hàng cửa hàng sale', Ic: IcTag, roles: ['DIEU_PHOI', 'ADMIN'] },   // NEW - 3.206.0 (SQL 344)
   ]},
   { nhom: 'KHO & ĐƠN', items: [
     { id: 'kho',       ten: 'Kho tổng',       Ic: IcBox,   roles: ['KHO', 'DIEU_PHOI', 'ADMIN'] },
@@ -322,7 +323,7 @@ export default function App() {
   if (baoTri?.khoa) return <ManBaoTri bt={baoTri} user={user} onKiem={hoiBaoTri} dangXuat={dangXuat} />;
 
   const Screen = { dashboard: Dashboard, xinhang: XinHang, duyet: Duyet, kho: Kho, lich: Lich, dautruong: DauTruong,
-    giamsat: GiamSat, chiamoi: ChiaHang, doisale: ChiaHang, chiahang: ChiaHang, chiasale: ChiaHang, dacbiet: DacBiet, online: TheoDoiOnline, vandon: VanDon, thamso: ThamSo, doisoat: DoiSoat, ycdp: YeuCauDieuPhoi, chatluong: ChatLuongDN, dieuhanh: PhongDieuHanh, baocaotg: BaoCaoTelegram, odoo: OdooDon, tiktok: TikTokShop, banonline: BanOnline, tonkd: TonKho, huongdan: HuongDan, chiaonline: ChiaHang, baocaohh: BaoCaoHH, inbcch: InBaoCaoCH, phieunhap: DoiSoatKhoNhanh, ttlienhe: DonTikTokLienHe, salech: SaleCuaHang, quantri: QuanTri, taikhoan: QuanLyTaiKhoan }[tab]
+    giamsat: GiamSat, chiamoi: ChiaHangMoi, doisale: DoiSale, chiasale: ChiaSale, chiahang: ChiaHangMoi, dacbiet: DacBiet, online: TheoDoiOnline, vandon: VanDon, thamso: ThamSo, doisoat: DoiSoat, ycdp: YeuCauDieuPhoi, chatluong: ChatLuongDN, dieuhanh: PhongDieuHanh, baocaotg: BaoCaoTelegram, odoo: OdooDon, tiktok: TikTokShop, banonline: BanOnline, tonkd: TonKho, huongdan: HuongDan, chiaonline: ChiaOnline, baocaohh: BaoCaoHH, inbcch: InBaoCaoCH, phieunhap: DoiSoatKhoNhanh, ttlienhe: DonTikTokLienHe, salech: SaleCuaHang, quantri: QuanTri, taikhoan: QuanLyTaiKhoan }[tab]
     || (user.vai_tro === 'KHO' ? Kho : XinHang);
   const tabDem = user.vai_tro === 'KHO' ? 'kho' : 'duyet';
   const chonTab = (id) => { setTab(id); setMoMenu(false); };
@@ -350,13 +351,13 @@ export default function App() {
       </div>
       <div className="side-nav">
       {MENU.map((g) => {
-        const items = g.items.filter((t) => t.roles.includes(user.vai_tro) && !t.an);   // NEW - 3.206.0: an = chỉ mở qua mục gộp
+        const items = g.items.filter((t) => t.roles.includes(user.vai_tro));
         if (!items.length) return null;
         return (
           <div key={g.nhom}>
             <div className="side-group">{gon ? '·' : g.nhom}</div>
             {items.map(({ id, ten, Ic }) => (
-              <button key={id} className={'side-item' + (tab === id || (id === 'chiahang' && CHIA_MA.includes(tab)) ? ' on' : '')}
+              <button key={id} className={'side-item' + (tab === id ? ' on' : '')}
                 onClick={() => chonTab(id)} title={gon ? ten : undefined}>
                 <Ic /><span className="side-txt">{ten}</span>
                 {id === tabDem && choXuLy > 0 && <span className="badge-dot">{choXuLy}</span>}
@@ -399,7 +400,7 @@ export default function App() {
           </div>
           <DaiBaoTri bt={baoTri} chonTab={user.vai_tro === 'ADMIN' ? chonTab : null} />
           <main className="main" data-tab={tab}>
-            <ErrBound key={CHIA_MA.includes(tab) ? 'chiahang' : tab}><Suspense fallback={<div className="card" style={{ padding: 34, textAlign: 'center', color: 'var(--ink-2)' }}>Đang mở màn hình…</div>}>
+            <ErrBound key={tab}><Suspense fallback={<div className="card" style={{ padding: 34, textAlign: 'center', color: 'var(--ink-2)' }}>Đang mở màn hình…</div>}>
               <Screen chonTab={chonTab} tab={tab} />
             </Suspense></ErrBound>
           </main>

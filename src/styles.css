@@ -82,6 +82,7 @@ input, select { font-family: inherit; font-size: 14px; }
 .sidebar.gon .side-user { margin-top: auto; text-align: center; }
 .sidebar.gon .side-out { justify-content: center; width: 100%; }
 .side-txt { white-space: nowrap; }
+.sidebar:not(.gon) .side-txt { white-space: normal; line-height: 1.3; }   /* NEW - 3.206.1: tên dài (Chia hàng cửa hàng sale) xuống dòng gọn, không bị cắt */
 /* nút thu gọn: tròn nhỏ nổi mép phải sidebar */
 .side-toggle { position: absolute; top: 18px; right: -1px; width: 24px; height: 24px;
   border: 1px solid var(--line); border-right: 0; border-radius: 8px 0 0 8px;
@@ -9797,20 +9798,8 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
 }
 
 /* ===================================================================================================
-   NEW - 3.206.0: mục CHIA HÀNG (4 thẻ) + CHIA HÀNG CỬA HÀNG SALE (bảng chia nhiều cửa hàng)
+   NEW - 3.206.0: CHIA HÀNG CỬA HÀNG SALE (bảng chia nhiều cửa hàng)
    =================================================================================================== */
-.chh-the { display: flex; gap: 6px; margin-bottom: 10px; overflow-x: auto; scrollbar-width: none; }
-.chh-the::-webkit-scrollbar { display: none; }
-.chh-the button { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px;
-  min-height: 44px; padding: 5px 14px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; color: var(--ink);
-  font: inherit; cursor: pointer; text-align: left; }
-.chh-the button b { font-size: 13.5px; font-weight: 700; white-space: nowrap; }
-.chh-the button small { font-size: 11px; color: var(--ink-2); white-space: nowrap; }
-.chh-the button:hover:not(.on) { border-color: var(--teal); }
-.chh-the button.on { background: #1E5F63; border-color: #1E5F63; color: #fff; }
-.chh-the button.on small { color: rgba(255,255,255,.78); }
-@media (max-width: 760px) { .chh-the button small { display: none; } .chh-the button { min-height: 36px; padding: 0 12px; } }
-
 .cs { --cs-vien: #E3E7EE; --cs-nen-g: #fff; --cs-hong: #FCEAF2; }
 .cmdbar.cs-dau { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 18px; margin-bottom: 10px; }
 .cs-dau .cmd-title h2 { font-size: 17px; margin: 0 0 2px; }
