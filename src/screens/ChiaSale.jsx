@@ -253,11 +253,11 @@ export default function ChiaSale() {
   }, [nhom, hangDu, sl, cot, thamChieu, khacCua]);
   // NEW - 3.208.1: mọi tổng trên đầu bảng tính theo ĐÚNG các mã đang hiện (chọn Mũ bảo hiểm → chỉ cộng mũ bảo hiểm)
   const tk = useMemo(() => {
-    const ch = {}; cot.forEach((m) => { ch[m] = { co: 0, ban: 0, chia: 0 }; });
+    const ch = {}; cot.forEach((m) => { ch[m] = { co: 0, ve: 0, ban: 0, chia: 0 }; });
     let ton = 0, chia = 0, soMa = 0, rb = 0, rt = 0, rtb = 0, kh = 0;
     hangDu.forEach((p) => {
       ton += Math.max(0, p.ton); kh += khac[p.kho + '|' + p.barcode]?.[0] || 0; let c = 0;
-      cot.forEach((m) => { const v = sl[p.barcode]?.[m] || 0; const x = ch[m]; x.co += tonCh[m]?.o[p.i] || 0; x.ban += ban?.ch[m]?.b.get(p.barcode) || 0; x.chia += v; c += v; });
+      cot.forEach((m) => { const v = sl[p.barcode]?.[m] || 0; const x = ch[m]; x.co += tonCh[m]?.th[p.i] || 0; x.ve += tonCh[m]?.ve[p.i] || 0; x.ban += ban?.ch[m]?.b.get(p.barcode) || 0; x.chia += v; c += v; });
       chia += c; if (c) soMa++;
       const r = thamChieu(p); if (r) { rb += r.b; rt += r.t; rtb += r.tb; }
     });
@@ -491,7 +491,7 @@ export default function ChiaSale() {
                       <span className="ten"><span>{tenGon(ch.ten)}</span></span>
                       <span className="phu">{tinhCua(ch.ten) || m}{ch.nhom ? ' · N' + ch.nhom : ''}</span>
                       <span className="so">
-                        <span title="Tồn hàng sale tại cửa hàng (các mã đang hiện)"><i>có</i>{fmt(tk.ch[m]?.co || 0)}</span>
+                        <span title={`Tồn hiện tại tại cửa hàng (các mã đang hiện)${tk.ch[m]?.ve ? ` · hàng đi đường ${fmt(tk.ch[m].ve)} (cộng ở cột Tồn CH)` : ''}`}><i>có</i>{fmt(tk.ch[m]?.co || 0)}</span>
                         <span className="bn" title={ban?.ch[m]?.n ? `Bán ${kyNgan} (${ban.ch[m].n} ngày, các mã đang hiện) · trung bình ${fmt1((tk.ch[m]?.ban || 0) / ban.ch[m].n)}/ngày` : chMap[m]?.bd ? 'Chưa có số bán trong kỳ' : 'Chưa triển khai'}>
                           <i>bán</i>{ban?.ch[m]?.n ? fmt(tk.ch[m]?.ban || 0) : '–'}</span>
                       </span>
@@ -601,7 +601,7 @@ const Dong = memo(function Dong({ p, r, stt, lop, cot, o, tonCh, tcm, rb, rtb, r
         const co = tonCh[m]?.o[p.i] || 0; const cv = tonCh[m]?.ve[p.i] || 0; const v = o?.[m] || '';
         return (
           <td key={m} className={'c-o' + (v ? ' on' : '') + (tcm === m ? ' tc-on' : '')}>
-            {co > 0 && <i className="co" title={`Cửa hàng: thực ${co - cv}${cv ? ` · đang về ${cv}` : ''}`}>{cv ? <>{co - cv ? co - cv : ''}<b className="cs-ve">+{cv}</b></> : co}</i>}
+            {co - cv > 0 && <i className="co" title={`Cửa hàng đang có ${co - cv} cái${cv ? ` · hàng đi đường ${cv} (cộng ở cột Tồn CH)` : ''}`}>{co - cv}</i>}
             <input data-cs={`${r}-${c}`} inputMode="numeric" value={v} onChange={(e) => datSo(p.barcode, m, e.target.value)}
               onKeyDown={(e) => banPhim(e, r, c)} onPaste={(e) => dan(e, r, c)} onFocus={(e) => e.target.select()}
               aria-label={`${p.ma} — ${m}`} />
