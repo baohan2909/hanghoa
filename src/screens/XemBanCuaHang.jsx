@@ -132,7 +132,7 @@ const sapXep = (ds, sx, lay) => {
 };
 
 function useHep() {
-  const q = '(max-width: 760px)';
+  const q = '(max-width: 1000px)';   // 3.204.0: ≤ 1000px dùng thẻ thay bảng — bảng luôn vừa màn, không kéo ngang
   const [hep, setHep] = useState(() => typeof window !== 'undefined' && window.matchMedia(q).matches);
   useEffect(() => {
     const m = window.matchMedia(q); const h = () => setHep(m.matches);
@@ -218,6 +218,8 @@ function BangCh({ d, onChon, kyNhan }) {
         ) : (
           <div className="xbc-bang-o">
             <table className="xbc-bang">
+              {/* 3.204.0: chia cột theo % — bảng luôn vừa khung, không mất cột, không kéo ngang */}
+              <colgroup>{[4, 20, 12, 9, 9, 8, 7, 8, 8, 8, 7].map((w, k) => <col key={k} style={{ width: w + '%' }} />)}</colgroup>
               <thead><tr>
                 <Th k="hang" sx={sx} onSx={setSx}>#</Th>
                 <Th k="ten" sx={sx} onSx={setSx} trai>Cửa hàng</Th>
@@ -263,9 +265,11 @@ function BangCh({ d, onChon, kyNhan }) {
 const SX_SP = [['dt', 'Doanh thu kỳ'], ['sl', 'Bán trong kỳ'], ['sb', 'Sức bán 30 ngày'], ['du', 'Đủ bán ít nhất'], ['ton', 'Tồn nhiều nhất'], ['cu', 'Lâu chưa bán']];
 
 function HoSo({ d, ds, chMa, onChon, spm, onMo, co, CoHinh, doi, q, kyNhan }) {
+  const hep = useHep();
   const [loc, setLoc] = useState('');
   const [sxk, setSxk] = useState('dt');
-  const [kieu, setKieu] = useState('the');
+  const [kieuChon, setKieu] = useState('the');
+  const kieu = hep ? 'the' : kieuChon;   // 3.204.0: màn hẹp chỉ xem dạng thẻ
   const [sx, setSx] = useState({ k: 'dt', tang: false });
   const [mo, setMo] = useState(null);
   const hangDs = useMemo(() => (ds ? [...ds.ds].sort((a, b) => b.dt - a.dt) : []), [ds]);
@@ -375,9 +379,9 @@ function HoSo({ d, ds, chMa, onChon, spm, onMo, co, CoHinh, doi, q, kyNhan }) {
               <i className={'xbc-cham s-' + k} />{SB[k][0]} <em>{fmt(dem[k])}</em></button>))}
         </div>
         <div className="xb-cc-thanh">
-          <div className="xb-seg" role="group" aria-label="Kiểu xem">
+          {!hep && <div className="xb-seg" role="group" aria-label="Kiểu xem">
             {[['the', 'Thẻ'], ['bang', 'Bảng']].map(([k, t]) => <button key={k} className={kieu === k ? 'on' : ''} onClick={() => setKieu(k)}>{t}</button>)}
-          </div>
+          </div>}
           {kieu === 'the' && <><span className="xb-dem">Xếp theo</span>
             <Sel value={sxk} onChange={setSxk} options={SX_SP.map(([k, t]) => ({ value: k, label: t }))} /></>}
           {kieu === 'the' && CoHinh && <CoHinh co={co} doi={doi} />}
@@ -406,6 +410,7 @@ function HoSo({ d, ds, chMa, onChon, spm, onMo, co, CoHinh, doi, q, kyNhan }) {
         ) : (
           <div className="xbc-bang-o">
             <table className="xbc-bang sp">
+              <colgroup>{[5, 14, 9, 8, 6, 7, 9, 8, 7, 8, 9, 10].map((w, k) => <col key={k} style={{ width: w + '%' }} />)}</colgroup>
               <thead><tr>
                 <th className="anh" />
                 <Th k="mm" sx={sx} onSx={setSx} trai>Mẫu</Th>
@@ -473,14 +478,15 @@ function MauCh({ x, d, spm, hinh, hang, onDong, onMo }) {
           <div><small>Bán 30 ngày</small><b>{fmt(x.sl30)}</b></div>
           <div className="hong"><small>TB / ngày</small><b>{fmtTb(x.tb)}</b></div>
           <div><small>Đủ bán</small><b>{chuDu(x.du)}</b></div>
-          <div><small>Bán gần nhất</small><b>{ngayCuoi === null ? '> 120 ngày' : ngayCuoi === 0 ? 'Hôm nay' : ngayCuoi === 1 ? 'Hôm qua' : ddmm(x.cuoi)}</b>
-            {ngayCuoi > 1 && <em>{ngayCuoi} ngày trước</em>}</div>
+          <div><small>Bán gần nhất</small><b>{ngayCuoi === null ? '—' : ngayCuoi === 0 ? 'Hôm nay' : ngayCuoi === 1 ? 'Hôm qua' : ddmm(x.cuoi)}</b>
+            {ngayCuoi === null ? <em>trên 120 ngày chưa bán</em> : ngayCuoi > 1 && <em>{ngayCuoi} ngày trước</em>}</div>
         </div>
         <h4>Bán từng ngày — 30 ngày gần nhất</h4>
         <Spark v={x.spark} cao={54} />
         <div className="truc"><span>{ddmm(luiNgay(d.hn, 29))}</span><span>Hôm nay</span></div>
         <h4>Từng size / màu tại cửa hàng</h4>
         <div className="xbc-cuon"><table className="xbc-bang nho">
+          <colgroup>{[17, 9, 10, 12, 12, 18, 22].map((w, k) => <col key={k} style={{ width: w + '%' }} />)}</colgroup>
           <thead><tr><th className="trai">Size</th><th>Tồn</th><th>Bán kỳ</th><th>Bán 30 ngày</th><th>TB / ngày</th><th>Đủ bán</th><th>Tình trạng</th></tr></thead>
           <tbody>{x.sizes.map(([ma, ton, sl, sl30]) => {
             const st = sucBan(ton, sl30);

@@ -19,7 +19,8 @@ const KY = [['hn', 'Hôm nay'], ['hq', 'Hôm qua'], ['7', '7 ngày'], ['30', '30
 const KY_TEN = Object.fromEntries(KY);
 const NG = [['BH', 'Nón bảo hiểm'], ['NV', 'Nón vải'], ['PK', 'Phụ kiện']];
 const NG_TEN = Object.fromEntries(NG);
-const TAB = [['tq', 'Tổng quan'], ['ban', 'Vừa bán'], ['ch', 'Cửa hàng'], ['sp', 'Sản phẩm'], ['kenh', 'Kênh'], ['kv', 'Khu vực']];   // NEW - 3.203.0: + Cửa hàng
+// 3.204.0: đổi tên theo anh Hân — mục 'ch' hiện là "Báo cáo DT", mục 'kenh' hiện là "Cửa hàng" (mã mục giữ nguyên)
+const TAB = [['tq', 'Tổng quan'], ['ban', 'Vừa bán'], ['ch', 'Báo cáo DT'], ['sp', 'Sản phẩm'], ['kenh', 'Cửa hàng'], ['kv', 'Khu vực']];
 const SX_SP = [
   { value: 'nhieu', label: 'Bán nhiều nhất' }, { value: 'tang', label: 'Tăng mạnh nhất' }, { value: 'giam', label: 'Giảm mạnh nhất' },
   { value: 'it', label: 'Bán ít nhất' }, { value: 'gan', label: 'Vừa bán gần nhất' }, { value: 'ma', label: 'Theo mã' }, { value: 'nhom', label: 'Theo nhóm sản phẩm' }];
@@ -369,9 +370,9 @@ const IC = {
   tq: <path d="M4 13h6V4H4zM14 20h6V4h-6zM4 20h6v-4H4z" />,
   ban: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></>,
   sp: <><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></>,
-  kenh: <><path d="M5 20V10M12 20V4M19 20v-7" /></>,
+  kenh: <><path d="M4 9.5 5.6 4.5h12.8L20 9.5" /><path d="M4 9.5h16v10.5H4z" /><path d="M9.5 20v-5h5v5" /></>,   // 3.204.0: hình cửa hàng
   kv: <><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.800 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></>,
-  ch: <><path d="M4 9.5 5.6 4.5h12.8L20 9.5" /><path d="M4 9.5h16v10.5H4z" /><path d="M9.5 20v-5h5v5" /></>,   // NEW - 3.203.0
+  ch: <><path d="M4 20h16" /><path d="M7 16.5v-5M12 16.5V7M17 16.5v-8.5" /></>,   // 3.204.0: Báo cáo DT = hình biểu đồ
 };
 const Ic = ({ k }) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{IC[k]}</svg>;
 
