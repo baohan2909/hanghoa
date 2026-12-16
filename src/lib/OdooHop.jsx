@@ -109,6 +109,9 @@ function HopOdoo({ opts, user, baoToast, onDong }) {
   // NEW - 3.136 GỬI TỪNG LÔ ≤ 8 ĐƠN: cổng Odoo của IT chỉ chờ Odoo 30 giây mỗi lần gọi — gửi dồn 47 đơn (~33 giây) thì cổng báo
   //   "Read timed out" dù Odoo VẪN tạo đủ đơn (23/11, NS00078). Chia lô nhỏ, gửi lần lượt; lô nào gặp đơn trùng / vượt tồn thì dừng hỏi như cũ.
   const LO_GUI = 8;
+  // NEW - 3.209.0: lô còn giới hạn theo SỐ DÒNG — 16/12 chia hàng cửa hàng sale: 1 lô 8 đơn × 90–141 dòng (~1.000 dòng) và 1 lô 360 dòng
+  //   đều quá 30 giây ở cổng IT (Odoo vẫn tạo đủ 12 đơn #300657–300672, app chỉ thấy lúc 19:08 — sau khi hộp đã báo "chưa có").
+  const LO_DONG = 300;
   // NEW - 3.157.2 CỔNG BÁO LỖI MÀ ODOO VẪN TẠO: 502 / 503 / 504 / quá giờ / mất kết nối giữa cổng IT và Odoo -> không kết luận "Thất bại";
   //   app tự hỏi lại Odoo theo TÊN đơn (25/11: DSC20261125-SA05001-DOISALE19-01 báo 502 nhưng Odoo đã tạo #294831).
   const MO_HO = /timed? ?out|quá giờ|hết thời gian|\b50[234]\b|bad gateway|gateway|service unavailable|lỗi kết nối tới odoo/i;
@@ -117,11 +120,12 @@ function HopOdoo({ opts, user, baoToast, onDong }) {
   const kiemTraOdoo = async (ds) => {
     let con = ds.filter((d) => d.name);
     const okK = [];
-    const MOC = [15000, 40000, 90000];   // ~2,5 phút: 2 lần hỏi thẳng Odoo + 1 lần đọc lại kết quả đối chiếu ngầm
+    // NEW - 3.209.0: kéo dài ~7 phút (đơn nhiều dòng Odoo ghi chậm) — 4 lần hỏi thẳng Odoo + 1 lần đọc lại kết quả đối chiếu ngầm (chạy mỗi phút)
+    const MOC = [15000, 40000, 90000, 120000, 150000];
     for (let lan = 0; lan < MOC.length && con.length; lan++) {
       setDangKiem(`Đang kiểm tra ${con.length} đơn trên Odoo… (lần ${lan + 1}/${MOC.length})`);
       await nghi(MOC[lan]);
-      if (lan < 2) await layMoiOdoo(user.token, con.map((d) => d.name));   // máy chủ hỏi Odoo theo tên -> trigger tự chuyển thành công
+      if (lan < MOC.length - 1) await layMoiOdoo(user.token, con.map((d) => d.name));   // máy chủ hỏi Odoo theo tên -> trigger tự chuyển thành công
       const { data } = await sb.rpc('fn_odoo_tt_ten', { p_token: user.token, p_names: con.map((d) => d.name) });
       const m = {}; (Array.isArray(data) ? data : []).forEach((x) => { m[x.name] = x; });
       const kqK = {}; const conLai = []; const okLan = [];
@@ -153,9 +157,13 @@ function HopOdoo({ opts, user, baoToast, onDong }) {
     setLoi(''); setDangGui(true); setJson(null);
     setKq((m) => { const n = { ...m }; tatCa.forEach((d) => { n[d._i] = { trang_thai: 'dang_gui' }; }); return n; });
     let donMoi = don; const okMoi = []; const chuaRo = []; let loiCuoi = ''; let dungHoi = false; let daGuiN = 0;
-    for (let lo = 0; lo < tatCa.length; lo += LO_GUI) {
-      const ds = tatCa.slice(lo, lo + LO_GUI);
-      const sau = tatCa.slice(lo + LO_GUI);
+    // NEW - 3.209.0: chia lô theo cả số đơn (≤ 8) lẫn số dòng (≤ 300) — đơn lớn đi riêng
+    const cacLo = []; { let cur = [], nd = 0;
+      tatCa.forEach((d) => { const n = d.chi_tiet?.length || 0; if (cur.length && (cur.length >= LO_GUI || nd + n > LO_DONG)) { cacLo.push(cur); cur = []; nd = 0; } cur.push(d); nd += n; });
+      if (cur.length) cacLo.push(cur); }
+    for (let li = 0; li < cacLo.length; li++) {
+      const ds = cacLo[li];
+      const sau = cacLo.slice(li + 1).flat();
       const r = await goiOdoo({ token: user.token, man: opts.man, requests: ds.map((d) => thanhRequest(d, chung)) });
       if (r?.canh) setCanhSv(r.canh);
       if (r?.http != null || r?.phan_hoi != null) setPhanHoi({ http: r.http, body: r.phan_hoi });
