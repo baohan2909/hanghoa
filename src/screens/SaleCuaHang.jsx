@@ -3,8 +3,9 @@
 //   Chiến dịch bán mã sale đặc biệt tại nhóm cửa hàng doanh số thấp. Theo dõi riêng + quản lý trên app.
 //   Lọc: kỳ (mặc định từ ngày triển khai), khu vực, NHÓM cửa hàng tự chọn (nhớ trên máy).
 //   NEW - 3.195.0: + Nhóm sale (Nhóm 1 / Nhóm 2 / chưa phân nhóm) + Đợt triển khai (theo ngày triển khai từng CH / chưa triển khai) — SQL 334
-//   Thẻ: Tổng quan (điểm chính, biểu đồ, khu vực) · Trước / Sau (TB / ngày, đối chứng) · Sản phẩm (ABCD, mẫu / mã)
-//        · Cửa hàng · Theo ngày · Quản lý (thêm / gỡ CH, mã, trạng thái). Xuất: Báo cáo PDF A4 + Dữ liệu Excel.
+//   NEW - 3.205.0: giao diện kiểu "Báo cáo DT" — thẻ doanh số đầu màn (TheDoanhSo) + bảng THEO NGÀY: mỗi ngày 1 cột,
+//        cuối là Tổng · TB / ngày · So kỳ trước · Tồn sale (BangNgay). Bỏ thẻ Tổng quan / Cửa hàng / Theo ngày cũ + 7 ô số cũ (gộp vào 2 phần mới).
+//   Thẻ: Theo ngày · Trước / Sau (TB / ngày, đối chứng) · Sản phẩm (ABCD, mẫu / mã) · Quản lý. Xuất: Báo cáo PDF A4 + Dữ liệu Excel.
 // ============================================================================
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -12,10 +13,10 @@ import { sb } from '../lib/supabase.js';
 import { useApp } from '../App.jsx';
 import { Sel, DateBox, isoVN } from '../lib/ui.jsx';
 import { IcRefresh, IcAlert } from '../lib/icons.jsx';
-import { Lech } from '../lib/bao-cao/thanhPhan.jsx';
 import NutXuat from '../lib/bao-cao/NutXuat.jsx';
-import { fmt, tien, tbN, tbTien, ngayVN, n0, pt, ngayHet, TT_CD, tinhTruocSau, NHOM_SALE, tenNhomSale, tenDot } from './salech/chung.jsx';
-import { TongQuan, TruocSau, SanPham, CuaHang, TheoNgay } from './salech/Tab.jsx';
+import { fmt, ngayVN, TT_CD, NHOM_SALE, tenNhomSale, tenDot } from './salech/chung.jsx';
+import { TruocSau, SanPham } from './salech/Tab.jsx';
+import { TheDoanhSo, BangNgay } from './salech/BangNgay.jsx';   // NEW - 3.205.0
 import QuanLy from './salech/QuanLy.jsx';
 import HoSoCh from './salech/HoSoCh.jsx';   // NEW - 3.196.0: hồ sơ 1 cửa hàng (SQL 335)
 
@@ -23,7 +24,7 @@ const LS = 'ns_salech_v1';
 const docLs = () => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch { return {}; } };
 const ghiLs = (o) => { try { localStorage.setItem(LS, JSON.stringify(o)); } catch { /* bỏ qua */ } };
 const truNgay = (iso, n) => { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() - n); return isoVN(d); };
-const THE = [['tq', 'Tổng quan'], ['ts', 'Trước / Sau'], ['sp', 'Sản phẩm'], ['ch', 'Cửa hàng'], ['ng', 'Theo ngày'], ['ql', 'Quản lý']];
+const THE = [['ngay', 'Theo ngày'], ['ts', 'Trước / Sau'], ['sp', 'Sản phẩm'], ['ql', 'Quản lý']];   // NEW - 3.205.0
 
 export default function SaleCuaHang() {
   const { user, baoToast } = useApp();
@@ -35,7 +36,7 @@ export default function SaleCuaHang() {
   const [nhomS, setNhomS] = useState(ls0.nhomS || '');   // NEW - 3.195.0: '' | '1' | '2' | 'x' (chưa phân nhóm)
   const [dot, setDot] = useState(ls0.dot || '');         // NEW - 3.195.0: '' | 'da' (đã triển khai) | 'chua' | 'YYYY-MM-DD'
   const [dsAll, setDsAll] = useState([]);                // danh sách CH đầy đủ của chiến dịch (lần tải gần nhất) để lọc nhóm / đợt
-  const [the, setThe] = useState(ls0.the || 'tq');
+  const [the, setThe] = useState(['ts', 'sp', 'ql'].includes(ls0.the) ? ls0.the : 'ngay');   // NEW - 3.205.0: thẻ cũ (tq/ch/ng) → Theo ngày
   const [d, setD] = useState(null);
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState('');
@@ -78,10 +79,6 @@ export default function SaleCuaHang() {
   const demN = (f) => goc.filter((c) => khopDot(c) && f(c)).length, demD = (f) => goc.filter((c) => khopNhom(c) && f(c)).length;
   const dsKv = useMemo(() => [...new Set(dsCh.map((c) => c.kv).filter(Boolean))].sort(), [dsCh]);
   const n = d?.so_ngay || 1;
-  const tq = d?.tq || {}, tq0 = d?.tq0 || {};
-  const tonSale = (d?.theo_ch || []).reduce((s, c) => s + n0(c.ton_sale), 0);
-  const chBan = (d?.theo_ch || []).filter((c) => n0(c.sl_sale)).length;
-  const ts = useMemo(() => (d ? tinhTruocSau(d) : null), [d]);
   const homQua = truNgay(isoVN(), 1);
   const NHANH = [
     ['Từ ngày triển khai', '', ''],
@@ -93,7 +90,7 @@ export default function SaleCuaHang() {
   const locThem = [nhomS && tenNhomSale(nhomS === 'x' ? '' : nhomS), dot && (dot === 'da' ? 'Đã triển khai' : tenDot(dot === 'chua' ? '' : dot))].filter(Boolean).join(' · ');
   const phamVi = chon.length ? `${chon.length} cửa hàng tự chọn`
     : (kv || locThem) ? [kv && `Khu vực ${kv}`, locThem].filter(Boolean).join(' · ') + ` · ${d?.so_ch_chon ?? '…'} cửa hàng` : `Toàn bộ ${cd.so_ch ?? '…'} cửa hàng`;
-  const chonCh = (ma) => { setChon([ma]); setKv(''); setNhomS(''); setDot(''); setThe('tq'); };
+  const chonCh = (ma) => { setChon([ma]); setKv(''); setNhomS(''); setDot(''); setThe('ngay'); };
   const moCh = (ma) => setHoSo(ma);   // NEW - 3.196.0: bấm 1 cửa hàng → mở hồ sơ (lọc cả màn: nút trong hồ sơ)
   const coLoc = tu || den || kv || chon.length || nhomS || dot;
 
@@ -144,23 +141,7 @@ export default function SaleCuaHang() {
 
         {loi && <div className="odn-bao do"><IcAlert /> Không tải được: {loi} <button onClick={() => setLan((x) => x + 1)}>Thử lại</button></div>}
 
-        <div className="odn-kpi sch-kpi">
-          <div className="odn-k"><span>Doanh số</span><b>{d ? tien(tq.dt) : '…'}</b>
-            <em>TB {tbTien(tq.dt, n)} / ngày {d && <Lech moi={tq.dt} cu={tq0.dt} />}</em></div>
-          <div className="odn-k"><span>Số lượng bán</span><b>{d ? fmt(tq.sl) : '…'}</b>
-            <em>TB {tbN(tq.sl, n)} cái / ngày {d && <Lech moi={tq.sl} cu={tq0.sl} />}</em></div>
-          <div className="odn-k sale"><span>Doanh số hàng sale</span><b>{d ? tien(tq.dt_sale) : '…'}</b>
-            <em>{pt(tq.dt_sale, tq.dt)} doanh số · TB {tbTien(tq.dt_sale, n)} / ngày</em></div>
-          <div className="odn-k sale"><span>Số lượng hàng sale</span><b>{d ? fmt(tq.sl_sale) : '…'}</b>
-            <em>TB {tbN(tq.sl_sale, n)} cái / ngày {d && <Lech moi={tq.sl_sale} cu={tq0.sl_sale} />}</em></div>
-          <div className="odn-k"><span>Cửa hàng có bán sale</span><b>{d ? `${chBan}/${d.so_ch_chon}` : '…'}</b>
-            <em>{fmt(tq.so_ma_ban)} mã sale có bán</em></div>
-          <div className="odn-k"><span>Tồn hàng sale tại CH</span><b>{d ? fmt(tonSale) : '…'}</b>
-            <em>{ngayHet(tonSale, tq.sl_sale, n) ? `đủ bán ~${fmt(ngayHet(tonSale, tq.sl_sale, n))} ngày theo nhịp hiện tại` : 'cái'}</em></div>
-          <div className={'odn-k' + (ts?.chenh != null && ts.chenh < 0 ? ' do' : '')}><span>Hiệu quả riêng chiến dịch</span>
-            <b>{ts?.chenh == null ? '—' : `${ts.chenh >= 0 ? '+' : '−'}${Math.abs(ts.chenh).toLocaleString('vi', { maximumFractionDigits: 1 })}%`}</b>
-            <em>tăng trưởng TB / CH / ngày so với {fmt(ts?.doiChung.so_ch)} CH đối chứng</em></div>
-        </div>
+        {d && <TheDoanhSo d={d} phamVi={phamVi} />}{/* NEW - 3.205.0: thay 7 ô số cũ */}
 
         <div className="tss-seg sch-the">
           {THE.map(([k, t]) => <button key={k} className={the === k ? 'on' : ''} onClick={() => setThe(k)}>{t}</button>)}
@@ -168,11 +149,9 @@ export default function SaleCuaHang() {
 
         {the === 'ql' ? <QuanLy user={user} baoToast={baoToast} doi={() => setLan((x) => x + 1)} />
           : !d ? <div className="odn-trong">{dang ? 'Đang tải số liệu…' : 'Chưa có số liệu'}</div>
-            : the === 'tq' ? <TongQuan d={d} chonKv={(k) => { setKv(k); setChon([]); }} />
-              : the === 'ts' ? <TruocSau d={d} chonCh={moCh} />
-                : the === 'sp' ? <SanPham d={d} />
-                  : the === 'ch' ? <CuaHang d={d} chonCh={moCh} />
-                    : <TheoNgay d={d} />}
+            : the === 'ts' ? <TruocSau d={d} chonCh={moCh} />
+              : the === 'sp' ? <SanPham d={d} />
+                : <BangNgay d={d} chonCh={moCh} />}
       </div>
 
       {hoSo && <HoSoCh key={hoSo} ma={hoSo} user={user} tuMac={d?.tu || ''} denMac={d?.den || ''} dong={() => setHoSo(null)}
