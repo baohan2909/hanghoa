@@ -11,6 +11,11 @@
 //   NEW - 3.207.0: giống Chia hàng đội sale — gộp theo MẪU (hàng tiêu đề nhóm, thu gọn / mở được), các size cùng mẫu-màu nằm liền nhau S → M → L → XL;
 //     bấm tên cột để sắp xếp, phễu lọc từng cột + hàng ô lọc dưới tiêu đề (cú pháp chung: 5 · >5 · >=5 · <3 · !=0 · 5-10 · 1;3;5), hàng Σ tổng;
 //     lọc nhanh Còn tồn / Đã chia / Chưa chia / Vượt tồn + chọn mẫu. Mã hiện ĐỦ (bỏ dòng tên nhỏ).
+//   NEW - 3.208.0 (SQL 345): CỘT THAM CHIẾU cho cửa hàng sale CŨ — 1 màn dùng chung cho cửa hàng sale mới lẫn cũ:
+//     chọn 1 cửa hàng tham chiếu (bấm tên cột cửa hàng, hoặc ô Tham chiếu — được chọn cả cửa hàng KHÔNG nằm trong bảng để mượn số bán
+//     của cửa hàng cũ tương tự cho cửa hàng mới) → 2 cột cố định trái: Bán trong kỳ (+ trung bình / ngày) · Tồn cửa hàng hiện tại.
+//     Kỳ: Từ triển khai (mặc định — tính riêng từng cửa hàng) · 7 · 14 · 30 ngày · Tùy chọn từ → đến. Cột đang tham chiếu tô xanh.
+//     Đầu mỗi cột cửa hàng có luôn "có N · bán N". Điền nhanh thêm kiểu "Theo sức bán": ô trống = TB/ngày × số ngày − tồn cửa hàng.
 // =====================================================================================================
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -25,6 +30,8 @@ const LS = 'ns_chia_sale_v1';
 const docLs = () => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch { return {}; } };
 const ghiLs = (o) => { try { localStorage.setItem(LS, JSON.stringify(o)); } catch { /* bỏ qua */ } };
 const fmt = (n) => Number(n || 0).toLocaleString('vi-VN');
+const fmt1 = (n) => Number(n || 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 });
+const ngayVN = (s) => (s ? String(s).slice(8, 10) + '/' + String(s).slice(5, 7) : '');
 const giaK = (v) => (v >= 1e6 ? (Math.round(v / 1e5) / 10).toLocaleString('vi-VN') + 'tr' : Math.round((v || 0) / 1000) + 'k');
 const kd = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 const NHOM = { 1: 'Nhóm 1', 2: 'Nhóm 2' };
@@ -63,8 +70,12 @@ export default function ChiaSale() {
   const [nhanh, setNhanh] = useState(loc0.nhanh || ['con']);         // lọc nhanh
   const [mau, setMau] = useState(loc0.mau || '');                    // chọn 1 mẫu
   const [thu, setThu] = useState(loc0.thu || []);                    // mẫu đang thu gọn
+  const [tc, setTc] = useState(loc0.tc === undefined ? null : loc0.tc); // cửa hàng tham chiếu: null = cột đầu tiên · '' = ẩn · '*' = cộng các cột
+  const [ky, setKy] = useState(loc0.ky || { k: 'tk', tu: '', den: '' }); // kỳ số bán: tk (từ triển khai) · 7 · 14 · 30 · tuy
+  const [ban, setBan] = useState(null);                              // { den, ch: { ma: { tu, den, n, b: Map(barcode → số bán), t } } }
+  const [dangBan, setDangBan] = useState(false);
   const [moChon, setMoChon] = useState(false);
-  const [dien, setDien] = useState({ kieu: 'moi', n: 1, max: 3 });
+  const [dien, setDien] = useState({ kieu: 'moi', n: 1, max: 3, x: 14 });
   const lan = useRef(0);
 
   const tai = useCallback(async () => {
@@ -77,7 +88,7 @@ export default function ChiaSale() {
   }, [user.token]);
   useEffect(() => { tai(); }, [tai]);
   useEffect(() => { ghiLs({ chon, sl }); }, [chon, sl]);
-  useEffect(() => { try { localStorage.setItem(LS_LOC, JSON.stringify({ ng, sx, sapCot, locCot, nhanh, mau, thu })); } catch { /* bỏ qua */ } }, [ng, sx, sapCot, locCot, nhanh, mau, thu]);
+  useEffect(() => { try { localStorage.setItem(LS_LOC, JSON.stringify({ ng, sx, sapCot, locCot, nhanh, mau, thu, tc, ky })); } catch { /* bỏ qua */ } }, [ng, sx, sapCot, locCot, nhanh, mau, thu, tc, ky]);
 
   // ----- dữ liệu -----
   const sp = useMemo(() => (d?.sp || []).map((r, i) => ({ i, barcode: r[0], ma: r[1], mm: r[2], ng: r[3], sku: r[4], ten: r[5], hinh: r[6],
@@ -97,6 +108,45 @@ export default function ChiaSale() {
   }, [d]);
   const cot = useMemo(() => chon.filter((m) => chMap[m] || !d), [chon, chMap, d]);
 
+  // ----- NEW - 3.208.0: tham chiếu -----
+  const tcHieu = tc === null ? (cot[0] || '') : (tc === '*' ? (cot.length ? '*' : '') : (chMap[tc] || !d ? tc : ''));
+  const canBan = useMemo(() => [...new Set([...cot, ...(tcHieu && tcHieu !== '*' ? [tcHieu] : [])])].sort(), [cot, tcHieu]);
+  const khoaBan = canBan.join(',') + '|' + JSON.stringify(ky);
+  const lanBan = useRef(0);
+  useEffect(() => {
+    if (!d || !canBan.length) { setBan(null); return undefined; }
+    if (ky.k === 'tuy' && !ky.tu) return undefined;
+    const l = ++lanBan.current;
+    const h = setTimeout(async () => {
+      setDangBan(true);
+      const { data, error } = await sb.rpc('fn_chia_sale_ban', { p_token: user.token, p_ds_ch: canBan, p_so_ngay: typeof ky.k === 'number' ? ky.k : null,
+        p_tu: ky.k === 'tuy' ? ky.tu || null : null, p_den: ky.k === 'tuy' ? ky.den || null : null, p_chien_dich: 1 });
+      if (l !== lanBan.current) return;
+      setDangBan(false);
+      if (error) { baoToast('Không tải được số bán: ' + (/could not find|PGRST202/i.test(error.message || '') ? 'máy chủ chưa cập nhật' : error.message)); return; }
+      const ch = {};
+      Object.entries(data?.ch || {}).forEach(([m, o]) => { const b = new Map(); let t = 0; (o.b || []).forEach(([bc, n]) => { b.set(bc, n); t += n; }); ch[m] = { tu: o.tu, den: o.den, n: o.n || 0, b, t }; });
+      setBan({ den: data?.den, ch });
+    }, 250);
+    return () => clearTimeout(h);
+  }, [khoaBan, d]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const banCua = useCallback((m, bc) => ban?.ch[m]?.b.get(bc) || 0, [ban]);
+  const tonCua = useCallback((m, p) => tonCh[m]?.o[p.i] || 0, [tonCh]);
+  // giá trị tham chiếu của 1 mã: b = bán trong kỳ · tb = trung bình / ngày · t = tồn cửa hàng
+  const thamChieu = useCallback((p) => {
+    if (!tcHieu) return null;
+    if (tcHieu === '*') {
+      let b = 0, tb = 0, t = 0;
+      cot.forEach((m) => { const x = banCua(m, p.barcode); b += x; t += tonCua(m, p); const n = ban?.ch[m]?.n || 0; if (n) tb += x / n; });
+      return { b, tb, t };
+    }
+    const b = banCua(tcHieu, p.barcode); const n = ban?.ch[tcHieu]?.n || 0;
+    return { b, tb: n ? b / n : 0, t: tonCua(tcHieu, p) };
+  }, [tcHieu, cot, banCua, tonCua, ban]);
+  const tcInfo = tcHieu && tcHieu !== '*' ? ban?.ch[tcHieu] : null;
+  const KY = [['tk', 'Từ triển khai'], [7, '7 ngày'], [14, '14 ngày'], [30, '30 ngày'], ['tuy', 'Tùy chọn']];
+  const kyNgan = { tk: 'từ TK', 7: '7 ngày', 14: '14 ngày', 30: '30 ngày', tuy: 'tùy chọn' }[ky.k];
+
   // tổng theo sản phẩm / cửa hàng (tính trên TOÀN BỘ mã, kể cả đang ẩn vì bộ lọc)
   const tongSp = useCallback((bc) => cot.reduce((s, m) => s + (sl[bc]?.[m] || 0), 0), [cot, sl]);
   const tongCh = useMemo(() => Object.fromEntries(cot.map((m) => [m, Object.values(sl).reduce((s, o) => s + (o?.[m] || 0), 0)])), [cot, sl]);
@@ -111,6 +161,7 @@ export default function ChiaSale() {
     const t = (bc) => cot.reduce((s, m) => s + (slChot[bc]?.[m] || 0), 0);
     const COT = { sp: (p) => p.ma, ton: (p) => p.ton, chia: (p) => t(p.barcode), con: (p) => p.ton - t(p.barcode) };
     cot.forEach((m) => { COT['ch:' + m] = (p) => slChot[p.barcode]?.[m] || 0; });
+    if (tcHieu) { COT.rb = (p) => thamChieu(p)?.b || 0; COT.rt = (p) => thamChieu(p)?.t || 0; }
     const fs = []; const sai = {};
     Object.entries(locCot).forEach(([k, v]) => {
       if (!COT[k] || !String(v || '').trim()) return;
@@ -138,7 +189,7 @@ export default function ChiaSale() {
     } else if (sx === 'ma') a.sort((x, y) => x.ma.localeCompare(y.ma, 'vi'));
     else if (sx === 'chia') a.sort((x, y) => t(y.barcode) - t(x.barcode) || y.ton - x.ton);
     return { hangDu: a, locSai: sai };   // 'ton': đúng thứ tự máy chủ = tồn khả dụng nhiều → ít
-  }, [sp, ng, mau, nhanh, locCot, sapCot, sx, slChot, cot]);
+  }, [sp, ng, mau, nhanh, locCot, sapCot, sx, slChot, cot, tcHieu, thamChieu]);
   const thuSet = useMemo(() => new Set(thu), [thu]);
   const hang = useMemo(() => (nhom && thuSet.size ? hangDu.filter((p) => !thuSet.has(p.mau)) : hangDu), [hangDu, nhom, thuSet]);
   // thống kê từng mẫu (theo các mã đang lọc) — số chia tính theo số đang nhập
@@ -146,12 +197,13 @@ export default function ChiaSale() {
     if (!nhom) return {};
     const o = {};
     hangDu.forEach((p) => {
-      const g = o[p.mau] || (o[p.mau] = { n: 0, ton: 0, chia: 0, ch: {}, nm: {} });
+      const g = o[p.mau] || (o[p.mau] = { n: 0, ton: 0, chia: 0, ch: {}, nm: {}, rb: 0, rt: 0 });
       g.n++; g.ton += Math.max(0, p.ton); g.nm[p.nm] = (g.nm[p.nm] || 0) + 1;
+      const r = thamChieu(p); if (r) { g.rb += r.b; g.rt += r.t; }
       cot.forEach((m) => { const v = sl[p.barcode]?.[m] || 0; if (v) { g.ch[m] = (g.ch[m] || 0) + v; g.chia += v; } });
     });
     return o;
-  }, [nhom, hangDu, sl, cot]);
+  }, [nhom, hangDu, sl, cot, thamChieu]);
   const coLoc = !!(ng || mau || nhanh.some((k) => k !== 'con') || Object.values(locCot).some((v) => String(v || '').trim()));
   const boMoiLoc = () => { setNg(''); setMau(''); setNhanh(['con']); setLocCot({}); setSapCot(null); };
   const datLocCot = (k, v) => setLocCot((c) => { const z = { ...c }; if (String(v || '').trim()) z[k] = v; else delete z[k]; return z; });
@@ -214,6 +266,13 @@ export default function ChiaSale() {
         let con = p.ton - cot.reduce((t, m) => t + (o[m] || 0), 0);
         if (dien.kieu === 'moi') {
           cot.forEach((m) => { if (o[m] || con <= 0) return; const n = Math.min(dien.n, con); if (n > 0) { o[m] = n; con -= n; them += n; } });
+        } else if (dien.kieu === 'ban') {
+          // NEW - 3.208.0: theo sức bán RIÊNG từng cửa hàng — ô trống = TB bán/ngày × số ngày − tồn cửa hàng (làm tròn lên)
+          cot.forEach((m) => {
+            const nn = ban?.ch[m]?.n || 0; if (o[m] || con <= 0 || !nn) return;
+            const can = Math.ceil((banCua(m, p.barcode) / nn) * dien.x - tonCua(m, p));
+            const n = Math.min(can, con); if (n > 0) { o[m] = n; con -= n; them += n; }
+          });
         } else {
           const trong = cot.filter((m) => !o[m]); if (!trong.length || con <= 0) return;
           const moi = Math.min(dien.max, Math.floor(con / trong.length));
@@ -222,7 +281,9 @@ export default function ChiaSale() {
         if (Object.keys(o).length) z[p.barcode] = o;
     });
     setSl(z);
-    baoToast(them ? `Đã điền ${fmt(them)} sản phẩm vào ô trống` : 'Không còn ô trống hoặc hết tồn để điền');
+    const khongBan = dien.kieu === 'ban' ? cot.filter((m) => !(ban?.ch[m]?.n)).length : 0;
+    baoToast((them ? `Đã điền ${fmt(them)} sản phẩm vào ô trống` : 'Không còn ô trống, hết tồn hoặc cửa hàng chưa thiếu hàng để điền')
+      + (khongBan ? ` · ${khongBan} cửa hàng chưa có số bán trong kỳ — bỏ qua` : ''));
   };
   const xoaHet = () => {
     if (!tongTat) return;
@@ -307,18 +368,42 @@ export default function ChiaSale() {
           <div className="xb-seg" role="group" aria-label="Cách điền nhanh">
             <button className={dien.kieu === 'moi' ? 'on' : ''} onClick={() => setDien({ ...dien, kieu: 'moi' })}>Mỗi ô</button>
             <button className={dien.kieu === 'deu' ? 'on' : ''} onClick={() => setDien({ ...dien, kieu: 'deu' })}>Chia đều tồn</button>
+            <button className={dien.kieu === 'ban' ? 'on' : ''} onClick={() => setDien({ ...dien, kieu: 'ban' })}
+              title="Theo sức bán riêng từng cửa hàng trong kỳ đang chọn: ô trống = trung bình bán/ngày × số ngày − tồn cửa hàng (làm tròn lên). Cửa hàng chưa có số bán thì bỏ qua.">Theo sức bán</button>
           </div>
           {dien.kieu === 'moi'
             ? <label><input type="number" min="1" value={dien.n} onChange={(e) => setDien({ ...dien, n: Math.max(1, Number(e.target.value) || 1) })} /> cái</label>
-            : <label>tối đa <input type="number" min="1" value={dien.max} onChange={(e) => setDien({ ...dien, max: Math.max(1, Number(e.target.value) || 1) })} /> / ô</label>}
+            : dien.kieu === 'ban'
+              ? <label>đủ bán <input type="number" min="1" value={dien.x} onChange={(e) => setDien({ ...dien, x: Math.max(1, Number(e.target.value) || 1) })} /> ngày</label>
+              : <label>tối đa <input type="number" min="1" value={dien.max} onChange={(e) => setDien({ ...dien, max: Math.max(1, Number(e.target.value) || 1) })} /> / ô</label>}
           <button className="odn-nut-phu" onClick={dienNhanh} title="Chỉ điền vào ô trống của các mã đang hiện, không vượt tồn khả dụng">Điền ô trống</button>
           <button className="odn-nut-phu" onClick={xoaHet} disabled={!tongTat}>Xoá số đã nhập</button>
         </div>
       </div>
 
+      {/* NEW - 3.208.0: thanh THAM CHIẾU — cửa hàng + kỳ số bán */}
+      {d && <div className={'cs-tc' + (tcHieu ? ' on' : '')}>
+        <b className="cs-tc-nhan">Tham chiếu</b>
+        <Sel value={tc === null ? (cot[0] || '') : tc} onChange={(v) => setTc(v)} timKiem style={{ minWidth: 230 }} placeholder="Chọn cửa hàng tham chiếu"
+          options={[{ value: '', label: 'Ẩn tham chiếu' }, ...(cot.length > 1 ? [{ value: '*', label: `Cộng ${cot.length} cửa hàng đang chia` }] : []),
+            ...cot.map((m) => ({ value: m, label: chMap[m]?.ten || m, sub: `đang chia · ${chMap[m]?.bd ? 'triển khai ' + ngayVN(chMap[m].bd) : 'chưa triển khai'}` })),
+            ...dsCh.filter((c) => !cot.includes(c.ma)).map((c) => ({ value: c.ma, label: c.ten, sub: `${c.kv || ''} · ${c.bd ? 'triển khai ' + ngayVN(c.bd) : 'chưa triển khai'} — chỉ để tham chiếu` }))]} />
+        <div className="xb-seg" role="group" aria-label="Kỳ số bán">
+          {KY.map(([k, t]) => <button key={k} className={ky.k === k ? 'on' : ''} onClick={() => setKy({ ...ky, k })}>{t}</button>)}
+        </div>
+        {ky.k === 'tuy' && <span className="cs-ngay"><input type="date" value={ky.tu} onChange={(e) => setKy({ ...ky, tu: e.target.value })} aria-label="Từ ngày" />
+          → <input type="date" value={ky.den} onChange={(e) => setKy({ ...ky, den: e.target.value })} aria-label="Đến ngày" /></span>}
+        <span className="cs-tc-mo">{!tcHieu ? 'Bấm tên một cửa hàng trên đầu cột để xem số bán + tồn của cửa hàng đó'
+          : dangBan && !ban ? 'Đang tải số bán…'
+          : tcHieu === '*' ? <>Cộng {cot.length} cửa hàng · bán <b>{fmt(cot.reduce((t, m) => t + (ban?.ch[m]?.t || 0), 0))}</b> · {kyNgan}</>
+          : !tcInfo || !tcInfo.n ? <>{chMap[tcHieu]?.bd ? 'Chưa có ngày bán trong kỳ' : 'Chưa triển khai — chưa có số bán sale'} · tồn cửa hàng <b>{fmt(tonCh[tcHieu]?.t || 0)}</b></>
+          : <>{ngayVN(tcInfo.tu)} → {ngayVN(tcInfo.den)} · {tcInfo.n} ngày · bán <b>{fmt(tcInfo.t)}</b> · <b>{fmt1(tcInfo.t / tcInfo.n)}</b>/ngày · tồn cửa hàng <b>{fmt(tonCh[tcHieu]?.t || 0)}</b></>}
+          {dangBan && ban ? ' · đang cập nhật…' : ''}</span>
+      </div>}
+
       {!d ? <div className="odn-trong">{dang ? 'Đang tải hàng sale và tồn kho…' : 'Chưa có dữ liệu'}</div> : (
         <div className="cs-bang-o">
-          <table className="cs-bang" style={{ '--w-ch': (cot.length <= 5 ? 92 : cot.length <= 8 ? 78 : 68) + 'px',
+          <table className={'cs-bang' + (tcHieu ? ' co-tc' : '')} style={{ '--w-ch': (cot.length <= 5 ? 92 : cot.length <= 8 ? 78 : 68) + 'px',
             width: cot.length ? `calc(var(--w-trai) + ${cot.length} * var(--w-ch))` : 'calc(var(--w-trai) + 300px)' }}>
             <thead>
               <tr className="ten">
@@ -332,14 +417,21 @@ export default function ChiaSale() {
                   loc={locCot.chia} onLoc={(v) => datLocCot('chia', v)} giaTri={() => sp.map((p) => tongSp(p.barcode))} />
                 <ThCot k="con" className="g c-con" ten="Còn" title="Tồn khả dụng − đã chia" sap={sapCot} onSap={setSapCot}
                   loc={locCot.con} onLoc={(v) => datLocCot('con', v)} giaTri={() => sp.map((p) => p.ton - tongSp(p.barcode))} />
+                {tcHieu && <ThCot k="rb" className="g c-rb cs-tcc" sap={sapCot} onSap={setSapCot} loc={locCot.rb} onLoc={(v) => datLocCot('rb', v)} giaTri={() => sp.map((p) => thamChieu(p)?.b || 0)}
+                  nhan="Bán (tham chiếu)" title={`Số bán ${kyNgan} của ${tcHieu === '*' ? 'các cửa hàng đang chia' : chMap[tcHieu]?.ten || tcHieu} — dòng nhỏ: trung bình / ngày`}
+                  ten={<span className="cs-tcd"><i>{tcHieu === '*' ? 'Σ cột' : tenGon(chMap[tcHieu]?.ten || tcHieu)}</i>Bán</span>} />}
+                {tcHieu && <ThCot k="rt" className="g c-rt cs-tcc" sap={sapCot} onSap={setSapCot} loc={locCot.rt} onLoc={(v) => datLocCot('rt', v)} giaTri={() => sp.map((p) => thamChieu(p)?.t || 0)}
+                  nhan="Tồn cửa hàng (tham chiếu)" title="Tồn hiện tại tại cửa hàng tham chiếu" ten={<span className="cs-tcd"><i>{kyNgan}</i>Tồn CH</span>} />}
                 {cot.map((m) => {
                   const ch = chMap[m] || { ten: m };
                   return (
-                    <th key={m} className="c-ch" title={`${ch.ten} (${m})${ch.kv ? ' · ' + ch.kv : ''}${ch.nhom ? ' · ' + NHOM[ch.nhom] : ''}`}>
+                    <th key={m} className={'c-ch' + (tcHieu === m ? ' tc-on' : '')} onClick={() => setTc(m)}
+                      title={`${ch.ten} (${m})${ch.kv ? ' · ' + ch.kv : ''}${ch.nhom ? ' · ' + NHOM[ch.nhom] : ''}\nBấm để xem số bán + tồn của cửa hàng này ở cột Tham chiếu`}>
                       <span className="ten">{tenGon(ch.ten)}</span>
                       <span className="phu">{tinhCua(ch.ten) || m}{ch.nhom ? ' · N' + ch.nhom : ''}</span>
-                      <span className="co" title="Tổng hàng sale đang có tại cửa hàng">có {fmt(tonCh[m]?.t || 0)}</span>
-                      <button className="bo" onClick={() => boCh(m)} aria-label={'Bỏ cột ' + m} tabIndex={-1}>×</button>
+                      <span className="co" title="Tồn hàng sale đang có tại cửa hàng">có {fmt(tonCh[m]?.t || 0)}</span>
+                      <span className="co bn" title={`Bán ${kyNgan}${ban?.ch[m]?.n ? ` (${ban.ch[m].n} ngày) · trung bình ${fmt1(ban.ch[m].t / ban.ch[m].n)}/ngày` : ''}`}>{ban?.ch[m]?.n ? <>bán <em>{fmt(ban.ch[m].t)}</em></> : chMap[m]?.bd ? 'chưa bán' : 'chưa TK'}</span>
+                      <button className="bo" onClick={(e) => { e.stopPropagation(); boCh(m); }} aria-label={'Bỏ cột ' + m} tabIndex={-1}>×</button>
                     </th>);
                 })}
                 {!cot.length && <th className="c-trong" rowSpan={3}>Chọn cửa hàng để thêm cột chia</th>}
@@ -347,7 +439,7 @@ export default function ChiaSale() {
               <tr className="loc">
                 <th className="g c-stt">{Object.keys(locCot).length ? <button className="ch-loc-xoa" onClick={() => setLocCot({})} title="Xoá các ô lọc cột">×</button> : <IcLoc className="ch-loc-ic" />}</th>
                 <th className="g c-sp l"><input className={locCot.sp ? 'co' : ''} value={locCot.sp || ''} placeholder="Lọc mã, mẫu, màu…" onChange={(e) => datLocCot('sp', e.target.value)} /></th>
-                {['ton', 'chia', 'con'].map((k) => (
+                {['ton', 'chia', 'con', ...(tcHieu ? ['rb', 'rt'] : [])].map((k) => (
                   <th key={k} className={'g c-' + k}><input className={locSai[k] ? 'sai' : locCot[k] ? 'co' : ''} value={locCot[k] || ''} onChange={(e) => datLocCot(k, e.target.value)}
                     title={'Lọc cột: 5 (bằng) · >5 · >=5 · <3 · <=3 · !=0 · khoảng 5-10 · nhiều giá trị 1;3;5' + (locSai[k] ? '\nChưa hiểu cách gõ này — đang bỏ qua' : '')} /></th>))}
                 {cot.map((m) => (
@@ -360,6 +452,8 @@ export default function ChiaSale() {
                 <th className="g c-ton" title="Tổng tồn các mã đang hiện">{fmt(hangDu.reduce((t, p) => t + Math.max(0, p.ton), 0))}</th>
                 <th className="g c-chia"><b>{fmt(tongTat)}</b></th>
                 <th className="g c-con" />
+                {tcHieu && <th className="g c-rb cs-tcc" title={`Tổng bán ${kyNgan}`}><b className="on-tc">{fmt(hangDu.reduce((t, p) => t + (thamChieu(p)?.b || 0), 0))}</b></th>}
+                {tcHieu && <th className="g c-rt cs-tcc" title="Tổng tồn cửa hàng các mã đang hiện">{fmt(hangDu.reduce((t, p) => t + (thamChieu(p)?.t || 0), 0))}</th>}
                 {cot.map((m) => <th key={m} className="c-ch"><b className={tongCh[m] ? 'on' : ''}>{fmt(tongCh[m] || 0)}</b></th>)}
               </tr>
             </thead>
@@ -377,20 +471,24 @@ export default function ChiaSale() {
                         <td className="g c-ton">{fmt(g.ton)}</td>
                         <td className="g c-chia">{g.chia ? fmt(g.chia) : ''}</td>
                         <td className="g c-con">{g.chia ? fmt(g.ton - g.chia) : ''}</td>
-                        {cot.map((m) => <td key={m} className="c-o">{g.ch[m] ? <span className="nt">{fmt(g.ch[m])}</span> : null}</td>)}
+                        {tcHieu && <td className="g c-rb cs-tcc">{g.rb ? fmt(g.rb) : ''}</td>}
+                        {tcHieu && <td className="g c-rt cs-tcc">{g.rt ? fmt(g.rt) : ''}</td>}
+                        {cot.map((m) => <td key={m} className={'c-o' + (tcHieu === m ? ' tc-on' : '')}>{g.ch[m] ? <span className="nt">{fmt(g.ch[m])}</span> : null}</td>)}
                         {!cot.length && <td className="c-trong" />}
                       </tr>);
                   }
                   if (nhom && thuSet.has(p.mau)) return;
                   const dauNm = nhom && (k === 0 || hangDu[k - 1].nm !== p.nm) && (nhomTk[p.mau]?.nm[p.nm] || 0) > 1;
                   const trongNm = nhom && k > 0 && hangDu[k - 1].nm === p.nm && hangDu[k - 1].mau === p.mau;
+                  const rf = thamChieu(p);
                   out.push(<Dong key={p.barcode} p={p} r={r} stt={r + 1} cot={cot} o={sl[p.barcode]} tonCh={tonCh}
+                    tcm={tcHieu} rb={rf ? rf.b : null} rtb={rf ? rf.tb : 0} rt={rf ? rf.t : 0}
                     lop={(dauNm ? ' dau-nm' : '') + (trongNm ? ' trong-nm' : '')} datSo={datSo} banPhim={banPhim} dan={dan} />);
                   r++;
                 });
                 return out;
               })()}
-              {!hangDu.length && <tr><td colSpan={5 + Math.max(1, cot.length)} className="cs-trong">Không có mã nào khớp bộ lọc.{coLoc && <> <button className="cs-bo-loc" onClick={boMoiLoc}>Bỏ mọi lọc</button></>}</td></tr>}
+              {!hangDu.length && <tr><td colSpan={5 + (tcHieu ? 2 : 0) + Math.max(1, cot.length)} className="cs-trong">Không có mã nào khớp bộ lọc.{coLoc && <> <button className="cs-bo-loc" onClick={boMoiLoc}>Bỏ mọi lọc</button></>}</td></tr>}
             </tbody>
           </table>
         </div>)}
@@ -414,7 +512,7 @@ export default function ChiaSale() {
 }
 
 // 1 hàng sản phẩm — memo: chỉ vẽ lại hàng vừa sửa
-const Dong = memo(function Dong({ p, r, stt, lop, cot, o, tonCh, datSo, banPhim, dan }) {
+const Dong = memo(function Dong({ p, r, stt, lop, cot, o, tonCh, tcm, rb, rtb, rt, datSo, banPhim, dan }) {
   const tong = cot.reduce((s, m) => s + (o?.[m] || 0), 0);
   const con = p.ton - tong;
   return (
@@ -427,10 +525,12 @@ const Dong = memo(function Dong({ p, r, stt, lop, cot, o, tonCh, datSo, banPhim,
       <td className="g c-ton" title={`Tồn thực ${fmt(p.thuc)}${p.giu ? ` · đang giữ / chờ xuất ${fmt(p.giu)}` : ''} · kho ${p.kho}`}>{fmt(p.ton)}</td>
       <td className="g c-chia">{tong ? fmt(tong) : ''}</td>
       <td className={'g c-con' + (con < 0 ? ' am' : '')}>{tong ? fmt(con) : ''}</td>
+      {rb !== null && <td className="g c-rb cs-tcc" title={rb ? `Bán ${fmt(rb)} · trung bình ${fmt1(rtb)}/ngày` : ''}>{rb ? <>{fmt(rb)}<small>{fmt1(rtb)}/ng</small></> : ''}</td>}
+      {rb !== null && <td className={'g c-rt cs-tcc' + (!rt && rb > 0 ? ' cs-het' : '')} title={!rt && rb > 0 ? 'Cửa hàng đang bán mã này nhưng đã HẾT hàng' : ''}>{rt ? fmt(rt) : rb > 0 ? 'Hết' : ''}</td>}
       {cot.map((m, c) => {
         const co = tonCh[m]?.o[p.i] || 0; const v = o?.[m] || '';
         return (
-          <td key={m} className={'c-o' + (v ? ' on' : '')}>
+          <td key={m} className={'c-o' + (v ? ' on' : '') + (tcm === m ? ' tc-on' : '')}>
             {co > 0 && <i className="co" title={`Cửa hàng đang có ${co} cái mã này`}>{co}</i>}
             <input data-cs={`${r}-${c}`} inputMode="numeric" value={v} onChange={(e) => datSo(p.barcode, m, e.target.value)}
               onKeyDown={(e) => banPhim(e, r, c)} onPaste={(e) => dan(e, r, c)} onFocus={(e) => e.target.select()}
