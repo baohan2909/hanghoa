@@ -163,10 +163,32 @@ export default function ChiaSale() {
   nhapRef.current = () => { const ds = []; Object.entries(sl).forEach(([bc, o]) => { const p = spMap.get(bc); if (!p) return;
     cot.forEach((m) => { const v = o?.[m] || 0; if (v > 0) ds.push([p.kho, m, bc, v]); }); }); return ds; };
   const thaoTac = useRef(Date.now());
+  // NEW - 3.210.2: mở màn → LẤY LẠI nháp của mình trên hệ thống gộp vào máy TRƯỚC khi gửi lần đầu
+  //   (mở máy / trình duyệt / thẻ khác không còn bị trống rồi xoá mất số đang chia trên hệ thống)
+  const [daGhep, setDaGhep] = useState(false);
+  const slRef = useRef(sl); slRef.current = sl;
+  useEffect(() => {
+    if (!d || daGhep) return;
+    let huy = false;
+    (async () => {
+      const { data, error } = await sb.rpc('fn_giu_nhap_cua_toi', { p_token: user.token, p_man: 'chia_sale' });
+      if (huy) return;
+      if (!error && Array.isArray(data) && data.length) {
+        const coSp = new Set((d.sp || []).map((r) => r[0])); const coCh = new Set((d.ch || []).map((r) => r[0]));
+        let soO = 0; const chThem = new Set(); const z = { ...slRef.current };
+        data.forEach(([, m, bc, v]) => { if (!coSp.has(bc) || !coCh.has(m) || !(v > 0) || z[bc]?.[m]) return; z[bc] = { ...(z[bc] || {}), [m]: v }; soO++; chThem.add(m); });
+        if (soO) setSl(z);
+        setChon((c) => { const them = [...new Set(data.map((x) => x[1]))].filter((m) => coCh.has(m) && !c.includes(m)); return them.length ? [...c, ...them] : c; });
+        if (soO) baoToast(`Đã lấy lại số đang chia trên hệ thống: ${fmt(soO)} ô · ${chThem.size} cửa hàng`);
+      }
+      setDaGhep(true);
+    })();
+    return () => { huy = true; };
+  }, [d, daGhep, user.token, baoToast]);
   const kenhRef = useRef(null);
   const lanGiu = useRef(0);
   const dongBo = useCallback(async (gui) => {
-    if (!d) return;
+    if (!d || !daGhep) return;   // chưa gộp nháp trên hệ thống thì chưa gửi (tránh xoá nhầm)
     const l = ++lanGiu.current;
     const { data, error } = await sb.rpc('fn_giu_nhap_dong_bo', { p_token: user.token, p_man: 'chia_sale', p_dong: gui ? nhapRef.current() : null, p_kho: [d.kho.BH, d.kho.NV] });
     if (l !== lanGiu.current) return;
@@ -174,10 +196,10 @@ export default function ChiaSale() {
     setKhac(data?.khac || {});
     setGiuTt({ ok: true, toi: data?.toi, nguoi_khac: data?.nguoi_khac || 0, phut: data?.phut || 240 });
     if (gui) kenhRef.current?.send({ type: 'broadcast', event: 'doi', payload: {} });
-  }, [d, user.token]);
+  }, [d, daGhep, user.token]);
   const dongBoRef = useRef(dongBo); dongBoRef.current = dongBo;
   // số nhập đổi → gửi sau ~0,8 giây
-  useEffect(() => { if (!d) return undefined; thaoTac.current = Date.now(); const h = setTimeout(() => dongBoRef.current(true), 800); return () => clearTimeout(h); }, [sl, cot, d]);
+  useEffect(() => { if (!d || !daGhep) return undefined; thaoTac.current = Date.now(); const h = setTimeout(() => dongBoRef.current(true), 800); return () => clearTimeout(h); }, [sl, cot, d, daGhep]);
   // mỗi 15 giây: còn thao tác trong thời hạn giữ → gửi lại đủ nháp (= gia hạn); bỏ dở quá hạn → chỉ xem nháp người khác (nháp mình tự hết hạn)
   useEffect(() => {
     const h = setInterval(() => { if (document.hidden) return; const conHan = Date.now() - thaoTac.current < (giuTt?.phut || 240) * 60000; dongBoRef.current(conHan); }, 15000);
@@ -384,9 +406,13 @@ export default function ChiaSale() {
       onThanhCong: (ok) => {
         // NEW - 3.209.0: chỉ xoá số của ĐÚNG các đơn đã có trên Odoo (theo cặp kho nguồn → cửa hàng); đơn lỗi giữ nguyên số để gửi lại
         const xong = new Set((ok || don).map((o) => o.kho_cung_ung + '>' + o.kho_yeu_cau));
-        setSl((s) => { const z = {}; Object.entries(s).forEach(([bc, o]) => { const p = spMap.get(bc); const t = { ...o };
+        setSl((s) => { const z = {}; const conCh = new Set(); Object.entries(s).forEach(([bc, o]) => { const p = spMap.get(bc); const t = { ...o };
           if (p) Object.keys(t).forEach((m) => { if (xong.has(p.kho + '>' + m)) delete t[m]; });
-          if (Object.keys(t).length) z[bc] = t; }); return z; });
+          Object.keys(t).forEach((m) => conCh.add(m));
+          if (Object.keys(t).length) z[bc] = t; });
+          // NEW - 3.210.2: nói rõ phần CHƯA gửi vẫn còn nguyên
+          if (conCh.size) setTimeout(() => baoToast(`Đã tạo đơn cho ${new Set((ok || don).map((o) => o.kho_yeu_cau)).size} cửa hàng · ${conCh.size} cửa hàng còn lại VẪN GIỮ NGUYÊN số — bấm "Tạo đơn Odoo" để gửi tiếp`), 1500);
+          return z; });
         tai();
       },
     });
