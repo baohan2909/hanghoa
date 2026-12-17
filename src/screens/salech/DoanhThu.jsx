@@ -72,24 +72,37 @@ export const phuCh = (x, nKy) => [x.nhom ? tenNhomSale(x.nhom) : 'Chưa phân nh
   x.bat_dau ? `từ ${ddmm(x.bat_dau)}` : 'chưa triển khai',
   nKy && x.n < nKy ? `${x.n}/${nKy} ngày` : null].filter(Boolean).join(' · ');
 
+// NEW - 3.212.4: 2 dòng nhỏ dưới số tổng — hàng sale (hồng nhạt) · hàng chính (xám)
+function Tach({ s, t }) {
+  if (!t) return null;
+  return <span className="sc5-tach"><i className="s">{tien(s)}</i><i className="c">{tien(t - s)}</i></span>;
+}
+const LS_TACH = 'ns_salech_tach';
+
 export default function DoanhThu({ d, onChon }) {
   const [xem, setXem] = useState('ngay');
+  const [tach, setTach] = useState(() => { try { return localStorage.getItem(LS_TACH) !== '0'; } catch { return true; } });
+  const doiTach = (v) => { setTach(v); try { localStorage.setItem(LS_TACH, v ? '1' : '0'); } catch { /* bỏ qua */ } };
   const [tim, setTim] = useState('');
   const [sx, setSx] = useState({ k: 'dt', tang: false });
   const ngay = useMemo(() => cacNgay(d.tu, d.den), [d]);
   const nKy = ngay.length;
-  const theo = useMemo(() => {
-    const m = {};
-    (d.ngay || []).forEach(([ma, ng, dt]) => { (m[ma] ||= {})[String(ng).slice(0, 10)] = n0(dt); });
-    return m;
+  const [theo, theoHs] = useMemo(() => {   // NEW - 3.212.4: thêm doanh thu hàng sale từng ngày để tách hàng sale / hàng chính
+    const m = {}, h = {};
+    (d.ngay || []).forEach(([ma, ng, dt, , hs]) => { const k = String(ng).slice(0, 10); (m[ma] ||= {})[k] = n0(dt); (h[ma] ||= {})[k] = n0(hs); });
+    return [m, h];
   }, [d]);
   const ds = useMemo(() => (d.ds || []).map((x) => ({ ...x, kv: x.kv || '',
-    tb: x.n > 0 ? x.dt / x.n : null, tb0: x.n > 0 ? x.dt0 / x.n : null, doi: x.n > 0 ? tyLe(x.dt, x.dt0) : null })), [d]);
+    tb: x.n > 0 ? x.dt / x.n : null, tb0: x.n > 0 ? x.dt0 / x.n : null, doi: x.n > 0 ? tyLe(x.dt, x.dt0) : null,
+    tb_hs: x.n > 0 ? n0(x.dt_hs) / x.n : null, tb0_hs: x.n > 0 ? n0(x.dt0_hs) / x.n : null })), [d]);
   const hang = useMemo(() => Object.fromEntries([...ds].sort((a, b) => b.dt - a.dt).map((x, i) => [x.ma, i + 1])), [ds]);
   const loc = ds.filter((x) => !tim || kd(x.ten + ' ' + x.ma + ' ' + x.kv).includes(kd(tim)));
   const coSale = loc.filter((x) => x.n > 0);
-  const T = coSale.reduce((s, x) => { ['dt', 'dt0', 'n', 'sl', 'don', 'dt_hs', 'sl_hs', 'ton', 'dut', 'sap', 'ton_sale'].forEach((k) => { s[k] += n0(x[k]); }); return s; },
-    { dt: 0, dt0: 0, n: 0, sl: 0, don: 0, dt_hs: 0, sl_hs: 0, ton: 0, dut: 0, sap: 0, ton_sale: 0 });
+  const T = coSale.reduce((s, x) => { ['dt', 'dt0', 'dt0_hs', 'n', 'sl', 'don', 'dt_hs', 'sl_hs', 'ton', 'dut', 'sap', 'ton_sale'].forEach((k) => { s[k] += n0(x[k]); }); return s; },
+    { dt: 0, dt0: 0, dt0_hs: 0, n: 0, sl: 0, don: 0, dt_hs: 0, sl_hs: 0, ton: 0, dut: 0, sap: 0, ton_sale: 0 });
+  // NEW - 3.212.4: kỳ trong tháng 12/2026 → "kỳ trước" = TB / ngày tháng 11 (SQL 352); từ 01/2027 tự quay về kỳ trước cùng số ngày
+  const t11 = d.ky0 === 't11' && coSale.length > 0 && coSale.every((x) => x.kt);
+  const kyTen = t11 ? 'TB tháng 11' : 'TB kỳ trước';
   const soTang = coSale.filter((x) => x.doi !== null && x.doi > 0).length;
   const soGiam = coSale.filter((x) => x.doi !== null && x.doi < 0).length;
   const lay = { hang: (x) => -hang[x.ma], ten: (x) => x.ten, gtb: (x) => (x.sl > 0 ? x.dt / x.sl : null), gdon: (x) => (x.don > 0 ? x.dt / x.don : null),
@@ -97,6 +110,7 @@ export default function DoanhThu({ d, onChon }) {
   ngay.forEach((s) => { lay['d:' + s] = (x) => (s >= x.t1 ? theo[x.ma]?.[s] || 0 : null); });
   const dong = sapXep(loc, sx, lay);
   const tongNgay = ngay.map((s) => coSale.reduce((t, x) => t + (s >= x.t1 ? theo[x.ma]?.[s] || 0 : 0), 0));
+  const tongNgayHs = ngay.map((s) => coSale.reduce((t, x) => t + (s >= x.t1 ? theoHs[x.ma]?.[s] || 0 : 0), 0));
   const soChNgay = ngay.map((s) => coSale.filter((x) => s >= x.t1).length);
   const coTruoc = loc.some((x) => x.t1 > d.tu);
   const nhieu = nKy > 16;
@@ -107,8 +121,8 @@ export default function DoanhThu({ d, onChon }) {
         <div className="sc5-k chinh"><span>Tổng doanh thu</span><b>{tien(T.dt)}</b>
           <em>{fmt(coSale.length)} cửa hàng · {fmt(T.n)} ngày bán sale</em></div>
         <div className="sc5-k"><span>Trung bình / cửa hàng / ngày</span><b>{T.n ? tien(T.dt / T.n) : '—'}</b>
-          <em>Kỳ trước {T.n ? tien(T.dt0 / T.n) : '—'}</em></div>
-        <div className="sc5-k"><span>So với kỳ trước</span><b className="sc5-k-doi"><Doi v={tyLe(T.dt, T.dt0)} /></b>
+          <em>{t11 ? 'TB tháng 11' : 'Kỳ trước'} {T.n ? tien(T.dt0 / T.n) : '—'}</em></div>
+        <div className="sc5-k"><span>{t11 ? 'So với TB tháng 11' : 'So với kỳ trước'}</span><b className="sc5-k-doi"><Doi v={tyLe(T.dt, T.dt0)} /></b>
           <em>{fmt(soTang)} cửa hàng tăng · {fmt(soGiam)} cửa hàng giảm</em></div>
         <div className="sc5-k"><span>Hàng sale chiến dịch</span><b>{tien(T.dt_hs)}</b>
           <em>{T.dt > 0 ? Math.round(T.dt_hs / T.dt * 100) : 0}% doanh thu · {fmt(T.sl_hs)} sản phẩm</em></div>
@@ -123,15 +137,21 @@ export default function DoanhThu({ d, onChon }) {
             <button className={xem === 'ngay' ? 'on' : ''} onClick={() => setXem('ngay')}>Theo ngày</button>
             <button className={xem === 'chiso' ? 'on' : ''} onClick={() => setXem('chiso')}>Chỉ số bán hàng</button>
           </div>
+          {xem === 'ngay' && (
+            <div className="sc5-seg" role="group" aria-label="Cách hiện doanh thu">
+              <button className={!tach ? 'on' : ''} onClick={() => doiTach(false)}>Chỉ tổng</button>
+              <button className={tach ? 'on' : ''} onClick={() => doiTach(true)}>Tách hàng sale / hàng chính</button>
+            </div>)}
           <label className="sc5-tim">
             <input value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm cửa hàng" aria-label="Tìm cửa hàng" />
             {tim && <button onClick={() => setTim('')} aria-label="Xóa nội dung tìm">×</button>}
           </label>
         </div>
 
-        {xem === 'ngay' ? (
+        {xem === 'ngay' ? (<>
+          {tach && <div className="sc5-tach-chu">Dưới mỗi số: <b className="s">hàng sale chiến dịch</b> · <b className="c">hàng chính</b></div>}
           <div className="sc5-bang-o keo">
-            <table className={'sc5-bang sc5-ngay' + (nhieu ? ' nhieu' : '')} style={{ '--n': nKy }}>
+            <table className={'sc5-bang sc5-ngay' + (nhieu ? ' nhieu' : '') + (tach ? ' tach' : '')} style={{ '--n': nKy }}>
               <colgroup>
                 <col className="c-so" /><col className="c-ten" />
                 {ngay.map((s) => <col key={s} />)}
@@ -146,16 +166,16 @@ export default function DoanhThu({ d, onChon }) {
                   </Th>))}
                 <Th k="dt" sx={sx} onSx={setSx} title="Tổng doanh thu các ngày bán sale trong kỳ">Tổng</Th>
                 <Th k="tb" sx={sx} onSx={setSx} title="Tổng ÷ số ngày bán sale thực tế">TB / ngày</Th>
-                <Th k="tb0" sx={sx} onSx={setSx} title="Trung bình / ngày của kỳ trước có cùng số ngày">TB kỳ trước</Th>
-                <Th k="doi" sx={sx} onSx={setSx} title="TB / ngày so với TB kỳ trước">Tăng / giảm</Th>
+                <Th k="tb0" sx={sx} onSx={setSx} title={t11 ? 'Trung bình / ngày tháng 11/2026 (tổng tháng 11 ÷ 30)' : 'Trung bình / ngày của kỳ trước có cùng số ngày'}>{kyTen}</Th>
+                <Th k="doi" sx={sx} onSx={setSx} title={'TB / ngày so với ' + kyTen}>Tăng / giảm</Th>
               </tr></thead>
               <tbody>
                 <tr className="tong">
                   <td className="dinh d1" /><td className="trai dinh d2"><b>Tổng {fmt(coSale.length)} cửa hàng</b></td>
-                  {tongNgay.map((v, i) => <td key={ngay[i]} className="so" title={`${soChNgay[i]} cửa hàng đang bán sale`}>{v ? trieu(v) : '—'}</td>)}
-                  <td className="so dam">{trieu(T.dt)}</td>
-                  <td className="so tb">{T.n ? trieu(T.dt / T.n) : '—'}</td>
-                  <td className="so mo">{T.n ? trieu(T.dt0 / T.n) : '—'}</td>
+                  {tongNgay.map((v, i) => <td key={ngay[i]} className="so" title={`${soChNgay[i]} cửa hàng đang bán sale`}>{v ? trieu(v) : '—'}{tach && <Tach s={tongNgayHs[i]} t={v} />}</td>)}
+                  <td className="so dam">{trieu(T.dt)}{tach && <Tach s={T.dt_hs} t={T.dt} />}</td>
+                  <td className="so tb">{T.n ? trieu(T.dt / T.n) : '—'}{tach && T.n > 0 && <Tach s={T.dt_hs / T.n} t={T.dt / T.n} />}</td>
+                  <td className="so mo">{T.n ? trieu(T.dt0 / T.n) : '—'}{tach && T.n > 0 && <Tach s={T.dt0_hs / T.n} t={T.dt0 / T.n} />}</td>
                   <td><Doi v={tyLe(T.dt, T.dt0)} /></td>
                 </tr>
                 {dong.map((x) => (
@@ -165,21 +185,23 @@ export default function DoanhThu({ d, onChon }) {
                     {ngay.map((s) => {
                       const truoc = s < x.t1;
                       const v = theo[x.ma]?.[s] || 0;
+                      const hs = theoHs[x.ma]?.[s] || 0;
                       // chọn "Từ ngày triển khai": ngày trước triển khai để trống (không thuộc kỳ của cửa hàng); kỳ khác: hiện số xám để tham khảo
                       if (truoc && d.kieu === 'tk') return <td key={s} className="so truoc" title={`${x.ten} chưa triển khai ngày ${ddmm(s)}`} />;
                       return <td key={s} className={'so' + (truoc ? ' truoc' : '') + (!v ? ' khong' : '')}
-                        title={`${x.ten} · ${ddmm(s)}: ${fmt(v)}đ${truoc ? ' · trước ngày triển khai, không tính' : ''}`}>{v ? trieu(v) : '—'}</td>;
+                        title={`${x.ten} · ${ddmm(s)}: ${fmt(v)}đ${v ? ` (hàng sale ${fmt(hs)}đ · hàng chính ${fmt(v - hs)}đ)` : ''}${truoc ? ' · trước ngày triển khai, không tính' : ''}`}>
+                        {v ? trieu(v) : '—'}{tach && !truoc && <Tach s={hs} t={v} />}</td>;
                     })}
-                    <td className="so dam">{x.n ? trieu(x.dt) : '—'}</td>
-                    <td className="so tb">{x.tb !== null ? trieu(x.tb) : '—'}</td>
-                    <td className="so mo">{x.tb0 !== null ? trieu(x.tb0) : '—'}</td>
+                    <td className="so dam">{x.n ? trieu(x.dt) : '—'}{tach && x.n > 0 && <Tach s={x.dt_hs} t={x.dt} />}</td>
+                    <td className="so tb">{x.tb !== null ? trieu(x.tb) : '—'}{tach && x.tb !== null && <Tach s={x.tb_hs} t={x.tb} />}</td>
+                    <td className="so mo">{x.tb0 !== null ? trieu(x.tb0) : '—'}{tach && x.tb0 !== null && <Tach s={x.tb0_hs} t={x.tb0} />}</td>
                     <td><Doi v={x.doi} /></td>
                   </tr>))}
                 {!dong.length && <tr><td colSpan={nKy + 6} className="sc5-trong">Không có cửa hàng nào khớp.</td></tr>}
               </tbody>
             </table>
           </div>
-        ) : (
+        </>) : (
           <div className="sc5-bang-o keo">
             <table className="sc5-bang sc5-cs">
               <colgroup><col className="c-so" /><col className="c-ten" />{Array.from({ length: 11 }, (_, i) => <col key={i} />)}</colgroup>
@@ -228,7 +250,9 @@ export default function DoanhThu({ d, onChon }) {
           {xem === 'ngay' && coTruoc && <li><i className="sc5-o-soc" />{d.kieu === 'tk' ? 'Ô kẻ sọc: ngày cửa hàng chưa triển khai sale, không tính.'
             : 'Ô kẻ sọc: ngày trước khi cửa hàng triển khai sale. Số liệu chỉ để tham khảo, không cộng vào Tổng và trung bình.'}</li>}
           <li>Doanh thu mỗi cửa hàng chỉ tính từ ngày triển khai. TB / ngày = Tổng ÷ số ngày bán sale thực tế của cửa hàng đó.</li>
-          <li>TB kỳ trước = trung bình / ngày của khoảng liền trước, có cùng số ngày. Bấm tiêu đề cột để sắp xếp, bấm một cửa hàng để xem chi tiết.</li>
+          <li>{t11 ? 'TB tháng 11 = tổng doanh thu tháng 11/2026 của cửa hàng ÷ 30 ngày (áp dụng cho các kỳ trong tháng 12/2026; từ tháng 1/2027 so với kỳ liền trước cùng số ngày).'
+            : 'TB kỳ trước = trung bình / ngày của khoảng liền trước, có cùng số ngày.'} Bấm tiêu đề cột để sắp xếp, bấm một cửa hàng để xem chi tiết.</li>
+          {xem === 'ngay' && tach && <li>Hàng sale = các mã thuộc chiến dịch sale; hàng chính = các mã còn lại. Hai dòng nhỏ cộng lại bằng số tổng phía trên.</li>}
         </ul>
       </section>
     </div>);

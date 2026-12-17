@@ -85,9 +85,12 @@ function tinhDt(dt) {
   const ds = (dt.ds || []).map((x) => ({ ...x, kv: x.kv || '', tb: x.n > 0 ? n0(x.dt) / x.n : null, tb0: x.n > 0 ? n0(x.dt0) / x.n : null, doi: x.n > 0 ? tyLe(n0(x.dt), n0(x.dt0)) : null }))
     .sort((a, b) => n0(b.dt) - n0(a.dt));
   const coSale = ds.filter((x) => x.n > 0);
-  const T = coSale.reduce((s, x) => { ['dt', 'dt0', 'n', 'sl', 'don', 'dt_hs', 'sl_hs', 'ton', 'dut', 'sap', 'khong', 'ton_sale'].forEach((k) => { s[k] += n0(x[k]); }); return s; },
-    { dt: 0, dt0: 0, n: 0, sl: 0, don: 0, dt_hs: 0, sl_hs: 0, ton: 0, dut: 0, sap: 0, khong: 0, ton_sale: 0 });
-  return { ngay, theo, ds, coSale, T,
+  const T = coSale.reduce((s, x) => { ['dt', 'dt0', 'dt0_hs', 'n', 'sl', 'don', 'dt_hs', 'sl_hs', 'ton', 'dut', 'sap', 'khong', 'ton_sale'].forEach((k) => { s[k] += n0(x[k]); }); return s; },
+    { dt: 0, dt0: 0, dt0_hs: 0, n: 0, sl: 0, don: 0, dt_hs: 0, sl_hs: 0, ton: 0, dut: 0, sap: 0, khong: 0, ton_sale: 0 });
+  // NEW - 3.212.4: kỳ trong tháng 12/2026 → so với TB / ngày tháng 11 (SQL 352)
+  const t11 = dt.ky0 === 't11' && coSale.length > 0 && coSale.every((x) => x.kt);
+  return { ngay, theo, ds, coSale, T, t11, kyTen: t11 ? 'TB tháng 11' : 'TB kỳ trước', kyNgan: t11 ? 'TB tháng 11' : 'kỳ trước',
+    kyGiai: t11 ? 'TB tháng 11 = tổng doanh thu tháng 11/2026 ÷ 30 ngày' : 'TB kỳ trước = trung bình / ngày của khoảng liền trước có cùng số ngày',
     soTang: coSale.filter((x) => x.doi !== null && x.doi > 0).length, soGiam: coSale.filter((x) => x.doi !== null && x.doi < 0).length };
 }
 const phuCh = (x, nKy) => [x.nhom ? tenNhomSale(x.nhom) : 'Chưa phân nhóm', x.bat_dau ? `từ ${ngayNgan(x.bat_dau)}` : 'chưa triển khai',
@@ -148,15 +151,15 @@ export async function taoPdf(ctx, meta, bao) {
   const kyChu = meta.ky || `${ngayVN(D.dt.tu)} – ${ngayVN(D.dt.den)} · ${nKy} ngày`;
 
   const noiDung = [
-    dauTrang({ tieuDe: 'Sale cửa hàng', ky: kyChu, soSanh: 'kỳ trước cùng số ngày của từng cửa hàng', loc: meta.pham }),
+    dauTrang({ tieuDe: 'Sale cửa hàng', ky: kyChu, soSanh: A.t11 ? 'trung bình / ngày tháng 11/2026 của từng cửa hàng' : 'kỳ trước cùng số ngày của từng cửa hàng', loc: meta.pham }),
     luoiKpi([
       { ten: 'Tổng doanh thu', so: tien(T.dt), phu: `${A.coSale.length} cửa hàng · ${T.n.toLocaleString('vi')} ngày bán sale`, mau: MAU.hong },
-      { ten: 'TB / cửa hàng / ngày', so: T.n ? tien(T.dt / T.n) : '—', phu: `kỳ trước ${T.n ? tien(T.dt0 / T.n) : '—'}` },
-      { ten: 'So với kỳ trước', so: ptDoi(tyLe(T.dt, T.dt0)).text, mau: ptDoi(tyLe(T.dt, T.dt0)).color, phu: `${A.soTang} cửa hàng tăng · ${A.soGiam} giảm` },
+      { ten: 'TB / cửa hàng / ngày', so: T.n ? tien(T.dt / T.n) : '—', phu: `${A.kyNgan} ${T.n ? tien(T.dt0 / T.n) : '—'}` },
+      { ten: A.t11 ? 'So với TB tháng 11' : 'So với kỳ trước', so: ptDoi(tyLe(T.dt, T.dt0)).text, mau: ptDoi(tyLe(T.dt, T.dt0)).color, phu: `${A.soTang} cửa hàng tăng · ${A.soGiam} giảm` },
       { ten: 'Hàng sale chiến dịch', so: tien(T.dt_hs), phu: `${ptSo(T.dt_hs, T.dt)} doanh thu · ${so(T.sl_hs)} sản phẩm` },
       { ten: 'Số đơn hàng', so: so(T.don), phu: `giá trị TB ${T.don ? tienK(T.dt / T.don) : '—'} / đơn · TB ${T.n ? fmtTb(T.don / T.n) : '—'} đơn / CH / ngày` },
     ], 5),
-    ghiChu('Doanh thu mỗi cửa hàng chỉ tính từ ngày triển khai của cửa hàng đó. TB / ngày = tổng ÷ số ngày bán sale thực tế; TB kỳ trước = trung bình / ngày của khoảng liền trước có cùng số ngày.', [0, 8, 0, 0]),
+    ghiChu(`Doanh thu mỗi cửa hàng chỉ tính từ ngày triển khai của cửa hàng đó. TB / ngày = tổng ÷ số ngày bán sale thực tế; ${A.kyGiai}.`, [0, 8, 0, 0]),
     ...chiSoPdf(A, nKy),
     ...hieuQuaPdf(D.hq, H),
     ...sanPhamPdf(D.sp),
@@ -176,7 +179,7 @@ function chiSoPdf(A, nKy) {
     { ten: 'Cửa hàng', rong: '*', f: ten },
     { ten: 'Doanh thu', rong: 40, canh: 'center', f: (r) => (r.n > 0 || r.laTong ? { text: tienK(r.dt), bold: true } : '—') },
     { ten: 'TB / ngày', rong: 36, canh: 'center', f: (r) => (r.tb !== null ? { text: tienK(r.tb), bold: true, color: MAU.hong } : '—') },
-    { ten: 'TB kỳ trước', rong: 36, canh: 'center', f: (r) => (r.tb0 !== null ? { text: tienK(r.tb0), color: MAU.ink2 } : '—') },
+    { ten: A.kyTen, rong: 36, canh: 'center', f: (r) => (r.tb0 !== null ? { text: tienK(r.tb0), color: MAU.ink2 } : '—') },
     { ten: 'Tăng / giảm', rong: 34, canh: 'center', f: (r) => ptDoi(r.doi) },
     { ten: 'Số đơn', rong: 26, canh: 'center', f: (r) => so(r.don) },
     { ten: 'Giá trị TB / đơn', rong: 34, canh: 'center', f: (r) => (n0(r.don) ? tienK(n0(r.dt) / n0(r.don)) : '—') },
@@ -298,7 +301,7 @@ function theoNgayPdf(dt, A, kyChu) {
   const dau = [{ text: 'Cửa hàng', style: 'bangDau' },
     ...cot.map((c) => ({ text: [{ text: c.t1 + '\n', fontSize: coChu - 0.8, color: MAU.mo }, { text: cot.length > 20 && !tuan ? c.tu.slice(8, 10) : c.t2 }], style: 'bangDau', alignment: 'center', fillColor: c.cuoiTuan ? '#ECEAE3' : null })),
     { text: 'Tổng', style: 'bangDau', alignment: 'center' }, { text: 'TB / ngày', style: 'bangDau', alignment: 'center' },
-    { text: 'TB kỳ trước', style: 'bangDau', alignment: 'center' }, { text: 'Tăng / giảm', style: 'bangDau', alignment: 'center' }];
+    { text: A.kyTen, style: 'bangDau', alignment: 'center' }, { text: 'Tăng / giảm', style: 'bangDau', alignment: 'center' }];
   const dong = ds.map((x) => [
     { text: [{ text: x.ten, bold: true }, x.n < nKy ? { text: '\n' + (x.bat_dau ? `từ ${ngayNgan(x.bat_dau)} · ${x.n} ngày` : 'chưa triển khai'), fontSize: coChu - 1.2, color: MAU.mo } : ''] },
     ...cot.map((c) => {
@@ -328,7 +331,7 @@ function theoNgayPdf(dt, A, kyChu) {
         fillColor: (i) => (i === 0 ? MAU.nen : i === 1 ? NEN_TONG : null),
         paddingLeft: () => dem, paddingRight: () => dem, paddingTop: () => 2.4, paddingBottom: () => 2.4,
       } },
-    ghiChu(`Tiền tính bằng nghìn đồng (7.700 = 7.700.000 đồng). Ô nền xám, số nhạt = ngày trước khi cửa hàng triển khai sale: chỉ để tham khảo, không cộng vào Tổng và trung bình. TB / ngày = Tổng ÷ số ngày bán sale của từng cửa hàng; TB kỳ trước = khoảng liền trước cùng số ngày.${tuan ? ' Kỳ dài hơn 31 ngày nên gộp theo tuần (thứ Hai – Chủ nhật).' : ''}`),
+    ghiChu(`Tiền tính bằng nghìn đồng (7.700 = 7.700.000 đồng). Ô nền xám, số nhạt = ngày trước khi cửa hàng triển khai sale: chỉ để tham khảo, không cộng vào Tổng và trung bình. TB / ngày = Tổng ÷ số ngày bán sale của từng cửa hàng; ${A.kyGiai}.${tuan ? ' Kỳ dài hơn 31 ngày nên gộp theo tuần (thứ Hai – Chủ nhật).' : ''}`),
   ];
 }
 
@@ -359,11 +362,16 @@ export async function taoExcel(ctx, meta, bao) {
         ...cotCh,
         ...A.ngay.map((s) => ({ ten: ngayNgan(s), f: (r) => (r.laTong ? tongNgay[s] : s < r.t1 ? null : A.theo[r.ma]?.[s] || 0), kieu: 'tien', w: 11 })),
         { ten: 'Tổng', f: (r) => (r.laTong || r.n > 0 ? r.dt : null), kieu: 'tien', w: 13 }, { ten: 'TB / ngày', k: 'tb', kieu: 'tien', w: 12 },
-        { ten: 'TB kỳ trước', k: 'tb0', kieu: 'tien', w: 12 }, { ten: 'Tăng / giảm', k: 'doi', kieu: 'pt', w: 11 }],
+        { ten: A.kyTen, k: 'tb0', kieu: 'tien', w: 12 }, { ten: 'Tăng / giảm', k: 'doi', kieu: 'pt', w: 11 },
+        // NEW - 3.212.4: tách hàng sale / hàng chính
+        { ten: 'Tổng hàng sale', f: (r) => (r.laTong || r.n > 0 ? n0(r.dt_hs) : null), kieu: 'tien', w: 13 },
+        { ten: 'Tổng hàng chính', f: (r) => (r.laTong || r.n > 0 ? n0(r.dt) - n0(r.dt_hs) : null), kieu: 'tien', w: 13 },
+        { ten: 'TB / ngày hàng sale', f: (r) => (r.n > 0 ? n0(r.dt_hs) / r.n : null), kieu: 'tien', w: 14 },
+        { ten: 'TB / ngày hàng chính', f: (r) => (r.n > 0 ? (n0(r.dt) - n0(r.dt_hs)) / r.n : null), kieu: 'tien', w: 14 }],
       tong: tongCh },
     { ten: 'Chỉ số cửa hàng', tieuDe: 'Sale cửa hàng — chỉ số bán hàng từng cửa hàng', ghiChu: ghi, dong: A.ds, cot: [
       ...cotCh,
-      { ten: 'Doanh thu', f: (r) => (r.laTong || r.n > 0 ? r.dt : null), kieu: 'tien', w: 13 }, { ten: 'TB / ngày', k: 'tb', kieu: 'tien' }, { ten: 'TB kỳ trước', k: 'tb0', kieu: 'tien' },
+      { ten: 'Doanh thu', f: (r) => (r.laTong || r.n > 0 ? r.dt : null), kieu: 'tien', w: 13 }, { ten: 'TB / ngày', k: 'tb', kieu: 'tien' }, { ten: A.kyTen, k: 'tb0', kieu: 'tien' },
       { ten: 'Tăng / giảm', k: 'doi', kieu: 'pt', w: 11 }, { ten: 'Số đơn', k: 'don', kieu: 'so', w: 9 }, { ten: 'Sản phẩm bán', k: 'sl', kieu: 'so', w: 11 },
       { ten: 'Giá TB / sản phẩm', f: (r) => (n0(r.sl) ? n0(r.dt) / n0(r.sl) : null), kieu: 'tien', w: 14 }, { ten: 'Giá trị TB / đơn', f: (r) => (n0(r.don) ? n0(r.dt) / n0(r.don) : null), kieu: 'tien', w: 13 },
       { ten: 'Hàng sale (doanh thu)', k: 'dt_hs', kieu: 'tien', w: 15 }, { ten: 'Hàng sale (sản phẩm)', k: 'sl_hs', kieu: 'so', w: 15 },
