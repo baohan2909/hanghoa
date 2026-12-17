@@ -385,6 +385,8 @@ export function SieuTriTueHost({ user, tab, chonTab, tabsDuoc, baoToast }) {
   const [quyen, setQuyen] = useState(null);
   const [mo, setMo] = useState(false);
   const [rong, setRong] = useState(() => lsG('rong', false));
+  const [an, setAn] = useState(() => lsG('an', false));   // NEW - 3.212.1: ẩn nút dọc mép phải, chỉ chừa dải nhỏ để mở lại
+  const doiAn = (v) => { setAn(v); lsS('an', v || null); };
   const [view, setView] = useState('chat');   // chat | ls | ct | cai
   const [tin, setTin] = useState([]);
   const [phien, setPhien] = useState(() => lsG('phien:' + (user?.ma_dang_nhap || ''), null));
@@ -709,13 +711,21 @@ export function SieuTriTueHost({ user, tab, chonTab, tabsDuoc, baoToast }) {
 
   return (
     <>
-      {!mo && (
-        <button className={'stt-tay' + (jobDang ? ' chay' : '')} onClick={() => setMo(true)} aria-label="Mở SIÊU TRÍ TUỆ" title="SIÊU TRÍ TUỆ — giao việc bằng chữ hoặc giọng nói">
-          <IcBrain />
-          <span className="stt-tay-chu">{jobDang ? `${Math.floor(jobDang.pt || 0)}%` : 'SIÊU TRÍ TUỆ'}</span>
-          {!jobDang && vanDe?.so_do > 0 && <i className="stt-tay-vd" title={`${vanDe.so_do} vấn đề đỏ đang có trong app`}>{vanDe.so_do}</i>}
-          {jobDang && <i className="stt-tay-ray" style={{ height: (jobDang.pt || 0) + '%' }} />}
-        </button>
+      {/* NEW - 3.212.1: nút dọc có thể ẨN (nút › dưới nút) — khi ẩn chỉ còn dải nhỏ ở mép phải, bấm dải đó để hiện lại.
+          Đang có việc chạy thì luôn hiện để theo dõi tiến độ. */}
+      {!mo && an && !jobDang && (
+        <button className="stt-tay-an" onClick={() => doiAn(false)} aria-label="Hiện nút SIÊU TRÍ TUỆ" title="Hiện SIÊU TRÍ TUỆ"><i /></button>
+      )}
+      {!mo && (!an || jobDang) && (
+        <div className="stt-tay-khung">
+          <button className={'stt-tay' + (jobDang ? ' chay' : '')} onClick={() => setMo(true)} aria-label="Mở SIÊU TRÍ TUỆ" title="SIÊU TRÍ TUỆ — giao việc bằng chữ hoặc giọng nói">
+            <IcBrain />
+            <span className="stt-tay-chu">{jobDang ? `${Math.floor(jobDang.pt || 0)}%` : 'SIÊU TRÍ TUỆ'}</span>
+            {!jobDang && vanDe?.so_do > 0 && <i className="stt-tay-vd" title={`${vanDe.so_do} vấn đề đỏ đang có trong app`}>{vanDe.so_do}</i>}
+            {jobDang && <i className="stt-tay-ray" style={{ height: (jobDang.pt || 0) + '%' }} />}
+          </button>
+          {!jobDang && <button className="stt-tay-thu" onClick={() => doiAn(true)} aria-label="Ẩn nút SIÊU TRÍ TUỆ" title="Ẩn nút — bấm dải nhỏ ở mép phải để hiện lại">›</button>}
+        </div>
       )}
       {mo && (
         <div ref={nganRef} className={'stt-ngan' + (rong ? ' rong' : '')} role="dialog" aria-label="SIÊU TRÍ TUỆ">

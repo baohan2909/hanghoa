@@ -14,7 +14,7 @@ const n0 = (v) => Number(v) || 0;
 const fmt = (n) => Number(n || 0).toLocaleString('vi-VN');
 const fmtTb = (v) => Number(v || 0).toLocaleString('vi-VN', { maximumFractionDigits: v >= 10 ? 0 : v >= 1 ? 1 : 2 });
 const kd = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
-const giaGon = (v) => (v >= 1e6 ? String(Math.round(v / 1e4) / 100).replace('.', ',') + 'tr' : Math.round(v / 1000) + 'k');
+const giaGon = (v) => Math.round(Number(v || 0) / 1000).toLocaleString('vi-VN');   // NEW - 3.212.1: nghìn đồng
 export const NGANH = { BH: 'Mũ bảo hiểm', NV: 'Nón vải', PK: 'Phụ kiện' };
 // màu khu vực — thứ tự cố định, không đổi theo số liệu
 const KV_MAU = [['Hà Nội', '#5B6474'], ['Bắc Trung Bộ', '#1E5F63'], ['Trung Tây Nguyên', '#3FB6A8'], ['Đông Nam Bộ', '#CBA45A'], ['Hồ Chí Minh', '#D9822B'], ['Tây Nam Bộ', '#D6006C']];

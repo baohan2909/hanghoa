@@ -177,7 +177,7 @@ export default function SaleCuaHang() {
               <button className={'sc5-nut' + (chon.length ? ' on' : '')} onClick={() => setMoChon(true)}>
                 {chon.length ? `Đã chọn ${chon.length} cửa hàng` : 'Chọn cửa hàng'}</button>
               {coLoc ? <button className="sc5-nut phu" onClick={xoaLoc}>Xóa bộ lọc</button> : null}
-              <span className="sc5-pham"><b>{fmt(dsLoc.length)}</b> cửa hàng · {the === 'hq' ? `tính đến ${ddmm(den)}` : kyChu}</span>
+              <span className="sc5-pham"><b>{fmt(dsLoc.length)}</b> cửa hàng · {the === 'hq' ? `tính đến ${ddmm(den)}` : kyChu} · tiền: nghìn đồng</span>
             </div>
           </section>)}
 

@@ -7,14 +7,30 @@
 //   Excel: Doanh thu theo ngày · Chỉ số cửa hàng · Hiệu quả từng cửa hàng · Hiệu quả theo nhóm · Chỉ số trước - sau · Sản phẩm
 import { MAU, RONG, so, muc, dauTrang, luoiKpi, bang, taiLieu, taoPdfBlob } from '../../lib/bao-cao/pdf.js';
 import { excelBlob } from '../../lib/bao-cao/excel.js';
-import { tien, ngayVN, ngayNgan, tenNhomSale, cotKy, trieu } from './chung.jsx';
+import { ngayVN, ngayNgan, tenNhomSale, cotKy } from './chung.jsx';
+// NEW - 3.212.1: TIỀN = NGHÌN ĐỒNG trong cả file PDF — chỉ bỏ 3 số 0 cuối (8.300.000 → 8.300)
+const nghin = (v) => { const n = Math.round((Number(v) || 0) / 1000); return (n < 0 ? '−' : '') + Math.abs(n).toLocaleString('vi'); };
+const tien = nghin, trieu = nghin;
 import { tangDc, gop, moiCh } from './tinhHq.js';
 
 const n0 = (v) => Number(v) || 0;
 const fmtTb = (v) => Number(v || 0).toLocaleString('vi', { maximumFractionDigits: Math.abs(v) >= 10 ? 0 : Math.abs(v) >= 1 ? 1 : 2 });
 const tyLe = (a, b) => (b > 0 ? (a - b) / b : null);
 // tiền gọn cho ô bảng hẹp: 1,25 tỷ · 45,2 tr · 982k
-const tienK = (v) => (Math.abs(Number(v) || 0) >= 1e6 ? tien(v) : Math.round((Number(v) || 0) / 1e3).toLocaleString('vi') + 'k');
+const tienK = nghin;
+// NEW - 3.212.1: bảng có kẻ dọc mảnh, mờ · dòng Tổng nền xanh đậm chữ trắng để nhìn là nhận ra
+const KE = '#E3E7EE', NEN_TONG = '#1E5F63';
+function bangG(cot, dong, o = {}) {
+  const t = bang(cot, dong, o);
+  const n = t.table.body.length, f = t.layout.fillColor;
+  t.layout.vLineWidth = (i, node) => (i === 0 || i === node.table.widths.length ? 0 : 0.35);
+  t.layout.vLineColor = () => KE;
+  if (o.tong && dong.length) {
+    t.layout.fillColor = (i, ...r) => (i === n - 1 ? NEN_TONG : f(i, ...r));
+    t.table.body[n - 1] = t.table.body[n - 1].map((c) => (typeof c === 'object' ? { ...c, color: '#FFFFFF', bold: true } : { text: c, color: '#FFFFFF', bold: true }));
+  }
+  return t;
+}
 const tienKs = (v) => ((v >= 0 ? '+' : '−') + tienK(Math.abs(v)));
 // tăng / giảm (phân số) → chữ có màu
 const ptDoi = (v) => {
@@ -172,8 +188,8 @@ function chiSoPdf(A, nKy) {
   const tong = { laTong: true, ten: `Tổng ${A.coSale.length} cửa hàng`, n: T.n, dt: T.dt, tb: T.n ? T.dt / T.n : null, tb0: T.n ? T.dt0 / T.n : null,
     doi: tyLe(T.dt, T.dt0), don: T.don, dt_hs: T.dt_hs, ton: T.ton, dut: T.dut };
   return [
-    muc('Chỉ số bán hàng từng cửa hàng', 'xếp theo doanh thu · tiền: k = nghìn, tr = triệu'),
-    bang(cot, A.ds, { coChu: 6.8, tong }),
+    muc('Chỉ số bán hàng từng cửa hàng', 'xếp theo doanh thu · tiền: nghìn đồng'),
+    bangG(cot, A.ds, { coChu: 6.8, tong }),
     ghiChu('Hàng sale = doanh thu các mã sale của chiến dịch; Tỷ trọng sale = hàng sale ÷ doanh thu cửa hàng. Tồn = tồn hiện tại tại cửa hàng (mọi mã). Mẫu hết hàng = số mẫu bán trong 30 ngày gần nhất mà đã hết tồn.'),
   ];
 }
@@ -225,13 +241,13 @@ function hieuQuaPdf(hq, H) {
     ghiChu(`So sánh trung bình mỗi ngày của ${H.ds.length} cửa hàng: ${H.nT} ngày trước ngày triển khai và từ ngày triển khai đến ${ngayNgan(hq.den)} (${H.nMin === H.nMax ? `${H.nMax} ngày` : `${H.nMin} – ${H.nMax} ngày tùy đợt`}). Đối chứng là ${H.soDc} cửa hàng ngoài chiến dịch, tính trên cùng mốc thời gian của từng đợt.`, [0, 0, 0, 0]),
     { ...kpi, margin: [0, 8, 0, 0] },
     tieuPhu('Chỉ số trước và sau triển khai'),
-    bang(cotChiSo, H.chiSo, { coChu: 7.2 }),
+    bangG(cotChiSo, H.chiSo, { coChu: 7.2 }),
     ghiChu('Hàng thường = các mã không nằm trong danh sách sale. Nếu doanh thu hàng thường giảm mạnh, hàng sale đang lấy bớt doanh thu của hàng thường. Chênh lệch = tăng / giảm trừ xu hướng chung.'),
-    { stack: [tieuPhu('Hiệu quả theo nhóm sale'), bang(cotNhom('Nhóm sale'), H.nhom.nhom, { coChu: 7, tong: tatCa })], unbreakable: true },
-    { stack: [tieuPhu('Hiệu quả theo đợt triển khai'), bang(cotNhom('Đợt triển khai'), H.nhom.dot, { coChu: 7, tong: tatCa })], unbreakable: true },
-    { stack: [tieuPhu('Hiệu quả theo khu vực'), bang(cotNhom('Khu vực'), H.nhom.kv, { coChu: 7, tong: tatCa })], unbreakable: true },
+    { stack: [tieuPhu('Hiệu quả theo nhóm sale'), bangG(cotNhom('Nhóm sale'), H.nhom.nhom, { coChu: 7, tong: tatCa })], unbreakable: true },
+    { stack: [tieuPhu('Hiệu quả theo đợt triển khai'), bangG(cotNhom('Đợt triển khai'), H.nhom.dot, { coChu: 7, tong: tatCa })], unbreakable: true },
+    { stack: [tieuPhu('Hiệu quả theo khu vực'), bangG(cotNhom('Khu vực'), H.nhom.kv, { coChu: 7, tong: tatCa })], unbreakable: true },
     muc('Hiệu quả từng cửa hàng', 'xếp theo hiệu quả riêng · doanh thu TB / ngày'),
-    bang(cotCh, [...H.ds].sort((a, b) => (b.rieng ?? -1e9) - (a.rieng ?? -1e9)), { coChu: 6.8 }),
+    bangG(cotCh, [...H.ds].sort((a, b) => (b.rieng ?? -1e9) - (a.rieng ?? -1e9)), { coChu: 6.8 }),
     ghiChu(`Số ngày tô vàng: mới triển khai 1 – 2 ngày, số liệu chưa ổn định. Hiệu quả riêng = tăng trưởng của cửa hàng trừ xu hướng chung cùng đợt.${hq.chua?.length ? ` Chưa tính ${hq.chua.length} cửa hàng chưa triển khai hoặc triển khai sau ${ngayNgan(hq.den)}.` : ''}`),
   ];
 }
@@ -257,12 +273,12 @@ function sanPhamPdf(sp) {
   ];
   return [
     muc('Sản phẩm bán chạy', `${Math.min(60, tat.length)} mẫu bán nhiều nhất / ${tat.length} mẫu · ${ngayNgan(sp.tu)} – ${ngayNgan(sp.den)} · ${nNgay} ngày`, { truocTrang: true }),
-    bang(cot, top, { coChu: 6.8, tong: { laTong: true, mm: `Tổng ${tat.length} mẫu`, ...T } }),
+    bangG(cot, top, { coChu: 6.8, tong: { laTong: true, mm: `Tổng ${tat.length} mẫu`, ...T } }),
     ghiChu('Số bán theo mẫu (gộp mọi size), chỉ tính từ ngày triển khai của từng cửa hàng; so kỳ trước = cùng số ngày liền trước. Túi giấy và hàng tặng không tính. Đủ bán = tồn tại các cửa hàng ÷ số bán TB / ngày. Dòng Tổng tính trên mọi mẫu.'),
   ];
 }
 
-// 5) CUỐI: doanh thu từng cửa hàng theo ngày (đơn vị triệu)
+// 5) CUỐI: doanh thu từng cửa hàng theo ngày (tiền: nghìn đồng)
 function theoNgayPdf(dt, A, kyChu) {
   const nKy = A.ngay.length;
   if (nKy <= 1) return [];
@@ -298,21 +314,21 @@ function theoNgayPdf(dt, A, kyChu) {
   const { T } = A;
   const tong = [{ text: `Tổng ${A.coSale.length} cửa hàng`, bold: true },
     ...cot.map((c) => ({ text: trieu(A.coSale.reduce((s, x) => s + gt(x, c, true), 0)), alignment: 'center', bold: true })),
-    { text: trieu(T.dt), alignment: 'center', bold: true }, { text: T.n ? trieu(T.dt / T.n) : '—', alignment: 'center', bold: true, color: MAU.hong },
-    { text: T.n ? trieu(T.dt0 / T.n) : '—', alignment: 'center', color: MAU.ink2 }, { ...ptDoi(tyLe(T.dt, T.dt0)), alignment: 'center' }];
-  const body = [dau, tong, ...dong];
-  const tieu = muc('Doanh thu từng cửa hàng theo ' + (tuan ? 'tuần' : 'ngày'), `${kyChu} · đơn vị: triệu đồng`, { truocTrang: true, rong });
+    { text: trieu(T.dt), alignment: 'center', bold: true }, { text: T.n ? trieu(T.dt / T.n) : '—', alignment: 'center', bold: true },
+    { text: T.n ? trieu(T.dt0 / T.n) : '—', alignment: 'center' }, { ...ptDoi(tyLe(T.dt, T.dt0)), alignment: 'center', color: '#FFFFFF' }];
+  const body = [dau, tong.map((c) => ({ ...c, color: '#FFFFFF' })), ...dong];
+  const tieu = muc('Doanh thu từng cửa hàng theo ' + (tuan ? 'tuần' : 'ngày'), `${kyChu} · tiền: nghìn đồng`, { truocTrang: true, rong });
   return [
     ngang ? { ...tieu, pageOrientation: 'landscape' } : tieu,
     { fontSize: coChu, color: MAU.ink,
       table: { headerRows: 2, widths: [wTen, ...cot.map(() => wSo), ...coDinh], body, dontBreakRows: true },
       layout: {
-        hLineWidth: (i) => (i === 1 || i === 2 ? 0.8 : i === 0 || i === body.length ? 0 : 0.4), vLineWidth: () => 0,
-        hLineColor: (i) => (i === 1 || i === 2 ? MAU.ink : MAU.vien),
-        fillColor: (i) => (i === 0 ? MAU.nen : i === 1 ? '#EEF6F5' : null),
+        hLineWidth: (i) => (i === 1 || i === 2 ? 0.8 : i === 0 || i === body.length ? 0 : 0.4), vLineWidth: (i) => (i === 0 || i === cot.length + 5 ? 0 : 0.35),
+        hLineColor: (i) => (i === 1 || i === 2 ? MAU.ink : MAU.vien), vLineColor: () => KE,
+        fillColor: (i) => (i === 0 ? MAU.nen : i === 1 ? NEN_TONG : null),
         paddingLeft: () => dem, paddingRight: () => dem, paddingTop: () => 2.4, paddingBottom: () => 2.4,
       } },
-    ghiChu(`7,7 = 7.700.000đ. Ô nền xám, số nhạt = ngày trước khi cửa hàng triển khai sale: chỉ để tham khảo, không cộng vào Tổng và trung bình. TB / ngày = Tổng ÷ số ngày bán sale của từng cửa hàng; TB kỳ trước = khoảng liền trước cùng số ngày.${tuan ? ' Kỳ dài hơn 31 ngày nên gộp theo tuần (thứ Hai – Chủ nhật).' : ''}`),
+    ghiChu(`Tiền tính bằng nghìn đồng (7.700 = 7.700.000 đồng). Ô nền xám, số nhạt = ngày trước khi cửa hàng triển khai sale: chỉ để tham khảo, không cộng vào Tổng và trung bình. TB / ngày = Tổng ÷ số ngày bán sale của từng cửa hàng; TB kỳ trước = khoảng liền trước cùng số ngày.${tuan ? ' Kỳ dài hơn 31 ngày nên gộp theo tuần (thứ Hai – Chủ nhật).' : ''}`),
   ];
 }
 

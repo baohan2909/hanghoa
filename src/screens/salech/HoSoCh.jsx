@@ -10,8 +10,10 @@ import { createPortal } from 'react-dom';
 import { sb } from '../../lib/supabase.js';
 import { Sel, DateBox, isoVN } from '../../lib/ui.jsx';
 import { useSapLoc, useHienDan, AnhSp, Lech } from '../../lib/bao-cao/thanhPhan.jsx';
-import { fmt, tien, tbN, tbTien, ngayVN, n0, pt, tyLe, BieuDoNgay, tenNhomSale } from './chung.jsx';
-import { tien as tienK } from './DoanhThu.jsx';   // NEW - 3.212.0: tiền gọn như màn chính (963k · 8,7tr)
+import { fmt, tbN, ngayVN, n0, pt, tyLe, BieuDoNgay, tenNhomSale } from './chung.jsx';
+import { tien as tienK } from './DoanhThu.jsx';   // NEW - 3.212.1: tiền = nghìn đồng (8.300.000 → 8.300)
+const tien = tienK;
+const tbTien = (x, n) => tienK(n0(x) / Math.max(1, n || 1));
 import { giaTxt, mauGia, KHOANG, khoangCua, ThanhCoCau, ptTxt } from '../bchh/chung.jsx';   // NEW - 3.197.0: nhãn / màu / khoảng giá như Báo cáo hàng hóa
 
 const NG = { BH: 'Nón bảo hiểm', NV: 'Nón vải', PK: 'Phụ kiện' };
@@ -160,7 +162,7 @@ export default function HoSoCh({ ma, user, tuMac, denMac, dong, locCaMan }) {
               <Sel value={ng} onChange={setNg} placeholder="Tất cả ngành"
                 options={[{ value: '', label: 'Tất cả ngành' }, ...Object.entries(NG).map(([v, l]) => ({ value: v, label: l }))]} />
               {(hang || ng) && <button className="sc5-nut phu" onClick={() => { setHang(''); setNg(''); }}>Xóa bộ lọc</button>}
-              {d && <span className="sc5-pham">{ngayVN(d.tu).slice(0, 5)} – {ngayVN(d.den).slice(0, 5)} · {n} ngày · so với {ngayVN(d.tu0).slice(0, 5)} – {ngayVN(d.den0).slice(0, 5)}{locThem ? ` · ${locThem}` : ''}</span>}
+              {d && <span className="sc5-pham">{ngayVN(d.tu).slice(0, 5)} – {ngayVN(d.den).slice(0, 5)} · {n} ngày · so với {ngayVN(d.tu0).slice(0, 5)} – {ngayVN(d.den0).slice(0, 5)}{locThem ? ` · ${locThem}` : ''} · tiền: nghìn đồng</span>}
             </div>
           </section>
           {coTruocTk && <div className="odn-bao vang">Kỳ đang xem có {Math.round((new Date(ch.bat_dau) - new Date(d.tu)) / 864e5)} ngày trước ngày triển khai ({ngayVN(ch.bat_dau)}). Chọn "Từ ngày triển khai" để chỉ tính doanh thu từ khi triển khai sale.</div>}
@@ -224,7 +226,7 @@ function TongQuanCh({ d, dongL, spKy, spLoc, n, tsTb, ts, ch, xemGia }) {
         <div className="sch-khung-dau"><b>Giờ bán</b><span>{tongG && dinh ? `đông nhất ${dinh.h}h – ${dinh.h + 1}h · ${pt(dinh.dt, tongG)} doanh thu` : 'chưa có giờ bán'}</span></div>
         <div className="hs-gio">
           {gio.map((x) => (
-            <div key={x.h} className="hs-gio-cot" title={`${x.h}h – ${x.h + 1}h\nDoanh thu ${fmt(x.dt)} · ${fmt(x.sl)} cái · ${x.don.size} đơn\nTB ${fmt(Math.round(x.dt / n))} / ngày`}>
+            <div key={x.h} className="hs-gio-cot" title={`${x.h}h – ${x.h + 1}h\nDoanh thu ${tien(x.dt)} · ${fmt(x.sl)} cái · ${x.don.size} đơn\nTB ${tien(x.dt / n)} / ngày`}>
               <i style={{ height: `${(x.dt / maxG) * 100}%` }} className={x === dinh && x.dt ? 'dinh' : ''} />
               <small>{x.h}h</small>
             </div>))}
@@ -260,7 +262,7 @@ function TongQuanCh({ d, dongL, spKy, spLoc, n, tsTb, ts, ch, xemGia }) {
               <tr key={s.bc} className="khong-bam">
                 <td className="g"><AnhSp url={s.hinh} ma={s.mtc} co={34} /></td><td><b>{s.mtc}</b><small className="sch-phu">{s.bc}</small></td>
                 <td className="g"><ChipLoai sale={s.sale} /></td><td className="g"><b>{fmt(s.sl)}</b></td><td className="g">{tbN(s.sl, n)}</td>
-                <td className="g">{tien(s.dt)}</td><td className="g">{s.gia_tb ? fmt(Math.round(s.gia_tb)) : '—'}</td><td className="g">{fmt(s.ton)}</td>
+                <td className="g">{tien(s.dt)}</td><td className="g">{s.gia_tb ? tien(s.gia_tb) : '—'}</td><td className="g">{fmt(s.ton)}</td>
               </tr>))}</tbody>
           </table>
         </div>) : <Trong chu="Chưa bán mã nào trong kỳ" />}
@@ -309,7 +311,7 @@ function HangBan({ spKy, n }) {
               <td className="g"><AnhSp url={s.hinh} ma={s.mtc} co={34} /></td>
               <td><b>{s.mtc}</b><small className="sch-phu">{cap === 'mau' ? `${s.so_ma} mã` : s.bc}</small></td>
               <td className={cap === 'ma' ? '' : 'g'}>{cap === 'ma' ? s.mau : s.so_ma}</td><td className="g">{s.ng}</td><td className="g"><ChipLoai sale={s.sale} /></td>
-              <td className="g">{s.gia_tb ? <b>{fmt(Math.round(s.gia_tb))}</b> : '—'}{cap === 'ma' && s.sale && s.gia_goc ? <small className="sch-phu"><s className="sch-goc">{fmt(s.gia_goc)}</s></small> : null}</td>
+              <td className="g">{s.gia_tb ? <b>{tien(s.gia_tb)}</b> : '—'}{cap === 'ma' && s.sale && s.gia_goc ? <small className="sch-phu"><s className="sch-goc">{tien(s.gia_goc)}</s></small> : null}</td>
               <td className="g"><b>{fmt(s.sl)}</b></td><td className="g">{tbN(s.sl, n)}</td>
               <td className="g">{s.sl || s.sl0 ? <Lech moi={s.sl} cu={s.sl0} /> : '—'}</td>
               <td className="g">{s.dt ? tien(s.dt) : '—'}</td><td className="g">{s.so_don || '—'}</td><td className="g">{fmt(s.ton)}</td>
@@ -364,7 +366,7 @@ function DonBan({ dongL, n }) {
             {hien.map((r) => (
               <tr key={r.id} className="khong-bam">
                 <td><b>{ngayVN(r.ngay)}</b></td><td className="g">{r.gio || '—'}</td><td className="hs-don">{r.don}</td><td className="g">{r.so_ma}</td>
-                <td className="hs-ma">{r.ds_ma}</td><td className="g"><b>{fmt(r.sl)}</b></td><td className="g"><b>{fmt(r.dt)}</b></td>
+                <td className="hs-ma">{r.ds_ma}</td><td className="g"><b>{fmt(r.sl)}</b></td><td className="g"><b>{tien(r.dt)}</b></td>
                 <td className="g">{r.sale ? <span className="odn-chip cam">{pt(r.dt_sale, r.dt)}</span> : '—'}</td>
               </tr>))}
           </tbody>
@@ -378,7 +380,7 @@ function DonBan({ dongL, n }) {
               <tr key={r.id} className="khong-bam">
                 <td><b>{ngayVN(r.ngay)}</b></td><td className="g">{r.gio || '—'}</td><td className="hs-don">{r.don}</td>
                 <td><b>{r.mtc}</b><small className="sch-phu">{r.bc}</small></td><td className="g">{r.ng}</td><td className="g"><ChipLoai sale={r.sale} /></td>
-                <td className="g"><b>{fmt(r.sl)}</b></td><td className="g">{fmt(r.gia)}</td><td className="g"><b>{fmt(r.dt)}</b></td>
+                <td className="g"><b>{fmt(r.sl)}</b></td><td className="g">{tien(r.gia)}</td><td className="g"><b>{tien(r.dt)}</b></td>
               </tr>))}
           </tbody>
         </>)}
@@ -425,7 +427,7 @@ function TonSale({ d, ng, daBan, n }) {
           {hien.map((s) => (
             <tr key={s.bc} className="khong-bam">
               <td className="g"><AnhSp url={s.hinh} ma={s.mtc} co={34} /></td><td><b>{s.mtc}</b><small className="sch-phu">{s.bc}</small></td><td>{s.mau}</td><td className="g">{s.ng}</td>
-              <td className="g">{s.gia_goc ? <s className="sch-goc">{fmt(s.gia_goc)}</s> : null} <b>{fmt(s.gia_sale)}</b></td>
+              <td className="g">{s.gia_goc ? <s className="sch-goc">{tien(s.gia_goc)}</s> : null} <b>{tien(s.gia_sale)}</b></td>
               <td className="g"><b>{fmt(s.ton)}</b></td><td className="g">{fmt(s.sl)}</td><td className="g">{tbN(s.sl, n)}</td><td className="g">{s.dt ? tien(s.dt) : '—'}</td>
               <td className="g">{s.lan_cuoi ? ngayVN(s.lan_cuoi).slice(0, 5) : '—'}</td>
               <td className="g"><span className={'odn-chip ' + TT_TON[s.tt][1]}>{TT_TON[s.tt][0]}</span></td>
@@ -525,7 +527,7 @@ function TheoGia({ dongL, spLoc, spMap, n }) {
         <button className={'bh-gc tat' + (chon == null ? ' on' : '')} onClick={() => setChon(null)}><b>Mọi giá</b><em>{fmt(T.sl)} cái</em></button>
         {ds.map((x) => (
           <button key={x.k} className={'bh-gc' + (chon === x.k ? ' on' : '')} onClick={() => setChon(chon === x.k ? null : x.k)}
-            title={`${x.ten}: ${fmt(x.sl)} cái (${ptTxt(x.sl, T.sl)}) · ${fmt(x.dt)}đ (${ptTxt(x.dt, T.dt)}) · TB ${tbN(x.sl, n)} cái / ngày`}>
+            title={`${x.ten}: ${fmt(x.sl)} cái (${ptTxt(x.sl, T.sl)}) · ${tien(x.dt)} nghìn đồng (${ptTxt(x.dt, T.dt)}) · TB ${tbN(x.sl, n)} cái / ngày`}>
             <i style={{ background: x.mau }} /><b>{x.ten}</b><em>{x.sl ? ptTxt(x.dt, T.dt) : 'chưa bán'}</em>
             <u><s style={{ width: (x.dt / Math.max(1, T.dt)) * 100 + '%', background: x.mau }} /></u>
           </button>))}
@@ -546,14 +548,14 @@ function TheoGia({ dongL, spLoc, spMap, n }) {
             <td className="g"><span className="hs-ty"><i><s style={{ width: (x.sl / maxSl) * 100 + '%', background: x.mau }} /></i><em>{ptTxt(x.sl, T.sl)}</em></span></td>
             <td className="g">{tbN(x.sl, n)}</td><td className="g"><b>{x.dt ? tien(x.dt) : '—'}</b></td>
             <td className="g"><span className="hs-ty"><i><s style={{ width: (x.dt / maxDt) * 100 + '%', background: x.mau }} /></i><em>{ptTxt(x.dt, T.dt)}</em></span></td>
-            <td className="g">{tbTien(x.dt, n)}</td>{khoang && <td className="g">{x.gia_tb ? fmt(Math.round(x.gia_tb)) : '—'}</td>}
+            <td className="g">{tbTien(x.dt, n)}</td>{khoang && <td className="g">{x.gia_tb ? tien(x.gia_tb) : '—'}</td>}
             <td className="g">{x.bh ? fmt(x.bh) : '—'}</td><td className="g">{x.nv ? fmt(x.nv) : '—'}</td><td className="g">{x.pk ? fmt(x.pk) : '—'}</td>
             <td className="g">{x.ton ? <>{fmt(x.ton)}<small className="sch-phu">{x.ma_ton} mã</small></> : '—'}</td>
           </tr>))}</tbody>
         <tfoot>
           <tr><td><b>Tổng {fmt(rows.length)} {khoang ? 'khoảng giá' : 'mức giá'}</b></td><td className="g">{fmt(new Set(dongL.map((r) => r.bc)).size)}</td><td className="g">{fmt(soDon)}</td><td className="g"><b>{fmt(T.sl)}</b></td><td className="g">100%</td>
             <td className="g">{tbN(T.sl, n)}</td><td className="g"><b>{tien(T.dt)}</b></td><td className="g">100%</td><td className="g">{tbTien(T.dt, n)}</td>
-            {khoang && <td className="g">{T.sl ? fmt(Math.round(T.dt / T.sl)) : '—'}</td>}<td className="g">{fmt(T.bh)}</td><td className="g">{fmt(T.nv)}</td><td className="g">{fmt(T.pk)}</td><td className="g">{fmt(T.ton)}</td></tr>
+            {khoang && <td className="g">{T.sl ? tien(T.dt / T.sl) : '—'}</td>}<td className="g">{fmt(T.bh)}</td><td className="g">{fmt(T.nv)}</td><td className="g">{fmt(T.pk)}</td><td className="g">{fmt(T.ton)}</td></tr>
           <tr><td><b>Giá bán TB / cái</b></td><td colSpan={khoang ? 13 : 12}><b>{T.sl ? tien(T.dt / T.sl) : '—'}</b><small className="sch-phu">{soDon ? `${tien(T.dt / soDon)} / đơn · ${tbN(T.sl, soDon)} cái / đơn` : ''}</small></td></tr>
         </tfoot>
       </table>

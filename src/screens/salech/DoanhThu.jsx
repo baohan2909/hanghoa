@@ -13,17 +13,12 @@ import { tenNhomSale } from './chung.jsx';
 const n0 = (v) => Number(v) || 0;
 const fmt = (n) => Number(n || 0).toLocaleString('vi-VN');
 const fmtTb = (v) => Number(v || 0).toLocaleString('vi-VN', { maximumFractionDigits: v >= 10 ? 0 : v >= 1 ? 1 : 2 });
+// NEW - 3.212.1: TIỀN = NGHÌN ĐỒNG — chỉ bỏ 3 số 0 cuối (8.300.000 → 8.300), dùng chung cả phần Sale cửa hàng
 export const tien = (v) => {
-  const a = Math.abs(Number(v || 0)); const s = v < 0 ? '−' : '';
-  if (a >= 1e9) return s + (Math.round(a / 1e7) / 100).toLocaleString('vi-VN') + ' tỷ';
-  if (a >= 1e6) return s + (Math.round(a / 1e5) / 10).toLocaleString('vi-VN') + 'tr';
-  if (a >= 1e3) return s + Math.round(a / 1e3) + 'k';
-  return s + fmt(a);
+  const n = Math.round(Number(v || 0) / 1000);
+  return (n < 0 ? '−' : '') + Math.abs(n).toLocaleString('vi-VN');
 };
-const trieu = (v) => {
-  const t = Number(v || 0) / 1e6;
-  return t.toLocaleString('vi-VN', { maximumFractionDigits: Math.abs(t) >= 10 ? 0 : Math.abs(t) >= 1 ? 1 : 2 });
-};
+const trieu = tien;
 const ddmm = (s) => (s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '');
 const THU = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 const thuCua = (s) => new Date(s + 'T00:00:00').getDay();
@@ -123,7 +118,7 @@ export default function DoanhThu({ d, onChon }) {
 
       <section className="sc5-khung">
         <div className="sc5-khung-dau">
-          <h2>{xem === 'ngay' ? 'Doanh thu theo ngày' : 'Chỉ số bán hàng'}<small>{ddmm(d.tu)} – {ddmm(d.den)} · {nKy} ngày{xem === 'ngay' ? ' · đơn vị: triệu đồng' : ''}</small></h2>
+          <h2>{xem === 'ngay' ? 'Doanh thu theo ngày' : 'Chỉ số bán hàng'}<small>{ddmm(d.tu)} – {ddmm(d.den)} · {nKy} ngày · tiền: nghìn đồng</small></h2>
           <div className="sc5-seg" role="group" aria-label="Kiểu bảng">
             <button className={xem === 'ngay' ? 'on' : ''} onClick={() => setXem('ngay')}>Theo ngày</button>
             <button className={xem === 'chiso' ? 'on' : ''} onClick={() => setXem('chiso')}>Chỉ số bán hàng</button>
