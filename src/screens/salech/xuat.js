@@ -201,8 +201,8 @@ function hieuQuaPdf(hq, H) {
   if (!H.ds.length) return [dau, ghiChu(`Các cửa hàng đang chọn chưa có ngày nào sau triển khai tính đến ${ngayVN(hq.den)}.`)];
   const kpi = luoiKpi([
     { ten: 'Tăng trưởng doanh thu', so: ptDoi(G.tang).text, mau: ptDoi(G.tang).color, phu: `${tienK(G.tbTruoc)} → ${tienK(G.tbSau)} / CH / ngày` },
-    { ten: 'Xu hướng chung (đối chứng)', so: ptDoi(G.xu).text, mau: ptDoi(G.xu).color, phu: 'cửa hàng ngoài chiến dịch, cùng thời gian' },
-    { ten: 'Hiệu quả riêng của chiến dịch', so: diem(G.rieng).text, mau: G.rieng >= 0 ? MAU.hong : MAU.do, phu: 'tăng trưởng cửa hàng sale trừ xu hướng chung' },
+    { ten: 'Cửa hàng không sale', so: ptDoi(G.xu).text, mau: ptDoi(G.xu).color, phu: `mức tăng / giảm của ${H.soDc} cửa hàng ngoài chiến dịch, cùng thời gian` },
+    { ten: 'Hiệu quả riêng của chiến dịch', so: diem(G.rieng).text, mau: G.rieng >= 0 ? MAU.hong : MAU.do, phu: 'mức tăng của cửa hàng sale trừ mức tăng của cửa hàng không sale' },
     { ten: 'Doanh thu tăng thêm', so: tienKs(G.them), phu: `ước tính · ${G.N ? tienKs(G.them / G.N) : '—'} / CH / ngày · hàng sale chiếm ${G.ptSale !== null ? Math.round(G.ptSale * 100) : 0}%` },
   ], 4);
   const cotChiSo = [
@@ -210,7 +210,7 @@ function hieuQuaPdf(hq, H) {
     { ten: 'Trước', rong: 60, canh: 'center', f: (r) => ({ text: r.kieu === 'tien' ? tienK(r.truoc) : fmtTb(r.truoc), color: MAU.ink2 }) },
     { ten: 'Sau', rong: 60, canh: 'center', f: (r) => ({ text: r.kieu === 'tien' ? tienK(r.sau) : fmtTb(r.sau), bold: true }) },
     { ten: 'Tăng / giảm', rong: 56, canh: 'center', f: (r) => ptDoi(r.tang) },
-    { ten: 'Xu hướng chung', rong: 56, canh: 'center', f: (r) => (r.xu !== null ? ptDoi(r.xu) : '—') },
+    { ten: 'Cửa hàng không sale', rong: 56, canh: 'center', f: (r) => (r.xu !== null ? ptDoi(r.xu) : '—') },
     { ten: 'Chênh lệch', rong: 66, canh: 'center', f: (r) => (r.xu !== null && r.tang !== null ? diem(r.tang - r.xu) : '—') },
   ];
   const cotNhom = (tenCot) => [
@@ -219,7 +219,7 @@ function hieuQuaPdf(hq, H) {
     { ten: 'TB trước', rong: 40, canh: 'center', f: (r) => ({ text: tienK(r.tbTruoc), color: MAU.ink2 }) },
     { ten: 'TB sau', rong: 40, canh: 'center', f: (r) => ({ text: tienK(r.tbSau), bold: true }) },
     { ten: 'Tăng / giảm', rong: 38, canh: 'center', f: (r) => ptDoi(r.tang) },
-    { ten: 'Xu hướng chung', rong: 40, canh: 'center', f: (r) => ptDoi(r.xu) },
+    { ten: 'Cửa hàng không sale', rong: 40, canh: 'center', f: (r) => ptDoi(r.xu) },
     { ten: 'Hiệu quả riêng', rong: 56, canh: 'center', f: (r) => diem(r.rieng) },
     { ten: 'Doanh thu tăng thêm', rong: 50, canh: 'center', f: (r) => tienKs(r.them) },
     { ten: 'Tỷ trọng sale', rong: 34, canh: 'center', f: (r) => (r.ptSale !== null ? Math.round(r.ptSale * 100) + '%' : '—') },
@@ -238,17 +238,17 @@ function hieuQuaPdf(hq, H) {
   ];
   return [
     dau,
-    ghiChu(`So sánh trung bình mỗi ngày của ${H.ds.length} cửa hàng: ${H.nT} ngày trước ngày triển khai và từ ngày triển khai đến ${ngayNgan(hq.den)} (${H.nMin === H.nMax ? `${H.nMax} ngày` : `${H.nMin} – ${H.nMax} ngày tùy đợt`}). Đối chứng là ${H.soDc} cửa hàng ngoài chiến dịch, tính trên cùng mốc thời gian của từng đợt.`, [0, 0, 0, 0]),
+    ghiChu(`So sánh trung bình mỗi ngày của ${H.ds.length} cửa hàng: ${H.nT} ngày trước ngày triển khai và từ ngày triển khai đến ${ngayNgan(hq.den)} (${H.nMin === H.nMax ? `${H.nMax} ngày` : `${H.nMin} – ${H.nMax} ngày tùy đợt`}). Cửa hàng không sale là ${H.soDc} cửa hàng ngoài chiến dịch, tính trên cùng mốc thời gian của từng đợt để so sánh.`, [0, 0, 0, 0]),
     { ...kpi, margin: [0, 8, 0, 0] },
     tieuPhu('Chỉ số trước và sau triển khai'),
     bangG(cotChiSo, H.chiSo, { coChu: 7.2 }),
-    ghiChu('Hàng thường = các mã không nằm trong danh sách sale. Nếu doanh thu hàng thường giảm mạnh, hàng sale đang lấy bớt doanh thu của hàng thường. Chênh lệch = tăng / giảm trừ xu hướng chung.'),
+    ghiChu('Hàng thường = các mã không nằm trong danh sách sale. Nếu doanh thu hàng thường giảm mạnh, hàng sale đang lấy bớt doanh thu của hàng thường. Chênh lệch = tăng / giảm trừ mức tăng của cửa hàng không sale.'),
     { stack: [tieuPhu('Hiệu quả theo nhóm sale'), bangG(cotNhom('Nhóm sale'), H.nhom.nhom, { coChu: 7, tong: tatCa })], unbreakable: true },
     { stack: [tieuPhu('Hiệu quả theo đợt triển khai'), bangG(cotNhom('Đợt triển khai'), H.nhom.dot, { coChu: 7, tong: tatCa })], unbreakable: true },
     { stack: [tieuPhu('Hiệu quả theo khu vực'), bangG(cotNhom('Khu vực'), H.nhom.kv, { coChu: 7, tong: tatCa })], unbreakable: true },
     muc('Hiệu quả từng cửa hàng', 'xếp theo hiệu quả riêng · doanh thu TB / ngày'),
     bangG(cotCh, [...H.ds].sort((a, b) => (b.rieng ?? -1e9) - (a.rieng ?? -1e9)), { coChu: 6.8 }),
-    ghiChu(`Số ngày tô vàng: mới triển khai 1 – 2 ngày, số liệu chưa ổn định. Hiệu quả riêng = tăng trưởng của cửa hàng trừ xu hướng chung cùng đợt.${hq.chua?.length ? ` Chưa tính ${hq.chua.length} cửa hàng chưa triển khai hoặc triển khai sau ${ngayNgan(hq.den)}.` : ''}`),
+    ghiChu(`Số ngày tô vàng: mới triển khai 1 – 2 ngày, số liệu chưa ổn định. Hiệu quả riêng = tăng trưởng của cửa hàng trừ mức tăng của cửa hàng không sale cùng đợt.${hq.chua?.length ? ` Chưa tính ${hq.chua.length} cửa hàng chưa triển khai hoặc triển khai sau ${ngayNgan(hq.den)}.` : ''}`),
   ];
 }
 
@@ -376,7 +376,7 @@ export async function taoExcel(ctx, meta, bao) {
         { ten: 'Mã CH', k: 'ma', w: 10 }, { ten: 'Cửa hàng', k: 'ten', w: 26 }, { ten: 'Khu vực', k: 'kv', w: 16 },
         { ten: 'Nhóm sale', f: (r) => (r.laTong ? null : tenNhomSale(r.nhom)), w: 14 }, { ten: 'Ngày triển khai', f: (r) => (r.laTong ? null : ngayVN(r.bat_dau)), w: 14 },
         { ten: 'Số ngày sau', k: 'n_sau', kieu: 'so', w: 11 }, { ten: 'Doanh thu TB / ngày trước', k: 'tbTruoc', kieu: 'tien', w: 18 }, { ten: 'Doanh thu TB / ngày sau', k: 'tbSau', kieu: 'tien', w: 18 },
-        { ten: 'Tăng / giảm', k: 'tang', kieu: 'pt', w: 11 }, { ten: 'Xu hướng chung', f: (r) => (r.laTong ? r.xu : H.gdc[r.bat_dau]?.[0] ?? null), kieu: 'pt', w: 13 },
+        { ten: 'Tăng / giảm', k: 'tang', kieu: 'pt', w: 11 }, { ten: 'Cửa hàng không sale', f: (r) => (r.laTong ? r.xu : H.gdc[r.bat_dau]?.[0] ?? null), kieu: 'pt', w: 13 },
         { ten: 'Hiệu quả riêng (điểm %)', f: (r) => (r.rieng === null || r.rieng === undefined ? null : r.rieng * 100), kieu: 'thap', w: 18 },
         { ten: 'Doanh thu tăng thêm', k: 'them', kieu: 'tien', w: 16 }, { ten: 'Hàng sale TB / ngày', k: 'saleNgay', kieu: 'tien', w: 15 },
         { ten: 'Tỷ trọng sale', k: 'ptSale', kieu: 'pt', w: 11 }, { ten: 'Số lượng TB / ngày trước', k: 'slTruoc', kieu: 'thap', w: 18 }, { ten: 'Số lượng TB / ngày sau', k: 'slSau', kieu: 'thap', w: 18 }],
@@ -384,11 +384,11 @@ export async function taoExcel(ctx, meta, bao) {
     { ten: 'Hiệu quả theo nhóm', tieuDe: 'Hiệu quả chiến dịch — theo nhóm sale, đợt triển khai, khu vực (TB / cửa hàng / ngày)', ghiChu: ghi, dong: nhomDong, cot: [
       { ten: 'Chia theo', k: 'theo', w: 15 }, { ten: 'Nhóm', k: 'k', w: 20 }, { ten: 'Số cửa hàng', k: 'so', kieu: 'so', w: 11 },
       { ten: 'TB trước', k: 'tbTruoc', kieu: 'tien', w: 13 }, { ten: 'TB sau', k: 'tbSau', kieu: 'tien', w: 13 }, { ten: 'Tăng / giảm', k: 'tang', kieu: 'pt', w: 11 },
-      { ten: 'Xu hướng chung', k: 'xu', kieu: 'pt', w: 13 }, { ten: 'Hiệu quả riêng (điểm %)', f: (r) => (r.rieng === null ? null : r.rieng * 100), kieu: 'thap', w: 18 },
+      { ten: 'Cửa hàng không sale', k: 'xu', kieu: 'pt', w: 13 }, { ten: 'Hiệu quả riêng (điểm %)', f: (r) => (r.rieng === null ? null : r.rieng * 100), kieu: 'thap', w: 18 },
       { ten: 'Doanh thu tăng thêm', k: 'them', kieu: 'tien', w: 16 }, { ten: 'Tỷ trọng sale', k: 'ptSale', kieu: 'pt', w: 11 }] },
     { ten: 'Chỉ số trước - sau', tieuDe: 'Hiệu quả chiến dịch — chỉ số trước và sau triển khai (TB / cửa hàng / ngày)', ghiChu: ghi, dong: H.chiSo, cot: [
       { ten: 'Chỉ số', k: 'ten', w: 26 }, { ten: 'Trước', k: 'truoc', kieu: 'thap', w: 14 }, { ten: 'Sau', k: 'sau', kieu: 'thap', w: 14 },
-      { ten: 'Tăng / giảm', k: 'tang', kieu: 'pt', w: 12 }, { ten: 'Xu hướng chung', k: 'xu', kieu: 'pt', w: 14 },
+      { ten: 'Tăng / giảm', k: 'tang', kieu: 'pt', w: 12 }, { ten: 'Cửa hàng không sale', k: 'xu', kieu: 'pt', w: 14 },
       { ten: 'Chênh lệch (điểm %)', f: (r) => (r.xu !== null && r.tang !== null ? (r.tang - r.xu) * 100 : null), kieu: 'thap', w: 17 }] },
     { ten: 'Sản phẩm', tieuDe: `Sale cửa hàng — sản phẩm theo mẫu (${ngayVN(D.sp.tu)} – ${ngayVN(D.sp.den)} · ${nNgaySp} ngày)`, ghiChu: ghi, dong: sp, cot: [
       { ten: 'Mẫu', k: 'mm', w: 18 }, { ten: 'Ngành', f: (r) => NGANH[r.ng] || 'Khác', w: 13 }, { ten: 'Loại hàng', f: (r) => (r.sale ? 'Hàng sale' : 'Hàng thường'), w: 12 },

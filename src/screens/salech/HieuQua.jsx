@@ -51,7 +51,7 @@ function BieuDo({ diem: ds, nT }) {
   const p = chon;
   return (
     <div ref={ref} className="sc5-bd">
-      <svg width={W} height={H} role="img" aria-label="Chỉ số doanh thu theo ngày so với ngày triển khai, nhóm sale và đối chứng" onMouseMove={diChuot} onMouseLeave={() => setChon(null)}>
+      <svg width={W} height={H} role="img" aria-label="Chỉ số doanh thu theo ngày so với ngày triển khai, cửa hàng sale và cửa hàng không sale" onMouseMove={diChuot} onMouseLeave={() => setChon(null)}>
         <rect x={x(0)} y={T} width={Math.max(0, x(k1) - x(0))} height={H - T - B} fill="#FDF4F8" />
         {luoi.map((v) => <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke={v === 100 ? '#B9C0CB' : '#EFEDE7'} strokeDasharray={v === 100 ? '4 4' : undefined} />
           <text x={L - 8} y={y(v) + 4} textAnchor="end" className="sc5-bd-t">{v}</text></g>)}
@@ -71,12 +71,12 @@ function BieuDo({ diem: ds, nT }) {
         <div className="sc5-bd-tip" style={{ left: x(p.k) > W / 2 ? Math.max(0, x(p.k) - 202) : Math.min(W - 192, x(p.k) + 12) }}>{/* hộp số nằm phía đối diện để không che đường */}
           <b>{p.k === 0 ? 'Ngày triển khai' : p.k > 0 ? `Ngày thứ ${p.k + 1} sau triển khai` : `${-p.k} ngày trước triển khai`}</b>
           <span><i style={{ background: MAU_SALE }} />Cửa hàng sale <em>{p.s === null ? '—' : fmt(Math.round(p.s))}</em></span>
-          <span><i style={{ background: MAU_DC }} />Đối chứng <em>{p.c === null ? '—' : fmt(Math.round(p.c))}</em></span>
+          <span><i style={{ background: MAU_DC }} />Cửa hàng không sale <em>{p.c === null ? '—' : fmt(Math.round(p.c))}</em></span>
           <small>{p.so} cửa hàng sale có số ngày này</small>
         </div>)}
       <div className="sc5-chu-giai">
         <span><i style={{ background: MAU_SALE }} />Cửa hàng sale</span>
-        <span><i style={{ background: MAU_DC }} />Đối chứng (cửa hàng ngoài chiến dịch)</span>
+        <span><i style={{ background: MAU_DC }} />Cửa hàng không sale</span>
         <span className="mo">100 = trung bình {nT} ngày trước triển khai</span>
       </div>
     </div>);
@@ -165,15 +165,15 @@ export default function HieuQua({ d, onChon }) {
   return (
     <div className="sc5-trang">
       <p className="sc5-dan">So sánh trung bình mỗi ngày của {fmt(ds.length)} cửa hàng: {nT} ngày trước ngày triển khai và từ ngày triển khai đến {ddmm(d.den)}{' '}
-        ({nMin === nMax ? `${nMax} ngày` : `${nMin} – ${nMax} ngày tùy đợt`}). Đối chứng là {fmt(soDc)} cửa hàng ngoài chiến dịch, tính trên cùng mốc thời gian của từng đợt.</p>
+        ({nMin === nMax ? `${nMax} ngày` : `${nMin} – ${nMax} ngày tùy đợt`}). Cửa hàng không sale là {fmt(soDc)} cửa hàng ngoài chiến dịch, tính trên cùng mốc thời gian của từng đợt để so sánh.</p>
 
       <div className="sc5-kpi bon">
         <div className="sc5-k"><span>Tăng trưởng doanh thu</span><b className="sc5-k-doi"><Doi v={G.tang} /></b>
           <em>{tien(G.tbTruoc)} → {tien(G.tbSau)} / cửa hàng / ngày</em></div>
-        <div className="sc5-k"><span>Xu hướng chung (đối chứng)</span><b className="sc5-k-doi"><Doi v={G.xu} /></b>
-          <em>Cửa hàng ngoài chiến dịch, cùng thời gian</em></div>
+        <div className="sc5-k"><span>Cửa hàng không sale</span><b className="sc5-k-doi"><Doi v={G.xu} /></b>
+          <em>Mức tăng / giảm của {fmt(soDc)} cửa hàng ngoài chiến dịch, cùng thời gian</em></div>
         <div className={'sc5-k chinh' + (G.rieng < 0 ? ' am' : '')}><span>Hiệu quả riêng của chiến dịch</span><b>{diem(G.rieng)}</b>
-          <em>Tăng trưởng của cửa hàng sale trừ xu hướng chung</em></div>
+          <em>Mức tăng của cửa hàng sale trừ mức tăng của cửa hàng không sale</em></div>
         <div className="sc5-k"><span>Doanh thu tăng thêm (ước tính)</span><b>{(G.them >= 0 ? '+' : '') + tien(G.them)}</b>
           <em>{G.N ? `${(G.them >= 0 ? '+' : '') + tien(G.them / G.N)} / cửa hàng / ngày` : '—'} · hàng sale chiếm {G.ptSale !== null ? Math.round(G.ptSale * 100) : 0}%</em></div>
       </div>
@@ -189,7 +189,7 @@ export default function HieuQua({ d, onChon }) {
           <div className="sc5-bang-o">
             <table className="sc5-bang sc5-cs2">
               <colgroup><col className="c-cs" /><col /><col /><col /><col /><col /></colgroup>
-              <thead><tr><th className="trai">Chỉ số</th><th>Trước</th><th>Sau</th><th>Tăng / giảm</th><th>Xu hướng chung</th><th title="Tăng / giảm trừ xu hướng chung, tính bằng điểm phần trăm"><span className="sc5-th2">Chênh lệch<small>điểm %</small></span></th></tr></thead>
+              <thead><tr><th className="trai">Chỉ số</th><th>Trước</th><th>Sau</th><th>Tăng / giảm</th><th>Cửa hàng không sale</th><th title="Tăng / giảm trừ mức tăng của cửa hàng không sale, tính bằng điểm phần trăm"><span className="sc5-th2">Chênh lệch<small>điểm %</small></span></th></tr></thead>
               <tbody>{chiSo.map((r) => {
                 const f = (v) => (r.tien ? tien(v) : r.thap ? fmtTb(v) : fmtTb(v));
                 return (
@@ -212,7 +212,7 @@ export default function HieuQua({ d, onChon }) {
                 <span className="vach"><i className={b.giam ? 'giam' : 'tang'} style={{ width: (b.so / maxBac * 100) + '%' }} /></span>
                 <b>{fmt(b.so)}</b><em>{Math.round(b.so / ds.length * 100)}%</em></li>))}
           </ul>
-          <p className="sc5-ghi">{fmt(ds.filter((x) => x.rieng !== null && x.rieng > 0).length)} / {fmt(ds.length)} cửa hàng tăng tốt hơn xu hướng chung.</p>
+          <p className="sc5-ghi">{fmt(ds.filter((x) => x.rieng !== null && x.rieng > 0).length)} / {fmt(ds.length)} cửa hàng tăng tốt hơn cửa hàng không sale.</p>
           <div className="sc5-hq-top">
             <TopCh ten="Hiệu quả nhất" ds={xepRieng.slice(0, 5)} onChon={onChon} />
             <TopCh ten="Kém nhất" ds={xepRieng.slice(-5).reverse()} onChon={onChon} />
@@ -234,7 +234,7 @@ export default function HieuQua({ d, onChon }) {
             <thead>
               <tr className="nhom-cot"><th colSpan={2} /><th colSpan={3}>Doanh thu TB / cửa hàng / ngày</th><th /><th colSpan={2}>Hiệu quả chiến dịch</th><th /></tr>
               <tr><th className="trai">{NHOM_XEM.find((x) => x[0] === theo)[1]}</th><th>Số cửa hàng</th><th>Trước</th><th>Sau</th><th>Tăng / giảm</th>
-                <th>Xu hướng chung</th><th title="Tăng trưởng trừ xu hướng chung, tính bằng điểm phần trăm"><span className="sc5-th2">Hiệu quả riêng<small>điểm %</small></span></th><th>Tăng thêm</th><th>Tỷ trọng sale</th></tr>
+                <th>Cửa hàng không sale</th><th title="Tăng trưởng trừ mức tăng của cửa hàng không sale, tính bằng điểm phần trăm"><span className="sc5-th2">Hiệu quả riêng<small>điểm %</small></span></th><th>Tăng thêm</th><th>Tỷ trọng sale</th></tr>
             </thead>
             <tbody>{nhom.map((r) => (
               <tr key={r.k} className="khong-bam">
@@ -266,7 +266,7 @@ export default function HieuQua({ d, onChon }) {
                 <Th k="tbTruoc" sx={sx} onSx={setSx}>Trước</Th>
                 <Th k="tbSau" sx={sx} onSx={setSx}>Sau</Th>
                 <Th k="tang" sx={sx} onSx={setSx}>Tăng / giảm</Th>
-                <Th k="rieng" sx={sx} onSx={setSx} title="Tăng trưởng của cửa hàng trừ xu hướng chung cùng đợt, tính bằng điểm phần trăm"><span className="sc5-th2">Hiệu quả riêng<small>điểm %</small></span></Th>
+                <Th k="rieng" sx={sx} onSx={setSx} title="Tăng trưởng của cửa hàng trừ mức tăng của cửa hàng không sale cùng đợt, tính bằng điểm phần trăm"><span className="sc5-th2">Hiệu quả riêng<small>điểm %</small></span></Th>
                 <Th k="them" sx={sx} onSx={setSx}>Tăng thêm</Th>
                 <Th k="saleNgay" sx={sx} onSx={setSx}>TB / ngày</Th>
                 <Th k="ptSale" sx={sx} onSx={setSx}>Tỷ trọng</Th>
