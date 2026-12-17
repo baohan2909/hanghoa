@@ -133,11 +133,12 @@ const sapXep = (ds, sx, lay) => {
 };
 
 function useHep() {
-  const q = '(max-width: 1000px)';   // 3.204.0: ≤ 1000px dùng thẻ thay bảng — bảng luôn vừa màn, không kéo ngang
-  const bang = laMayBang();   // NEW - 3.210.0: iPad / điện thoại luôn dạng thẻ, kể cả màn rộng / xoay ngang
-  const [hep, setHep] = useState(() => bang || (typeof window !== 'undefined' && window.matchMedia(q).matches));
+  // 3.204.0: máy tính ≤ 1000px dùng thẻ thay bảng — bảng luôn vừa màn, không kéo ngang
+  // NEW - 3.210.1: iPad (≥ 700px, kể cả iPad mini dọc) xem BẢNG đủ cột như máy tính; chỉ điện thoại (< 700px) dùng thẻ
+  const q = laMayBang() ? '(max-width: 699px)' : '(max-width: 1000px)';
+  const [hep, setHep] = useState(() => typeof window !== 'undefined' && window.matchMedia(q).matches);
   useEffect(() => {
-    const m = window.matchMedia(q); const h = () => setHep(bang || m.matches);
+    const m = window.matchMedia(q); const h = () => setHep(m.matches);
     m.addEventListener('change', h); return () => m.removeEventListener('change', h);
   }, []);
   return hep;

@@ -1,5 +1,5 @@
-// NEW - 3.210.0: nhận biết MÁY BẢNG / ĐIỆN THOẠI (iPad, iPhone, Android) — dùng chung 1 giao diện kiểu "điện thoại"
-//   (thanh mục dưới đáy, xếp hạng cửa hàng dạng thẻ) dù màn rộng bao nhiêu, xoay ngang hay dọc.
+// NEW - 3.210.0 / 3.210.1: nhận biết MÁY BẢNG / ĐIỆN THOẠI (iPad, iPhone, Android)
+//   → thanh mục LUÔN ở dưới đáy (dù màn rộng / xoay ngang); iPad (≥ 700px) xem bảng đủ cột thoáng như máy tính, điện thoại xem thẻ.
 //   Trước đây chỉ dựa vào bề rộng: iPad mini dọc (744px) ra giao diện thẻ, iPad lớn / xoay ngang (≥ 1000px) ra giao diện bảng máy tính.
 //   iPad đời mới báo mình là "Macintosh" — phân biệt với máy Mac thật bằng số điểm chạm (Mac = 0).
 //   Máy tính (Windows, Mac) vẫn dùng giao diện bảng như cũ.
