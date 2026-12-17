@@ -9965,6 +9965,11 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
 .cs-nhanh button:hover:not(.on) { border-color: var(--teal); color: var(--ink); }
 .cs-nhanh button.on { background: #1E5F63; border-color: #1E5F63; color: #fff; }
 .cs-gon { height: 36px; }
+/* NEW - 3.210.3: 2 thẻ Chia hàng · Đơn đã gửi */
+.cs-xem { margin-bottom: 10px; }
+.cs-xem button { height: 38px; padding: 0 16px; font-size: 13.5px; display: inline-flex; align-items: center; gap: 8px; }
+.cs-xem button em { font-style: normal; font-size: 11.5px; font-weight: 600; opacity: .8; }
+.cs-don { margin-top: 2px; }
 /* NEW - 3.208.0: thanh THAM CHIẾU */
 .cs-tc { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; padding: 6px 8px 6px 12px; border-radius: 12px;
   background: #F2F8F7; border: 1px solid #D3E6E3; }

@@ -21,7 +21,7 @@
 //     Còn / vượt tồn / điền nhanh đều tính trên phần còn được chia. Cập nhật tức thời giữa các máy (kênh phát sóng) + hỏi lại mỗi 15 giây.
 //     Tạo đơn: máy chủ đổi nháp → giữ chỗ đơn trong cùng lần xử lý (không trừ 2 lần). Tồn cửa hàng = thực + đang về.
 // =====================================================================================================
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { sb } from '../lib/supabase.js';
 import { useApp } from '../App.jsx';
@@ -45,6 +45,8 @@ const SIZE = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '2XL', 'XXXL', '3XL', '4X
 const tachSize = (ma) => { const i = String(ma || '').lastIndexOf('-'); if (i > 0) { const z = ma.slice(i + 1).toUpperCase(); if (SIZE.includes(z)) return [ma.slice(0, i), z]; } return [ma || '', '']; };
 const thuTuSize = (z) => { const i = SIZE.indexOf(z); return i < 0 ? 99 : i; };
 const LS_LOC = 'ns_chia_sale_loc_v1';
+// NEW - 3.210.3: thẻ "Đơn đã gửi" — xem lại các đơn chia hàng cửa hàng sale đã tạo (dùng chung màn Đơn hàng Odoo, lọc sẵn màn chia_sale)
+const OdooDon = lazy(() => import('./OdooDon.jsx'));
 const docLoc = () => { try { return JSON.parse(localStorage.getItem(LS_LOC)) || {}; } catch { return {}; } };
 const LOC_NHANH = [['con', 'Còn tồn', 'Chỉ mã còn tồn khả dụng ở kho sale (mã đã chia vẫn hiện)'], ['da', 'Đã chia', 'Mã đã nhập số cho ít nhất 1 cửa hàng'],
   ['chua', 'Chưa chia', 'Mã chưa nhập số cho cửa hàng nào'], ['vuot', 'Vượt tồn', 'Mã chia nhiều hơn tồn khả dụng']];
@@ -80,6 +82,7 @@ export default function ChiaSale() {
   const [dangBan, setDangBan] = useState(false);
   const [moChon, setMoChon] = useState(false);
   const [dien, setDien] = useState({ kieu: 'moi', n: 1, max: 3, x: 14 });
+  const [xem, setXem] = useState(loc0.xem === 'don' ? 'don' : 'chia');   // NEW - 3.210.3: chia | don (đơn đã gửi)
   const lan = useRef(0);
 
   const tai = useCallback(async () => {
@@ -92,7 +95,7 @@ export default function ChiaSale() {
   }, [user.token]);
   useEffect(() => { tai(); }, [tai]);
   useEffect(() => { ghiLs({ chon, sl }); }, [chon, sl]);
-  useEffect(() => { try { localStorage.setItem(LS_LOC, JSON.stringify({ ng, sx, sapCot, locCot, nhanh, mau, thu, tc, ky })); } catch { /* bỏ qua */ } }, [ng, sx, sapCot, locCot, nhanh, mau, thu, tc, ky]);
+  useEffect(() => { try { localStorage.setItem(LS_LOC, JSON.stringify({ ng, sx, sapCot, locCot, nhanh, mau, thu, tc, ky, xem })); } catch { /* bỏ qua */ } }, [ng, sx, sapCot, locCot, nhanh, mau, thu, tc, ky, xem]);
 
   // ----- dữ liệu -----
   const sp = useMemo(() => (d?.sp || []).map((r, i) => ({ i, barcode: r[0], ma: r[1], mm: r[2], ng: r[3], sku: r[4], ten: r[5], hinh: r[6],
@@ -443,6 +446,18 @@ export default function ChiaSale() {
       </div>
       {loi && <div className="odn-bao do"><IcAlert /> Không tải được: {loi} <button onClick={tai}>Thử lại</button></div>}
 
+      {/* NEW - 3.210.3: 2 thẻ — đang chia · đơn đã gửi (kiểm tra lại như Chia hàng đội sale) */}
+      <div className="cs-nhanh cs-xem" role="tablist" aria-label="Xem">
+        <button role="tab" aria-selected={xem === 'chia'} className={xem === 'chia' ? 'on' : ''} onClick={() => setXem('chia')}>
+          Chia hàng{tongTat ? <em>{fmt(tongTat)} sp · {soDon} đơn chưa gửi</em> : null}</button>
+        <button role="tab" aria-selected={xem === 'don'} className={xem === 'don' ? 'on' : ''} onClick={() => setXem('don')}>Đơn đã gửi</button>
+      </div>
+
+      {xem === 'don' && <Suspense fallback={<div className="odn-trong">Đang mở danh sách đơn…</div>}>
+        <div className="cs-don"><OdooDon nhung locDau={{ man: 'chia_sale' }} /></div>
+      </Suspense>}
+
+      {xem === 'chia' && <>
       {/* 1 thanh: chọn cửa hàng · lọc nhanh · mẫu · cách xếp · điền nhanh (cửa hàng đã chọn hiện trên đầu cột, bỏ được bằng ×) */}
       <div className="cs-thanh">
         <button className="btn btn-ai cs-nut-ch" onClick={() => setMoChon(true)}>+ Chọn cửa hàng{cot.length ? ` (${cot.length})` : ''}</button>
@@ -607,6 +622,8 @@ export default function ChiaSale() {
           ? <button className="btn btn-ai" onClick={taoDon} disabled={!tongTat}><IcGuiLen /> Tạo {soDon || ''} đơn Odoo</button>
           : <span className="cs-goi-y">Tài khoản chưa được mở tạo đơn Odoo — dùng Xuất Excel</span>}
       </div>
+
+      </>}
 
       {moChon && <ChonCh ds={dsCh} chon={cot} tonCh={tonCh} user={user} baoToast={baoToast} dong={() => setMoChon(false)}
         luu={(x) => { setChon(x); setMoChon(false); }} taiLai={tai} />}
