@@ -22,6 +22,49 @@ export const tenDot = (bd) => (bd ? 'Đợt ' + ngayVN(bd).slice(0, 5) : 'Chưa 
 // Số ngày bán hết tồn theo nhịp bán TB / ngày của kỳ
 export const ngayHet = (ton, sl, n) => { const v = n0(sl) / Math.max(1, n || 1); return n0(ton) > 0 && v > 0 ? Math.round(n0(ton) / v) : null; };
 
+// NEW - 3.211.0: BÁO CÁO DOANH THU — dùng chung màn (BaoCaoDt) + file PDF / Excel
+// gộp số từng cửa hàng: theo_ch (doanh thu, hàng sale, kỳ trước) + ch_xb (đơn, ngành, tồn, hết / sắp hết — SQL 348)
+export function gopCuaHang(d) {
+  const xb = Object.fromEntries((d?.ch_xb?.ds || []).map((x) => [x.ma, x]));
+  return (d?.theo_ch || []).map((c) => {
+    const x = xb[c.ma_ch] || {};
+    return { ma: c.ma_ch, ten: c.ten, kv: c.kv || '', nhom: c.nhom, bat_dau: c.bat_dau,
+      dt: n0(c.dt), sl: n0(c.sl), dt0: n0(c.dt_truoc), sl0: n0(c.sl_truoc),
+      dt_sale: n0(c.dt_sale), sl_sale: n0(c.sl_sale), ton_sale: n0(c.ton_sale),
+      don: n0(x.don), dt_bh: n0(x.dt_bh), dt_nv: n0(x.dt_nv), dt_pk: n0(x.dt_pk),
+      ton: n0(x.ton), sl30: n0(x.sl30), dut: n0(x.dut), sap: n0(x.sap), khong: n0(x.khong), ton_khong: n0(x.ton_khong) };
+  });
+}
+// doanh thu từng cửa hàng × từng ngày: { ngay: ['YYYY-MM-DD'…], theo: { ma_ch: { ngay: dt } } }
+export function doanhThuNgay(d) {
+  const ngay = [];
+  if (d?.tu && d?.den) for (let x = new Date(d.tu + 'T00:00:00'); ; x.setDate(x.getDate() + 1)) {
+    const s = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+    if (s > d.den) break; ngay.push(s);
+  }
+  const theo = {};
+  (d?.ch_ngay || []).forEach(([ma, ng, , dt]) => { (theo[ma] ||= {})[String(ng).slice(0, 10)] = n0(dt); });
+  return { ngay, theo };
+}
+// cột theo ngày, hoặc gộp tuần (thứ 2 → chủ nhật, cắt theo kỳ): [{ k, tu, den, ds:[ngày], t1, t2, cuoiTuan }]
+const THU_NGAN = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+const ddmmN = (s) => (s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '');
+export function cotKy(ngay, kieu) {
+  const thu = (s) => new Date(s + 'T00:00:00').getDay();
+  if (kieu !== 'tuan') return ngay.map((s) => ({ k: s, tu: s, den: s, ds: [s], t1: THU_NGAN[thu(s)], t2: ddmmN(s), cuoiTuan: [0, 6].includes(thu(s)) }));
+  const c = [];
+  ngay.forEach((s) => {
+    if (!c.length || thu(s) === 1) c.push({ k: s, tu: s, den: s, ds: [] });
+    const o = c[c.length - 1]; o.ds.push(s); o.den = s;
+  });
+  return c.map((o) => ({ ...o, t1: 'Tuần', t2: o.tu.slice(5, 7) === o.den.slice(5, 7) ? `${o.tu.slice(8, 10)}–${ddmmN(o.den)}` : `${ddmmN(o.tu)}–${ddmmN(o.den)}` }));
+}
+// số trong ô bảng ngày: đơn vị TRIỆU (12 · 7,7 · 0,85)
+export const trieu = (v) => {
+  const t = Number(v || 0) / 1e6;
+  return t.toLocaleString('vi-VN', { maximumFractionDigits: Math.abs(t) >= 10 ? 0 : Math.abs(t) >= 1 ? 1 : 2 });
+};
+
 // Trước / sau triển khai: TB / ngày của từng CH và của cả nhóm
 export function tinhTruocSau(d) {
   const nT = d?.n_truoc || 30;

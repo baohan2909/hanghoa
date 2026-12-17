@@ -10052,3 +10052,66 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
   .cs-chot .tt small { display: none; }
   .cs-chot .odn-nut-phu, .cs-chot .btn { flex: 1 1 0; justify-content: center; }
 }
+
+/* ============================================================
+   NEW - 3.211.0: SALE CỬA HÀNG — báo cáo doanh thu theo khuôn "Báo cáo DT" của trợ lý khu vực (.sc3-*, dùng lại .xbc-* / .xb-the)
+   ============================================================ */
+.sc3 { --xb-vien: #ECEAE3; }
+.sc3 .xbc-dt-c { gap: 8px; }
+.sc3 .xbc-dt-c > div { padding: 8px 12px; }
+.sc3 .xbc-dt-c .sale b { color: #B8631A; }
+.sc3 .xbc-dt-a p.sc3-pham { margin-top: 4px; font-size: 11.5px; color: #8A93A3; }
+.sc3-ky { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.sc3-pt { font: 600 11px var(--font-mono); color: #B8631A; }
+.sc3-mo { color: #B9C0CB; }
+.xbc-bang td.sc3-trong { padding: 22px; color: var(--ink-2); white-space: normal; }
+.sc3-seg { flex-shrink: 0; }
+/* bảng từng cửa hàng × từng ngày — kéo ngang khi rộng hơn màn, cột # + tên đứng yên */
+.xbc-bang-o.sc3-ngay-o { overflow-x: auto; overscroll-behavior-x: contain; }
+.sc3-ngay { min-width: calc(400px + var(--n, 7) * 44px); }
+.sc3-ngay col.sc3-c-so { width: 36px; } .sc3-ngay col.sc3-c-ten { width: 190px; }
+.sc3-ngay col.sc3-c-tb { width: 84px; } .sc3-ngay col.sc3-c-tong { width: 90px; }
+@media (max-width: 900px) {   /* iPad dọc: cột gọn hơn để 7–11 ngày vẫn vừa khung */
+  .sc3-ngay { min-width: calc(326px + var(--n, 7) * 38px); }
+  .sc3-ngay col.sc3-c-ten { width: 140px; } .sc3-ngay col.sc3-c-tb { width: 72px; } .sc3-ngay col.sc3-c-tong { width: 78px; }
+  .sc3-ngay td.so { font-size: 11.5px; }
+}
+.sc3-ngay th button { padding: 5px 1px; gap: 2px; }
+.sc3-ngay th.ngay button i { display: none; }
+.sc3-ngay th.ngay.on button i { display: inline; }
+.sc3-ngay th.cuoi-tuan { background: #F0EDE4; }
+.sc3-th { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.sc3-th small { font-size: 10px; font-weight: 600; color: #8A93A3; }
+.sc3-ngay td.so { font: 600 12.5px var(--font-mono); padding: 8px 2px; }
+.sc3-ngay td.so.khong { color: #C9CED6; font-weight: 500; }
+.sc3-ngay td.so.truoc { color: #A9B0BC; font-weight: 500; }
+.sc3-ngay td.so.tb { color: var(--magenta); font-weight: 800; background: #FDF4F8; }
+.sc3-ngay td.so.dam, .sc3-ngay tr.tong td.so { font-weight: 800; }
+.sc3-ngay tr.tong td.so.tb { background: #F9ECF2; }
+.sc3-ngay .dinh { position: sticky; z-index: 2; background: #fff; }
+.sc3-ngay th.dinh { z-index: 5; background: #F8F7F3; }
+.sc3-ngay tr.tong td.dinh { z-index: 4; background: #F6F5F1; }
+.sc3-ngay .dinh-1 { left: 0; }
+.sc3-ngay .dinh-2 { left: 36px; box-shadow: inset -1px 0 0 #ECEAE3; }
+.sc3-ngay tbody tr:not(.tong):hover td.dinh { background: #F4FAF9; }
+.sc3-ngay td.ten small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* > 16 cột (vd 30 ngày): cột hẹp + chữ nhỏ để 30–31 ngày vẫn vừa màn máy tính */
+.sc3-ngay.nhieu { min-width: calc(360px + var(--n, 30) * 34px); }
+.sc3-ngay.nhieu col.sc3-c-ten { width: 160px; } .sc3-ngay.nhieu col.sc3-c-tb { width: 78px; } .sc3-ngay.nhieu col.sc3-c-tong { width: 86px; }
+.sc3-ngay.nhieu td.so { font-size: 11px; padding: 8px 1px; }
+.sc3-ngay.nhieu .sc3-th { font-size: 11px; } .sc3-ngay.nhieu .sc3-th small { font-size: 9.5px; }
+@media (max-width: 699px) {
+  .sc3-ngay col.sc3-c-ten { width: 128px; }
+  .sc3-ngay td.ten small { display: none; }
+  .sc3 .xb-the-dau { flex-wrap: wrap; }
+  .sc3 .xb-the-dau h2 { flex-basis: 100%; flex-wrap: wrap; }
+}
+@media print {
+  .sc3 .xbc-bang-o { max-height: none; overflow: visible; box-shadow: none; }
+  .sc3 .xbc-bang th, .sc3 .xbc-bang tr.tong td, .sc3-ngay .dinh { position: static; }
+  .sc3 .xbc-tim, .sc3 .xb-the-dau .sel, .sc3-seg { display: none; }
+  .sc3 .xb-the { box-shadow: none; border: 1px solid #E6E3DB; }
+  .sc3 .xb-the::after { display: none; }
+  .sc3-ngay { min-width: 0 !important; font-size: 9px; }
+  .sc3-ngay td.so { font-size: 9px; padding: 4px 1px; }
+}

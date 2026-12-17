@@ -5,7 +5,10 @@
 //   NEW - 3.195.0: + Nhóm sale (Nhóm 1 / Nhóm 2 / chưa phân nhóm) + Đợt triển khai (theo ngày triển khai từng CH / chưa triển khai) — SQL 334
 //   NEW - 3.205.0: giao diện kiểu "Báo cáo DT" — thẻ doanh số đầu màn (TheDoanhSo) + bảng THEO NGÀY: mỗi ngày 1 cột,
 //        cuối là Tổng · TB / ngày · So kỳ trước · Tồn sale (BangNgay). Bỏ thẻ Tổng quan / Cửa hàng / Theo ngày cũ + 7 ô số cũ (gộp vào 2 phần mới).
-//   Thẻ: Theo ngày · Trước / Sau (TB / ngày, đối chứng) · Sản phẩm (ABCD, mẫu / mã) · Quản lý. Xuất: Báo cáo PDF A4 + Dữ liệu Excel.
+//   NEW - 3.211.0: làm lại theo khuôn "Báo cáo DT" của trợ lý khu vực (salech/BaoCaoDt.jsx, SQL 348): thẻ doanh thu + XẾP HẠNG CỬA HÀNG
+//        (đủ cột như khu vực + Hàng sale) + chọn nhiều ngày thì có bảng DOANH THU TỪNG CỬA HÀNG THEO TỪNG NGÀY (TB / ngày + Tổng).
+//        Bỏ thẻ doanh số chung đầu màn (TheDoanhSo) + bảng BangNgay cũ. Thêm nút nhanh "Hôm nay".
+//   Thẻ: Doanh thu cửa hàng · Trước / Sau (TB / ngày, đối chứng) · Sản phẩm (ABCD, mẫu / mã) · Quản lý. Xuất: Báo cáo PDF A4 + Dữ liệu Excel.
 // ============================================================================
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -16,7 +19,7 @@ import { IcRefresh, IcAlert } from '../lib/icons.jsx';
 import NutXuat from '../lib/bao-cao/NutXuat.jsx';
 import { fmt, ngayVN, TT_CD, NHOM_SALE, tenNhomSale, tenDot } from './salech/chung.jsx';
 import { TruocSau, SanPham } from './salech/Tab.jsx';
-import { TheDoanhSo, BangNgay } from './salech/BangNgay.jsx';   // NEW - 3.205.0
+import BaoCaoDt from './salech/BaoCaoDt.jsx';   // NEW - 3.211.0: thay TheDoanhSo + BangNgay
 import QuanLy from './salech/QuanLy.jsx';
 import HoSoCh from './salech/HoSoCh.jsx';   // NEW - 3.196.0: hồ sơ 1 cửa hàng (SQL 335)
 
@@ -24,7 +27,7 @@ const LS = 'ns_salech_v1';
 const docLs = () => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch { return {}; } };
 const ghiLs = (o) => { try { localStorage.setItem(LS, JSON.stringify(o)); } catch { /* bỏ qua */ } };
 const truNgay = (iso, n) => { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() - n); return isoVN(d); };
-const THE = [['ngay', 'Theo ngày'], ['ts', 'Trước / Sau'], ['sp', 'Sản phẩm'], ['ql', 'Quản lý']];   // NEW - 3.205.0
+const THE = [['ngay', 'Doanh thu cửa hàng'], ['ts', 'Trước / Sau'], ['sp', 'Sản phẩm'], ['ql', 'Quản lý']];   // NEW - 3.211.0: Theo ngày → Doanh thu cửa hàng
 
 export default function SaleCuaHang() {
   const { user, baoToast } = useApp();
@@ -82,6 +85,7 @@ export default function SaleCuaHang() {
   const homQua = truNgay(isoVN(), 1);
   const NHANH = [
     ['Từ ngày triển khai', '', ''],
+    ['Hôm nay', isoVN(), isoVN()],   // NEW - 3.211.0
     ['Hôm qua', homQua, homQua],
     ['7 ngày qua', truNgay(homQua, 6), homQua],
     ['30 ngày qua', truNgay(homQua, 29), homQua],
@@ -141,8 +145,6 @@ export default function SaleCuaHang() {
 
         {loi && <div className="odn-bao do"><IcAlert /> Không tải được: {loi} <button onClick={() => setLan((x) => x + 1)}>Thử lại</button></div>}
 
-        {d && <TheDoanhSo d={d} phamVi={phamVi} />}{/* NEW - 3.205.0: thay 7 ô số cũ */}
-
         <div className="tss-seg sch-the">
           {THE.map(([k, t]) => <button key={k} className={the === k ? 'on' : ''} onClick={() => setThe(k)}>{t}</button>)}
         </div>
@@ -151,7 +153,7 @@ export default function SaleCuaHang() {
           : !d ? <div className="odn-trong">{dang ? 'Đang tải số liệu…' : 'Chưa có số liệu'}</div>
             : the === 'ts' ? <TruocSau d={d} chonCh={moCh} />
               : the === 'sp' ? <SanPham d={d} />
-                : <BangNgay d={d} chonCh={moCh} />}
+                : <BaoCaoDt d={d} phamVi={phamVi} onChon={moCh} />}
       </div>
 
       {hoSo && <HoSoCh key={hoSo} ma={hoSo} user={user} tuMac={d?.tu || ''} denMac={d?.den || ''} dong={() => setHoSo(null)}
