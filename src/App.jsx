@@ -312,6 +312,18 @@ export default function App() {
 
   if (!user) return <Login onOk={(u) => { localStorage.setItem('nsflow_user', JSON.stringify(u)); localStorage.setItem('nsflow_login_at', String(Date.now())); setUser(u); }} />;
 
+  // NEW - 3.212.3: tài khoản XEM_BAN chức danh "Sale cửa hàng" → chỉ màn Sale cửa hàng (không menu, không thẻ Quản lý) — SQL 351
+  if (user.vai_tro === 'XEM_BAN' && String(user.chuc_danh || '').trim().toLowerCase() === 'sale cửa hàng') return (
+    <Ctx.Provider value={{ user, baoToast, dangXuat, datBan }}>
+      <div className="xsc">
+        <ErrBound><Suspense fallback={<div className="xb-cho">Đang mở…</div>}>
+          <SaleCuaHang chiXem dangXuat={dangXuat} />
+        </Suspense></ErrBound>
+      </div>
+      {toast && <div className="toast" role="status">{toast}</div>}
+    </Ctx.Provider>
+  );
+
   // NEW - 3.176: tài khoản XEM_BAN → giao diện riêng hoàn toàn (không menu, không phân hệ khác, không khoá bảo trì)
   if (user.vai_tro === 'XEM_BAN') return (
     <ErrBound><Suspense fallback={<div className="xb-cho">Đang mở…</div>}>

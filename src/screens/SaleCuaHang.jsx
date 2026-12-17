@@ -60,7 +60,7 @@ function useTai(bat, fn, args, khoa) {
   return { d: st.d, dung: st.khoa === khoa, loi: st.khoa === khoa ? st.loi : '', dang };
 }
 
-export default function SaleCuaHang() {
+export default function SaleCuaHang({ chiXem = false, dangXuat = null }) {   // NEW - 3.212.3: chiXem = tài khoản chỉ xem (ẩn thẻ Quản lý)
   const { user, baoToast } = useApp();
   const ls0 = useMemo(docLs, []);
   const [ky, setKy] = useState(ls0.ky || '7');
@@ -70,7 +70,8 @@ export default function SaleCuaHang() {
   const [nhom, setNhom] = useState(ls0.nhom || '');
   const [dot, setDot] = useState(ls0.dot ?? 'da');
   const [chon, setChon] = useState(ls0.chon || []);
-  const [the, setThe] = useState(THE.some(([k]) => k === ls0.the) ? ls0.the : 'dt');
+  const dsThe = chiXem ? THE.filter(([k]) => k !== 'ql') : THE;
+  const [the, setThe] = useState(dsThe.some(([k]) => k === ls0.the) ? ls0.the : 'dt');
   const [khung, setKhung] = useState(null);
   const [loiKhung, setLoiKhung] = useState('');
   const [lan, setLan] = useState(0);
@@ -134,13 +135,14 @@ export default function SaleCuaHang() {
         </div>
         <div className="dh-cmd-nut">
           <button className="dh-nut-trang" onClick={() => setLan((x) => x + 1)} disabled={hienTai?.dang}><IcRefresh /> {hienTai?.dang ? 'Đang tải…' : 'Làm mới'}</button>
+          {dangXuat && <button className="dh-nut-trang" onClick={dangXuat}>Đăng xuất</button>}
         </div>
       </div>
 
       <div className="sc5">
         <div className="sc5-thanh">
           <nav className="sc5-the" aria-label="Mục báo cáo">
-            {THE.map(([k, t]) => <button key={k} className={the === k ? 'on' : ''} aria-current={the === k ? 'page' : undefined} onClick={() => setThe(k)}>{t}</button>)}
+            {dsThe.map(([k, t]) => <button key={k} className={the === k ? 'on' : ''} aria-current={the === k ? 'page' : undefined} onClick={() => setThe(k)}>{t}</button>)}
           </nav>
           {the !== 'ql' && (
             <NutXuat sanSang={coCh}
@@ -184,7 +186,7 @@ export default function SaleCuaHang() {
         {loiKhung && <div className="odn-bao do"><IcAlert /> Không tải được: {loiKhung} <button onClick={() => setLan((x) => x + 1)}>Thử lại</button></div>}
         {hienTai?.loi && <div className="odn-bao do"><IcAlert /> Không tải được: {hienTai.loi} <button onClick={() => setLan((x) => x + 1)}>Thử lại</button></div>}
 
-        {the === 'ql' ? <QuanLy user={user} baoToast={baoToast} doi={() => setLan((x) => x + 1)} />
+        {the === 'ql' && !chiXem ? <QuanLy user={user} baoToast={baoToast} doi={() => setLan((x) => x + 1)} />
           : !khung ? <div className="sc5-cho">{loiKhung ? '' : 'Đang tải…'}</div>
             : !dsLoc.length ? <div className="sc5-cho">Không có cửa hàng nào khớp bộ lọc. <button className="sc5-nut phu" onClick={xoaLoc}>Xóa bộ lọc</button></div>
               : !hienTai.d ? <div className="sc5-cho">Đang tải số liệu…</div>

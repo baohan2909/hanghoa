@@ -9380,7 +9380,7 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
 .xb-o .phu .xb-gia.tang { color: rgba(255,255,255,.8); font-size: 10.5px; }
 
 /* NEW - 3.198.0: QUẢN LÝ TÀI KHOẢN — thẻ tài khoản trắng bo 14px, viền trái theo loại (trợ lý #1E5F63 · đặc biệt #14213A), số lớn hồng mono */
-.tk .tk-kpi { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.tk .tk-kpi { grid-template-columns: repeat(7, minmax(0, 1fr)); }   /* 3.212.3: thêm ô Sale cửa hàng */
 .tk .odn-k b { color: var(--magenta); font-family: var(--font-mono, ui-monospace, monospace); }
 .tk .odn-k em { font-style: normal; font-size: 11.5px; color: var(--ink-2); }
 .tk .odn-k.do { border-color: rgba(214,0,108,.35); }
@@ -9437,6 +9437,7 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
 .tk-chan-hop { display: flex; align-items: center; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--line); flex-wrap: wrap; }
 .tk-gian { flex: 1; }
 .tk-xoa-hoi { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--magenta); font-weight: 600; flex-wrap: wrap; }
+@media (max-width: 1200px) { .tk .tk-kpi { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 900px) { .tk .tk-kpi { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .tk .tk-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tk-hai { grid-template-columns: 1fr; } .tk-luoi { grid-template-columns: 1fr; } }
 
@@ -10526,3 +10527,7 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
 @media print {
   .sc5-bang tr.tong td, .sc5-bang tfoot td, .sc5-hs .odn-bang tfoot td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* NEW - 3.212.3: tài khoản chỉ xem Sale cửa hàng — màn riêng, không menu */
+.xsc { min-height: 100dvh; padding: 14px 18px 32px; background: #F4F3EF; }
+@media (max-width: 699px) { .xsc { padding: 10px 10px 24px; } }

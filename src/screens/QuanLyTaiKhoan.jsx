@@ -34,8 +34,11 @@ function docCd(cd, dsKv) {
   const k = (dsKv || []).find(([kv]) => kd(kv).replace(/^khuvuc/, '') === kd(phai).replace(/^khuvuc/, ''));
   return k ? { tro_ly: true, hop_le: true, kv: k[0], ten: k[1] } : { tro_ly: true, hop_le: false, kv: null, ten: phai };
 }
-const loaiCua = (t) => (t.pv?.tro_ly ? (t.pv.kv || !t.pv.hop_le ? 'kv' : 'all') : 'db');
-const LOAI = { kv: ['Trợ lý khu vực', 'xanh'], all: ['Trợ lý mọi khu vực', 'xanh'], db: ['Theo dõi đặc biệt', 'xam'] };
+// NEW - 3.212.3: loại "Sale cửa hàng" = chức danh đúng "Sale cửa hàng" → chỉ xem báo cáo Sale cửa hàng (SQL 351)
+const CD_SALE = 'Sale cửa hàng';
+const laSale = (cd) => kd(cd) === 'salecuahang';
+const loaiCua = (t) => (laSale(t.chuc_danh) ? 'sale' : t.pv?.tro_ly ? (t.pv.kv || !t.pv.hop_le ? 'kv' : 'all') : 'db');
+const LOAI = { kv: ['Trợ lý khu vực', 'xanh'], all: ['Trợ lý mọi khu vực', 'xanh'], sale: ['Sale cửa hàng', 'vang'], db: ['Theo dõi đặc biệt', 'xam'] };
 
 export default function QuanLyTaiKhoan() {
   const { user, baoToast } = useApp();
@@ -67,7 +70,7 @@ export default function QuanLyTaiKhoan() {
   const tenNhom = useMemo(() => Object.fromEntries((d?.nhom || []).map(([k, t]) => [k, t])), [d]);
   const dem = useMemo(() => ({
     tat: tk.length, kv: tk.filter((t) => loaiCua(t) === 'kv').length, all: tk.filter((t) => loaiCua(t) === 'all').length,
-    db: tk.filter((t) => loaiCua(t) === 'db').length, may: tk.reduce((s, t) => s + (t.so_phien || 0), 0),
+    db: tk.filter((t) => loaiCua(t) === 'db').length, sale: tk.filter((t) => loaiCua(t) === 'sale').length, may: tk.reduce((s, t) => s + (t.so_phien || 0), 0),
     khoa: tk.filter((t) => !t.hoat_dong).length, sai: tk.filter((t) => t.pv?.tro_ly && !t.pv?.hop_le).length,
   }), [tk]);
   const troLyKv = useMemo(() => { const m = {}; tk.forEach((t) => { if (t.pv?.kv) (m[t.pv.kv] = m[t.pv.kv] || []).push(t); }); return m; }, [tk]);
@@ -95,7 +98,7 @@ export default function QuanLyTaiKhoan() {
       <div className="cmdbar dh-cmd">
         <div className="dh-cmd-chu">
           <h1>Quản lý tài khoản</h1>
-          <div className="sub">Tài khoản xem hàng bán · trợ lý khu vực chỉ thấy cửa hàng + đội sale khu vực mình · theo dõi đặc biệt xem theo kênh được cấp</div>
+          <div className="sub">Tài khoản xem hàng bán · trợ lý khu vực chỉ thấy cửa hàng + đội sale khu vực mình · theo dõi đặc biệt xem theo kênh được cấp · Sale cửa hàng chỉ xem báo cáo Sale cửa hàng</div>
         </div>
         <div className="dh-cmd-nut">
           <button className="dh-nut-trang" onClick={() => setLan((x) => x + 1)} disabled={dang}><IcRefresh /> {dang ? 'Đang tải…' : 'Tải lại'}</button>
@@ -112,6 +115,7 @@ export default function QuanLyTaiKhoan() {
           <div className="odn-k"><span>Trợ lý khu vực</span><b>{d ? fmt(dem.kv) : '…'}</b><em>{fmt(Object.keys(troLyKv).length)} / {fmt(dsKv.length)} khu vực có trợ lý</em></div>
           <div className="odn-k"><span>Trợ lý mọi khu vực</span><b>{d ? fmt(dem.all) : '…'}</b><em>chức danh "Trợ lý"</em></div>
           <div className="odn-k"><span>Theo dõi đặc biệt</span><b>{d ? fmt(dem.db) : '…'}</b><em>xem theo kênh được cấp</em></div>
+          <div className="odn-k"><span>Sale cửa hàng</span><b>{d ? fmt(dem.sale) : '…'}</b><em>chỉ xem báo cáo Sale cửa hàng</em></div>
           <div className="odn-k"><span>Đang đăng nhập</span><b>{d ? fmt(dem.may) : '…'}</b><em>máy (mọi tài khoản)</em></div>
           <div className={'odn-k' + (dem.khoa || dem.sai ? ' do' : '')}><span>Đã khoá / sai chức danh</span><b>{d ? `${fmt(dem.khoa)} / ${fmt(dem.sai)}` : '…'}</b><em>{dem.sai ? 'có chức danh không nhận ra khu vực' : 'không có lỗi chức danh'}</em></div>
         </div>
@@ -158,7 +162,7 @@ export default function QuanLyTaiKhoan() {
                     <b>{t.chuc_danh || 'Chưa có chức danh'}</b>
                   </div>
                   <div className="tk-pv">
-                    {t.pv?.tro_ly ? (t.pv.hop_le
+                    {laSale(t.chuc_danh) ? <>Chỉ xem báo cáo <b>Sale cửa hàng</b>: Doanh thu · Hiệu quả chiến dịch · Sản phẩm</> : t.pv?.tro_ly ? (t.pv.hop_le
                       ? <>Xem hàng bán <b>cửa hàng + đội sale</b> · {t.pv.kv ? <><b>{t.pv.ten}</b> · {fmt(t.so_ch)} cửa hàng</> : <b>mọi khu vực</b>}</>
                       : <span className="tk-sai">Không nhận ra khu vực "{t.pv.ten}" — đang xem được 0 cửa hàng, bấm Sửa để chọn lại</span>)
                       : <>Kênh được xem: {(t.nhom || []).length ? (t.nhom || []).map((k) => tenNhom[k] || k).join(' · ') : <span className="tk-sai">chưa cấp kênh nào</span>}</>}
@@ -191,7 +195,7 @@ function HopSua({ t, d, user, baoToast, dong, xong, viec }) {
   const tao = !t;
   const dsKv = d?.kv || [];
   const pv0 = t ? docCd(t.chuc_danh, dsKv) : { tro_ly: true, hop_le: true, kv: null };
-  const [loai, setLoai] = useState(pv0.tro_ly ? 'tl' : 'db');
+  const [loai, setLoai] = useState(t && laSale(t.chuc_danh) ? 'sale' : pv0.tro_ly ? 'tl' : 'db');
   const [cd, setCd] = useState(t ? t.chuc_danh || '' : 'Trợ lý');
   const [ten, setTen] = useState(t?.ten || '');
   const [ma, setMa] = useState(t ? t.dn || t.ma : '');
@@ -205,10 +209,12 @@ function HopSua({ t, d, user, baoToast, dong, xong, viec }) {
   useEffect(() => { const h = (e) => { if (e.key === 'Escape') dong(); }; window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h); }, [dong]);
   const pv = docCd(cd, dsKv);
   const chonKv = (k) => { const x = dsKv.find((z) => z[0] === k); setCd(x ? `Trợ lý - ${x[1]}` : 'Trợ lý'); };
-  const doiLoai = (l) => { setLoai(l); if (l === 'tl' && !pv.tro_ly) setCd('Trợ lý'); if (l === 'db' && pv.tro_ly) setCd(''); };
+  const doiLoai = (l) => { setLoai(l); if (l === 'sale') { setCd(CD_SALE); return; } if (l === 'tl' && !pv.tro_ly) setCd('Trợ lý'); if (l === 'db' && (pv.tro_ly || laSale(cd))) setCd(''); };
   const soCh = pv.kv ? dsKv.find((z) => z[0] === pv.kv)?.[2] : null;
   const loiCd = loai === 'tl' ? (!pv.tro_ly ? 'Chức danh phải bắt đầu bằng "Trợ lý"' : !pv.hop_le ? `Không có khu vực "${pv.ten}" — bấm chọn khu vực ở trên` : '')
-    : pv.tro_ly ? 'Chức danh "Trợ lý…" sẽ thành tài khoản trợ lý — chọn loại Trợ lý khu vực ở trên' : '';
+    : loai === 'sale' ? ''
+    : pv.tro_ly ? 'Chức danh "Trợ lý…" sẽ thành tài khoản trợ lý — chọn loại Trợ lý khu vực ở trên'
+    : laSale(cd) ? 'Chức danh "Sale cửa hàng" dành cho loại Sale cửa hàng — chọn loại đó ở trên' : '';
   const loiMk = mk && mk.length < 6 ? 'Mật khẩu tối thiểu 6 ký tự' : mk !== mk2 ? 'Hai lần nhập mật khẩu chưa khớp' : tao && !mk ? 'Tài khoản mới cần mật khẩu' : '';
   const thieu = !ten.trim() ? 'Chưa nhập tên hiển thị' : !ma.trim() ? 'Chưa nhập tên đăng nhập' : '';
   const chan = loiCd || loiMk || thieu;
@@ -217,7 +223,7 @@ function HopSua({ t, d, user, baoToast, dong, xong, viec }) {
     if (chan) { baoToast(chan); return; }
     setLuu(true);
     // chức danh trợ lý lưu đúng dạng chuẩn "Trợ lý - <Khu vực>" dù anh gõ không dấu / thiếu chữ
-    const cdLuu = loai === 'tl' && pv.tro_ly && pv.hop_le ? (pv.kv ? `Trợ lý - ${pv.ten}` : 'Trợ lý') : cd.trim();
+    const cdLuu = loai === 'sale' ? CD_SALE : loai === 'tl' && pv.tro_ly && pv.hop_le ? (pv.kv ? `Trợ lý - ${pv.ten}` : 'Trợ lý') : cd.trim();
     const p = { ma: tao ? ma.trim() : t.ma, tao, ten: ten.trim(), chuc_danh: cdLuu, mat_khau: mk || null };
     if (!tao && ma.trim() && ma.trim() !== (t.dn || t.ma)) p.dn = ma.trim();   // đổi tên đăng nhập, giữ mã tài khoản
     if (loai === 'db') p.nhom = nhom;
@@ -243,10 +249,16 @@ function HopSua({ t, d, user, baoToast, dong, xong, viec }) {
             <div className="tss-seg">
               <button className={loai === 'tl' ? 'on' : ''} onClick={() => doiLoai('tl')}>Trợ lý (xem cửa hàng + đội sale)</button>
               <button className={loai === 'db' ? 'on' : ''} onClick={() => doiLoai('db')}>Theo dõi đặc biệt (xem theo kênh)</button>
+              <button className={loai === 'sale' ? 'on' : ''} onClick={() => doiLoai('sale')}>Sale cửa hàng (chỉ xem báo cáo Sale cửa hàng)</button>
             </div>
           </section>
 
-          {loai === 'tl' ? (
+          {loai === 'sale' ? (
+            <section className="tk-muc">
+              <h4>Phạm vi xem</h4>
+              <div className="tk-xem">Đăng nhập vào thẳng <b>báo cáo Sale cửa hàng</b>: Doanh thu · Hiệu quả chiến dịch · Sản phẩm · chi tiết từng cửa hàng · xuất PDF / Excel. Không thấy thẻ Quản lý và các phần khác của app. Phiên đăng nhập giữ lâu dài như tài khoản trợ lý.</div>
+            </section>
+          ) : loai === 'tl' ? (
             <section className="tk-muc">
               <h4>Khu vực phụ trách</h4>
               <div className="tk-chon-kv">
@@ -269,9 +281,9 @@ function HopSua({ t, d, user, baoToast, dong, xong, viec }) {
 
           <section className="tk-muc">
             <h4>Chức danh</h4>
-            <input className="inp tk-inp" value={cd} onChange={(e) => setCd(e.target.value)} placeholder={loai === 'tl' ? 'Trợ lý - Hồ Chí Minh' : 'Vd: Giám đốc kinh doanh'} />
+            <input className="inp tk-inp" value={cd} onChange={(e) => setCd(e.target.value)} disabled={loai === 'sale'} placeholder={loai === 'tl' ? 'Trợ lý - Hồ Chí Minh' : 'Vd: Giám đốc kinh doanh'} />
             <div className={'tk-xem' + (loiCd ? ' sai' : '')}>
-              {loiCd || (loai === 'tl'
+              {loiCd || (loai === 'sale' ? <>Chức danh cố định <b>Sale cửa hàng</b>.</> : loai === 'tl'
                 ? <>Sẽ xem hàng bán tại <b>{pv.kv ? `${fmt(soCh)} cửa hàng ${pv.ten}` : 'mọi cửa hàng'}</b> và <b>đội sale đứng bán {pv.kv ? 'ở các cửa hàng này' : 'mọi nơi'}</b>. Không thấy TikTok, Shopee, Website, Lazada, Fanpage.</>
                 : <>Xem theo kênh đã chọn ở trên{nhom.length ? '' : ' — chưa chọn kênh nào, đăng nhập sẽ không thấy số'}.</>)}
             </div>
