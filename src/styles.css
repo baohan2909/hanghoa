@@ -10547,3 +10547,26 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
 .sc5-tach-chu b.s { color: #C2558A; } .sc5-tach-chu b.c { color: #8A93A3; }
 @media (max-width: 699px) { .sc5-tach i { font-size: 9.5px; } }
 @media print { .sc5-tach .s { color: #B0487A; } .sc5-tach .c { color: #777; } }
+
+/* NEW - 3.213.0: Sale cửa hàng › Quản lý › Nhật ký thay đổi */
+.sc5-qlnk { min-width: 1000px; }
+.sc5-qlnk col.c-stt { width: 44px; } .sc5-qlnk col.c-gio { width: 110px; } .sc5-qlnk col.c-nguoi { width: 210px; }
+.sc5-qlnk col.c-viec { width: 150px; } .sc5-qlnk col.c-doi { width: 220px; }
+.sc5-qlnk td { vertical-align: top; padding-top: 11px; padding-bottom: 11px; }
+.sc5-qlnk td.sc5-nk-gio b { display: block; font-weight: 700; }
+.sc5-qlnk td.sc5-nk-gio small { display: block; font: 500 11px var(--font-body); color: var(--ink-2); margin-top: 2px; }
+.sc5-nk-viec { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 7px; font: 700 12px var(--font-body); white-space: nowrap; }
+.sc5-nk-viec.them { background: #E6F3F1; color: #1E5F63; }
+.sc5-nk-viec.sua { background: #FFF3DC; color: #8A5300; }
+.sc5-nk-viec.bo { background: #FDE8F1; color: #A80056; }
+.sc5-nk-viec.ghi { background: #EEF0F3; color: #4B5563; }
+.sc5-qlnk td.sc5-nk-td { white-space: normal; }
+.sc5-nk-ds { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.sc5-nk-ds li { font-size: 12.5px; line-height: 1.45; color: var(--ink); overflow-wrap: anywhere; }
+.sc5-nk-ds li .nhan { color: var(--ink-2); font-weight: 600; margin-right: 6px; }
+.sc5-nk-ds li .nhan::after { content: ':'; }
+.sc5-nk-ds li s { color: #8A93A3; text-decoration-color: #C3C9D2; }
+.sc5-nk-ds li em { font-style: normal; color: #8A93A3; margin: 0 6px; }
+.sc5-nk-ds li b { font-weight: 700; color: #1E5F63; }
+.sc5-nk-ds li.chu { color: var(--ink); }
+.sc5-nk-ds li.mo { color: var(--ink-2); }

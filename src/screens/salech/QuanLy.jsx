@@ -2,6 +2,8 @@
 //   (SQL 328: fn_sale_ch_ql_doc / fn_sale_ch_ql — chỉ Điều phối / Quản trị). Mọi thay đổi có hiệu lực NGAY ở màn Đề nghị hàng.
 // NEW - 3.212.0: làm lại bố cục — bảng cửa hàng chia cột cố định, ô chọn / ô ngày rộng bằng cột nên thẳng hàng;
 //   bỏ cột "DS TB tháng (file)"; mã sale: bỏ cột Danh mục (mã ngoài danh mục ghi ngay dưới mã); khung thêm mới có nhãn cho từng ô.
+// NEW - 3.213.0: thẻ Nhật ký — ai sửa, lúc nào, sửa gì ở Cửa hàng / Mã sale / Chiến dịch (SQL 357: trigger ghi bảng sale_ch_nhat_ky,
+//   fn_sale_ch_nhat_ky đọc). Ghi cả thay đổi trực tiếp trên máy chủ. Mã sale cùng 1 lần lưu gộp 1 dòng.
 import { useEffect, useMemo, useState } from 'react';
 import { sb } from '../../lib/supabase.js';
 import { Sel, DateBox, isoVN } from '../../lib/ui.jsx';
@@ -43,12 +45,14 @@ export default function QuanLy({ user, baoToast, doi }) {
           <button className={xem === 'ch' ? 'on' : ''} onClick={() => setXem('ch')}>Cửa hàng <i>{fmt(d.ds_ch.length)}</i></button>
           <button className={xem === 'sp' ? 'on' : ''} onClick={() => setXem('sp')}>Mã sale <i>{fmt(d.ds_sp.length)}</i></button>
           <button className={xem === 'cd' ? 'on' : ''} onClick={() => setXem('cd')}>Chiến dịch</button>
+          <button className={xem === 'nk' ? 'on' : ''} onClick={() => setXem('nk')}>Nhật ký</button>
         </div>
         {dang && <span className="sc5-pham">Đang lưu…</span>}
       </div>
       {xem === 'ch' && <QlCuaHang d={d} lam={lam} />}
       {xem === 'sp' && <QlSanPham d={d} lam={lam} />}
       {xem === 'cd' && <QlChienDich d={d} lam={lam} />}
+      {xem === 'nk' && <QlNhatKy user={user} lan={lan} />}
     </div>);
 }
 
@@ -249,4 +253,159 @@ function QlChienDich({ d, lam }) {
       </ul>
     </section>
   </>);
+}
+
+// ===== NEW - 3.213.0: NHẬT KÝ THAY ĐỔI =====
+const NK_VAI = { ADMIN: 'Quản trị', DIEU_PHOI: 'Điều phối' };
+const NK_LOAI = [['', 'Tất cả'], ['ds', 'Cửa hàng'], ['sp', 'Mã sale'], ['cd', 'Chiến dịch']];
+const NK_TRUONG = {
+  ds: { bat_dau: 'Ngày triển khai', nhom: 'Nhóm sale', khu_vuc: 'Khu vực', ghi_chu: 'Ghi chú', dt_tb_thang: 'DT TB tháng', ma_ch: 'Mã cửa hàng' },
+  sp: { gia_sale: 'Giá sale', gia_goc: 'Giá gốc', ngay_ap_dung: 'Áp dụng từ', sku: 'SKU', ma_tham_chieu: 'Mã', ma_me: 'Mẫu', nganh: 'Ngành' },
+  cd: { ten: 'Tên chiến dịch', trang_thai: 'Trạng thái', bat_dau: 'Ngày bắt đầu', mo_ta: 'Ghi chú' },
+};
+const nkGio = (s) => {
+  const t = new Date(s); const o = { timeZone: 'Asia/Ho_Chi_Minh' };
+  return { ngay: t.toLocaleDateString('vi-VN', { ...o, day: '2-digit', month: '2-digit', year: 'numeric' }),
+    gio: t.toLocaleTimeString('vi-VN', { ...o, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) };
+};
+const nkGt = (bang, k, v) => {
+  if (k === 'bat_dau' && bang === 'ds' && !v) return 'chưa triển khai';
+  if (k === 'nhom') return tenNhomSale(v);
+  if (v === null || v === undefined || v === '') return 'trống';
+  if (k === 'trang_thai') return TT_CD[v]?.[0] || v;
+  if (/^(bat_dau|ngay_ap_dung)$/.test(k)) return ngayVN(v);
+  if (/^(gia_sale|gia_goc|dt_tb_thang)$/.test(k)) return fmt(Number(v));
+  return String(v);
+};
+const nkNhan = (bang, k) => NK_TRUONG[bang]?.[k] || k;
+const NK_BO_QUA = new Set(['chien_dich_id', 'id', 'tao_luc', 'ma_ch', 'barcode', 'sku', 'ma_me', 'nganh']);
+
+// Gộp: mã sale cùng 1 lần lưu → 1 dòng; "thêm cửa hàng" + "bỏ ngày" ngay sau (cùng người, < 15 giây) → 1 dòng thêm.
+function nkGop(ds) {
+  const tang = [...ds].sort((a, b) => (a.luc < b.luc ? -1 : a.luc > b.luc ? 1 : a.id - b.id));
+  const ra = []; const nhomSp = new Map();
+  tang.forEach((x) => {
+    if (x.bang === 'sp') {
+      const k = `${x.lan}|${x.nguoi_ma}`;
+      if (nhomSp.has(k)) { const g = nhomSp.get(k); g.con.push(x); g.luc = x.luc; return; }
+      const g = { ...x, con: [x] }; nhomSp.set(k, g); ra.push(g); return;
+    }
+    const tr = ra[ra.length - 1];
+    if (x.bang === 'ds' && x.hd === 'sua' && tr && tr.bang === 'ds' && tr.hd === 'them' && tr.khoa === x.khoa && tr.nguoi_ma === x.nguoi_ma
+      && (new Date(x.luc) - new Date(tr.luc)) < 15000) { tr.sau = { ...tr.sau, ...x.sau }; return; }
+    ra.push({ ...x });
+  });
+  return ra.map((x) => ({ ...x, ...nkMoTa(x) }));
+}
+
+function nkMoTa(x) {
+  const dong = [];
+  if (x.bang === 'sp') {
+    const dem = { them: 0, sua: 0, bo: 0 };
+    x.con.forEach((c) => { dem[c.hd] = (dem[c.hd] || 0) + 1; });
+    const loai = Object.keys(dem).filter((k) => dem[k]);
+    const viec = loai.length > 1 ? ['sua', 'Thêm / sửa / gỡ mã'] : dem.them ? ['them', 'Thêm mã'] : dem.bo ? ['bo', 'Gỡ mã'] : ['sua', 'Sửa giá mã'];
+    x.con.slice(0, 8).forEach((c) => {
+      const ten = c.ten || c.khoa;
+      if (c.hd === 'them') dong.push({ nhan: ten, moi: `giá sale ${nkGt('sp', 'gia_sale', c.sau?.gia_sale)}` });
+      else if (c.hd === 'bo') dong.push({ nhan: ten, moi: 'gỡ khỏi chiến dịch', cu: `giá sale ${nkGt('sp', 'gia_sale', c.truoc?.gia_sale)}` });
+      else Object.keys(c.sau || {}).forEach((k) => dong.push({ nhan: `${ten} · ${nkNhan('sp', k)}`, cu: nkGt('sp', k, c.truoc?.[k]), moi: nkGt('sp', k, c.sau[k]) }));
+    });
+    if (x.con.length > 8) dong.push({ them: `… và ${fmt(x.con.length - 8)} mã khác` });
+    const tom = [dem.them && `thêm ${fmt(dem.them)}`, dem.sua && `sửa ${fmt(dem.sua)}`, dem.bo && `gỡ ${fmt(dem.bo)}`].filter(Boolean).join(' · ');
+    return { viec, doi: x.con.length === 1 ? (x.con[0].ten || x.khoa) : `${fmt(x.con.length)} mã`, doiPhu: x.con.length === 1 ? x.khoa : tom, dong };
+  }
+  if (x.hd === 'ghi') return { viec: ['ghi', 'Ghi chú'], doi: '—', doiPhu: '', dong: [{ chu: x.sau?.ghi_chu || '' }] };
+  if (x.bang === 'cd') {
+    Object.keys(x.sau || x.truoc || {}).filter((k) => !NK_BO_QUA.has(k)).forEach((k) => dong.push({ nhan: nkNhan('cd', k), cu: x.truoc ? nkGt('cd', k, x.truoc[k]) : null, moi: x.sau ? nkGt('cd', k, x.sau[k]) : 'đã xóa' }));
+    return { viec: [x.hd, x.hd === 'them' ? 'Tạo chiến dịch' : x.hd === 'bo' ? 'Xóa chiến dịch' : 'Sửa chiến dịch'], doi: 'Chiến dịch', doiPhu: '', dong };
+  }
+  if (x.hd === 'them') {
+    ['nhom', 'bat_dau', 'khu_vuc', 'ghi_chu'].forEach((k) => { if (x.sau && (k in x.sau) && (x.sau[k] || k === 'bat_dau' || k === 'nhom')) dong.push({ nhan: nkNhan('ds', k), moi: nkGt('ds', k, x.sau[k]) }); });
+    return { viec: ['them', 'Thêm cửa hàng'], doi: x.ten || x.khoa, doiPhu: x.khoa, dong };
+  }
+  if (x.hd === 'bo') {
+    dong.push({ nhan: 'Lúc gỡ', moi: `${nkGt('ds', 'nhom', x.truoc?.nhom)} · ${x.truoc?.bat_dau ? 'triển khai ' + ngayVN(x.truoc.bat_dau) : 'chưa triển khai'}` });
+    return { viec: ['bo', 'Gỡ cửa hàng'], doi: x.ten || x.khoa, doiPhu: x.khoa, dong };
+  }
+  Object.keys(x.sau || {}).filter((k) => !NK_BO_QUA.has(k)).forEach((k) => dong.push({ nhan: nkNhan('ds', k), cu: nkGt('ds', k, x.truoc?.[k]), moi: nkGt('ds', k, x.sau[k]) }));
+  return { viec: ['sua', 'Sửa cửa hàng'], doi: x.ten || x.khoa, doiPhu: x.khoa, dong };
+}
+
+function QlNhatKy({ user, lan }) {
+  const [dl, setDl] = useState(null);
+  const [loi, setLoi] = useState('');
+  const [loai, setLoai] = useState('');
+  const [tim, setTim] = useState('');
+  const [sx, setSx] = useState({ k: 'luc', tang: false });
+  const [gioi, setGioi] = useState(200);
+  useEffect(() => {
+    let huy = false;
+    sb.rpc('fn_sale_ch_nhat_ky', { p_token: user.token }).then(({ data, error }) => {
+      if (huy) return;
+      if (error) setLoi(error.message); else { setDl(data); setLoi(''); }
+    });
+    return () => { huy = true; };
+  }, [user.token, lan]);
+  const ds = useMemo(() => nkGop(dl?.ds || []), [dl]);
+  const dem = useMemo(() => ({ '': ds.length, ds: ds.filter((x) => x.bang === 'ds').length, sp: ds.filter((x) => x.bang === 'sp').length, cd: ds.filter((x) => x.bang === 'cd').length }), [ds]);
+  const loc = useMemo(() => {
+    const q = kd(tim.trim());
+    return ds.filter((x) => (!loai || x.bang === loai) && (!q || kd([x.nguoi_ten, x.nguoi_ma, x.doi, x.doiPhu, x.khoa,
+      ...x.dong.map((l) => `${l.nhan || ''} ${l.cu || ''} ${l.moi || ''} ${l.chu || ''} ${l.them || ''}`)].join(' ')).includes(q)));
+  }, [ds, loai, tim]);
+  const dong = sapXep(loc, sx, { luc: (x) => x.luc, nguoi: (x) => x.nguoi_ten || '', viec: (x) => x.viec[1], doi: (x) => x.doi || '' });
+  if (loi) return <div className="odn-bao do">Không tải được nhật ký: {loi}</div>;
+  if (!dl) return <div className="sc5-cho">Đang tải nhật ký…</div>;
+  return (
+    <section className="sc5-khung">
+      <div className="sc5-khung-dau">
+        <h2>Nhật ký thay đổi<small>{fmt(ds.length)} lần thay đổi · ghi từ {dl.tu ? nkGio(dl.tu).ngay : '18/12/2026'}</small></h2>
+        <label className="sc5-tim">
+          <input value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm người sửa, cửa hàng, mã" aria-label="Tìm trong nhật ký" />
+          {tim && <button onClick={() => setTim('')} aria-label="Xóa nội dung tìm">×</button>}
+        </label>
+      </div>
+      <div className="sc5-ky nho" role="group" aria-label="Lọc nhật ký">
+        {NK_LOAI.map(([k, t]) => <button key={k || 'all'} className={loai === k ? 'on' : ''} onClick={() => setLoai(k)}>{t} <i>{fmt(dem[k])}</i></button>)}
+      </div>
+      <div className="sc5-bang-o keo">
+        <table className="sc5-bang sc5-qlnk">
+          <colgroup><col className="c-stt" /><col className="c-gio" /><col className="c-nguoi" /><col className="c-viec" /><col className="c-doi" /><col /></colgroup>
+          <thead><tr>
+            <th>#</th>
+            <Th k="luc" sx={sx} onSx={setSx}>Thời gian</Th>
+            <Th k="nguoi" sx={sx} onSx={setSx} trai>Người sửa</Th>
+            <Th k="viec" sx={sx} onSx={setSx}>Việc</Th>
+            <Th k="doi" sx={sx} onSx={setSx} trai>Cửa hàng / mã</Th>
+            <th className="trai">Thay đổi</th>
+          </tr></thead>
+          <tbody>
+            {!dong.length && <tr><td colSpan={6} className="sc5-trong">{ds.length ? 'Không có thay đổi nào khớp.' : 'Chưa có thay đổi nào từ khi bật nhật ký.'}</td></tr>}
+            {dong.slice(0, gioi).map((x, i) => {
+              const g = nkGio(x.luc);
+              return (
+                <tr key={`${x.bang}-${x.id}`} className="khong-bam">
+                  <td className="so mo">{i + 1}</td>
+                  <td className="so sc5-nk-gio"><b>{g.gio}</b><small>{g.ngay}</small></td>
+                  <td className="trai ten" title={x.ip ? `Máy: ${x.ip}` : undefined}>
+                    <b>{x.nguoi_ten || x.nguoi_ma || 'Không rõ'}</b>
+                    <small>{x.nguon === 'sql' && !x.vai_tro ? (x.nguoi_ma && x.nguoi_ma !== 'postgres' ? `${x.nguoi_ma} · sửa trên máy chủ` : 'sửa trên máy chủ') : [x.nguoi_ma, NK_VAI[x.vai_tro] || x.vai_tro].filter(Boolean).join(' · ')}</small>
+                  </td>
+                  <td><span className={'sc5-nk-viec ' + x.viec[0]}>{x.viec[1]}</span></td>
+                  <td className="trai ten"><b>{x.doi}</b>{x.doiPhu && <small>{x.doiPhu}</small>}</td>
+                  <td className="trai sc5-nk-td"><ul className="sc5-nk-ds">
+                    {x.dong.map((l, j) => (l.chu ? <li key={j} className="chu">{l.chu}</li>
+                      : l.them ? <li key={j} className="mo">{l.them}</li>
+                        : <li key={j}><span className="nhan">{l.nhan}</span>{l.cu != null && <><s>{l.cu}</s><em>→</em></>}<b>{l.moi}</b></li>))}
+                  </ul></td>
+                </tr>);
+            })}
+          </tbody>
+          <tfoot><tr><td className="trai" colSpan={6}><b>{fmt(dong.length)} lần thay đổi</b></td></tr></tfoot>
+        </table>
+      </div>
+      {dong.length > gioi && <div className="sc5-them"><button className="sc5-nut phu" onClick={() => setGioi((n) => n + 300)}>Xem thêm {fmt(Math.min(300, dong.length - gioi))} dòng</button></div>}
+      <p className="sc5-ghi">Ghi tự động mọi lần thêm, sửa, gỡ cửa hàng, mã sale và thông tin chiến dịch — cả từ app lẫn sửa trực tiếp trên máy chủ. Rê chuột vào tên người sửa để xem máy (IP) đã sửa.</p>
+    </section>);
 }
