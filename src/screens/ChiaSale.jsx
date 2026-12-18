@@ -45,6 +45,8 @@ const SIZE = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '2XL', 'XXXL', '3XL', '4X
 const tachSize = (ma) => { const i = String(ma || '').lastIndexOf('-'); if (i > 0) { const z = ma.slice(i + 1).toUpperCase(); if (SIZE.includes(z)) return [ma.slice(0, i), z]; } return [ma || '', '']; };
 const thuTuSize = (z) => { const i = SIZE.indexOf(z); return i < 0 ? 99 : i; };
 const LS_LOC = 'ns_chia_sale_loc_v1';
+// NEW - 3.214.0 (SQL 358): CỘT CỬA HÀNG THEO TÀI KHOẢN — kéo tên cửa hàng ở đầu cột sang trái / phải để đổi chỗ; danh sách cột + thứ tự lưu
+//   trên hệ thống theo người đăng nhập (fn_cai_dat_lay / fn_cai_dat_luu, khóa 'chia_sale.cot') → mở máy khác vẫn đúng cột, đúng thứ tự.
 // NEW - 3.210.3: thẻ "Đơn đã gửi" — xem lại các đơn chia hàng cửa hàng sale đã tạo (dùng chung màn Đơn hàng Odoo, lọc sẵn màn chia_sale)
 const OdooDon = lazy(() => import('./OdooDon.jsx'));
 const docLoc = () => { try { return JSON.parse(localStorage.getItem(LS_LOC)) || {}; } catch { return {}; } };
@@ -81,6 +83,7 @@ export default function ChiaSale() {
   const [ban, setBan] = useState(null);                              // { den, ch: { ma: { tu, den, n, b: Map(barcode → số bán), t } } }
   const [dangBan, setDangBan] = useState(false);
   const [moChon, setMoChon] = useState(false);
+  const [keo, setKeo] = useState(null);   // NEW - 3.214.0: { tu: cột đang kéo, den: cột đang trỏ, ben: 'trai' | 'phai' }
   const [dien, setDien] = useState({ kieu: 'moi', n: 1, max: 3, x: 14 });
   const [xem, setXem] = useState(loc0.xem === 'don' ? 'don' : 'chia');   // NEW - 3.210.3: chia | don (đơn đã gửi)
   const lan = useRef(0);
@@ -188,6 +191,39 @@ export default function ChiaSale() {
     })();
     return () => { huy = true; };
   }, [d, daGhep, user.token, baoToast]);
+
+  // NEW - 3.214.0: cột cửa hàng + thứ tự cột THEO TÀI KHOẢN (SQL 358). Hệ thống là chuẩn; cột đang có số chia trên máy thì giữ thêm ở cuối.
+  const cotSv = useRef(null);
+  const [daTaiCot, setDaTaiCot] = useState(false);
+  useEffect(() => {
+    let huy = false;
+    sb.rpc('fn_cai_dat_lay', { p_token: user.token, p_khoa: 'chia_sale.cot' }).then(({ data, error }) => {
+      if (huy) return;
+      const sv = !error && Array.isArray(data?.gia_tri) ? data.gia_tri.filter((m) => typeof m === 'string') : null;
+      if (sv) {
+        cotSv.current = JSON.stringify(sv);
+        setChon((c) => {
+          const coSo = new Set(); Object.values(slRef.current || {}).forEach((o) => Object.keys(o || {}).forEach((m) => { if (o[m]) coSo.add(m); }));
+          return [...sv, ...c.filter((m) => !sv.includes(m) && coSo.has(m))];
+        });
+      }
+      setDaTaiCot(true);
+    });
+    return () => { huy = true; };
+  }, [user.token]);
+  useEffect(() => {
+    if (!daTaiCot) return undefined;
+    const s = JSON.stringify(chon);
+    if (s === cotSv.current) return undefined;
+    const h = setTimeout(() => {
+      sb.rpc('fn_cai_dat_luu', { p_token: user.token, p_khoa: 'chia_sale.cot', p_gia_tri: chon }).then(({ error }) => { if (!error) cotSv.current = s; });
+    }, 700);
+    return () => clearTimeout(h);
+  }, [chon, daTaiCot, user.token]);
+  const doiCho = (tu, den, ben) => {
+    if (!tu || !den || tu === den) return;
+    setChon((c) => { const a = c.filter((x) => x !== tu); let i = a.indexOf(den); if (i < 0) return c; if (ben === 'phai') i += 1; a.splice(i, 0, tu); return a; });
+  };
   const kenhRef = useRef(null);
   const lanGiu = useRef(0);
   const dongBo = useCallback(async (gui) => {
@@ -536,8 +572,18 @@ export default function ChiaSale() {
                 {cot.map((m) => {
                   const ch = chMap[m] || { ten: m };
                   return (
-                    <th key={m} className={'c-ch' + (tcHieu === m ? ' tc-on' : '')} onClick={() => setTc(m)}
-                      title={`${ch.ten} (${m})${ch.kv ? ' · ' + ch.kv : ''}${ch.nhom ? ' · ' + NHOM[ch.nhom] : ''}\nBấm để xem số bán + tồn của cửa hàng này ở cột Tham chiếu`}>
+                    <th key={m} className={'c-ch' + (tcHieu === m ? ' tc-on' : '') + (keo?.tu === m ? ' cs-keo-dang' : '') + (keo?.den === m && keo.tu !== m ? ' cs-keo-' + keo.ben : '')}
+                      onClick={() => setTc(m)} draggable
+                      onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', m); } catch { /* bỏ qua */ } setKeo({ tu: m }); }}
+                      onDragOver={(e) => {
+                        if (!keo) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+                        const r = e.currentTarget.getBoundingClientRect(); const ben = e.clientX < r.left + r.width / 2 ? 'trai' : 'phai';
+                        if (keo.den !== m || keo.ben !== ben) setKeo((k) => (k ? { ...k, den: m, ben } : k));
+                      }}
+                      onDrop={(e) => { e.preventDefault(); if (keo) doiCho(keo.tu, m, keo.den === m ? keo.ben : 'trai'); setKeo(null); }}
+                      onDragEnd={() => setKeo(null)}
+                      title={`${ch.ten} (${m})${ch.kv ? ' · ' + ch.kv : ''}${ch.nhom ? ' · ' + NHOM[ch.nhom] : ''}\nBấm để xem số bán + tồn của cửa hàng này ở cột Tham chiếu\nKéo sang trái / phải để đổi chỗ cột`}>
+                      <span className="cs-keo-nam" aria-hidden="true" />
                       <span className="ten"><span>{tenGon(ch.ten)}</span></span>
                       <span className="phu">{tinhCua(ch.ten) || m}{ch.nhom ? ' · N' + ch.nhom : ''}</span>
                       <span className="so">
@@ -615,7 +661,7 @@ export default function ChiaSale() {
           {vuot.length > 0 && <span className="vuot">⚠ {vuot.length} mã vượt tồn</span>}
           <small>{giuTt?.ok === false ? <span className="cs-giu loi">● Chưa giữ được hàng trên hệ thống ({giuTt.loi}) — người khác chưa thấy số anh đang chia</span>
             : giuTt?.ok ? <span className="cs-giu">● Đang giữ {fmt(giuTt.toi?.tong || 0)} sp cho anh{giuTt.nguoi_khac ? ` · ${giuTt.nguoi_khac} người khác đang chia cùng kho (số "−" dưới cột Tồn)` : ''} · bỏ dở {Math.round((giuTt.phut || 240) / 60)} giờ không thao tác thì tự trả</span>
-            : null}{' '}Mỗi (kho nguồn × cửa hàng) = 1 đơn · Enter / mũi tên để đi ô · Tab chép số sang ô phải · dán được khối số từ Excel</small>
+            : null}{' '}Mỗi (kho nguồn × cửa hàng) = 1 đơn · Enter / mũi tên để đi ô · Tab chép số sang ô phải · dán được khối số từ Excel · kéo tên cửa hàng để đổi chỗ cột</small>
         </div>
         <button className="odn-nut-phu" onClick={() => xuatExcel()} disabled={!tongTat}>Xuất Excel</button>
         {odoo

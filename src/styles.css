@@ -10570,3 +10570,13 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
 .sc5-nk-ds li b { font-weight: 700; color: #1E5F63; }
 .sc5-nk-ds li.chu { color: var(--ink); }
 .sc5-nk-ds li.mo { color: var(--ink-2); }
+
+/* NEW - 3.214.0: Chia hàng cửa hàng sale — kéo đổi chỗ cột cửa hàng */
+.cs-bang thead tr.ten th.c-ch[draggable="true"] { cursor: grab; }
+.cs-bang thead tr.ten th.c-ch[draggable="true"]:active { cursor: grabbing; }
+.cs-bang .c-ch .cs-keo-nam { position: absolute; top: 5px; left: 50%; transform: translateX(-50%); width: 14px; height: 6px; opacity: .35; pointer-events: none;
+  background-image: radial-gradient(circle, #8A94A8 1.1px, transparent 1.4px); background-size: 4.66px 3px; }
+.cs-bang thead tr.ten th.c-ch:hover .cs-keo-nam { opacity: .9; }
+.cs-bang thead tr.ten th.c-ch.cs-keo-dang { opacity: .4; }
+.cs-bang thead tr.ten th.c-ch.cs-keo-trai { background: #EAF4F2; box-shadow: inset 3px 0 0 #1E5F63; }
+.cs-bang thead tr.ten th.c-ch.cs-keo-phai { background: #EAF4F2; box-shadow: inset -3px 0 0 #1E5F63; }
