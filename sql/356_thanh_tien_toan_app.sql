@@ -1,0 +1,10 @@
+-- 356 · 18/12/2026 — TOÀN APP tính doanh thu theo THÀNH TIỀN (anh chốt: "thành tiền đúng thì làm tất cả").
+-- Dòng chưa có thành tiền (trước 01/11/2026) tạm lấy số lượng × giá như cũ.
+-- Đã chạy trực tiếp bằng DO block thay chuỗi có kiểm số lần khớp, mốc "NEW - 356":
+--   _fn_qt_tinh        (Quản Trị — bảng qt_ngay)             : dt, dt_tra = thành tiền
+--   _fn_xb_nap         (Theo dõi hàng bán + Báo cáo hàng hóa — xb_dong, bc_d1, bc_d0; nguồn 'c' cửa hàng, 'd' đội sale)
+--   fn_ai_doanh_thu, fn_ai_ho_so, fn_ai_xep_hang (SIÊU TRÍ TUỆ)
+--   fn_ds_bao_cao      (Báo cáo đội sale), fn_ds_thung_goi_y (giá bán thực tế bình quân cho gợi ý thùng)
+-- (Sale cửa hàng: SQL 355.)
+-- Đã tính lại: fn_qt_cron(48) (01/11 → 18/12) và _fn_xb_nap('c' | 'd', 01/11 → 18/12, từng lô 8–16 ngày).
+-- Kiểm: tháng 11 và 01–17/12 — ban_hang = xb_dong = bc_d0 = qt_ngay (thành tiền), đội sale cũng khớp.
