@@ -10621,3 +10621,9 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
 .sc5-ngb.pk { opacity: .85; }
 @media (max-width: 760px) { .sc5-ng { grid-template-columns: 1fr; } .sc5-ng-the dl { grid-template-columns: 1fr; } }
 @media print { .sc5-ng-the .xem { display: none; } .sc5-ng-the::after { display: none; } }
+
+/* NEW - 3.216.0: Chỉ số bán hàng — cột Bảo hiểm / Nón vải (dòng nhỏ: trung bình / ngày) */
+.sc5-cs { min-width: 1180px; }
+.sc5-bang.sc5-cs td.sc5-cs-ng small { display: block; margin-top: 2px; font: 500 10.5px var(--font-mono); color: #8A93A3; white-space: nowrap; }
+.sc5-bang.sc5-cs tr.tong td.sc5-cs-ng small { color: rgba(255,255,255,.7); }
+@media print { .sc5-bang.sc5-cs td.sc5-cs-ng small { color: #777; } }
