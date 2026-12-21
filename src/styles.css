@@ -10444,6 +10444,19 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
 .sc5-dan-o:focus { border-color: #1E5F63; }
 .sc5-form-chan { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
 .sc5-form-chan .sc5-ghi { margin: 0; }
+/* NEW - 3.220.0 (SQL 364): khung Nhóm sale — đổi tên / thêm / bỏ nhóm */
+.sc5-nhd { display: grid; gap: 8px; max-width: 860px; }
+.sc5-nhd-dau, .sc5-nhd-dong { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(200px, 2fr) 90px 64px; gap: 10px; align-items: center; }
+.sc5-nhd-dau span { font: 600 11.5px var(--font-body); color: var(--ink-2); }
+.sc5-nhd-dau .so, .sc5-nhd-dong .so { text-align: center; }
+.sc5-nhd-dong .so { font-family: var(--font-mono); font-weight: 700; }
+.sc5-nhd-dong .sc5-mo { text-align: center; }
+.sc5-form-chan .sc5-nhd-loi { color: #B4004F; font-weight: 600; }
+@media (max-width: 640px) {
+  .sc5-nhd-dau { display: none; }
+  .sc5-nhd-dong { grid-template-columns: 1fr 64px 56px; }
+  .sc5-nhd-dong > input:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+}
 .sc5-qlch { min-width: 1060px; }
 .sc5-qlch col.c-ten { width: 250px; } .sc5-qlch col.c-sel { width: 200px; } .sc5-qlch col.c-ngay { width: 250px; } .sc5-qlch col.c-so { width: 120px; } .sc5-qlch col.c-go { width: 120px; }
 .sc5-bang td.o { padding: 6px 8px; overflow: visible; }

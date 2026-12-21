@@ -7,10 +7,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { sb } from '../../lib/supabase.js';
 import { Sel, DateBox, isoVN } from '../../lib/ui.jsx';
-import { fmt, ngayVN, TT_CD, NHOM_SALE, tenNhomSale } from './chung.jsx';
+import { fmt, ngayVN, TT_CD, NHOM_SALE, tenNhomSale, napNhomSale } from './chung.jsx';
 import { Th, sapXep } from './DoanhThu.jsx';
 
-const OP_NHOM = [...Object.entries(NHOM_SALE).map(([k, [t, m]]) => ({ value: k, label: t, sub: m })), { value: '', label: 'Chưa phân nhóm' }];
+const opNhom = () => [...Object.entries(NHOM_SALE).map(([k, [t, m]]) => ({ value: k, label: t, sub: m || undefined })), { value: '', label: 'Chưa phân nhóm' }];   // NEW - 3.220.0: theo tên trên máy chủ
 const kd = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 
 export default function QuanLy({ user, baoToast, doi }) {
@@ -23,7 +23,7 @@ export default function QuanLy({ user, baoToast, doi }) {
     let huy = false;
     sb.rpc('fn_sale_ch_ql_doc', { p_token: user.token }).then(({ data, error }) => {
       if (huy) return;
-      if (error) setLoi(error.message); else { setD(data); setLoi(''); }
+      if (error) setLoi(error.message); else { napNhomSale(data?.chien_dich?.nhom_ds); setD(data); setLoi(''); }
     });
     return () => { huy = true; };
   }, [user.token, lan]);
@@ -92,7 +92,7 @@ function QlCuaHang({ d, lam }) {
           <Sel value={ma} onChange={setMa} placeholder="Chọn cửa hàng" timKiem
             options={d.ch_khac.map((c) => ({ value: c.ma_ch, label: c.ten, sub: `${c.ma_ch}${c.kv ? ' · ' + c.kv : ''}` }))} /></label>
         <label><span>Khu vực</span><Sel value={kv} onChange={setKv} placeholder="Chọn khu vực" options={dsKv.map((k) => ({ value: k, label: k }))} /></label>
-        <label><span>Nhóm sale</span><Sel value={nh} onChange={setNh} placeholder="Chưa phân nhóm" options={OP_NHOM} /></label>
+        <label><span>Nhóm sale</span><Sel value={nh} onChange={setNh} placeholder="Chưa phân nhóm" options={opNhom()} /></label>
         <label><span>Ngày triển khai</span>
           <div className="sc5-form-ngay">
             {bd ? <DateBox value={bd} onChange={setBd} /> : <span className="sc5-o-tinh">Chưa triển khai</span>}
@@ -127,7 +127,7 @@ function QlCuaHang({ d, lam }) {
             <tr key={c.ma_ch} className="khong-bam">
               <td className="trai ten dinh d0"><b>{c.ten}</b><small>{c.ma_ch}</small></td>
               <td className="trai o"><Sel value={c.kv || ''} onChange={(v) => lam('sua_ch', { ma_ch: c.ma_ch, kv: v }, 'Đã đổi khu vực')} options={dsKv.map((k) => ({ value: k, label: k }))} /></td>
-              <td className="trai o"><Sel value={c.nhom || ''} onChange={(v) => lam('sua_ch', { ma_ch: c.ma_ch, nhom: v }, `${c.ten}: ${tenNhomSale(v)}`)} options={OP_NHOM} /></td>
+              <td className="trai o"><Sel value={c.nhom || ''} onChange={(v) => lam('sua_ch', { ma_ch: c.ma_ch, nhom: v }, `${c.ten}: ${tenNhomSale(v)}`)} options={opNhom()} /></td>
               <td className="trai o"><div className="sc5-form-ngay">
                 {c.bat_dau ? <DateBox value={c.bat_dau} onChange={(v) => v && lam('sua_ch', { ma_ch: c.ma_ch, bat_dau: v }, `Đã đổi ngày triển khai ${c.ten}: ${ngayVN(v)}`)} />
                   : <DateBox value="" onChange={(v) => v && lam('sua_ch', { ma_ch: c.ma_ch, bat_dau: v }, `Đã đặt ngày triển khai ${c.ten}: ${ngayVN(v)}`)} />}
@@ -242,6 +242,7 @@ function QlChienDich({ d, lam }) {
         <div className="nut"><button className="btn btn-ai" onClick={() => lam('chien_dich', { ten, bat_dau: bd, mo_ta: mo }, 'Đã lưu thông tin chiến dịch')}>Lưu</button></div>
       </div>
     </section>
+    <QlNhomSale d={d} lam={lam} />
     <section className="sc5-khung">
       <div className="sc5-khung-dau"><h2>Trạng thái chiến dịch</h2></div>
       <div className="sc5-seg lon" role="group" aria-label="Trạng thái">
@@ -255,13 +256,49 @@ function QlChienDich({ d, lam }) {
   </>);
 }
 
+// ===== NEW - 3.220.0 (SQL 364): NHÓM SALE — đổi tên / thêm / bỏ nhóm. Cửa hàng giữ mã nhóm nên đổi tên không ảnh hưởng số liệu. =====
+const nhomGoc = (d) => (d.chien_dich?.nhom_ds?.length ? d.chien_dich.nhom_ds
+  : Object.entries(NHOM_SALE).map(([ma, [ten, mo_ta]]) => ({ ma, ten, mo_ta })));
+function QlNhomSale({ d, lam }) {
+  const goc = useMemo(() => nhomGoc(d).map((g) => ({ ma: String(g.ma), ten: g.ten || '', mo_ta: g.mo_ta || '' })), [d]);
+  const [ds, setDs] = useState(goc);
+  useEffect(() => { setDs(goc); }, [goc]);
+  const dem = useMemo(() => d.ds_ch.reduce((m, c) => { if (c.nhom) m[c.nhom] = (m[c.nhom] || 0) + 1; return m; }, {}), [d]);
+  const sua = (i, k, v) => setDs((a) => a.map((g, j) => (j === i ? { ...g, [k]: v } : g)));
+  const them = () => setDs((a) => { const ma = String(Math.max(0, ...a.map((g) => Number(g.ma) || 0)) + 1); return [...a, { ma, ten: 'Nhóm ' + ma, mo_ta: '' }]; });
+  const doi = JSON.stringify(ds) !== JSON.stringify(goc);
+  const loi = ds.some((g) => !g.ten.trim()) ? 'Tên nhóm không được để trống'
+    : new Set(ds.map((g) => g.ten.trim().toLowerCase())).size < ds.length ? 'Hai nhóm đang trùng tên' : '';
+  const luu = () => lam('nhom', { ds: ds.map((g) => ({ ma: g.ma, ten: g.ten.trim(), mo_ta: g.mo_ta.trim() })) }, 'Đã lưu nhóm sale');
+  return (
+    <section className="sc5-khung">
+      <div className="sc5-khung-dau"><h2>Nhóm sale<small>Đổi tên, thêm hoặc bỏ nhóm. Tên mới hiện ngay ở mọi màn Sale cửa hàng, Chia hàng cửa hàng sale và file in.</small></h2></div>
+      <div className="sc5-nhd">
+        <div className="sc5-nhd-dau"><span>Tên nhóm</span><span>Mô tả</span><span className="so">Cửa hàng</span><span /></div>
+        {ds.map((g, i) => (
+          <div key={g.ma} className="sc5-nhd-dong">
+            <input className="sc5-o" value={g.ten} onChange={(e) => sua(i, 'ten', e.target.value)} aria-label={'Tên nhóm ' + g.ma} />
+            <input className="sc5-o" value={g.mo_ta} onChange={(e) => sua(i, 'mo_ta', e.target.value)} placeholder="Ví dụ: DT TB trên 100 triệu / tháng" aria-label={'Mô tả nhóm ' + g.ma} />
+            <span className="so">{fmt(dem[g.ma] || 0)}</span>
+            {dem[g.ma] ? <span className="sc5-mo" title="Chuyển hết cửa hàng sang nhóm khác mới bỏ được nhóm này">—</span>
+              : <button className="sc5-go" onClick={() => setDs((a) => a.filter((_, j) => j !== i))}>Bỏ</button>}
+          </div>))}
+      </div>
+      <div className="sc5-form-chan">
+        <button className="sc5-nut phu" onClick={them}>Thêm nhóm</button>
+        <button className="btn btn-ai" disabled={!doi || !!loi} onClick={luu}>Lưu nhóm sale</button>
+        {loi ? <span className="sc5-ghi sc5-nhd-loi">{loi}</span> : doi ? <span className="sc5-ghi">Có thay đổi chưa lưu</span> : null}
+      </div>
+    </section>);
+}
+
 // ===== NEW - 3.213.0: NHẬT KÝ THAY ĐỔI =====
 const NK_VAI = { ADMIN: 'Quản trị', DIEU_PHOI: 'Điều phối' };
 const NK_LOAI = [['', 'Tất cả'], ['ds', 'Cửa hàng'], ['sp', 'Mã sale'], ['cd', 'Chiến dịch']];
 const NK_TRUONG = {
   ds: { bat_dau: 'Ngày triển khai', nhom: 'Nhóm sale', khu_vuc: 'Khu vực', ghi_chu: 'Ghi chú', dt_tb_thang: 'DT TB tháng', ma_ch: 'Mã cửa hàng' },
   sp: { gia_sale: 'Giá sale', gia_goc: 'Giá gốc', ngay_ap_dung: 'Áp dụng từ', sku: 'SKU', ma_tham_chieu: 'Mã', ma_me: 'Mẫu', nganh: 'Ngành' },
-  cd: { ten: 'Tên chiến dịch', trang_thai: 'Trạng thái', bat_dau: 'Ngày bắt đầu', mo_ta: 'Ghi chú' },
+  cd: { ten: 'Tên chiến dịch', trang_thai: 'Trạng thái', bat_dau: 'Ngày bắt đầu', mo_ta: 'Ghi chú', nhom_ds: 'Nhóm sale' },
 };
 const nkGio = (s) => {
   const t = new Date(s); const o = { timeZone: 'Asia/Ho_Chi_Minh' };
@@ -271,6 +308,7 @@ const nkGio = (s) => {
 const nkGt = (bang, k, v) => {
   if (k === 'bat_dau' && bang === 'ds' && !v) return 'chưa triển khai';
   if (k === 'nhom') return tenNhomSale(v);
+  if (k === 'nhom_ds') return Array.isArray(v) && v.length ? v.map((g) => g.ten).join(' · ') : 'trống';   // NEW - 3.220.0
   if (v === null || v === undefined || v === '') return 'trống';
   if (k === 'trang_thai') return TT_CD[v]?.[0] || v;
   if (/^(bat_dau|ngay_ap_dung)$/.test(k)) return ngayVN(v);

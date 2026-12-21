@@ -16,8 +16,15 @@ export const pt = (a, b) => (n0(b) > 0 ? ((n0(a) / n0(b)) * 100).toLocaleString(
 export const ptLech = (moi, cu) => { const v = tyLe(n0(moi), n0(cu)); return v == null ? 'mới' : (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toLocaleString('vi', { maximumFractionDigits: 1 }) + '%'; };
 export const giam = (goc, sale) => (n0(goc) > 0 && n0(sale) > 0 ? Math.round((1 - n0(sale) / n0(goc)) * 100) : null);
 // NEW - 3.195.0 (SQL 334): nhóm sale theo danh sách giấy 14/12 + đợt triển khai = ngày triển khai thật của từng CH (trống = chưa triển khai)
-export const NHOM_SALE = { '1': ['Nhóm 1', 'DT TB dưới 60 triệu / tháng'], '2': ['Nhóm 2', 'DT TB 60 – 100 triệu / tháng'] };
-export const tenNhomSale = (x) => NHOM_SALE[x]?.[0] || 'Chưa phân nhóm';
+// NEW - 3.220.0 (SQL 364): tên nhóm lưu trên máy chủ (sale_ch.nhom_ds), đổi tên / thêm nhóm ở Quản lý › Chiến dịch.
+//   NHOM_SALE là bảng tra dùng chung (mã nhóm → [tên, mô tả]); napNhomSale() ghi đè theo máy chủ mỗi lần tải chiến dịch.
+export const NHOM_SALE = { '1': ['Nhóm 1', 'DT TB dưới 60 triệu / tháng'], '2': ['Nhóm 2', 'DT TB 60 – 100 triệu / tháng'], '3': ['Nhóm 3', ''] };
+export function napNhomSale(ds) {
+  if (!Array.isArray(ds) || !ds.length) return;
+  Object.keys(NHOM_SALE).forEach((k) => { delete NHOM_SALE[k]; });
+  ds.forEach((g) => { if (g?.ma) NHOM_SALE[String(g.ma)] = [g.ten || 'Nhóm ' + g.ma, g.mo_ta || '']; });
+}
+export const tenNhomSale = (x) => NHOM_SALE[x]?.[0] || (x ? 'Nhóm ' + x : 'Chưa phân nhóm');
 export const tenDot = (bd) => (bd ? 'Đợt ' + ngayVN(bd).slice(0, 5) : 'Chưa triển khai');
 // Số ngày bán hết tồn theo nhịp bán TB / ngày của kỳ
 export const ngayHet = (ton, sl, n) => { const v = n0(sl) / Math.max(1, n || 1); return n0(ton) > 0 && v > 0 ? Math.round(n0(ton) / v) : null; };

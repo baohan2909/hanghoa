@@ -29,6 +29,7 @@ import { useOdooCfg, moOdoo, gomDon } from '../lib/odoo.js';
 import { Sel, isoVN } from '../lib/ui.jsx';
 import { IcRefresh, IcGuiLen, IcAlert, IcLoc, IcMoRong, IcThuNho } from '../lib/icons.jsx';
 import { boLocSo, boLocChu, ThCot, soSanh } from './DsLocCot.jsx';
+import { NHOM_SALE, tenNhomSale, napNhomSale } from './salech/chung.jsx';
 
 const LS = 'ns_chia_sale_v1';
 const docLs = () => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch { return {}; } };
@@ -38,7 +39,7 @@ const fmt1 = (n) => Number(n || 0).toLocaleString('vi-VN', { maximumFractionDigi
 const ngayVN = (s) => (s ? String(s).slice(8, 10) + '/' + String(s).slice(5, 7) : '');
 const giaK = (v) => (v >= 1e6 ? (Math.round(v / 1e5) / 10).toLocaleString('vi-VN') + 'tr' : Math.round((v || 0) / 1000) + 'k');
 const kd = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
-const NHOM = { 1: 'Nhóm 1', 2: 'Nhóm 2' };
+const opNhomSale = () => Object.entries(NHOM_SALE).map(([k, [t]]) => ({ value: k, label: t }));   // NEW - 3.220.0: tên nhóm theo máy chủ (SQL 364)
 const tenGon = (t) => String(t || '').replace(/^(Cửa hàng|CH)\s+/i, '').replace(/^[A-ZĐ]{3}\s+/, '').replace(/\s*\(CH\)\s*$/, '');
 // NEW - 3.207.0: tách size cuối mã (chỉ khi đúng size chuẩn) — giống Chia hàng đội sale
 const SIZE = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '2XL', 'XXXL', '3XL', '4XL', 'FS', 'F'];
@@ -96,7 +97,7 @@ export default function ChiaSale() {
     if (l !== lan.current) return;
     setDang(false);
     if (error) { setLoi(/could not find|PGRST202/i.test(error.message || '') ? 'Máy chủ chưa cập nhật phần chia hàng cửa hàng sale' : error.message); return; }
-    setD(data);
+    napNhomSale(data?.nhom_ds); setD(data);
   }, [user.token]);
   useEffect(() => { tai(); }, [tai]);
   useEffect(() => { ghiLs({ chon, sl }); }, [chon, sl]);
@@ -588,7 +589,7 @@ export default function ChiaSale() {
                       }}
                       onDrop={(e) => { e.preventDefault(); if (keo) doiCho(keo.tu, m, keo.den === m ? keo.ben : 'trai'); setKeo(null); }}
                       onDragEnd={() => setKeo(null)}
-                      title={`${ch.ten} (${m})${ch.kv ? ' · ' + ch.kv : ''}${ch.nhom ? ' · ' + NHOM[ch.nhom] : ''}\nBấm để xem số bán + tồn của cửa hàng này ở cột Tham chiếu\nKéo sang trái / phải để đổi chỗ cột`}>
+                      title={`${ch.ten} (${m})${ch.kv ? ' · ' + ch.kv : ''}${ch.nhom ? ' · ' + tenNhomSale(ch.nhom) : ''}\nBấm để xem số bán + tồn của cửa hàng này ở cột Tham chiếu\nKéo sang trái / phải để đổi chỗ cột`}>
                       <span className="cs-keo-nam" aria-hidden="true" />
                       <span className="ten"><span>{tenGon(ch.ten)}</span></span>
                       <span className="phu">{tinhCua(ch.ten) || m}{ch.nhom ? ' · N' + ch.nhom : ''}</span>
@@ -752,7 +753,7 @@ function ChonCh({ ds, chon, tonCh, user, baoToast, dong, luu, taiLai }) {
         <div className="modal-than">
           <div className="odn-loc">
             <label className="odn-tim"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm cửa hàng…" autoFocus /></label>
-            <Sel value={nhom} onChange={setNhom} options={[{ value: '', label: 'Mọi nhóm' }, { value: '1', label: 'Nhóm 1' }, { value: '2', label: 'Nhóm 2' }, { value: 'x', label: 'Chưa phân nhóm' }]} />
+            <Sel value={nhom} onChange={setNhom} options={[{ value: '', label: 'Mọi nhóm' }, ...opNhomSale(), { value: 'x', label: 'Chưa phân nhóm' }]} />
             <Sel value={dot} onChange={setDot} options={[{ value: '', label: 'Mọi trạng thái' }, { value: 'chua', label: 'Chưa triển khai' }, { value: 'da', label: 'Đã triển khai' }]} />
             <button className="odn-nut-phu" onClick={() => setX([])}>Bỏ chọn hết</button>
           </div>
@@ -765,7 +766,7 @@ function ChonCh({ ds, chon, tonCh, user, baoToast, dong, luu, taiLai }) {
                     <i className="tick" />{kv} <small>{cs.filter((c) => x.includes(c.ma)).length}/{cs.length}</small></button>
                   <div className="o-ds">{cs.map((c) => (
                     <button key={c.ma} className={'o' + (x.includes(c.ma) ? ' on' : '')} onClick={() => doi(c.ma)}>
-                      <i className="tick" /><span><b>{c.ten}</b><small>{c.ma} · {c.nhom ? NHOM[c.nhom] : 'chưa phân nhóm'} · {c.bd ? 'triển khai ' + c.bd.slice(8, 10) + '/' + c.bd.slice(5, 7) : 'chưa triển khai'} · có {fmt(tonCh[c.ma]?.t || 0)} sp sale</small></span>
+                      <i className="tick" /><span><b>{c.ten}</b><small>{c.ma} · {c.nhom ? tenNhomSale(c.nhom) : 'chưa phân nhóm'} · {c.bd ? 'triển khai ' + c.bd.slice(8, 10) + '/' + c.bd.slice(5, 7) : 'chưa triển khai'} · có {fmt(tonCh[c.ma]?.t || 0)} sp sale</small></span>
                     </button>))}</div>
                 </div>);
             })}
@@ -775,7 +776,7 @@ function ChonCh({ ds, chon, tonCh, user, baoToast, dong, luu, taiLai }) {
             <b>Bổ sung cửa hàng vào danh sách sale</b>
             <Sel value={them.ma} onChange={(v) => setThem({ ...them, ma: v })} placeholder={tatCa ? 'Chọn cửa hàng…' : 'Đang tải…'}
               options={(tatCa || []).map((c) => ({ value: c.ma_ch, label: c.ten, sub: `${c.ma_ch} · ${String(c.khu_vuc || '').replace(/^Khu vực\s*/, '')}` }))} />
-            <Sel value={them.nhom} onChange={(v) => setThem({ ...them, nhom: v })} options={[{ value: '', label: 'Chưa phân nhóm' }, { value: '1', label: 'Nhóm 1' }, { value: '2', label: 'Nhóm 2' }]} />
+            <Sel value={them.nhom} onChange={(v) => setThem({ ...them, nhom: v })} options={[{ value: '', label: 'Chưa phân nhóm' }, ...opNhomSale()]} />
             <label className="cs-ngay">Ngày triển khai <input type="date" value={them.bd} onChange={(e) => setThem({ ...them, bd: e.target.value })} /></label>
             <button className="odn-nut-phu" onClick={themCh} disabled={!them.ma || dangThem}>{dangThem ? 'Đang thêm…' : 'Thêm vào danh sách'}</button>
           </div>

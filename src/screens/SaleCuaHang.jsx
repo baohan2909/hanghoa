@@ -15,7 +15,7 @@ import { useApp } from '../App.jsx';
 import { Sel, DateBox, isoVN } from '../lib/ui.jsx';
 import { IcRefresh, IcAlert } from '../lib/icons.jsx';
 import NutXuat from '../lib/bao-cao/NutXuat.jsx';
-import { ngayVN, TT_CD, NHOM_SALE, tenNhomSale } from './salech/chung.jsx';
+import { ngayVN, TT_CD, NHOM_SALE, tenNhomSale, napNhomSale } from './salech/chung.jsx';
 import DoanhThu from './salech/DoanhThu.jsx';
 import HieuQua from './salech/HieuQua.jsx';
 import SanPhamBc from './salech/SanPhamBc.jsx';
@@ -82,7 +82,7 @@ export default function SaleCuaHang({ chiXem = false, dangXuat = null }) {   // 
     let song = true;
     sb.rpc('fn_sale_ch_khung', { p_token: user.token }).then(({ data, error }) => {
       if (!song) return;
-      if (error) setLoiKhung(thongBao(error)); else { setKhung(data); setLoiKhung(''); }
+      if (error) setLoiKhung(thongBao(error)); else { napNhomSale(data?.chien_dich?.nhom_ds); setKhung(data); setLoiKhung(''); }   // NEW - 3.220.0
     });
     return () => { song = false; };
   }, [user.token, lan]);
