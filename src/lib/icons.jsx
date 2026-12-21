@@ -45,3 +45,4 @@ export const IcOnline  = (p) => <I d="M3 10l1.5-5h15L21 10 M3 10a3 3 0 0 0 6 0 3
 export const IcChiaOnl = (p) => <I d="M3 8.5 10 5l7 3.5v8L10 20l-7-3.5v-8z M3 8.5l7 3.5 7-3.5 M10 12v8 M17.5 3.5a5 5 0 0 1 3.5 3.6 M16.5 6.2a2.4 2.4 0 0 1 1.6 1.7" {...p} />;   // NEW - 3.157 Chia hàng Online
 export const IcGuiLen  = (p) => <I d="M12 16V4 M6.5 9.5 12 4l5.5 5.5 M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" {...p} />;
 export const IcCot     = (p) => <I d="M4 20h16 M7 16v-5 M12 16V6 M17 16v-8" {...p} />;   // NEW - 3.179 Báo cáo hàng hóa
+export const IcChuong  = (p) => <I d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9 M10.3 21a1.94 1.94 0 0 0 3.4 0" {...p} />;   // NEW - 3.219.0 Trung tâm cảnh báo
