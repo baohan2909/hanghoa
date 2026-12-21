@@ -1262,10 +1262,11 @@ function DsPhieu() {
       {/* NEW - 3.155.4: cột cân theo nội dung (không cột nào giãn 100%) — Phiếu · Đội sale · Ngày lên đơn · Trạng thái · số · nút; điện thoại thành thẻ */}
       <table className="tbl ch-phieu2">
         <thead><tr><th className="ph-trai">Phiếu</th><th className="ph-trai">Đội sale</th><th className="ph-trai">Ngày lên đơn</th><th>Trạng thái</th>
-          <th className="num">Mã</th><th className="num">Tổng</th><th className="num">Còn giữ</th><th /></tr></thead>
+          <th className="num">Mã</th><th className="num">Tổng</th><th className="num">Còn giữ</th>
+          <th className="num" title="Số kho xuất thật theo đơn Odoo của phiếu (NEW - 3.222.0)">Kho xuất</th><th /></tr></thead>
         <tbody>
-          {ds == null ? <tr><td colSpan={8} className="dsl-trong">Đang tải…</td></tr>
-            : ds.length === 0 ? <tr><td colSpan={8} className="dsl-trong">Chưa có phiếu nào trong 30 ngày.</td></tr>
+          {ds == null ? <tr><td colSpan={9} className="dsl-trong">Đang tải…</td></tr>
+            : ds.length === 0 ? <tr><td colSpan={9} className="dsl-trong">Chưa có phiếu nào trong 30 ngày.</td></tr>
             : ds.map((p) => {
               const dv = doiCua(p);
               const ngay = ngayLen(p.tao_luc);
@@ -1289,6 +1290,7 @@ function DsPhieu() {
                   <td className="num" data-nhan="Mã">{fmtN(p.so_ma)}</td>
                   <td className="num" data-nhan="Tổng"><b>{fmtN(p.tong)}</b></td>
                   <td className="num" data-nhan="Còn giữ">{p.trang_thai === 'xac_nhan' && p.nguon !== 'TK' ? fmtN(p.con_giu) : '—'}</td>
+                  <td className="num" data-nhan="Kho xuất">{p.nguon !== 'TK' && p.kho_xuat != null ? fmtN(p.kho_xuat) : '—'}</td>
                   <td className="ph-nut-o"><div className="ph-nut">
                     <button className="btn" onClick={() => xuatPhieu(p.id, p.ma_phieu, p.ghi_chu).catch((e) => baoToast('Lỗi: ' + e.message))} title="Tải file Excel của phiếu"><IcDown /> File</button>
                     {odoo && p.trang_thai !== 'huy' && <button className="btn od-nut-nho" onClick={() => guiOdoo(p)} title="Tạo đơn điều chuyển Odoo từ phiếu này"><IcGuiLen /> Odoo</button>}
@@ -1303,7 +1305,8 @@ function DsPhieu() {
         </tbody>
       </table>
       <div className="tq-ghi" style={{ padding: '8px 12px' }}>
-        <IcClock /> Phiếu Sale (SA) và Phụ kiện (PK05001): tồn đang giữ tự nhả khi tồn dự tính của kho giảm — đủ thì tự “Đã xuất” (PK05001 còn cấp cho cửa hàng nên có thể nhả sớm). Phiếu Thùng (TK05005): không giữ tồn; thùng đã rời file hoặc đổi ruột chỉ cảnh báo ở Kho thùng — bấm “Đã xuất” tay.
+        {/* NEW - 3.222.0 (SQL 366): giữ theo đúng đơn Odoo của phiếu đến khi kho xuất thật */}
+        <IcClock /> Phiếu Sale (SA) và Phụ kiện (PK05001) đã gửi Odoo: giữ đủ số đã chia đến khi kho xuất thật — kho xuất rồi thì tự “Đã xuất”, cột Kho xuất là số kho xuất thật, phần kho không xuất tự nhả. Phiếu chỉ xuất file (chưa gửi Odoo): tự nhả khi tồn dự tính của kho giảm như cũ. Phiếu Thùng (TK05005): không giữ tồn; thùng đã rời file hoặc đổi ruột chỉ cảnh báo ở Kho thùng — bấm “Đã xuất” tay.
       </div>
     </div>
   );
