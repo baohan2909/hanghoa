@@ -46,3 +46,8 @@ export const IcChiaOnl = (p) => <I d="M3 8.5 10 5l7 3.5v8L10 20l-7-3.5v-8z M3 8.
 export const IcGuiLen  = (p) => <I d="M12 16V4 M6.5 9.5 12 4l5.5 5.5 M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" {...p} />;
 export const IcCot     = (p) => <I d="M4 20h16 M7 16v-5 M12 16V6 M17 16v-8" {...p} />;   // NEW - 3.179 Báo cáo hàng hóa
 export const IcChuong  = (p) => <I d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9 M10.3 21a1.94 1.94 0 0 0 3.4 0" {...p} />;   // NEW - 3.219.0 Trung tâm cảnh báo
+// NEW - 3.221.0 Phiếu hỗ trợ 247
+export const IcHoTro = (p) => <I d="M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20 M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8 M4.9 4.9l4.3 4.3 M14.8 14.8l4.3 4.3 M14.8 9.2l4.3-4.3 M4.9 19.1l4.3-4.3" {...p} />;
+export const IcTep = (p) => <I d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5" {...p} />;
+export const IcCong = (p) => <I d="M12 5v14 M5 12h14" {...p} />;
+export const IcMoRa = (p) => <I d="M14 3h7v7 M10 14L21 3 M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5" {...p} />;

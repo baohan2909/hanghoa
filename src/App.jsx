@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, useCallback, lazy, Suspense, createContext, useContext, Component } from 'react';
 import { sb } from './lib/supabase.js';
-import { IcPulse, IcCart, IcCheck, IcSplit, IcTruck, IcGear, IcClock, IcBox, IcAlert, IcSearch, IcOut, IcTrophy, IcRadar, IcChat2, IcTeam, IcGuiLen, IcTui, IcOnline, IcChiaOnl, IcCot, IcTem, IcGoi, IcShield, IcIn, IcTag, IcChuong } from './lib/icons.jsx';
+import { IcPulse, IcCart, IcCheck, IcSplit, IcTruck, IcGear, IcClock, IcBox, IcAlert, IcSearch, IcOut, IcTrophy, IcRadar, IcChat2, IcTeam, IcGuiLen, IcTui, IcOnline, IcChiaOnl, IcCot, IcTem, IcGoi, IcShield, IcIn, IcTag, IcChuong, IcHoTro } from './lib/icons.jsx';
 import Login from './screens/Login.jsx';
 import XinHang from './screens/XinHang.jsx';
 import { OdooHost } from './lib/OdooHop.jsx';
@@ -42,6 +42,7 @@ const DoiSale = lazy(() => import('./screens/DoiSale.jsx'));
 const ChiaOnline = lazy(() => import('./screens/ChiaOnline.jsx'));   // NEW - 3.157 Chia hàng Online
 const ChiaSale = lazy(() => import('./screens/ChiaSale.jsx'));       // NEW - 3.206.0 Chia hàng cửa hàng sale (SQL 344)
 const TrungTamCanhBao = lazy(() => import('./screens/TrungTamCanhBao.jsx'));   // NEW - 3.219.0 Trung tâm cảnh báo Telegram (SQL 363) — thay n8n
+const HoTro247 = lazy(() => import('./screens/HoTro247.jsx'));   // NEW - 3.221.0 Phiếu hỗ trợ 247 (SQL 365) — thay form Google Sites + Apps Script
 
 const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
@@ -88,6 +89,7 @@ export const MENU = [   // NEW - 3.187.0: export để Nhật ký Quản Trị �
     { id: 'dautruong', ten: 'Đấu trường',     Ic: IcTrophy, roles: ['CH', 'KHO', 'DIEU_PHOI', 'ADMIN'] },
   ]},
   { nhom: 'HỖ TRỢ', items: [
+    { id: 'hotro247',  ten: 'Phiếu hỗ trợ 247', Ic: IcHoTro, roles: ['CH', 'KHO', 'DIEU_PHOI', 'ADMIN'] },   // NEW - 3.221.0 (SQL 365)
     { id: 'huongdan',  ten: 'Hướng dẫn cập nhật', Ic: IcCheck, roles: ['CH', 'KHO', 'DIEU_PHOI', 'ADMIN'] },
   ]},
   { nhom: 'QUẢN TRỊ', items: [   // NEW - 3.187.0: doanh thu toàn kênh + kiểm soát + nhật ký — vào bằng key riêng
@@ -294,6 +296,9 @@ export default function App() {
     if (!user) return;
     // NEW - 3.219.0: mở thẳng 1 màn qua đường dẫn ?man=<id màn> (nút bấm trong tin Telegram) — chỉ khi vai trò được phép
     const man = new URLSearchParams(window.location.search).get('man');
+    // NEW - 3.221.0: nút "Mở phiếu trong app" trên Telegram → ?man=hotro247&phieu=<mã> mở thẳng phiếu
+    const phieu = new URLSearchParams(window.location.search).get('phieu');
+    if (phieu && /^[A-Za-z0-9-]{4,40}$/.test(phieu)) window.__nsMoPhieu = phieu;
     const duocMo = man && MENU.some((g) => g.items.some((i) => i.id === man && i.roles.includes(user.vai_tro)));
     setTab(duocMo ? man : (TAB_MAC_DINH[user.vai_tro] || 'dashboard'));
     if (man) window.history.replaceState(null, '', window.location.pathname);
@@ -341,7 +346,7 @@ export default function App() {
   if (baoTri?.khoa) return <ManBaoTri bt={baoTri} user={user} onKiem={hoiBaoTri} dangXuat={dangXuat} />;
 
   const Screen = { dashboard: Dashboard, xinhang: XinHang, duyet: Duyet, kho: Kho, lich: Lich, dautruong: DauTruong,
-    giamsat: GiamSat, chiamoi: ChiaHangMoi, doisale: DoiSale, chiasale: ChiaSale, chiahang: ChiaHangMoi, dacbiet: DacBiet, online: TheoDoiOnline, vandon: VanDon, thamso: ThamSo, doisoat: DoiSoat, ycdp: YeuCauDieuPhoi, chatluong: ChatLuongDN, dieuhanh: PhongDieuHanh, baocaotg: BaoCaoTelegram, odoo: OdooDon, tiktok: TikTokShop, banonline: BanOnline, tonkd: TonKho, huongdan: HuongDan, chiaonline: ChiaOnline, baocaohh: BaoCaoHH, inbcch: InBaoCaoCH, phieunhap: DoiSoatKhoNhanh, ttlienhe: DonTikTokLienHe, salech: SaleCuaHang, quantri: QuanTri, taikhoan: QuanLyTaiKhoan, canhbao: TrungTamCanhBao }[tab]
+    giamsat: GiamSat, chiamoi: ChiaHangMoi, doisale: DoiSale, chiasale: ChiaSale, chiahang: ChiaHangMoi, dacbiet: DacBiet, online: TheoDoiOnline, vandon: VanDon, thamso: ThamSo, doisoat: DoiSoat, ycdp: YeuCauDieuPhoi, chatluong: ChatLuongDN, dieuhanh: PhongDieuHanh, baocaotg: BaoCaoTelegram, odoo: OdooDon, tiktok: TikTokShop, banonline: BanOnline, tonkd: TonKho, huongdan: HuongDan, chiaonline: ChiaOnline, baocaohh: BaoCaoHH, inbcch: InBaoCaoCH, phieunhap: DoiSoatKhoNhanh, ttlienhe: DonTikTokLienHe, salech: SaleCuaHang, quantri: QuanTri, taikhoan: QuanLyTaiKhoan, canhbao: TrungTamCanhBao, hotro247: HoTro247 }[tab]
     || (user.vai_tro === 'KHO' ? Kho : XinHang);
   const tabDem = user.vai_tro === 'KHO' ? 'kho' : 'duyet';
   const chonTab = (id) => { setTab(id); setMoMenu(false); };
