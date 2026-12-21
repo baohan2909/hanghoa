@@ -910,6 +910,10 @@ function PhamViModal({ pv, dsKhuVuc, dsNhom, tenCH, kvCH, laChung, onClose, onLu
   const [goiY, setGoiY] = useState([]);       // kết quả nguồn đang xem (để nhặt)
   const [lichMap, setLichMap] = useState({});   // ma_ch -> ngày đề nghị gần nhất (YYYY-MM-DD) từ fn_lich_matran
   const [allCH, setAllCH] = useState(null);     // toàn bộ CH, tải MỘT lần, mọi tab lọc tại chỗ (hết giật)
+  // NEW - 3.217.0: chọn nhanh theo chiến dịch Sale cửa hàng — cửa hàng sale (đã triển khai) / chưa sale / trong danh sách nhưng chưa triển khai
+  const { user } = useApp();
+  const [saleDs, setSaleDs] = useState(null);   // [{ ma, bat_dau }] danh sách cửa hàng của chiến dịch Sale cửa hàng
+  const [pillSale, setPillSale] = useState('');
   const timRef2 = useRef(null);
 
   // Nếu phạm vi cũ là nhóm/khu vực chưa "giải" ra ds -> giải một lần lúc mở
@@ -930,6 +934,21 @@ function PhamViModal({ pv, dsKhuVuc, dsNhom, tenCH, kvCH, laChung, onClose, onLu
       setAllCH(data || []); napMeta(data || []); setGoiY(data || []);
     });
   }, []);   // eslint-disable-line
+
+  // NEW - 3.217.0: danh sách cửa hàng của chiến dịch Sale cửa hàng (để chọn nhanh cửa hàng sale / chưa sale)
+  useEffect(() => {
+    if (!user?.token) return;
+    sb.rpc('fn_sale_ch_khung', { p_token: user.token }).then(({ data }) => {
+      setSaleDs((data?.ds_ch || []).map((c) => ({ ma: c.ma, bat_dau: c.bat_dau || null })));
+    });
+  }, [user?.token]);
+  const homNayVN = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
+  const nhomSale = useMemo(() => {
+    const da = new Set((saleDs || []).filter((c) => c.bat_dau && c.bat_dau <= homNayVN).map((c) => c.ma));
+    const chua = new Set((saleDs || []).filter((c) => !c.bat_dau || c.bat_dau > homNayVN).map((c) => c.ma));
+    const tat = allCH || [];
+    return { sale: tat.filter((c) => da.has(c.ma_ch)), chuaSale: tat.filter((c) => !da.has(c.ma_ch)), chuaTk: tat.filter((c) => chua.has(c.ma_ch)) };
+  }, [saleDs, allCH, homNayVN]);
 
   // Nạp LỊCH ĐỀ NGHỊ thật từ fn_lich_matran (nguồn màn Lịch dùng), 45 ngày tới.
   // Lấy ngày đề nghị GẦN NHẤT ≥ hôm nay cho mỗi cửa hàng.
@@ -974,6 +993,8 @@ function PhamViModal({ pv, dsKhuVuc, dsNhom, tenCH, kvCH, laChung, onClose, onLu
       const den = new Date(); den.setDate(den.getDate() + (gt || 0));
       const denS = den.toISOString().slice(0, 10);
       data = nguonData.filter((c) => { const lg = lichMap[c.ma_ch]; return lg && lg >= homNay && lg <= denS; });
+    } else if (loai === 'SALE') {   // NEW - 3.217.0
+      data = gt === 'sale' ? nhomSale.sale : gt === 'chua' ? nhomSale.chuaSale : gt === 'chua_tk' ? nhomSale.chuaTk : [];
     } else if (loai === 'TIM') {
       if (!gt || gt.trim().length < 1) { setGoiY([]); return; }
       const q = gt.toLowerCase();
@@ -984,6 +1005,7 @@ function PhamViModal({ pv, dsKhuVuc, dsNhom, tenCH, kvCH, laChung, onClose, onLu
   };
 
   const nhatNhom = () => { goiY.forEach((c) => gio.add(c.ma_ch)); setGio(new Set(gio)); };
+  const chiNhom = () => setGio(new Set(goiY.map((c) => c.ma_ch)));   // NEW - 3.217.0: giỏ = đúng nhóm đang xem (bỏ hết cửa hàng khác)
   const boNhom = () => { goiY.forEach((c) => gio.delete(c.ma_ch)); setGio(new Set(gio)); };
   const nhat1 = (ma) => { gio.add(ma); setGio(new Set(gio)); };
   const bo1 = (ma) => { gio.delete(ma); setGio(new Set(gio)); };
@@ -1051,13 +1073,13 @@ function PhamViModal({ pv, dsKhuVuc, dsNhom, tenCH, kvCH, laChung, onClose, onLu
           {/* CỘT TRÁI: nguồn để nhặt */}
           <div className="pv2-trai">
             <div className="pv2-tab">
-              {[['TAT_CA', 'Tất cả CH'], ['KHU_VUC', 'Khu vực'], ['NHOM', 'Nhóm'],
+              {[['TAT_CA', 'Tất cả CH'], ['KHU_VUC', 'Khu vực'], ['NHOM', 'Nhóm'], ['SALE', 'Sale cửa hàng'],
                 ['NGAY', 'Ngày đề nghị'], ['TIM', 'Tìm cửa hàng']].map(([k, t]) => (
                 <button key={k} className={'pv2-tab-nut' + (nguon === k ? ' on' : '')}
                   onClick={() => { setNguon(k);
                     if (k === 'TAT_CA') napNguon('TAT_CA', '');
                     else if (k === 'NGAY') napNguon('NGAY', 0);
-                    else setGoiY([]); }}>{t}</button>
+                    else { setGoiY([]); setPillSale(''); } }}>{t}</button>
               ))}
             </div>
 
@@ -1079,6 +1101,17 @@ function PhamViModal({ pv, dsKhuVuc, dsNhom, tenCH, kvCH, laChung, onClose, onLu
                   ))}
                 </div>
               )}
+              {nguon === 'SALE' && (
+                <div className="pv-pills">
+                  {!saleDs ? <span className="tq-ghi">Đang tải danh sách cửa hàng sale…</span>
+                    : [['sale', 'Cửa hàng sale', nhomSale.sale.length, 'Cửa hàng trong chiến dịch Sale cửa hàng đã đến ngày triển khai'],
+                      ['chua', 'Cửa hàng chưa sale', nhomSale.chuaSale.length, 'Tất cả cửa hàng còn lại — gồm cả cửa hàng có trong danh sách sale nhưng chưa triển khai'],
+                      ['chua_tk', 'Trong danh sách sale, chưa triển khai', nhomSale.chuaTk.length, 'Có trong danh sách Sale cửa hàng nhưng chưa có ngày triển khai (hoặc ngày triển khai còn ở phía trước)']]
+                      .map(([k, t, n, ti]) => (
+                        <button key={k} className={'pv-pill' + (pillSale === k ? ' on' : '')} title={ti}
+                          onClick={() => { setPillSale(k); napNguon('SALE', k); }}>{t} <i>{n}</i></button>))}
+                </div>
+              )}
               {nguon === 'NGAY' && (
                 <div className="pv-pills">
                   {[['Đề nghị hôm nay', 0], ['Đến ngày mai', 1], ['7 ngày tới', 7], ['30 ngày tới', 30]].map(([t, n]) => (
@@ -1098,12 +1131,13 @@ function PhamViModal({ pv, dsKhuVuc, dsNhom, tenCH, kvCH, laChung, onClose, onLu
             <div className="pv2-ketqua">
               {!allCH ? <div className="tq-ghi" style={{ padding: 16, textAlign: 'center' }}>Đang tải…</div>
                 : goiY.length === 0 ? <div className="tq-ghi" style={{ padding: 16, textAlign: 'center' }}>
-                    {nguon === 'TIM' ? 'Gõ để tìm cửa hàng' : nguon === 'NGAY' ? 'Không có cửa hàng đề nghị trong khoảng này' : 'Chọn một mục bên trên để xem cửa hàng'}</div>
+                    {nguon === 'TIM' ? 'Gõ để tìm cửa hàng' : nguon === 'SALE' && pillSale ? 'Không có cửa hàng nào trong nhóm này' : nguon === 'NGAY' ? 'Không có cửa hàng đề nghị trong khoảng này' : 'Chọn một mục bên trên để xem cửa hàng'}</div>
                 : (<>
                   <div className="pv2-nhom-bar">
                     <span>{goiY.length} cửa hàng · đã chọn {daNhat}</span>
                     <div style={{ display: 'flex', gap: 6 }}>
                       <button className="pv-seg on" onClick={nhatNhom}>+ Thêm tất cả</button>
+                      <button className="pv-seg" onClick={chiNhom} title="Bỏ hết cửa hàng đang chọn, chỉ giữ đúng các cửa hàng trong danh sách này">Chỉ chọn nhóm này</button>
                       {daNhat > 0 && <button className="pv-seg" onClick={boNhom}>− Bỏ tất cả</button>}
                     </div>
                   </div>

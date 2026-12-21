@@ -45,6 +45,8 @@ const SIZE = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '2XL', 'XXXL', '3XL', '4X
 const tachSize = (ma) => { const i = String(ma || '').lastIndexOf('-'); if (i > 0) { const z = ma.slice(i + 1).toUpperCase(); if (SIZE.includes(z)) return [ma.slice(0, i), z]; } return [ma || '', '']; };
 const thuTuSize = (z) => { const i = SIZE.indexOf(z); return i < 0 ? 99 : i; };
 const LS_LOC = 'ns_chia_sale_loc_v1';
+// NEW - 3.217.0 (SQL 361): mục PHỤ KIỆN — mã phụ kiện xuất từ kho phụ kiện (PK05001), thành đơn riêng; "Tất cả" vẫn chỉ là hàng sale
+//   (mũ bảo hiểm + nón vải) để điền nhanh không đụng phụ kiện; số bán tham chiếu có cả phụ kiện.
 // NEW - 3.214.0 (SQL 358): CỘT CỬA HÀNG THEO TÀI KHOẢN — kéo tên cửa hàng ở đầu cột sang trái / phải để đổi chỗ; danh sách cột + thứ tự lưu
 //   trên hệ thống theo người đăng nhập (fn_cai_dat_lay / fn_cai_dat_luu, khóa 'chia_sale.cot') → mở máy khác vẫn đúng cột, đúng thứ tự.
 // NEW - 3.210.3: thẻ "Đơn đã gửi" — xem lại các đơn chia hàng cửa hàng sale đã tạo (dùng chung màn Đơn hàng Odoo, lọc sẵn màn chia_sale)
@@ -105,9 +107,10 @@ export default function ChiaSale() {
     goc: r[7], sale: r[8], kho: r[9], ton: r[10], thuc: r[11], giu: r[12],
     ...(([nm, size]) => ({ nm, size, mau: r[2] || nm }))(tachSize(r[1])) })), [d]);
   const dsMau = useMemo(() => {   // mẫu → số mã còn tồn · tồn (cho ô chọn mẫu)
-    const m = new Map(); sp.forEach((p) => { const o = m.get(p.mau) || { n: 0, t: 0 }; if (p.ton > 0) { o.n++; o.t += p.ton; } m.set(p.mau, o); });
+    const m = new Map(); sp.forEach((p) => { if (ng ? p.ng !== ng : p.ng === 'PK') return;   // NEW - 3.217.0: mẫu theo mục đang xem
+      const o = m.get(p.mau) || { n: 0, t: 0 }; if (p.ton > 0) { o.n++; o.t += p.ton; } m.set(p.mau, o); });
     return [...m.entries()].sort((a, b) => b[1].t - a[1].t || a[0].localeCompare(b[0]));
-  }, [sp]);
+  }, [sp, ng]);
   const dsCh = useMemo(() => (d?.ch || []).map(([ma, ten, kv, nhom, bd, hd]) => ({ ma, ten, kv, nhom, bd, hd })), [d]);
   const chMap = useMemo(() => Object.fromEntries(dsCh.map((c) => [c.ma, c])), [dsCh]);
   // tồn hiện có tại cửa hàng: { ma_ch: { i: tồn } } + tổng hàng sale đang có
@@ -229,7 +232,7 @@ export default function ChiaSale() {
   const dongBo = useCallback(async (gui) => {
     if (!d || !daGhep) return;   // chưa gộp nháp trên hệ thống thì chưa gửi (tránh xoá nhầm)
     const l = ++lanGiu.current;
-    const { data, error } = await sb.rpc('fn_giu_nhap_dong_bo', { p_token: user.token, p_man: 'chia_sale', p_dong: gui ? nhapRef.current() : null, p_kho: [d.kho.BH, d.kho.NV] });
+    const { data, error } = await sb.rpc('fn_giu_nhap_dong_bo', { p_token: user.token, p_man: 'chia_sale', p_dong: gui ? nhapRef.current() : null, p_kho: [d.kho.BH, d.kho.NV, d.kho.PK].filter(Boolean) });
     if (l !== lanGiu.current) return;
     if (error) { setGiuTt((t) => ({ ...(t || {}), ok: false, loi: /could not find|PGRST202/i.test(error.message || '') ? 'máy chủ chưa cập nhật' : error.message })); return; }
     setKhac(data?.khac || {});
@@ -279,7 +282,7 @@ export default function ChiaSale() {
       fs.push(k === 'sp' && !String(v).trim().startsWith('=') ? (p) => f(`${p.ma} ${p.mau} ${p.ten || ''} ${p.barcode}`) : (p) => f(COT[k](p)));
     });
     const a = sp.filter((p) => {
-      if (ng && p.ng !== ng) return false;
+      if (ng ? p.ng !== ng : p.ng === 'PK') return false;   // NEW - 3.217.0: phụ kiện chỉ hiện ở mục Phụ kiện
       if (mau && p.mau !== mau) return false;
       const c = t(p.barcode);
       if (nhanh.includes('con') && p.ton <= 0 && !c) return false;
@@ -473,7 +476,8 @@ export default function ChiaSale() {
       <div className="cmdbar cs-dau">
         <div className="cmd-title">
           <h2>Chia hàng cửa hàng sale</h2>
-          <p>{d ? <>{fmt(sp.filter((p) => p.ton > 0).length)} mã sale còn tồn · kho {d.kho.BH} (mũ bảo hiểm) · {d.kho.NV} (nón vải)
+          <p>{d ? <>{fmt(sp.filter((p) => p.ton > 0 && p.ng !== 'PK').length)} mã sale còn tồn · kho {d.kho.BH} (mũ bảo hiểm) · {d.kho.NV} (nón vải)
+            {d.kho.PK ? ` · ${d.kho.PK} (phụ kiện, ${fmt(sp.filter((p) => p.ton > 0 && p.ng === 'PK').length)} mã còn tồn)` : ''}{' '}
             · {fmt(dsCh.length)} cửa hàng sale{gioTon ? ` · tồn khả dụng lúc ${gioTon}` : ''}</> : 'Chia hàng sale cho nhiều cửa hàng sale cùng lúc'}</p>
         </div>
         <div className="cmd-row">
@@ -498,7 +502,9 @@ export default function ChiaSale() {
       <div className="cs-thanh">
         <button className="btn btn-ai cs-nut-ch" onClick={() => setMoChon(true)}>+ Chọn cửa hàng{cot.length ? ` (${cot.length})` : ''}</button>
         <div className="xb-seg" role="group" aria-label="Ngành">
-          {[['', 'Tất cả'], ['BH', 'Mũ bảo hiểm'], ['NV', 'Nón vải']].map(([k, t]) => <button key={k || 'all'} className={ng === k ? 'on' : ''} onClick={() => setNg(k)}>{t}</button>)}
+          {[['', 'Tất cả', 'Hàng sale: mũ bảo hiểm + nón vải (phụ kiện xem ở mục Phụ kiện)'], ['BH', 'Mũ bảo hiểm'], ['NV', 'Nón vải'],
+            ...(d?.kho?.PK ? [['PK', 'Phụ kiện', `Phụ kiện xuất từ kho ${d.kho.PK} — thành đơn riêng`]] : [])].map(([k, t, ti]) => (
+            <button key={k || 'all'} className={ng === k ? 'on' : ''} title={ti} onClick={() => setNg(k)}>{t}</button>))}
         </div>
         <div className="cs-nhanh" role="group" aria-label="Lọc nhanh">
           {LOC_NHANH.map(([k, t, mo]) => <button key={k} title={mo} className={nhanh.includes(k) ? 'on' : ''} onClick={() => doiNhanh(k)}>{t}</button>)}
@@ -661,7 +667,7 @@ export default function ChiaSale() {
           {vuot.length > 0 && <span className="vuot">⚠ {vuot.length} mã vượt tồn</span>}
           <small>{giuTt?.ok === false ? <span className="cs-giu loi">● Chưa giữ được hàng trên hệ thống ({giuTt.loi}) — người khác chưa thấy số anh đang chia</span>
             : giuTt?.ok ? <span className="cs-giu">● Đang giữ {fmt(giuTt.toi?.tong || 0)} sp cho anh{giuTt.nguoi_khac ? ` · ${giuTt.nguoi_khac} người khác đang chia cùng kho (số "−" dưới cột Tồn)` : ''} · bỏ dở {Math.round((giuTt.phut || 240) / 60)} giờ không thao tác thì tự trả</span>
-            : null}{' '}Mỗi (kho nguồn × cửa hàng) = 1 đơn · Enter / mũi tên để đi ô · Tab chép số sang ô phải · dán được khối số từ Excel · kéo tên cửa hàng để đổi chỗ cột</small>
+            : null}{' '}Mỗi (kho nguồn × cửa hàng) = 1 đơn · Enter / mũi tên để đi ô · Tab chép số sang ô phải · dán được khối số từ Excel · kéo tên cửa hàng để đổi chỗ cột{d?.kho?.PK ? ` · phụ kiện xuất từ kho ${d.kho.PK}, thành đơn riêng` : ''}</small>
         </div>
         <button className="odn-nut-phu" onClick={() => xuatExcel()} disabled={!tongTat}>Xuất Excel</button>
         {odoo
@@ -685,7 +691,7 @@ const Dong = memo(function Dong({ p, r, stt, lop, cot, o, tonCh, tcm, rb, rtb, r
       <td className="g c-stt">{stt}</td>
       <td className="g c-sp" title={`${p.ma}${p.ten ? ' — ' + p.ten : ''}\nBarcode ${p.barcode}${p.sale ? `\nGiá sale ${fmt(p.sale)}đ (gốc ${fmt(p.goc)}đ)` : ''}`}>
         <span className="anh">{p.hinh ? <img src={p.hinh} alt="" loading="lazy" decoding="async" /> : <i>{p.ng}</i>}</span>
-        <span className="chu">{p.size ? <b>{p.nm}-<u>{p.size}</u></b> : <b>{p.ma}</b>}{p.sale ? <em>{giaK(p.sale)}</em> : null}</span>
+        <span className="chu">{p.size ? <b>{p.nm}-<u>{p.size}</u></b> : <b>{p.ma}</b>}{p.sale ? <em>{giaK(p.sale)}</em> : p.ng === 'PK' ? <em className="cs-pk">phụ kiện</em> : null}</span>
       </td>
       <td className="g c-ton" title={`Tồn khả dụng ${fmt(p.ton)} (tồn thực ${fmt(p.thuc)}${p.giu ? ` − đơn chờ xuất / giữ ${fmt(p.giu)}` : ''}) · kho ${p.kho}${khN ? `\nNgười khác đang chia ${fmt(khN)} → còn được chia ${fmt(p.ton - khN)}:\n${khT}` : ''}`}>
         {fmt(p.ton)}{khN ? <small className="cs-khac">−{fmt(khN)}</small> : null}</td>
