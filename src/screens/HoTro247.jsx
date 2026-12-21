@@ -228,8 +228,11 @@ function TaoPhieu({ goi, baoToast, dm, user, xong }) {
     </div>
   );
 
+  const moTu = toi.mo_tu ? toi.mo_tu.split('-').reverse().join('/') : null;
   return (
     <div className="ht-tao">
+      {moTu && <div className="card ht-mo-tu"><IcClock /><div><b>Bắt đầu dùng từ {moTu}</b>
+        <span>Hôm nay cửa hàng vẫn gửi phiếu theo link cũ. Từ {moTu} gửi phiếu ngay tại đây — phiếu đến nhóm Telegram như trước.</span></div></div>}
       <div className="card ht-form">
         <div className="ht-buoc"><span>1</span><b>Người gửi</b></div>
         <div className="ht-luoi3">
@@ -297,7 +300,7 @@ function TaoPhieu({ goi, baoToast, dm, user, xong }) {
 
         <div className="ht-gui">
           <span className="ht-gui-ghi">{thieu.length ? 'Còn thiếu: ' + thieu.join(', ') : 'Đã đủ thông tin — bấm gửi để chuyển phiếu tới phòng ban'}</span>
-          <button className="btn btn-ai ht-gui-nut" disabled={gui || dangTai} onClick={guiPhieu}>
+          <button className="btn btn-ai ht-gui-nut" disabled={gui || dangTai || !!moTu} onClick={guiPhieu}>
             {gui ? 'Đang gửi…' : <><IcChat2 /> Gửi phiếu hỗ trợ</>}</button>
         </div>
       </div>
