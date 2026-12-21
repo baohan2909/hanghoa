@@ -60,7 +60,7 @@ export default function Lich() {
     <>
       <div className="cmdbar">
         <h1>Lịch đề nghị hàng hóa</h1>
-        <div className="sub">N1 · 2 lần/tuần — N2 · 1 lần/tuần — N3 · chu kỳ ~11 ngày. Cửa hàng đề nghị hôm trước, kho lấy hôm sau (né T7/CN).</div>
+        <div className="sub">N1 · 2 lần/tuần — N2 · 1 lần/tuần, thứ cố định. Cửa hàng đề nghị hôm trước, kho lấy hôm sau (né T7/CN).</div>
       </div>
 
       <div className="nhom-tabs" style={{ marginTop: 14, marginBottom: 0 }}>
@@ -104,7 +104,7 @@ function TabLich({ theoNgay, homNay, tu, den, setTu, setDen, toggleO, chuyenO, s
           </div>
           <div className="lich2-toolbar-r">
             <div className="nhom-tabs" style={{ margin: 0 }}>
-              {[['ALL', 'Tất cả'], ['1', 'N1'], ['2', 'N2'], ['3', 'N3']].map(([v, t]) => (
+              {[['ALL', 'Tất cả'], ['1', 'N1'], ['2', 'N2']].map(([v, t]) => (
                 <button key={v} className={'nhom-tab' + (nhom === v ? ' on' : '')} onClick={() => setNhom(v)}>{t}</button>
               ))}
             </div>
@@ -137,7 +137,7 @@ function TabLich({ theoNgay, homNay, tu, den, setTu, setDen, toggleO, chuyenO, s
                       ? <div className="cal-frac"><b>{gui}</b><span>/{ds.length}</span>{kdnSo > 0 && <span className="cal-kdn" title={kdnSo + ' cửa hàng xác nhận không đề nghị'}>⊘{kdnSo}</span>}</div>
                       : <div className="cal-count">{ds.length}</div>}
                     <div className="cal-nhom">
-                      {[1, 2, 3].map((nn) => { const c = ds.filter((r) => r.nhom_ch === nn).length;
+                      {[1, 2].map((nn) => { const c = ds.filter((r) => r.nhom_ch === nn).length;
                         return c ? <span key={nn} className={'cal-nhom-dot n' + nn} title={'N' + nn + ': ' + c}>{c}</span> : null; })}
                     </div>
                   </div>
@@ -147,7 +147,7 @@ function TabLich({ theoNgay, homNay, tu, den, setTu, setDen, toggleO, chuyenO, s
           }))}
         </div>
         <div className="cal-legend">
-          <span><i className="cal-dot n1" />N1</span><span><i className="cal-dot n2" />N2</span><span><i className="cal-dot n3" />N3</span>
+          <span><i className="cal-dot n1" />N1</span><span><i className="cal-dot n2" />N2</span>
           <span style={{ marginLeft: 16, color: 'var(--ink-2)' }}><b style={{ color: 'var(--teal-deep)' }}>số xanh</b> = đã gửi / tổng lịch ngày đó</span>
           <span style={{ marginLeft: 'auto', color: 'var(--ink-2)' }}>Bấm ngày để xem chi tiết{suaDuoc ? ' · chuyển · thêm/bỏ' : ''}</span>
         </div>
@@ -361,7 +361,7 @@ function TabNhom({ tu, den, taiLai }) {
     <>
       <div className="card" style={{ marginTop: 14, padding: 12, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
         <div className="nhom-tabs" style={{ margin: 0 }}>
-          {[['ALL', 'Tất cả'], ['1', 'N1'], ['2', 'N2'], ['3', 'N3']].map(([v, t]) => (
+          {[['ALL', 'Tất cả'], ['1', 'N1'], ['2', 'N2']].map(([v, t]) => (
             <button key={v} className={'nhom-tab' + (nhom === v ? ' on' : '')} onClick={() => setNhom(v)}>{t}</button>
           ))}
         </div>
@@ -385,7 +385,7 @@ function TabNhom({ tu, den, taiLai }) {
                   <td><div style={{ fontWeight: 600 }}>{r.ten}</div><div className="mono" style={{ fontSize: 10, color: 'var(--ink-2)' }}>{r.ma_ch} · {r.khu_vuc}</div></td>
                   <td className="center">
                     <div className="nhom-tabs" style={{ margin: 0, display: 'inline-flex', flexWrap: 'nowrap' }}>
-                      {[1, 2, 3].map((n) => (
+                      {[1, 2].map((n) => (
                         <button key={n} className={'nhom-tab' + (r.nhom_ch === n ? ' on' : '')} style={{ height: 30, padding: '0 11px', fontSize: 12 }} onClick={() => doiNhom(r.ma_ch, n, r.ten)}>N{n}</button>
                       ))}
                     </div>
@@ -569,7 +569,7 @@ function TabAuto({ rows, homNay, taiLai }) {
         <DateBox label="Từ" value={tuM} onChange={setTuM} />
         <DateBox label="Đến" value={denM} onChange={setDenM} />
         <div className="nhom-tabs" style={{ margin: 0 }}>
-          {[['ALL', 'Tất cả'], ['1', 'N1'], ['2', 'N2'], ['3', 'N3']].map(([v, t]) => (
+          {[['ALL', 'Tất cả'], ['1', 'N1'], ['2', 'N2']].map(([v, t]) => (
             <button key={v} className={'nhom-tab' + (nhom === v ? ' on' : '')} onClick={() => setNhom(v)}>{t}</button>
           ))}
         </div>

@@ -530,7 +530,7 @@ function TabCuaHang({ ds, locCoBan, tk, dsKV, loc, setLoc, view, setView, sort, 
       <div className="odn-loc">
         <label className="odn-tim"><IcSearch /><input value={loc.q} onChange={(e) => dat({ q: e.target.value })} placeholder="Tìm tên hoặc mã cửa hàng…" /></label>
         <Sel value={loc.kv || ''} onChange={(v) => dat({ kv: v || null })} options={[{ value: '', label: 'Mọi khu vực' }, ...dsKV.map((k) => ({ value: k.ten, label: `${k.ten} · ${k.tb} điểm` }))]} />
-        <Sel value={loc.nhom} onChange={(v) => dat({ nhom: v })} options={[{ value: 'ALL', label: 'Mọi nhóm' }, { value: '1', label: 'Nhóm 1' }, { value: '2', label: 'Nhóm 2' }, { value: '3', label: 'Nhóm 3' }]} />
+        <Sel value={loc.nhom} onChange={(v) => dat({ nhom: v })} options={[{ value: 'ALL', label: 'Mọi nhóm' }, { value: '1', label: 'Nhóm 1' }, { value: '2', label: 'Nhóm 2' }]} />
         <div className="tss-seg">
           {[['bang', 'Bảng'], ['the', 'Thẻ'], ['kv', 'Khu vực']].map(([k, t]) => <button key={k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>{t}</button>)}
         </div>
