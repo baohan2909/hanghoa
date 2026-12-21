@@ -10580,3 +10580,44 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
 .cs-bang thead tr.ten th.c-ch.cs-keo-dang { opacity: .4; }
 .cs-bang thead tr.ten th.c-ch.cs-keo-trai { background: #EAF4F2; box-shadow: inset 3px 0 0 #1E5F63; }
 .cs-bang thead tr.ten th.c-ch.cs-keo-phai { background: #EAF4F2; box-shadow: inset -3px 0 0 #1E5F63; }
+
+/* NEW - 3.215.0: Hồ sơ cửa hàng sale — số lượng theo ngành (Mũ bảo hiểm / Nón vải) */
+.sc5-ng { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.sc5-ng-the { position: relative; overflow: hidden; background: #fff; border: 1px solid var(--sc5-vien); border-radius: 14px; padding: 14px 16px 12px;
+  display: flex; flex-direction: column; gap: 9px; cursor: pointer; transition: border-color 160ms ease, background 160ms ease; }
+.sc5-ng-the::after { content: ''; position: absolute; right: -34px; top: -34px; width: 120px; height: 120px; border-radius: 50%; background: rgba(63,182,168,.07); pointer-events: none; }
+.sc5-ng-the:hover { border-color: #3FB6A8; }
+.sc5-ng-the:focus-visible { outline: 2px solid #3FB6A8; outline-offset: 2px; }
+.sc5-ng-the.on { border: 2px solid #1E5F63; padding: 13px 15px 11px; background: #F3F9F8; }
+.sc5-ng-the .dau { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; position: relative; z-index: 1; }
+.sc5-ng-the .dau b { font-size: 14px; font-weight: 800; color: var(--ink); }
+.sc5-ng-the .dau span { font-size: 12px; font-weight: 700; color: #1E5F63; }
+.sc5-ng-the .so { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
+.sc5-ng-the .so b { font: 800 30px/1.1 var(--font-mono); color: var(--magenta); font-variant-numeric: tabular-nums; }
+.sc5-ng-the .so i { font-style: normal; font-size: 12px; color: var(--ink-2); margin-right: 6px; }
+.sc5-ng-the .so em { font-style: normal; font-size: 12px; color: var(--ink-2); }
+.sc5-ng-the .thanh { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: #EEF1F4; }
+.sc5-ng-the .thanh i { display: block; height: 100%; }
+.sc5-ng-the .thanh i.s, .sc5-ng-the dt i.s { background: #C2558A; }
+.sc5-ng-the .thanh i.c, .sc5-ng-the dt i.c { background: #B8C0CC; }
+.sc5-ng-the dl { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; }
+.sc5-ng-the dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; min-width: 0; border-top: 1px dashed #E3E8EE; padding-top: 6px; }
+.sc5-ng-the dt { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.sc5-ng-the dt i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; }
+.sc5-ng-the dd { margin: 0; font: 700 13px var(--font-mono); color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sc5-ng-the dd small { margin-left: 6px; font: 500 11px var(--font-body); color: var(--ink-2); }
+.sc5-ng-the .xem { align-self: flex-start; height: 32px; padding: 0 12px; border: 1px solid #CFE3E0; border-radius: 8px; background: #fff; color: #1E5F63;
+  font: 600 12px var(--font-body); cursor: pointer; transition: border-color 160ms ease, background 160ms ease; }
+.sc5-ng-the .xem:hover { border-color: #3FB6A8; background: rgba(63,182,168,.08); }
+.sc5-ng-the .xem:focus-visible { outline: 2px solid #3FB6A8; outline-offset: 1px; }
+.sc5-ng-pk { margin: -2px 0 0; font-size: 12px; color: var(--ink-2); }
+.sc5-ngb-khoi { scroll-margin-top: 12px; }
+.sc5-ngb-khoi + .sc5-ngb-khoi { margin-top: 12px; }
+.sc5-ngb-dau { flex-wrap: wrap; }
+.sc5-ngb-dau > b { font-size: 14px; }
+.sc5-ngb-dau > span { font-size: 12.5px; color: var(--ink-2); }
+.sc5-ngb-dau > span b.so { font: 800 16px var(--font-mono); color: var(--magenta); }
+.sc5-ngb td.sc5-ngb-s { color: #C2558A; } .sc5-ngb td.sc5-ngb-c { color: #6B7483; }
+.sc5-ngb.pk { opacity: .85; }
+@media (max-width: 760px) { .sc5-ng { grid-template-columns: 1fr; } .sc5-ng-the dl { grid-template-columns: 1fr; } }
+@media print { .sc5-ng-the .xem { display: none; } .sc5-ng-the::after { display: none; } }
