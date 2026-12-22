@@ -9,7 +9,7 @@ import { IcRefresh, IcSearch, IcBox, IcFlash, IcChat2, IcTeam, IcClock, IcAlert,
 //   máy chủ tự chạy (pg_cron 10 giây/nhịp), màn này để IT giám sát: đường truyền, chỉ số giao tin, kênh, nhật ký, cấu hình.
 
 const THU = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-const TEN_KB = { HET_HANG: 'Hết hàng khẩn cấp', HE_THONG: 'Báo cáo hệ thống', HO_TRO_247: 'Phiếu hỗ trợ 247' };
+const TEN_KB = { HET_HANG: 'Hết hàng khẩn cấp', HE_THONG: 'Báo cáo hệ thống', HO_TRO_247: 'Phiếu hỗ trợ 247', CHO_XUAT_LAU: 'Đơn chờ xuất quá hạn' };
 const CHE_DO = { THAT: 'Gửi thật', THU: 'Gửi thử', XEM: 'Xem trước' };
 const TT_TIN = {
   CHO: ['Đang chờ', 'cb-tt-cho'], DANG_GUI: ['Đang gửi', 'cb-tt-dang'], DA_GUI: ['Đã giao', 'cb-tt-ok'],
@@ -325,7 +325,9 @@ function TheKichBan({ kb, dang, chay, setXem, setXacNhan, moNhatKy }) {
   const toi = luotToi(kb);
   const pct = c && c.so_tin ? Math.round((c.ok * 100) / c.so_tin) : 0;
   const luu = async () => {
-    const r = await chay('luu_' + kb.ma, 'fn_cb_kich_ban_luu', { p_ma: kb.ma, p: { ...v, chat_dich: undefined } }, 'Đã lưu cấu hình ' + kb.ten);
+    // NEW - 3.225.0: kịch bản gửi 1 nhóm (Đơn chờ xuất quá hạn) lưu cả Chat id nhóm nhận
+    const chat = kb.ma === 'CHO_XUAT_LAU' && String(v.chat_dich || '').trim() ? String(v.chat_dich).trim() : undefined;
+    const r = await chay('luu_' + kb.ma, 'fn_cb_kich_ban_luu', { p_ma: kb.ma, p: { ...v, chat_dich: chat } }, 'Đã lưu cấu hình ' + kb.ten);
     if (r) setSua(null);
   };
   const xemTruoc = async (cheDo) => {
@@ -363,6 +365,12 @@ function TheKichBan({ kb, dang, chay, setXem, setXacNhan, moNhatKy }) {
           {v.tham_so.ky === 'N_NGAY' && <div className="cb-o"><label className="lbl">Số ngày</label>
             <input type="number" className="inp cb-inp" min="1" max="365" value={v.tham_so.so_ngay || 30} onChange={(e) => doiTs({ so_ngay: Number(e.target.value) })} /></div>}
         </>}
+        {kb.ma === 'CHO_XUAT_LAU' && <>
+          <div className="cb-o"><label className="lbl">Chờ xuất quá (ngày)</label>
+            <input type="number" className="inp cb-inp" min="1" max="30" value={v.tham_so.so_ngay_cho || 2} onChange={(e) => doiTs({ so_ngay_cho: Number(e.target.value) })} /></div>
+          <div className="cb-o"><label className="lbl">Chat id nhóm nhận</label>
+            <input className="inp cb-inp" inputMode="numeric" placeholder="-100…" value={v.chat_dich || ''} onChange={(e) => doi({ chat_dich: e.target.value.trim() })} /></div>
+        </>}
       </div>
       {sua && <div className="cb-kb-luu">
         <span>Có thay đổi chưa lưu</span>
@@ -391,6 +399,9 @@ function TheKichBan({ kb, dang, chay, setXem, setXacNhan, moNhatKy }) {
           {kb.ma === 'HET_HANG' && <>
             <span><b>{fmt(kq.so_ch)}</b>cửa hàng có hàng hết</span><span><b>{fmt(kq.so_ma)}</b>mã</span><span><b>{fmt(kq.tb_ma_ch, 1)}</b>mã TB/cửa hàng</span>
             {kq.ky && <span className="nhat">Kỳ {dd(kq.ky.tu)} – {dd(kq.ky.den)}</span>}</>}
+          {kb.ma === 'CHO_XUAT_LAU' && kq.so_phieu != null && <>
+            <span><b>{fmt(kq.so_phieu)}</b>phiếu chờ quá {kq.so_ngay_cho} ngày</span><span><b>{fmt(kq.so_cai)}</b>cái</span><span><b>{fmt(kq.cu_nhat)}</b>ngày lâu nhất</span>
+            {!kb.chat_dich && <span className="do">Chưa có nhóm nhận</span>}</>}
           {(kq.ch_khong_kenh || []).length > 0 && <span className="do" title={kq.ch_khong_kenh.join(', ')}>{kq.ch_khong_kenh.length} cửa hàng chưa có nhóm</span>}
         </div>
       </div>

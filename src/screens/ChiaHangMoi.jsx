@@ -281,13 +281,14 @@ export default function ChiaHangMoi() {
       Object.entries(choXuat).forEach(([ma, v]) => {
         const m = tonMap[ma] || (tonMap[ma] = { thuc: 0, duTinh: 0, tren_duong: 0 });
         m.cho = v?.sl || 0; m.choPhieu = v?.phieu || [];
+        m.choLau = v?.lau || []; m.choHan = v?.han || 2;   // NEW - 3.225.0: phiếu chờ xuất quá hạn
       });
     }
     const ctData = (data || []).map((r) => {
       const m = tonMap[r.ma_ch];
       const cho = m?.cho || 0;
       return { ...r, ton_dang_co: m ? m.duTinh + cho : 0, ton_thuc: m ? m.thuc : 0, ton_duong: m ? m.tren_duong : 0,
-        ton_cho: cho, ton_cho_phieu: m?.choPhieu || [] };
+        ton_cho: cho, ton_cho_phieu: m?.choPhieu || [], ton_cho_lau: m?.choLau || [], ton_cho_han: m?.choHan || 2 };
     });
     if (!data || !data.length) {
       baoToast(d.thamChieu ? 'Mã tham chiếu chưa có bán 60 ngày — thử mã khác' : 'Ngành này chưa có bán 60 ngày — hãy chọn MÃ THAM CHIẾU tương tự để chia');
@@ -730,10 +731,11 @@ export default function ChiaHangMoi() {
                                   ? <span title={`${r.ton_thuc} tồn thực`
                                       + (r.ton_duong > 0 ? ` + ${r.ton_duong} kho đã xuất đang về` : '')
                                       + (r.ton_cho > 0 ? ` + ${r.ton_cho} chờ kho xuất (${r.ton_cho_phieu.join(', ')})` : '')
+                                      + (r.ton_cho_lau.length ? `\n⚠ Chờ xuất quá ${r.ton_cho_han} ngày: ${r.ton_cho_lau.join(', ')}` : '')
                                       + ` = ${r.ton_dang_co}`} style={{ whiteSpace: 'nowrap' }}>
                                       {r.ton_thuc}
                                       {r.ton_duong > 0 && <small className="ct-duong" style={{ margin: '0 3px' }}>+ {r.ton_duong}</small>}
-                                      {r.ton_cho > 0 && <small className="ct-choxuat" style={{ margin: '0 3px' }}>+ {r.ton_cho}</small>}
+                                      {r.ton_cho > 0 && <small className={'ct-choxuat' + (r.ton_cho_lau.length ? ' lau' : '')} style={{ margin: '0 3px' }}>+ {r.ton_cho}{r.ton_cho_lau.length ? ' ⚠' : ''}</small>}
                                       = <b className="ct-dacos">{r.ton_dang_co}</b>
                                     </span>
                                   : <b className="ct-dacos">{r.ton_dang_co}</b>}
