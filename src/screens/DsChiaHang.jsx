@@ -331,7 +331,7 @@ function ChiaDoi({ dsDoi, ts, taoDoi, moDoiMoi }) {
       if (x.nhan > 0 && x.nd != null && x.nd > tonLau) c.push(`Đội đang dư (đủ ${Math.round(x.nd)} ngày) mà vẫn nhận thêm`);
       if (x.nhan > 0 && x.ban === 0 && x.ton > 0 && !x.pk) c.push(`Đội không bán mã này ${cuaSo} ngày, vẫn còn ${x.ton}`);
       if (x.them > 0 && x.qt.loai === 'tui' && !x.qt.cho) c.push(x.qt.nhan);
-      if (x.them > 0 && x.thuHoi) c.push('Mã THU HỒI đội sale (Phân nhóm hàng) — không nên chia');
+      if (x.them > 0 && x.thuHoi) c.push('Mã THU HỒI đội sale (Nhóm hàng hóa) — không nên chia');
       x.canh = c;
     });
     return rows;
@@ -579,7 +579,7 @@ function ChiaDoi({ dsDoi, ts, taoDoi, moDoiMoi }) {
 
   // ---------- ô theo cột (thứ tự / ẩn hiện theo Tùy chỉnh) ----------
   const giaiThich = (x) => {
-    if (x.thuHoi) return 'Mã thu hồi đội sale (Phân nhóm hàng) — không đề nghị chia';
+    if (x.thuHoi) return 'Mã thu hồi đội sale (Nhóm hàng hóa) — không đề nghị chia';
     if (x.qt.loai === 'tui' && !x.qt.cho) return x.qt.nhan;
     const l = [];
     if (x.ban > 0) l.push(`Nhu cầu ${x.v.toFixed(1)}/ngày × ${mucTieu} ngày × ${heSo}% = ${x.muc}`, `− đang có ${x.co}${x.th ? ` − thùng ${x.th}` : ''} → cần ${x.can}`);
@@ -983,7 +983,7 @@ function ChiaDoi({ dsDoi, ts, taoDoi, moDoiMoi }) {
                   <td className="l sp">
                     <b>{x.mtc}{x.chay && <i className="ch-chay" title="Bán chạy (top 15%)">●</i>}{x.moi && <i className="ch-moi">mới</i>}
                       {x.pk && <i className="ch-pk" title="Phụ kiện — chia từ kho PK05001, phiếu riêng">PK</i>}
-                      {x.thuHoi && <i className="ch-th-hoi" title="Mã thu hồi đội sale (Phân nhóm hàng) — AI không đề nghị, thùng có mã này sẽ rút ra khi giao">Thu hồi</i>}
+                      {x.thuHoi && <i className="ch-th-hoi" title="Mã thu hồi đội sale (Nhóm hàng hóa) — AI không đề nghị, thùng có mã này sẽ rút ra khi giao">Thu hồi</i>}
                       {!x.pk && x.gia && !cotHien.some((c) => c.k === 'gia') ? <i className={'ch-gia' + (x.nguonGia && x.nguonGia !== 'sp' ? ' uoc' : '')}
                         title={x.nguonGia === 'sp' ? `Giá sale ${kGia(x.gia)} (DATA SẢN PHẨM)` : `Giá sale ${kGia(x.gia)} — lấy theo ${x.nguonGia === 'ban' ? 'giá bán nhiều nhất 90 ngày' : 'giá chung của mẫu'} (DATA SẢN PHẨM chưa có)`}>{kGia(x.gia)}</i> : null}
                       {x.canh.length > 0 && !cotHien.some((c) => c.k === 'kd') && <IcAlert className="ch-i-canh" />}</b>

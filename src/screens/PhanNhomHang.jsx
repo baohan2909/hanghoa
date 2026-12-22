@@ -13,7 +13,7 @@
 //   NEW - 377 (SQL 377): hàng sale theo DANH SÁCH SALE MỚI (ds_sale) — 3 nhóm CH chính + sale · ĐB chính + sale · Cửa hàng sale (gộp 1 cột
 //   "Nhóm hàng sale"), nhãn "DS đội" = mã có trong cột SALE ĐỘI (đội sale tạm giữ luật cũ). Giá sale dùng chung. Lưu ghi vào ds_sale → đồng bộ sale_ch_sp.
 // ============================================================================
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { sb } from '../lib/supabase.js';
 import { Sel } from '../lib/ui.jsx';
@@ -22,7 +22,8 @@ import { IcRefresh, IcSearch } from '../lib/icons.jsx';
 import { useHienDan, AnhSp } from '../lib/bao-cao/thanhPhan.jsx';
 import { fmt, ngayVN } from '../lib/bao-cao/hangSo.js';
 import BaoCaoMaMoi from './BaoCaoMaMoi.jsx';
-import './pnh-them.css';   // NEW - 377: 4 nhóm sale (CH + sale · ĐB + sale · Cửa hàng sale · DS đội)
+import './pnh-them.css';
+const DanhSachSale = lazy(() => import('./chiasale/QuanLySale.jsx').then((m) => ({ default: m.DanhSachSale })));   // NEW - 3.234.0: nạp danh sách sale (file Excel)   // NEW - 377: 4 nhóm sale (CH + sale · ĐB + sale · Cửa hàng sale · DS đội)
 
 const TIEN_TO_HINH = 'https://nonson.vn/vnt_upload/product/';
 const hinh = (p) => (!p ? null : /^https?:/.test(p) ? p : TIEN_TO_HINH + p);
@@ -148,7 +149,7 @@ export default function PhanNhomHang() {
     <div className="pnh">
       <div className="cmdbar dh-cmd">
         <div className="dh-cmd-chu">
-          <h1>Phân nhóm hàng</h1>
+          <h1>Nhóm hàng hóa</h1>
           <div className="sub">Mỗi mã chọn được chia cho nhóm nào: Cửa hàng (hàng chính) · Đội sale · Hàng sale (CH + sale · ĐB + sale · Cửa hàng sale). Lưu ở đây là áp dụng ngay cho Đề nghị hàng, Chia hàng mới, Chia hàng đội sale và Chia hàng sale.</div>
         </div>
         <div className="dh-cmd-nut">
@@ -160,11 +161,13 @@ export default function PhanNhomHang() {
       <div className="nhom-tabs">
         <button className={'nhom-tab' + (the === 'pn' ? ' on' : '')} onClick={() => setThe('pn')}>Phân nhóm</button>
         <button className={'nhom-tab' + (the === 'moi' ? ' on' : '')} onClick={() => setThe('moi')}>Báo cáo mã mới</button>
+        <button className={'nhom-tab' + (the === 'ds' ? ' on' : '')} onClick={() => setThe('ds')} title="Nạp file Excel danh sách hàng sale (4 cột nhóm) — so cũ / mới rồi Áp dụng">Danh sách sale (nạp file)</button>
         <button className={'nhom-tab' + (the === 'nk' ? ' on' : '')} onClick={() => setThe('nk')}>Nhật ký</button>
       </div>
 
       {the === 'moi' && <BaoCaoMaMoi />}
       {the === 'nk' && <NhatKy user={user} />}
+      {the === 'ds' && <Suspense fallback={<div className="pnh-trong">Đang mở…</div>}><DanhSachSale user={user} baoToast={baoToast} /></Suspense>}
 
       {the === 'pn' && (<>
         {loi && <div className="odn-bao do">Không tải được: {loi}</div>}

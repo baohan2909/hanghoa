@@ -45,7 +45,6 @@ export const NHOM_CH = { SALE: ['Cửa hàng sale', 'cửa hàng sale'], CH_CS: 
 const NHOM_CHIA = ['SALE', 'CH_CS', 'DB_CS'];
 const COT_FILE = { SALE: 'SALE CH', CH_CS: 'CỬA HÀNG CHÍNH + SALE', DB_CS: 'ĐIỂM BÁN CHÍNH + SALE' };
 const moTab = (t) => window.dispatchEvent(new CustomEvent('ns-chon-tab', { detail: t }));
-const QuanLySale = lazy(() => import('./chiasale/QuanLySale.jsx'));
 const fmt = (n) => Number(n || 0).toLocaleString('vi-VN');
 const fmt1 = (n) => Number(n || 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 });
 const ngayVN = (s) => (s ? String(s).slice(8, 10) + '/' + String(s).slice(5, 7) : '');
@@ -103,7 +102,7 @@ function BangChia({ nhom: nhomCh, thanhNhom, themMa, daThem }) {
   const [moChon, setMoChon] = useState(false);
   const [keo, setKeo] = useState(null);   // NEW - 3.214.0: { tu: cột đang kéo, den: cột đang trỏ, ben: 'trai' | 'phai' }
   const [dien, setDien] = useState({ kieu: 'moi', n: 1, max: 3, x: 14 });
-  const [xem, setXem] = useState(['don', 'ql'].includes(loc0.xem) ? loc0.xem : 'chia');   // NEW - 3.233.0: + ql (Quản lý danh sách & nhóm)   // NEW - 3.210.3: chia | don (đơn đã gửi)
+  const [xem, setXem] = useState(loc0.xem === 'don' ? 'don' : 'chia');   // 3.234.0: danh sách sale → màn Nhóm hàng hóa · nhóm cửa hàng → menu Nhóm cửa hàng   // NEW - 3.210.3: chia | don (đơn đã gửi)
   const lan = useRef(0);
 
   const tai = useCallback(async () => {
@@ -517,13 +516,7 @@ function BangChia({ nhom: nhomCh, thanhNhom, themMa, daThem }) {
         <button role="tab" aria-selected={xem === 'chia'} className={xem === 'chia' ? 'on' : ''} onClick={() => setXem('chia')}>
           Chia hàng{tongTat ? <em>{fmt(tongTat)} sp · {soDon} đơn chưa gửi</em> : null}</button>
         <button role="tab" aria-selected={xem === 'don'} className={xem === 'don' ? 'on' : ''} onClick={() => setXem('don')}>Đơn đã gửi</button>
-        <button role="tab" aria-selected={xem === 'ql'} className={xem === 'ql' ? 'on' : ''} onClick={() => setXem('ql')}
-          title="Nạp danh sách mã sale từ Excel · gán nhóm cho từng cửa hàng">Danh sách & nhóm cửa hàng</button>
       </div>
-
-      {xem === 'ql' && <Suspense fallback={<div className="odn-trong">Đang mở phần quản lý…</div>}>
-        <QuanLySale user={user} baoToast={baoToast} />
-      </Suspense>}
 
       {xem === 'don' && <Suspense fallback={<div className="odn-trong">Đang mở danh sách đơn…</div>}>
         <div className="cs-don"><OdooDon nhung locDau={{ man: 'chia_sale' }} /></div>
@@ -849,7 +842,7 @@ export default function ChiaSale() {
   const chonCh = (c) => {
     if (!c) return;
     if (c.nhom === 'DOI') { moDoi(c.ma); return; }
-    if (!NHOM_CHIA.includes(c.nhom)) { baoToast(`${c.ten} thuộc nhóm "${NHOM_CH[c.nhom]?.[0] || 'chưa có nhóm'}" — không chia hàng sale. Đổi nhóm ở thẻ Danh sách & nhóm cửa hàng.`); return; }
+    if (!NHOM_CHIA.includes(c.nhom)) { baoToast(`${c.ten} thuộc nhóm "${NHOM_CH[c.nhom]?.[0] || 'chưa có nhóm'}" — không chia hàng sale. Đổi nhóm ở menu Nhóm cửa hàng.`); return; }
     setThemMa(c.ma);
     if (c.nhom !== nhom) setNhom(c.nhom);
   };
@@ -899,6 +892,7 @@ function ThanhNhom({ nhom, ds, doiNhom, chonCh, moChinh }) {
               {NHOM_CH[n][0]}<em>{ds ? dem[n] || 0 : '…'}</em></button>))}
           <button className="n-DOI" onClick={() => doiNhom('DOI')} title="Đội sale chia ở màn Chia hàng đội sale (giữ nguyên cách chia hiện tại)">Đội sale<em>{ds ? dem.DOI || 0 : '…'}</em><i>↗</i></button>
         </div>
+        <button className="odn-nut-phu csn-gan" onClick={() => moTab('nhomch')} title="Mở menu Nhóm cửa hàng — gán / đổi nhóm từng cửa hàng">Gán nhóm cửa hàng ↗</button>
       </div>
       <div className="csn-luat">
         {csLoai && (

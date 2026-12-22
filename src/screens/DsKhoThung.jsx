@@ -320,7 +320,7 @@ export default function KhoThung({ dsDoi = [], chon = null }) {
         <div className="kt-gio-so">
           {gioHopLe.length ? <><b>{gioHopLe.length}</b> thùng · <b>{fmtN(tongGio.cai)}</b> cái · {fmtN(tongGio.ma)} mã</> : <span className="mo">Bấm ô tròn trên thẻ để chọn thùng</span>}
           {tongGio.cc > 0 && <em className="kt-tag do">{tongGio.cc} mã chưa nhận diện — vẫn vào phiếu</em>}
-          {tongGio.th > 0 && <em className="kt-tag do" title="Mã thu hồi đội sale (Phân nhóm hàng) — rút khỏi thùng, ghi vào ghi chú phiếu thùng">rút {tongGio.th} mã thu hồi ({fmtN(tongGio.ths)} cái) ở {tongGio.thT} thùng</em>}
+          {tongGio.th > 0 && <em className="kt-tag do" title="Mã thu hồi đội sale (Nhóm hàng hóa) — rút khỏi thùng, ghi vào ghi chú phiếu thùng">rút {tongGio.th} mã thu hồi ({fmtN(tongGio.ths)} cái) ở {tongGio.thT} thùng</em>}
           {gioLoi.length > 0 && (
             <em className="kt-tag do" title={gioLoi.join(', ')}>{gioLoi.length} thùng không còn chia được — tự bỏ qua
               <button className="kt-x" onClick={() => datGio((g) => g.filter((t) => !gioLoi.includes(t)))}>bỏ</button></em>

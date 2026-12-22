@@ -11426,3 +11426,7 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
 .csn-loai button.on { background: #1E5F63; color: #fff; cursor: default; }
 .csn-loai button:hover:not(.on) { background: rgba(63,182,168,.08); color: #1E5F63; }
 @media (max-width: 900px) { .csn-tim { max-width: none; } .csn-kq button { grid-template-columns: 1fr auto; } .csn-kq-lam { display: none; } }
+/* NEW - 3.234.0: lối sang menu Nhóm cửa hàng (thanh nhóm Chia hàng sale) + khung màn Nhóm cửa hàng */
+.csn-gan { height: 36px; margin-left: auto; white-space: nowrap; }
+.qls-man { display: flex; flex-direction: column; gap: 12px; }
+.qls-man > .cmdbar { margin-bottom: 0; }

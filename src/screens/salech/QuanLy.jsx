@@ -163,9 +163,9 @@ function QlSanPham({ d, lam }) {
   return (<>
     {/* NEW - 3.229.0: thêm / gỡ / đổi giá mã sale làm ở 1 chỗ duy nhất — màn Phân nhóm hàng (SQL 373) */}
     <section className="sc5-khung sc5-pnh-moi">
-      <div><b>Thêm, gỡ mã hoặc đổi giá sale: làm ở màn Phân nhóm hàng</b>
+      <div><b>Thêm, gỡ mã hoặc đổi giá sale: làm ở màn Nhóm hàng hóa</b>
         <span>Mỗi mã chọn được chia cho Cửa hàng · Đội sale · Cửa hàng sale ở cùng 1 chỗ — dán từ Excel (mã vạch, SKU, mã hoặc mẫu + giá sale), sửa trên dòng, có nhật ký.</span></div>
-      <button className="btn btn-ai" onClick={() => { try { sessionStorage.setItem('pnh-loc', 'chs'); } catch { /* bỏ qua */ } window.dispatchEvent(new CustomEvent('ns-chon-tab', { detail: 'dacbiet' })); }}>Mở Phân nhóm hàng</button>
+      <button className="btn btn-ai" onClick={() => { try { sessionStorage.setItem('pnh-loc', 'chs'); } catch { /* bỏ qua */ } window.dispatchEvent(new CustomEvent('ns-chon-tab', { detail: 'dacbiet' })); }}>Mở Nhóm hàng hóa</button>
     </section>
 
     <section className="sc5-khung">

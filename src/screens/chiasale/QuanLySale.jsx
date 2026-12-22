@@ -142,7 +142,7 @@ const LOAI = { them: 'Thêm', bo: 'Bỏ', doi_gia: 'Đổi giá', doi_nhom: 'Đ�
 const LOC_DOI = [['', 'Tất cả'], ['them', 'Thêm'], ['bo', 'Bỏ'], ['gia', 'Đổi giá'], ['nhom', 'Đổi nhóm']];
 const khopDoi = (x, k) => (!k ? true : k === 'gia' ? x.k === 'doi_gia' || x.k === 'doi_ca' : k === 'nhom' ? x.k === 'doi_nhom' || x.k === 'doi_ca' : x.k === k);
 
-function DanhSachSale({ user, baoToast }) {
+export function DanhSachSale({ user, baoToast }) {   // NEW - 3.234.0: dùng riêng ở thẻ "Danh sách sale" của màn Nhóm hàng hóa
   const [d, setD] = useState(null);
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
@@ -344,7 +344,7 @@ const LOC_NG = [{ value: '', label: 'Tất cả cách gán' }, { value: 'gan', l
 const THE_NHOM = [['', 'Tất cả'], ['CH_CS', NHOM.CH_CS.ten], ['DB_CS', NHOM.DB_CS.ten], ['SALE', NHOM.SALE.ten], ['DOI', NHOM.DOI.ten], ['CHINH', NHOM.CHINH.ten]];
 const MO_TA_NHOM = { CH_CS: 'hàng chính + sale cột CH', DB_CS: 'hàng chính + sale cột ĐB', SALE: 'chỉ mã cột SALE CH', DOI: 'chia ở màn đội sale', CHINH: 'không chia hàng sale', '': 'cửa hàng · điểm bán · đội' };
 
-function NhomCuaHang({ user, baoToast }) {
+export function NhomCuaHang({ user, baoToast }) {   // NEW - 3.234.0: dùng riêng ở menu Nhóm cửa hàng
   const [d, setD] = useState(null);
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
