@@ -10,7 +10,7 @@
 //   Mã sale ngoài danh mục sản phẩm (367 mã, đều hết tồn) tách riêng thẻ lọc, không lẫn vào "Tất cả".
 //   Lưu vào đúng bảng cũ (hang_dac_biet + sale_ch_sp) → Đề nghị hàng / Chia hàng mới / Chia hàng đội sale /
 //   Chia hàng cửa hàng sale giữ nguyên cách chia. Mọi thay đổi ghi nhật ký.
-//   NEW - 377 (SQL 377): hàng sale theo DANH SÁCH SALE MỚI (ds_sale) — 3 nhóm CH chính + sale · ĐB chính + sale · Cửa hàng sale (gộp 1 cột
+//   NEW - 377 (SQL 377): hàng sale theo DANH SÁCH SALE MỚI (ds_sale) — 3 nhóm CH: Chính + Sale · ĐB: Chính + Sale · Cửa hàng sale (gộp 1 cột
 //   "Nhóm hàng sale"), nhãn "DS đội" = mã có trong cột SALE ĐỘI (đội sale tạm giữ luật cũ). Giá sale dùng chung. Lưu ghi vào ds_sale → đồng bộ sale_ch_sp.
 // ============================================================================
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
@@ -23,7 +23,7 @@ import { useHienDan, AnhSp } from '../lib/bao-cao/thanhPhan.jsx';
 import { fmt, ngayVN } from '../lib/bao-cao/hangSo.js';
 import BaoCaoMaMoi from './BaoCaoMaMoi.jsx';
 import './pnh-them.css';
-const DanhSachSale = lazy(() => import('./chiasale/QuanLySale.jsx').then((m) => ({ default: m.DanhSachSale })));   // NEW - 3.234.0: nạp danh sách sale (file Excel)   // NEW - 377: 4 nhóm sale (CH + sale · ĐB + sale · Cửa hàng sale · DS đội)
+const DanhSachSale = lazy(() => import('./chiasale/QuanLySale.jsx').then((m) => ({ default: m.DanhSachSale })));   // NEW - 3.234.0: nạp danh sách sale (file Excel)   // NEW - 377: 4 nhóm sale (CH: Chính + Sale · ĐB: Chính + Sale · Cửa hàng sale · DS đội)
 
 const TIEN_TO_HINH = 'https://nonson.vn/vnt_upload/product/';
 const hinh = (p) => (!p ? null : /^https?:/.test(p) ? p : TIEN_TO_HINH + p);
@@ -34,8 +34,8 @@ const LOC = [
   ['ch_thu_hoi', 'Cửa hàng thu hồi', 'không chia cho cửa hàng'],
   ['ch_chia_tay', 'Cửa hàng chia tay', 'Điều phối chia trực tiếp'],
   ['ds_thu_hoi', 'Đội sale thu hồi', 'không chia cho đội sale'],
-  ['cs', 'CH + sale', ''],   // NEW - 377
-  ['dbs', 'ĐB + sale', ''],
+  ['cs', 'CH: Chính + Sale', ''],   // NEW - 377
+  ['dbs', 'ĐB: Chính + Sale', ''],
   ['chs', 'Cửa hàng sale', ''],
   ['moi', 'Mã tạo 30 ngày', 'mã mới, kiểm tra phân nhóm'],
   ['ngoai', 'Ngoài danh mục', 'mã sale không có trong danh mục'],
@@ -55,11 +55,11 @@ const NhanCh = ({ r }) => (r.dm === false ? <span className="pnh-tt mo">—</spa
 const ChamDoi = ({ r }) => (r.doi_ds ? <i className="pnh2-cham" title="Có trong cột SALE ĐỘI của danh sách sale mới">DS đội</i> : null);
 const NhanDs = ({ r }) => (r.dm === false ? <span className="pnh2-o"><span className="pnh-tt mo">—</span><ChamDoi r={r} /></span>
   : <span className="pnh2-o">{r.ds === 'thu_hoi' ? <span className="pnh-tt do">Thu hồi</span> : <span className="pnh-tt mo">Được chia</span>}<ChamDoi r={r} /></span>);
-// NEW - 377: 3 nhóm hàng sale gộp 1 cột — chỉ hiện nhóm đang Có (CH + sale teal · ĐB + sale vàng · Cửa hàng sale hồng)
+// NEW - 377: 3 nhóm hàng sale gộp 1 cột — chỉ hiện nhóm đang Có (CH: Chính + Sale teal · ĐB: Chính + Sale vàng · Cửa hàng sale hồng)
 const NhanSale = ({ r }) => (r.cs || r.dbs || r.chs ? (
   <span className="pnh2-nhom">
-    {r.cs && <span className="pnh2-n cs" title="Cửa hàng chính + sale">CH</span>}
-    {r.dbs && <span className="pnh2-n db" title="Điểm bán chính + sale">ĐB</span>}
+    {r.cs && <span className="pnh2-n cs" title="Cửa hàng: Chính + Sale">CH</span>}
+    {r.dbs && <span className="pnh2-n db" title="Điểm bán: Chính + Sale">ĐB</span>}
     {r.chs && <span className="pnh2-n sch" title="Cửa hàng sale (100% sale)">Sale</span>}
   </span>) : <span className="pnh-tt mo">Không</span>);
 
@@ -150,7 +150,7 @@ export default function PhanNhomHang() {
       <div className="cmdbar dh-cmd">
         <div className="dh-cmd-chu">
           <h1>Nhóm hàng hóa</h1>
-          <div className="sub">Mỗi mã chọn được chia cho nhóm nào: Cửa hàng (hàng chính) · Đội sale · Hàng sale (CH + sale · ĐB + sale · Cửa hàng sale). Lưu ở đây là áp dụng ngay cho Đề nghị hàng, Chia hàng mới, Chia hàng đội sale và Chia hàng sale.</div>
+          <div className="sub">Mỗi mã chọn được chia cho nhóm nào: Cửa hàng (hàng chính) · Đội sale · Hàng sale (CH: Chính + Sale · ĐB: Chính + Sale · Cửa hàng sale). Lưu ở đây là áp dụng ngay cho Đề nghị hàng, Chia hàng mới, Chia hàng đội sale và Chia hàng sale.</div>
         </div>
         <div className="dh-cmd-nut">
           <button className="dh-nut-trang" onClick={() => setNgan({ kieu: 'dan', ds: [] })}>Dán từ Excel</button>
@@ -207,7 +207,7 @@ export default function PhanNhomHang() {
               <Th k="ks" title="Tồn kho sale: SA05001 bảo hiểm · SA05002 nón vải · PK05001 phụ kiện">Kho sale</Th>
               <Th k="ch" title="Đề nghị hàng, Chia hàng mới cho cửa hàng thường">Cửa hàng</Th>
               <Th k="ds" title="Chia hàng đội sale — nhãn DS đội: mã có trong cột SALE ĐỘI của danh sách sale mới">Đội sale</Th>
-              <Th k="sale" title="Nhóm hàng sale theo danh sách mới: CH = Cửa hàng chính + sale · ĐB = Điểm bán chính + sale · Sale = Cửa hàng sale (100% sale)">Nhóm hàng sale</Th>
+              <Th k="sale" title="Nhóm hàng sale theo danh sách mới: CH = Cửa hàng: Chính + Sale · ĐB = Điểm bán: Chính + Sale · Sale = Cửa hàng sale (100% sale)">Nhóm hàng sale</Th>
               <Th k="gia" cls="phai">Giá sale</Th>
             </tr></thead>
             <tbody>
@@ -241,7 +241,7 @@ export default function PhanNhomHang() {
         <p className="pnh-ghi">
           <b>Cửa hàng</b>: Tự động = Đề nghị hàng / Chia hàng mới chia bình thường · Chia tay = không đề nghị tự động, Điều phối chia trực tiếp · Thu hồi = không chia, đề nghị rút về.
           {' '}<b>Đội sale</b>: Thu hồi = AI không đề nghị chia cho đội, thùng đóng sẵn có mã này sẽ rút mã ra.
-          {' '}<b>Nhóm hàng sale</b> (theo danh sách sale mới): <b>CH</b> = Cửa hàng chính + sale · <b>ĐB</b> = Điểm bán chính + sale · <b>Sale</b> = Cửa hàng sale 100%; mã thuộc nhóm nào thì chỉ chia hàng sale cho nhóm đó, kể cả mã đang thu hồi ở hàng chính.
+          {' '}<b>Nhóm hàng sale</b> (theo danh sách sale mới): <b>CH</b> = Cửa hàng: Chính + Sale · <b>ĐB</b> = Điểm bán: Chính + Sale · <b>Sale</b> = Cửa hàng sale 100%; mã thuộc nhóm nào thì chỉ chia hàng sale cho nhóm đó, kể cả mã đang thu hồi ở hàng chính.
           {' '}<b>DS đội</b>: mã có trong cột SALE ĐỘI của danh sách mới (đội sale tạm vẫn chia theo luật cũ).
         </p>
       </>)}
@@ -254,7 +254,7 @@ export default function PhanNhomHang() {
 // ----- NGĂN SỬA bên phải: 1 mã · nhiều mã đã chọn · dán từ Excel -----
 const OP_CH = [['tu_dong', 'Tự động', 'Đề nghị hàng chia bình thường'], ['chia_tay', 'Điều phối chia tay', 'Không đề nghị tự động'], ['thu_hoi', 'Thu hồi', 'Không chia, đề nghị rút về']];
 const OP_DS = [['duoc', 'Được chia', 'AI đề nghị chia cho đội'], ['thu_hoi', 'Thu hồi', 'Không chia, rút khỏi thùng']];
-// NEW - 377: 2 nhóm sale mới — CH chính + sale / ĐB chính + sale (Có = được chia hàng sale cho nhóm đó)
+// NEW - 377: 2 nhóm sale mới — CH: Chính + Sale / ĐB: Chính + Sale (Có = được chia hàng sale cho nhóm đó)
 const OP_CS = [['khong', 'Không', 'Không chia hàng sale cho nhóm này'], ['co', 'Có', 'Được chia hàng sale']];
 const OP_CHS = [['khong', 'Không', 'Không chia cho cửa hàng sale'], ['co', 'Có', 'Cửa hàng sale 100% được chia']];
 const MAU_OP = { thu_hoi: 'do', chia_tay: 'vang', co: 'hong' };
@@ -281,8 +281,8 @@ function NganSua({ ngan, user, baoToast, onDong, onCapNhat, onXong }) {
   const [pv, setPv] = useState(mot?.pv || 'CH_DB');
   const [dsT, setDsT] = useState(mot ? mot.ds : '');
   const [chs, setChs] = useState(mot ? (mot.chs ? 'co' : 'khong') : '');
-  const [cs, setCs] = useState(mot ? (mot.cs ? 'co' : 'khong') : '');     // NEW - 377: CH chính + sale
-  const [dbs, setDbs] = useState(mot ? (mot.dbs ? 'co' : 'khong') : '');  // NEW - 377: ĐB chính + sale
+  const [cs, setCs] = useState(mot ? (mot.cs ? 'co' : 'khong') : '');     // NEW - 377: CH: Chính + Sale
+  const [dbs, setDbs] = useState(mot ? (mot.dbs ? 'co' : 'khong') : '');  // NEW - 377: ĐB: Chính + Sale
   const coSale = chs === 'co' || cs === 'co' || dbs === 'co';
   const daSale = !!(mot && (mot.chs || mot.cs || mot.dbs || mot.doi_ds));   // mã đã có trong danh sách sale (đã có giá)
   const [gia, setGia] = useState(mot?.gia_sale ? String(Math.round(mot.gia_sale)) : '');
@@ -341,8 +341,8 @@ function NganSua({ ngan, user, baoToast, onDong, onCapNhat, onXong }) {
   const moTa = (o) => [
     `Cửa hàng: ${{ tu_dong: 'Tự động', chia_tay: 'Điều phối chia tay', thu_hoi: 'Thu hồi' }[o.ch]}${o.ch === 'thu_hoi' && o.pv ? ` (${TEN_PV[o.pv]})` : ''}`,
     `Đội sale: ${o.ds === 'thu_hoi' ? 'Thu hồi' : 'Được chia'}`,
-    `CH + sale: ${o.cs ? 'Có' : 'Không'}`,
-    `ĐB + sale: ${o.dbs ? 'Có' : 'Không'}`,
+    `CH: Chính + Sale: ${o.cs ? 'Có' : 'Không'}`,
+    `ĐB: Chính + Sale: ${o.dbs ? 'Có' : 'Không'}`,
     `Cửa hàng sale: ${o.chs ? 'Có' : 'Không'}`,
     `Giá sale: ${o.gia_sale ? fmt(o.gia_sale) : '—'}`,
   ];
@@ -378,8 +378,8 @@ function NganSua({ ngan, user, baoToast, onDong, onCapNhat, onXong }) {
           {/* NEW - 377: 3 nhóm HÀNG SALE theo danh sách mới — giá sale dùng chung */}
           <div className="pnh2-khoi">
             <div className="pnh2-khoi-dau"><b>Hàng sale</b><span>mã thuộc nhóm nào chỉ chia hàng sale cho nhóm đó</span></div>
-            <NhomChon ten="Cửa hàng chính + sale" ds={OP_CS} gt={cs} giu={giu} mauCo="" onDoi={(v) => { setCs(v); setKq(null); }} />
-            <NhomChon ten="Điểm bán chính + sale" ds={OP_CS} gt={dbs} giu={giu} mauCo="vang" onDoi={(v) => { setDbs(v); setKq(null); }} />
+            <NhomChon ten="Cửa hàng: Chính + Sale" ds={OP_CS} gt={cs} giu={giu} mauCo="" onDoi={(v) => { setCs(v); setKq(null); }} />
+            <NhomChon ten="Điểm bán: Chính + Sale" ds={OP_CS} gt={dbs} giu={giu} mauCo="vang" onDoi={(v) => { setDbs(v); setKq(null); }} />
             <NhomChon ten="Cửa hàng sale" ghi="100% sale" ds={OP_CHS} gt={chs} giu={giu} onDoi={(v) => { setChs(v); setKq(null); }} />
             {(coSale || mot?.doi_ds) && !dan && (
               <div className="pnh-n-gia pnh2-gia">
@@ -416,10 +416,10 @@ const TEN_HD = {
   CH_TU_DONG: 'Cửa hàng → Tự động', CH_CHIA_TAY: 'Cửa hàng → Điều phối chia tay', CH_THU_HOI: 'Cửa hàng → Thu hồi',
   DS_DUOC: 'Đội sale → Được chia', DS_THU_HOI: 'Đội sale → Thu hồi',
   GO_HAN_CHE: 'Gỡ hạn chế (màn cũ)', DOI_SALE_BAT: 'Đội sale → Thu hồi (màn cũ)', DOI_SALE_TAT: 'Đội sale → Được chia (màn cũ)',
-  CS_CO: 'CH chính + sale → Có', CS_BO: 'CH chính + sale → Không', DB_CO: 'ĐB chính + sale → Có', DB_BO: 'ĐB chính + sale → Không',   // NEW - 377
+  CS_CO: 'CH: Chính + Sale → Có', CS_BO: 'CH: Chính + Sale → Không', DB_CO: 'ĐB: Chính + Sale → Có', DB_BO: 'ĐB: Chính + Sale → Không',   // NEW - 377
   GIA_SALE: 'Đổi giá sale',
 };
-const TEN_NHOM_CH = { CH_CS: 'Cửa hàng chính + sale', DB_CS: 'Điểm bán chính + sale', SALE: 'Cửa hàng sale', DOI: 'Đội sale', CHINH: 'Chỉ hàng chính' };
+const TEN_NHOM_CH = { CH_CS: 'Cửa hàng: Chính + Sale', DB_CS: 'Điểm bán: Chính + Sale', SALE: 'Cửa hàng sale', DOI: 'Đội sale', CHINH: 'Cửa hàng Chính' };
 // nhóm hiển thị của từng dòng nhật ký: ch / ds / sale / ds_sale (nạp danh sách) / nhom_ch (gán nhóm cửa hàng)
 const loaiNk = (x) => (x.nguon === 'ds_sale' ? ['ds_sale', 'Danh sách sale'] : x.nguon === 'nhom_ch' ? ['nhom_ch', 'Nhóm cửa hàng']
   : x.nguon === 'chs' ? ['chs', 'Cửa hàng sale']
@@ -438,7 +438,7 @@ function NhatKy({ user }) {
   const noiDung = (x) => {
     if (x.nguon === 'ds_sale') {   // NEW - 377
       const n = x.sau?.nhom || {};
-      return `Nạp danh sách mới ${fmt(x.sau?.so_ma)} mã · CH + sale ${fmt(n.ch?.[1])} · ĐB + sale ${fmt(n.db?.[1])} · Cửa hàng sale ${fmt(n.sch?.[1])} · Đội sale ${fmt(n.doi?.[1])}`;
+      return `Nạp danh sách mới ${fmt(x.sau?.so_ma)} mã · CH: Chính + Sale ${fmt(n.ch?.[1])} · ĐB: Chính + Sale ${fmt(n.db?.[1])} · Cửa hàng sale ${fmt(n.sch?.[1])} · Đội sale ${fmt(n.doi?.[1])}`;
     }
     if (x.nguon === 'nhom_ch') return `${TEN_NHOM_CH[x.truoc?.nhom] || 'Chưa có nhóm'} → ${TEN_NHOM_CH[x.sau?.nhom] || 'Chưa có nhóm'}${x.sau?.ghi_chu ? ` · ${x.sau.ghi_chu}` : ''}`;
     if (x.hd === 'GIA_SALE') return `Đổi giá sale → ${fmt(x.pv)}`;

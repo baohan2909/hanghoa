@@ -1,7 +1,7 @@
 // =====================================================================================================
 // NEW - 3.206.0: CHIA HÀNG CỬA HÀNG SALE (SQL 344) · 3.233.0 (SQL 376): đổi thành "CHIA HÀNG SALE" theo NHÓM CỬA HÀNG
-//   Ô tìm cửa hàng / đội đầu màn tự nhận nhóm (fn_nhom_ch_nhe): Cửa hàng sale (cột SALE CH) · Cửa hàng chính + sale (cột CỬA HÀNG CHÍNH + SALE)
-//   · Điểm bán chính + sale (cột ĐIỂM BÁN CHÍNH + SALE) → bảng chia chỉ có mã được phép của nhóm đó (fn_chia_sale_nhom) · Đội sale → mở Chia hàng
+//   Ô tìm cửa hàng / đội đầu màn tự nhận nhóm (fn_nhom_ch_nhe): Cửa hàng sale (cột SALE CH) · Cửa hàng: Chính + Sale (cột CỬA HÀNG CHÍNH + SALE)
+//   · Điểm bán: Chính + Sale (cột ĐIỂM BÁN CHÍNH + SALE) → bảng chia chỉ có mã được phép của nhóm đó (fn_chia_sale_nhom) · Đội sale → mở Chia hàng
 //   đội sale (giữ luật cũ) · nhóm chính + sale có nút Hàng chính → Chia hàng mới (mọi mã trừ thu hồi). Mỗi nhóm giữ riêng cột + số đang chia.
 //   Máy chủ kiểm lần cuối khi tạo đơn (fn_odoo_chuan_bi, màn chia_sale): mã ngoài danh sách của nhóm nơi nhận → chặn. Thẻ Quản lý: nạp danh sách + gán nhóm.
 //   Bảng chia: mỗi SẢN PHẨM 1 hàng ngang (STT · hình · mã · tên · tồn khả dụng kho sale · tổng chia · còn lại) — khối này CỐ ĐỊNH bên trái,
@@ -40,8 +40,8 @@ const LS = 'ns_chia_sale_v1';
 const docLs = (k = LS) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
 const ghiLs = (k, o) => { try { localStorage.setItem(k, JSON.stringify(o)); } catch { /* bỏ qua */ } };
 // NEW - 3.233.0: NHÓM CỬA HÀNG (SQL 376)
-export const NHOM_CH = { SALE: ['Cửa hàng sale', 'cửa hàng sale'], CH_CS: ['Cửa hàng chính + sale', 'cửa hàng'], DB_CS: ['Điểm bán chính + sale', 'điểm bán'],
-  DOI: ['Đội sale', 'đội'], CHINH: ['Chỉ hàng chính', 'cửa hàng'] };
+export const NHOM_CH = { SALE: ['Cửa hàng sale', 'cửa hàng sale'], CH_CS: ['Cửa hàng: Chính + Sale', 'cửa hàng'], DB_CS: ['Điểm bán: Chính + Sale', 'điểm bán'],
+  DOI: ['Đội sale', 'đội'], CHINH: ['Cửa hàng Chính', 'cửa hàng'] };
 const NHOM_CHIA = ['SALE', 'CH_CS', 'DB_CS'];
 const COT_FILE = { SALE: 'SALE CH', CH_CS: 'CỬA HÀNG CHÍNH + SALE', DB_CS: 'ĐIỂM BÁN CHÍNH + SALE' };
 const moTab = (t) => window.dispatchEvent(new CustomEvent('ns-chon-tab', { detail: t }));

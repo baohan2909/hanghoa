@@ -24,13 +24,13 @@ const ngayGio = (s) => {
 const ngayNgan = (s) => (s ? String(s).slice(8, 10) + '/' + String(s).slice(5, 7) : '');
 
 export const NHOM = {
-  CH_CS: { ten: 'Cửa hàng chính + sale', ngan: 'CH chính + sale' },
-  DB_CS: { ten: 'Điểm bán chính + sale', ngan: 'ĐB chính + sale' },
+  CH_CS: { ten: 'Cửa hàng: Chính + Sale', ngan: 'CH: Chính + Sale' },
+  DB_CS: { ten: 'Điểm bán: Chính + Sale', ngan: 'ĐB: Chính + Sale' },
   SALE: { ten: 'Cửa hàng sale', ngan: 'Cửa hàng sale' },
   DOI: { ten: 'Đội sale', ngan: 'Đội sale' },
-  CHINH: { ten: 'Chỉ hàng chính', ngan: 'Chỉ hàng chính' },
+  CHINH: { ten: 'Cửa hàng Chính', ngan: 'Cửa hàng Chính' },
 };
-const COT_NHOM = [['ch', 'CH chính + sale', 'CH_CS'], ['db', 'ĐB chính + sale', 'DB_CS'], ['sch', 'Cửa hàng sale', 'SALE'], ['doi', 'Đội sale', 'DOI']];
+const COT_NHOM = [['ch', 'CH: Chính + Sale', 'CH_CS'], ['db', 'ĐB: Chính + Sale', 'DB_CS'], ['sch', 'Cửa hàng sale', 'SALE'], ['doi', 'Đội sale', 'DOI']];
 export const NhanNhom = ({ n, nho }) => (n ? <span className={'qls-nhan n-' + n + (nho ? ' nho' : '')}>{NHOM[n]?.ngan || n}</span> : <span className="qls-mo">Chưa có nhóm</span>);
 
 // ----- đọc file Excel -----
@@ -341,7 +341,7 @@ function ChamDoi({ cu, moi, k }) {
 
 // ============================ 2) NHÓM CỬA HÀNG ============================
 const LOC_NG = [{ value: '', label: 'Tất cả cách gán' }, { value: 'gan', label: 'Đã gán tay' }, { value: 'tu_dong', label: 'Tự động' }, { value: 'goi_y', label: 'Có gợi ý' }];
-const THE_NHOM = [['', 'Tất cả'], ['CH_CS', NHOM.CH_CS.ten], ['DB_CS', NHOM.DB_CS.ten], ['SALE', NHOM.SALE.ten], ['DOI', NHOM.DOI.ten], ['CHINH', NHOM.CHINH.ten]];
+const THE_NHOM = [['', 'Tất cả'], ['CHINH', NHOM.CHINH.ten], ['SALE', NHOM.SALE.ten], ['CH_CS', NHOM.CH_CS.ten], ['DB_CS', NHOM.DB_CS.ten], ['DOI', NHOM.DOI.ten]];   // 3.234.1: thứ tự anh Hân chốt
 const MO_TA_NHOM = { CH_CS: 'hàng chính + sale cột CH', DB_CS: 'hàng chính + sale cột ĐB', SALE: 'chỉ mã cột SALE CH', DOI: 'chia ở màn đội sale', CHINH: 'không chia hàng sale', '': 'cửa hàng · điểm bán · đội' };
 
 export function NhomCuaHang({ user, baoToast }) {   // NEW - 3.234.0: dùng riêng ở menu Nhóm cửa hàng
@@ -405,7 +405,7 @@ export function NhomCuaHang({ user, baoToast }) {   // NEW - 3.234.0: dùng riê
   const tickTat = () => setChon((c) => (hang.length && hang.every((r) => c.has(r.ma)) ? new Set() : new Set(hang.map((r) => r.ma))));
   const coChonDoi = [...chon].some((m) => m.startsWith('DOISALE'));
   const opNhom = (r) => (r.doi ? [{ value: '', label: 'Đội sale (tự động)' }]
-    : [{ value: '', label: `Tự động · ${NHOM[r.td]?.ngan || '—'}` }, ...['CH_CS', 'DB_CS', 'SALE', 'CHINH'].filter((n) => n !== r.td).map((n) => ({ value: n, label: NHOM[n].ten }))]);
+    : [{ value: '', label: `Tự động · ${NHOM[r.td]?.ngan || '—'}` }, ...['CHINH', 'SALE', 'CH_CS', 'DB_CS'].filter((n) => n !== r.td).map((n) => ({ value: n, label: NHOM[n].ten }))]);
 
   return (
     <div className="qls-khoi">
@@ -434,7 +434,7 @@ export function NhomCuaHang({ user, baoToast }) {   // NEW - 3.234.0: dùng riê
       {chon.size > 0 && (
         <div className="qls-loat">
           <b>{fmt(chon.size)} nơi đã chọn</b>
-          <Sel value={nhomLoat} onChange={setNhomLoat} placeholder="Chọn nhóm" options={['CH_CS', 'DB_CS', 'SALE', 'CHINH'].map((n) => ({ value: n, label: NHOM[n].ten }))} />
+          <Sel value={nhomLoat} onChange={setNhomLoat} placeholder="Chọn nhóm" options={['CHINH', 'SALE', 'CH_CS', 'DB_CS'].map((n) => ({ value: n, label: NHOM[n].ten }))} />
           <input className="qls-ghi-chu" value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} placeholder="Ghi chú (không bắt buộc)" />
           <button type="button" className="btn btn-ai" disabled={!nhomLoat || luu} onClick={() => gui([...chon].map((m) => ({ ma_ch: m, nhom: nhomLoat })), ghiChu)}>
             {luu ? 'Đang lưu…' : `Áp dụng ${fmt(chon.size)} nơi`}</button>
@@ -484,7 +484,7 @@ export function NhomCuaHang({ user, baoToast }) {   // NEW - 3.234.0: dùng riê
         </table>
       </div>
       <p className="qls-ghi">
-        <b>Luật tự động</b>: DOISALE… → Đội sale · cửa hàng trong chiến dịch Sale cửa hàng đang chạy → Cửa hàng sale · các CH… còn lại → Cửa hàng chính + sale · các DB… còn lại → Điểm bán chính + sale.
+        <b>Luật tự động</b>: DOISALE… → Đội sale · cửa hàng trong chiến dịch Sale cửa hàng đang chạy → Cửa hàng sale · các CH… còn lại → Cửa hàng: Chính + Sale · các DB… còn lại → Điểm bán: Chính + Sale.
         {' '}Gán tay sẽ ghi đè luật; chọn "Tự động" để bỏ gán. <b>Gợi ý</b>: bán từ 90% hàng sale trở lên trong 14 ngày (từ 20 cái) → đề xuất Cửa hàng sale; cửa hàng sale triển khai trên 7 ngày mà dưới 50% → đề xuất về chính + sale.
       </p>
     </div>);
