@@ -353,9 +353,11 @@ export default function ChiaHangMoi() {
       for (const d of daChia) {
         // dòng đã chia (có batchId thật) -> chốt DB; dòng khuôn -> xuất thẳng, không lưu DB
         if (d.batchId && !d.laKhuon) {
-          await Promise.all(d.ct.map((r) => r.id && !String(r.id).startsWith('khuon_') && !String(r.id).startsWith('moi_')
-            ? sb.from('chia_hang_moi_ct').update({ sl_chot: r.sl_chot }).eq('id', r.id) : Promise.resolve()));
-          await sb.from('chia_hang_moi').update({ trang_thai: 'CHOT' }).eq('id', d.batchId);
+          // NEW - 3.223.0 (SQL 367): lưu số chốt qua fn_chm_chot (kiểm quyền) — trước ghi thẳng bảng, bị chặn quyền nên không lưu được
+          const dong = d.ct.filter((r) => r.id && !String(r.id).startsWith('khuon_') && !String(r.id).startsWith('moi_'))
+            .map((r) => ({ id: r.id, sl_chot: Number(r.sl_chot) || 0 }));
+          const { error } = await sb.rpc('fn_chm_chot', { p_token: user.token, p_batch: d.batchId, p_dong: dong });
+          if (error) baoToast('Không lưu được số chốt: ' + error.message);
         }
       }
     };
