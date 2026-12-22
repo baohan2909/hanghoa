@@ -267,17 +267,27 @@ export default function ChiaHangMoi() {
     // ton_du_tinh = tồn thực + hàng ĐANG ĐI ĐƯỜNG (đã xin/đã chia, chưa nhận).
     let tonMap = {};
     if (data && data.length) {
-      const { data: tk } = await sb.from('ton_kho')
-        .select('ma_ch, ton_hien_tai, ton_du_tinh').eq('barcode', d.sp.barcode);
+      // NEW - 3.224.0 (SQL 368): + đơn ĐÃ TẠO mà kho CHƯA XUẤT (đúng từng đơn) — tồn dự tính POS chỉ gồm hàng đã xuất đang đi đường
+      const [{ data: tk }, { data: cx }] = await Promise.all([
+        sb.from('ton_kho').select('ma_ch, ton_hien_tai, ton_du_tinh').eq('barcode', d.sp.barcode),
+        sb.rpc('fn_cho_xuat_ma', { p_barcode: d.sp.barcode }),
+      ]);
+      const choXuat = cx || {};
       tonMap = Object.fromEntries((tk || []).map((t) => {
         const thuc = t.ton_hien_tai || 0;
-        const duTinh = (t.ton_du_tinh == null ? thuc : t.ton_du_tinh);   // gồm đi đường
+        const duTinh = (t.ton_du_tinh == null ? thuc : t.ton_du_tinh);   // POS: tồn thực + hàng đã xuất đang đi đường
         return [t.ma_ch, { thuc, duTinh, tren_duong: Math.max(0, duTinh - thuc) }];
       }));
+      Object.entries(choXuat).forEach(([ma, v]) => {
+        const m = tonMap[ma] || (tonMap[ma] = { thuc: 0, duTinh: 0, tren_duong: 0 });
+        m.cho = v?.sl || 0; m.choPhieu = v?.phieu || [];
+      });
     }
     const ctData = (data || []).map((r) => {
       const m = tonMap[r.ma_ch];
-      return { ...r, ton_dang_co: m ? m.duTinh : 0, ton_thuc: m ? m.thuc : 0, ton_duong: m ? m.tren_duong : 0 };
+      const cho = m?.cho || 0;
+      return { ...r, ton_dang_co: m ? m.duTinh + cho : 0, ton_thuc: m ? m.thuc : 0, ton_duong: m ? m.tren_duong : 0,
+        ton_cho: cho, ton_cho_phieu: m?.choPhieu || [] };
     });
     if (!data || !data.length) {
       baoToast(d.thamChieu ? 'Mã tham chiếu chưa có bán 60 ngày — thử mã khác' : 'Ngành này chưa có bán 60 ngày — hãy chọn MÃ THAM CHIẾU tương tự để chia');
@@ -703,7 +713,7 @@ export default function ChiaHangMoi() {
                     <thead><tr><th className="ct-stt">#</th>
                       <th className="sortable" onClick={() => dsCt('cuahang')}>Cửa hàng{icCt('cuahang')}</th>
                       <th className="ct-giua sortable" style={{ width: 150 }} onClick={() => dsCt('khuvuc')}>Khu vực{icCt('khuvuc')}</th>
-                      <th className="ct-giua sortable" style={{ width: 82 }} onClick={() => dsCt('ton_dang_co')} title="Tồn thực + hàng đang đi đường (đã xin/đã chia chưa nhận) của mã này ở cửa hàng. Số cam = tồn thực; ✈ = đang về.">Đã có{icCt('ton_dang_co')}</th>
+                      <th className="ct-giua sortable" style={{ width: 82 }} onClick={() => dsCt('ton_dang_co')} title="Tồn thực + hàng kho đã xuất đang đi đường + đơn đã tạo mà kho chưa xuất (tính đúng từng đơn: kho xuất đơn nào thì phần chờ của đơn đó chuyển sang đang về theo số kho xuất thật).">Đã có{icCt('ton_dang_co')}</th>
                       <th className="ct-giua sortable" style={{ width: 72 }} onClick={() => dsCt('ty_le')}>Tỷ lệ{icCt('ty_le')}</th>
                       <th className="ct-giua sortable" style={{ width: 80 }} onClick={() => dsCt('sl_de_xuat')}>Đề xuất{icCt('sl_de_xuat')}</th>
                       <th className="ct-giua sortable" style={{ width: 90 }} onClick={() => dsCt('sl_chot')}>Chốt{icCt('sl_chot')}</th>
@@ -716,9 +726,15 @@ export default function ChiaHangMoi() {
                           <td className="ct-giua">{kvCH[r.ma_ch] || '—'}</td>
                           <td className="ct-giua">{r.ton_dang_co > 0
                             ? <span className="ct-dacoz">
-                                {r.ton_duong > 0
-                                  ? <span title={`${r.ton_thuc} tồn thực + ${r.ton_duong} đang về = ${r.ton_dang_co}`} style={{ whiteSpace: 'nowrap' }}>
-                                      {r.ton_thuc}<small className="ct-duong" style={{ margin: '0 3px' }}>+ {r.ton_duong}</small>= <b className="ct-dacos">{r.ton_dang_co}</b>
+                                {r.ton_duong > 0 || r.ton_cho > 0
+                                  ? <span title={`${r.ton_thuc} tồn thực`
+                                      + (r.ton_duong > 0 ? ` + ${r.ton_duong} kho đã xuất đang về` : '')
+                                      + (r.ton_cho > 0 ? ` + ${r.ton_cho} chờ kho xuất (${r.ton_cho_phieu.join(', ')})` : '')
+                                      + ` = ${r.ton_dang_co}`} style={{ whiteSpace: 'nowrap' }}>
+                                      {r.ton_thuc}
+                                      {r.ton_duong > 0 && <small className="ct-duong" style={{ margin: '0 3px' }}>+ {r.ton_duong}</small>}
+                                      {r.ton_cho > 0 && <small className="ct-choxuat" style={{ margin: '0 3px' }}>+ {r.ton_cho}</small>}
+                                      = <b className="ct-dacos">{r.ton_dang_co}</b>
                                     </span>
                                   : <b className="ct-dacos">{r.ton_dang_co}</b>}
                               </span>
