@@ -7,7 +7,7 @@
 //   6 thẻ trạng thái bấm = lọc; bảng bấm tiêu đề = sắp xếp; bấm 1 phiếu → chi tiết từng mã (yêu cầu / kho xuất / Nhanh nhập / lệch) có hình.
 //   Ghép phiếu theo mã PDCK / XKDC / NKDC trong ghi chú phiếu Nhanh. Chỉ đọc — không ghi gì, không đổi lịch chạy.
 // ============================================================================
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { sb } from '../lib/supabase.js';
 import { Sel, DateBox, isoVN } from '../lib/ui.jsx';
@@ -91,6 +91,21 @@ export default function DoiSoatKhoNhanh() {
     });
     return () => { huy = true; };
   }, [tu, den, lan, user.token]);
+
+  // NEW - 3.228.0: màn TỰ CẬP NHẬT — máy chủ lấy phiếu Nhanh ~20 phút / lần nhưng màn chỉ tải 1 lần lúc mở (anh thấy "11:31" mãi).
+  //   Nay: đang mở màn thì cứ 5 phút tải lại số đối soát (không nháy màn, giữ nguyên bộ lọc); quay lại tab sau ≥ 5 phút cũng tải lại.
+  const napLuc = useRef(Date.now());
+  useEffect(() => { napLuc.current = Date.now(); }, [d]);
+  useEffect(() => {
+    const lamMoi = () => {
+      if (document.hidden || Date.now() - napLuc.current < 290000) return;
+      napLuc.current = Date.now();
+      sb.rpc('fn_dskn_ds', { p_token: user.token, p_tu: tu, p_den: den }).then(({ data, error }) => { if (!error && data) setD(data); });
+    };
+    const h = setInterval(lamMoi, 60000);
+    document.addEventListener('visibilitychange', lamMoi);
+    return () => { clearInterval(h); document.removeEventListener('visibilitychange', lamMoi); };
+  }, [tu, den, user.token]);
 
   const sp = d?.sp || {};
   const tenKhoOdoo = (k) => (d?.kho?.[k] ? `${k} · ${d.kho[k]}` : k || '—');
@@ -206,7 +221,7 @@ export default function DoiSoatKhoNhanh() {
         </div>
         <div className="tts-nhanh">
           {NHANH.map(([ten, f]) => { const [a, b] = f(); return <button key={ten} className={tu === a && den === b ? 'on' : ''} onClick={() => { setTu(a); setDen(b); }}>{ten}</button>; })}
-          <span className="odn-phu">Lấy phiếu từ Nhanh lần gần nhất: <b className="dskn-xanh">{gioDu(d?.lay?.luc || d?.lay?.ton_luc)}</b> · tự lấy ~20 phút / lần</span>
+          <span className="odn-phu">Lấy phiếu từ Nhanh lần gần nhất: <b className="dskn-xanh">{gioDu(d?.lay?.luc || d?.lay?.ton_luc)}</b> · máy chủ tự lấy ~20 phút / lần · màn tự cập nhật 5 phút / lần</span>
           {dang && <span className="odn-phu">Đang đối soát…</span>}
         </div>
 

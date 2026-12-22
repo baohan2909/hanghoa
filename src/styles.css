@@ -10520,30 +10520,26 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
   .sc5-khung, .sc5-k { break-inside: avoid; }
 }
 
-/* NEW - 3.212.1: SALE CỬA HÀNG — kẻ ô mảnh, mờ giữa các số · dòng Tổng nền xanh đậm chữ trắng (nhìn là nhận ra) */
-.sc5-bang th, .sc5-bang td { border-right: 1px solid #F0EEE8; }
-.sc5-bang th { border-right-color: #E6E3DC; }
+/* NEW - 3.212.1: SALE CỬA HÀNG — kẻ ô mảnh, mờ giữa các số
+   NEW - 3.228.0: dòng Tổng BỎ nền xanh đậm chữ trắng (anh chê thô) → nền xanh rất nhạt + vạch xanh mảnh trên/dưới + vạch nhấn trái ô tên, chữ đậm */
+.sc5-bang th, .sc5-bang td { border-right: 1px solid #F3F1EC; }
+.sc5-bang th { border-right-color: #ECE9E2; }
 .sc5-bang th:last-child, .sc5-bang td:last-child { border-right: 0; }
 .sc5-bang thead tr.nhom-cot th { border-right: 0; }
-.sc5-bang tr.tong td, .sc5-bang tfoot td { background: #1E5F63; color: #fff; font-weight: 800; border-right-color: rgba(255,255,255,.16); border-bottom: 0; }
-.sc5-bang tr.tong td.dinh, .sc5-bang tfoot td.dinh { background: #1E5F63; }
-.sc5-bang tr.tong td.so, .sc5-bang tr.tong td.mo, .sc5-bang tr.tong td.dam, .sc5-bang tr.tong td.xanh, .sc5-bang tr.tong td.do,
-.sc5-bang tfoot td.so { color: #fff; }
-.sc5-bang tr.tong td.tb, .sc5-ngay tr.tong td.so.tb { background: #164A4D; color: #fff; }
-.sc5-bang tr.tong td.mo { color: rgba(255,255,255,.82); font-weight: 600; }
-.sc5-bang tr.tong td b, .sc5-bang tfoot td b { color: #fff; }
-.sc5-bang tr.tong .sc5-doi { box-shadow: 0 0 0 1px rgba(255,255,255,.35); }
-.sc5-bang tr.tong .sc5-mo, .sc5-bang tfoot .sc5-mo { color: rgba(255,255,255,.6); }
-.sc5-bang tr.tong td small, .sc5-bang tfoot td small { color: rgba(255,255,255,.75); }
-.sc5-bang tr.tong:hover td { background: #1E5F63; }
-/* chi tiết cửa hàng: bảng bên trong cũng kẻ ô + dòng Tổng nổi bật */
-.sc5-hs .odn-bang td, .sc5-hs .odn-bang th { border-right: 1px solid #F0EEE8; }
+.sc5-bang tr.tong td, .sc5-bang tfoot td { background: #F3F8F7; color: var(--ink); font-weight: 800; border-right-color: #E3EEEC; border-top: 1px solid #D5E7E4; border-bottom: 1px solid #D5E7E4; }
+.sc5-bang tr.tong td.dinh, .sc5-bang tfoot td.dinh { background: #F3F8F7; }
+.sc5-bang tr.tong td.d2, .sc5-bang tfoot td.d2 { box-shadow: inset 3px 0 0 #3FB6A8; color: #1E5F63; }
+.sc5-bang tr.tong td.d2 b, .sc5-bang tfoot td.d2 b { color: #1E5F63; }
+.sc5-bang tr.tong td.tb, .sc5-ngay tr.tong td.so.tb { background: #FBEEF4; color: var(--magenta); }
+.sc5-bang tr.tong td.mo { color: var(--ink-2); font-weight: 600; }
+.sc5-bang tr.tong:hover td { background: #F3F8F7; }
+.sc5-bang tr.tong:hover td.tb { background: #FBEEF4; }
+/* chi tiết cửa hàng: bảng bên trong kẻ ô mảnh + dòng Tổng cùng kiểu */
+.sc5-hs .odn-bang td, .sc5-hs .odn-bang th { border-right: 1px solid #F3F1EC; }
 .sc5-hs .odn-bang td:last-child, .sc5-hs .odn-bang th:last-child { border-right: 0; }
-.sc5-hs .odn-bang tfoot td { background: #1E5F63; color: #fff; border-right-color: rgba(255,255,255,.16); }
-.sc5-hs .odn-bang tfoot td b, .sc5-hs .odn-bang tfoot td small, .sc5-hs .odn-bang tfoot .sch-phu { color: #fff; }
-@media print {
-  .sc5-bang tr.tong td, .sc5-bang tfoot td, .sc5-hs .odn-bang tfoot td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-}
+.sc5-hs .odn-bang tfoot td { background: #F3F8F7; color: var(--ink); font-weight: 800; border-top: 1px solid #D5E7E4; border-right-color: #E3EEEC; }
+.sc5-hs .odn-bang tfoot tr:first-child td:first-child { box-shadow: inset 3px 0 0 #3FB6A8; }
+.sc5-hs .odn-bang tfoot td b { color: #1E5F63; }
 
 /* NEW - 3.212.3: tài khoản chỉ xem Sale cửa hàng — màn riêng, không menu */
 .xsc { min-height: 100dvh; padding: 14px 18px 32px; background: #F4F3EF; }
@@ -10553,15 +10549,13 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
 .sc5-tach { display: block; margin-top: 3px; }
 .sc5-tach i { display: block; font: 600 10.5px/1.3 var(--font-mono); font-style: normal; letter-spacing: -.1px; }
 .sc5-tach .s { color: #C2558A; }
-.sc5-tach .c { color: #8A93A3; }
+.sc5-tach .c { color: #2A8F86; }   /* 3.228.0: hàng chính = xanh (đồng bộ thẻ ngành) */
 .sc5-ngay.nhieu .sc5-tach i { font-size: 9.5px; }
 .sc5-ngay.tach td.so { padding-top: 7px; padding-bottom: 7px; vertical-align: top; }
 .sc5-ngay.tach td.so.khong, .sc5-ngay.tach td.so.truoc { vertical-align: middle; }
-.sc5-bang tr.tong .sc5-tach .s { color: #F6B7D3; }
-.sc5-bang tr.tong .sc5-tach .c { color: rgba(255,255,255,.66); }
 .sc5-tach-chu { font-size: 12px; color: var(--ink-2); margin: 0 0 8px; }
 .sc5-tach-chu b { font: 700 12px var(--font-mono); }
-.sc5-tach-chu b.s { color: #C2558A; } .sc5-tach-chu b.c { color: #8A93A3; }
+.sc5-tach-chu b.s { color: #C2558A; } .sc5-tach-chu b.c { color: #2A8F86; }
 @media (max-width: 699px) { .sc5-tach i { font-size: 9.5px; } }
 @media print { .sc5-tach .s { color: #B0487A; } .sc5-tach .c { color: #777; } }
 
@@ -10642,7 +10636,7 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
 /* NEW - 3.216.0: Chỉ số bán hàng — cột Bảo hiểm / Nón vải (dòng nhỏ: trung bình / ngày) */
 .sc5-cs { min-width: 1180px; }
 .sc5-bang.sc5-cs td.sc5-cs-ng small { display: block; margin-top: 2px; font: 500 10.5px var(--font-mono); color: #8A93A3; white-space: nowrap; }
-.sc5-bang.sc5-cs tr.tong td.sc5-cs-ng small { color: rgba(255,255,255,.7); }
+.sc5-bang.sc5-cs tr.tong td.sc5-cs-ng small { color: #6B7483; }   /* 3.228.0: dòng Tổng nền nhạt */
 @media print { .sc5-bang.sc5-cs td.sc5-cs-ng small { color: #777; } }
 
 /* NEW - 3.217.0: Chia hàng cửa hàng sale — nhãn phụ kiện trong ô mã */
@@ -11165,55 +11159,61 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
 
 /* NEW - 3.226.0: Chi tiết cửa hàng sale — ô Tồn hàng sale rộng 2 ô; bảng Hàng bán trong kỳ chia ngành → hàng sale / hàng chính */
 .sc5-kpi.tam > .sc5-k.hs-rong { grid-column: span 2; }
-.sch .odn-bang.hs-hb tbody tr.hs-hb-ng td { background: #EAF2F2; color: #1E5F63; border-top: 2px solid #1E5F63; padding-top: 9px; padding-bottom: 9px; }
+.sch .odn-bang.hs-hb tbody tr.hs-hb-ng td { background: #F3F8F7; color: #1E5F63; border-top: 1px solid #D5E7E4; padding-top: 9px; padding-bottom: 9px; }
 .hs-hb tbody tr.hs-hb-ng td b { font-size: 14px; }
 .hs-hb tbody tr.hs-hb-ng td small, .hs-hb tbody tr.hs-hb-loai td small { margin-left: 8px; font-size: 11.5px; font-weight: 500; color: var(--ink-2); }
 .sch .odn-bang.hs-hb tbody tr.hs-hb-loai td { background: #F7F9FA; font-weight: 700; color: var(--ink); }
 .hs-hb tbody tr.hs-hb-loai td i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 7px; vertical-align: 0; }
-.hs-hb tbody tr.hs-hb-loai.s td i { background: #C2558A; }
-.hs-hb tbody tr.hs-hb-loai.c td i { background: #B8C0CC; }
+.hs-hb tbody tr.hs-hb-loai.s td i { background: #D6006C; border-radius: 50%; }
+.hs-hb tbody tr.hs-hb-loai.c td i { background: #3FB6A8; border-radius: 50%; }
 .hs-hb tbody tr.hs-hb-ma td:nth-child(2) { padding-left: 22px; }
 .hs-hb td.g { font-variant-numeric: tabular-nums; }
 
-/* NEW - 3.227.0: BẢNG SỐ LƯỢNG THEO NGÀNH — Bảo hiểm / Nón vải (+ Phụ kiện) × Hàng chính / Hàng sale (dùng chung màn Doanh thu + Chi tiết cửa hàng) */
-.nsl { background: #fff; border: 1px solid var(--sc5-vien, #E6E3DC); border-radius: 14px; padding: 14px 16px 12px; }
-.nsl-dau { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
-.nsl-dau b { font-size: 15px; font-weight: 800; color: var(--ink); }
-.nsl-dau span { font-size: 12px; color: var(--ink-2); }
-.nsl-o { overflow-x: auto; border-radius: 10px; border: 1px solid #EEECE6; }
-.nsl-bang { width: 100%; border-collapse: collapse; min-width: 640px; table-layout: fixed; }
-.nsl-bang col.nsl-c0 { width: 170px; }
-.nsl-bang col.nsl-c4 { width: 22%; }
-.nsl-bang th, .nsl-bang td { padding: 10px 8px; text-align: center; border-bottom: 1px solid #F0EEE8; vertical-align: middle; }
-.nsl-bang thead th { font-size: 12px; font-weight: 700; color: var(--ink-2); background: #F8F7F3; padding: 9px 8px; }
-.nsl-bang thead th i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
-.nsl-bang i.s { background: #C2558A; }
-.nsl-bang i.c { background: #B8C0CC; }
-.nsl-bang th.nsl-ten { text-align: left; padding-left: 14px; font-size: 14px; font-weight: 800; color: var(--ink); }
-.nsl-bang thead th.nsl-ten { font-size: 12px; font-weight: 700; color: var(--ink-2); }
-.nsl-bang td b { display: block; font: 800 20px/1.15 var(--font-mono); color: var(--ink); font-variant-numeric: tabular-nums; }
-.nsl-bang td small { display: block; margin-top: 3px; font: 500 11px var(--font-mono); color: #8A93A3; white-space: nowrap; }
-.nsl-bang td.s b { color: #A83E72; }
-.nsl-bang td.nsl-tong { background: #FDF4F8; }
-.nsl-bang td.nsl-tong b { color: var(--magenta); }
-.nsl-bang tr.pk th.nsl-ten, .nsl-bang tr.pk td b, .nsl-bang tr.pk td.nsl-tong b { color: #6B7483; }
-.nsl-bang tr.pk td.nsl-tong { background: #F7F8FA; }
-.nsl-bang tfoot th, .nsl-bang tfoot td { background: #1E5F63; border-bottom: 0; }
-.nsl-bang tfoot th.nsl-ten, .nsl-bang tfoot td b, .nsl-bang tfoot td.s b, .nsl-bang tfoot td.nsl-tong b { color: #fff; }
-.nsl-bang tfoot td small { color: #CFE3E3; }
-.nsl-bang tfoot td.nsl-tong { background: #174D50; }
-.nsl-tl .nsl-thanh { display: block; height: 8px; border-radius: 4px; background: #B8C0CC; overflow: hidden; margin: 0 auto 5px; max-width: 180px; }
-.nsl-tl .nsl-thanh i { display: block; height: 100%; background: #C2558A; }
-.nsl-tl em { font: 700 12px var(--font-mono); font-style: normal; color: var(--ink-2); }
-.nsl-bang tfoot .nsl-tl em { color: #fff; }
-.nsl-bang tfoot .nsl-tl .nsl-thanh { background: #8FB5B6; }
-.nsl-mo { color: #B9C0CB; }
+/* NEW - 3.228.0: SỐ LƯỢNG THEO NGÀNH — dạng THẺ (thay bảng 3.227.0): mỗi ngành 1 thẻ, thanh tỷ lệ sale (hồng) / chính (xanh) */
+.nsl { background: #fff; border: 1px solid var(--sc5-vien, #E6E3DC); border-radius: 14px; padding: 14px 16px 16px; }
+.nsl-dau { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 12px; }
+.nsl-dau > b { font-size: 15.5px; font-weight: 700; color: var(--ink); }
+.nsl-dau > span { font-size: 12px; color: var(--ink-2); }
+.nsl-dau > .nsl-chu { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.nsl-chu i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+.nsl-chu i.s { background: #D6006C; }
+.nsl-chu i.c { background: #3FB6A8; margin-left: 10px; }
+.nsl-luoi { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.nsl-the { position: relative; overflow: hidden; display: flex; flex-direction: column; min-width: 0; padding: 14px 16px 13px; background: #fff; border: 1px solid #ECEAE4; border-radius: 13px; }
+.nsl-the::after { content: ''; position: absolute; right: -36px; top: -36px; width: 108px; height: 108px; border-radius: 50%; background: rgba(63,182,168,.07); pointer-events: none; }
+.nsl-the.tong { border-color: #CFE3E0; background: linear-gradient(160deg, #F2F9F8 0%, #FFFFFF 64%); }
+.nsl-the.tong::after { background: rgba(214,0,108,.06); }
+.nsl-ten { position: relative; z-index: 1; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.nsl-the.tong .nsl-ten { color: #1E5F63; }
+.nsl-so { position: relative; z-index: 1; display: flex; align-items: baseline; gap: 6px; margin-top: 6px; }
+.nsl-so b { font: 800 30px/1.05 var(--font-mono); color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: -.5px; }
+.nsl-the.tong .nsl-so b { color: var(--magenta); }
+.nsl-so span { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.nsl-tb { font-size: 12px; color: #7C8696; margin-top: 3px; }
+.nsl-thanh { display: flex; gap: 2px; height: 6px; margin: 12px 0 10px; border-radius: 3px; background: #EDF0F2; overflow: hidden; }
+.nsl-thanh i { display: block; border-radius: 3px; background: linear-gradient(90deg, #D6006C, #E8559A); }
+.nsl-thanh em { display: block; border-radius: 3px; background: #3FB6A8; }
+.nsl-tach { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.nsl-tach > div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+.nsl-tach dt { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.nsl-tach dt i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+.nsl-tach .s dt i { background: #D6006C; }
+.nsl-tach .c dt i { background: #3FB6A8; }
+.nsl-tach dd { margin: 0; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; min-width: 0; }
+.nsl-tach dd b { font: 800 15px var(--font-mono); color: var(--ink); font-variant-numeric: tabular-nums; }
+.nsl-tach .s dd b { color: #B8156A; }
+.nsl-tach .c dd b { color: #1E5F63; }
+.nsl-tach dd small { font: 500 11px var(--font-mono); color: #8A93A3; overflow: hidden; text-overflow: ellipsis; }
 /* bảng Chỉ số bán hàng: nhóm cột Bảo hiểm / Nón vải */
-.sc5-cs { min-width: 1880px; }
-.sc5-bang.sc5-cs td.sc5-cs-ng small { font-size: 10px; }
-.sc5-bang thead tr.nhom-cot th.sc5-cs-g { color: #1E5F63; font-size: 12px; border-bottom: 2px solid #1E5F63; padding-bottom: 4px; }
-.sc5-bang th.sc5-cs-g1, .sc5-bang td.sc5-cs-g1 { border-left: 2px solid #E3E0D8; }
-.sc5-bang td.sc5-cs-s { color: #A83E72; }
-.sc5-bang th.sc5-cs-s button { color: #A83E72; }
-@media (max-width: 700px) { .nsl { padding: 12px 10px 10px; } .nsl-bang td b { font-size: 17px; } .nsl-bang col.nsl-c0 { width: 112px; } .nsl-bang th.nsl-ten { font-size: 13px; padding-left: 10px; } }
+/* 3.228.0: bảng vừa màn hình (1.600px trở lên không phải kéo ngang) — 16 cột số chia đều */
+.sc5-bang.sc5-cs { min-width: 1280px; }
+.sc5-bang.sc5-cs td.sc5-cs-ng small { font-size: 10px; letter-spacing: -.2px; }
+.sc5-bang.sc5-cs th button { font-size: 11.5px; line-height: 1.25; }
+.sc5-bang.sc5-cs col.c-ten { width: 190px; }
+.sc5-bang.sc5-cs col:nth-child(3), .sc5-bang.sc5-cs col:nth-child(15) { width: 98px; }   /* Doanh thu · Doanh thu hàng sale: đủ chỗ số 7 chữ số */
+.sc5-bang thead tr.nhom-cot th.sc5-cs-g { color: #1E5F63; font-size: 12px; font-weight: 700; border-bottom: 1px solid #BFDAD6; padding-bottom: 5px; }
+.sc5-bang th.sc5-cs-g1, .sc5-bang td.sc5-cs-g1 { border-left: 1px solid #E3E0D8; }
+.sc5-bang td.sc5-cs-s { color: #B8156A; }
+.sc5-bang th.sc5-cs-s button { color: #B8156A; }
+@media (max-width: 700px) { .nsl { padding: 12px 10px 12px; } .nsl-dau > .nsl-chu { margin-left: 0; } .nsl-so b { font-size: 26px; } }
 @media print { .nsl { break-inside: avoid; } }
