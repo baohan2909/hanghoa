@@ -100,6 +100,8 @@ function BangChia({ nhom: nhomCh, thanhNhom, themMa, daThem }) {
   const [ban, setBan] = useState(null);                              // { den, ch: { ma: { tu, den, n, b: Map(barcode → số bán), t } } }
   const [dangBan, setDangBan] = useState(false);
   const [moChon, setMoChon] = useState(false);
+  const [nbTu, setNbTu] = useState(null);     // NEW - 3.236.0: bấm ⧉ ở cột → chọn cửa hàng → chép số của cột này sang cửa hàng vừa thêm
+  const [hoiNb, setHoiNb] = useState(null);   // { them: [mã CH vừa thêm], tu: mã CH nguồn }
   const [keo, setKeo] = useState(null);   // NEW - 3.214.0: { tu: cột đang kéo, den: cột đang trỏ, ben: 'trai' | 'phai' }
   const [dien, setDien] = useState({ kieu: 'moi', n: 1, max: 3, x: 14 });
   const [xem, setXem] = useState(loc0.xem === 'don' ? 'don' : 'chia');   // 3.234.0: danh sách sale → màn Nhóm hàng hóa · nhóm cửa hàng → menu Nhóm cửa hàng   // NEW - 3.210.3: chia | don (đơn đã gửi)
@@ -451,6 +453,20 @@ function BangChia({ nhom: nhomCh, thanhNhom, themMa, daThem }) {
     setSl((s) => { const z = {}; Object.entries(s).forEach(([bc, o]) => { const t = { ...o }; delete t[m]; if (Object.keys(t).length) z[bc] = t; }); return z; });
   };
 
+  // NEW - 3.236.0: NHÂN BẢN CỘT — chép số đã chia của 1 cửa hàng sang các cửa hàng vừa thêm (ô đã có số thì giữ nguyên)
+  const chepNb = () => {
+    if (!hoiNb) return;
+    const den = hoiNb.them.filter((m) => cot.includes(m)); const tu = hoiNb.tu;
+    let soSp = 0; let soO = 0;
+    const z = { ...sl };
+    Object.entries(sl).forEach(([bc, o]) => {
+      const v = o?.[tu] || 0; if (v <= 0) return;
+      const t = { ...o }; den.forEach((m) => { if (!t[m]) { t[m] = v; soSp += v; soO += 1; } }); z[bc] = t;
+    });
+    setSl(z); setHoiNb(null);
+    baoToast(soO ? `Đã chia y chang ${chMap[tu]?.ten || tu} cho ${den.length} cửa hàng · ${fmt(soSp)} sản phẩm — xem cột Còn trước khi tạo đơn` : 'Không có ô nào để chép');
+  };
+
   // ----- tạo đơn -----
   const taoDong = () => {
     const ds = [];
@@ -523,6 +539,15 @@ function BangChia({ nhom: nhomCh, thanhNhom, themMa, daThem }) {
       </Suspense>}
 
       {xem === 'chia' && <>
+      {hoiNb && hoiNb.them.some((m) => cot.includes(m)) && tongCh[hoiNb.tu] > 0 && (
+        <div className="cs-nb" role="alertdialog" aria-label="Nhân bản số chia">
+          <span>Vừa thêm <b>{hoiNb.them.filter((m) => cot.includes(m)).length}</b> cửa hàng — chia y chang</span>
+          <div className="cs-nb-sel"><Sel value={hoiNb.tu} onChange={(v) => setHoiNb((h) => ({ ...h, tu: v }))}
+            options={cot.filter((m) => tongCh[m] > 0 && !hoiNb.them.includes(m)).map((m) => ({ value: m, label: `${tenGon(chMap[m]?.ten || m)} · ${fmt(tongCh[m])} sản phẩm` }))} /></div>
+          <span>?</span>
+          <button className="btn btn-ai" onClick={chepNb}>Chia y chang</button>
+          <button className="btn btn-ghost" onClick={() => setHoiNb(null)}>Không</button>
+        </div>)}
       {/* 1 thanh: chọn cửa hàng · lọc nhanh · mẫu · cách xếp · điền nhanh (cửa hàng đã chọn hiện trên đầu cột, bỏ được bằng ×) */}
       <div className="cs-thanh">
         <button className="btn btn-ai cs-nut-ch" onClick={() => setMoChon(true)}>+ Chọn cửa hàng{cot.length ? ` (${cot.length})` : ''}</button>
@@ -622,6 +647,8 @@ function BangChia({ nhom: nhomCh, thanhNhom, themMa, daThem }) {
                         <span className="bn" title={ban?.ch[m]?.n ? `Bán ${kyNgan} (${ban.ch[m].n} ngày, các mã đang hiện) · trung bình ${fmt1((tk.ch[m]?.ban || 0) / ban.ch[m].n)}/ngày` : chMap[m]?.bd ? 'Chưa có số bán trong kỳ' : 'Chưa triển khai'}>
                           <i>bán</i>{ban?.ch[m]?.n ? fmt(tk.ch[m]?.ban || 0) : '–'}</span>
                       </span>
+                      {tongCh[m] > 0 && <button className="nb" onClick={(e) => { e.stopPropagation(); setNbTu(m); setMoChon(true); }} tabIndex={-1}
+                        aria-label={'Nhân bản cột ' + m} title={`Nhân bản: chọn thêm cửa hàng để chia y chang ${ch.ten} (${fmt(tongCh[m])} sản phẩm)`}>⧉</button>}
                       <button className="bo" onClick={(e) => { e.stopPropagation(); boCh(m); }} aria-label={'Bỏ cột ' + m} tabIndex={-1}>×</button>
                     </th>);
                 })}
@@ -702,8 +729,14 @@ function BangChia({ nhom: nhomCh, thanhNhom, themMa, daThem }) {
 
       </>}
 
-      {moChon && <ChonCh ds={dsCh} chon={cot} tonCh={tonCh} user={user} baoToast={baoToast} dong={() => setMoChon(false)} nhom={nhomCh}
-        luu={(x) => { setChon(x); setMoChon(false); }} taiLai={tai} />}
+      {moChon && <ChonCh ds={dsCh} chon={cot} tonCh={tonCh} user={user} baoToast={baoToast} dong={() => { setMoChon(false); setNbTu(null); }} nhom={nhomCh}
+        luu={(x) => {
+          // NEW - 3.236.0: thêm cửa hàng mới khi đã có cột chia số → hỏi chia y chang cửa hàng nào
+          const them = x.filter((m) => !cot.includes(m));
+          const tu = nbTu && cot.includes(nbTu) && tongCh[nbTu] > 0 ? nbTu : cot.find((m) => tongCh[m] > 0);
+          setChon(x); setMoChon(false); setNbTu(null);
+          if (them.length && tu) setHoiNb({ them, tu });
+        }} taiLai={tai} />}
     </div>);
 }
 

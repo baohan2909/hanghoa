@@ -8,6 +8,7 @@ import { useOdooCfg, moOdoo, huyOdoo, suaOdoo, layMoiOdoo } from '../lib/odoo.js
 import { odooTuPhieu } from './dsChung.jsx';   // NEW - 3.170.0: gửi Odoo phiếu đã chia chưa có đơn ngay tại đây
 
 const TaoDon = lazy(() => import('./TaoDon.jsx'));
+const NhanBanDon = lazy(() => import('./NhanBanDon.jsx'));   // NEW - 3.236.0 (SQL 379): nhân bản phiếu sang nhiều cửa hàng
 const KiemNhan = lazy(() => import('../lib/KiemNhan.jsx'));   // NEW - 3.164.0: màn kiểm nhận hàng (bắn mã / tick mã)
 
 // ============================================================================
@@ -150,6 +151,8 @@ export default function OdooDon({ nhung = false, locDau = null }) {
   const [chon, setChon] = useState(null);     // id phiếu đang mở (âm = phiếu tạo trên Odoo)
   const [sap, setSap] = useState({ k: 'ngay', d: -1 });
   const [tao, setTao] = useState(false);
+  const [nb, setNb] = useState(null);            // NEW - 3.236.0: id phiếu đang nhân bản
+  const laQl = ['DIEU_PHOI', 'ADMIN'].includes(user.vai_tro);
   const [cot, setCot] = useState({});           // NEW - 3.139.5: phễu lọc theo cột { khoá: [giá trị đã chọn] }
   const hen = useRef(null);
   useEffect(() => { clearTimeout(hen.current); hen.current = setTimeout(() => setQTre(q.trim()), 350); return () => clearTimeout(hen.current); }, [q]);
@@ -336,7 +339,10 @@ export default function OdooDon({ nhung = false, locDau = null }) {
               : rows.length === 0 ? <tr><td colSpan={7} className="odn-trong">{coLoc ? 'Không có phiếu khớp bộ lọc.' : 'Chưa có phiếu Odoo nào trong khoảng ngày này.'}</td></tr>
               : rows.map((r) => (
                 <tr key={r.id} className={chon === r.id ? 'on' : ''} onClick={() => setChon(r.id)}>
-                  <td><div className="odn-ten"><Nguon n={r.nguon} />{r.name}</div>
+                  <td><div className="odn-ten"><Nguon n={r.nguon} />{r.name}
+                    {laQl && r.nguon === 'APP' && r.id > 0 && (
+                      <button type="button" className="odn-nb" onClick={(e) => { e.stopPropagation(); setNb(r.id); }}
+                        title="Nhân bản phiếu này sang các cửa hàng khác — chọn nơi nhận, điều chỉnh số lượng rồi tạo đơn">Nhân bản</button>)}</div>
                     <div className="odn-phu">{gioNgay(r.ngay)} · {r.nguon === 'APP' ? (MAN[r.man] || r.man || 'App') + (r.nguoi_gui ? ' · ' + r.nguoi_gui : '') : 'tạo trên Odoo'}</div>
                     {r.ghi_chu && <div className="odn-gc-dong" title={r.ghi_chu}>✎ {r.ghi_chu}</div>}</td>
                   <td><div className="odn-ten nho">{r.kho_cung_ung} → {r.kho_yeu_cau}</div><div className="odn-phu">{r.ten_yeu_cau || ''}</div></td>
@@ -362,7 +368,8 @@ export default function OdooDon({ nhung = false, locDau = null }) {
 
       {tq?.theo_ngay?.length > 0 && <BieuDoNgay ds={tq.theo_ngay} />}
 
-      {chon && <NganChiTiet key={chon} id={chon} dong={() => setChon(null)} odoo={odoo} saiXong={tai} moDon={setChon} />}
+      {chon && <NganChiTiet key={chon} id={chon} dong={() => setChon(null)} odoo={odoo} saiXong={tai} moDon={setChon} nhanBan={laQl ? setNb : null} />}
+      {nb && <Suspense fallback={null}><NhanBanDon id={nb} odoo={odoo} onDong={() => setNb(null)} onXong={tai} /></Suspense>}
       {tao && <Suspense fallback={null}><TaoDon onDong={() => setTao(false)} onXong={tai} /></Suspense>}
     </div>
   );
@@ -554,7 +561,7 @@ function BieuDoNgay({ ds }) {
 }
 
 /* ================= Ngăn chi tiết 1 phiếu ================= */
-export function NganChiTiet({ id, dong, odoo, saiXong, moDon }) {
+export function NganChiTiet({ id, dong, odoo, saiXong, moDon, nhanBan }) {
   const { user, baoToast } = useApp();
   const laCH = user.vai_tro === 'CH';
   const [sua, setSua] = useState(false);
@@ -754,6 +761,7 @@ export function NganChiTiet({ id, dong, odoo, saiXong, moDon }) {
                 {laApp && ['loi', 'can_xem'].includes(ct.trang_thai) && !ct.odoo_id && !ct.state && ct.quyen?.yeu_cau &&
                   <button className="odn-nut-phu" onClick={() => setHop({ loai: 'bo', tieu: 'Bỏ đơn lỗi', goi_y: 'Lý do bỏ (không bắt buộc)', xong: 'Đã bỏ đơn lỗi' })}>Bỏ đơn</button>}
                 {coSua && <button className="btn btn-ai odn-nut-chinh" onClick={() => setSua(true)}>Sửa đơn</button>}
+                {laApp && nhanBan && id > 0 && <button className="odn-nut-phu" onClick={() => nhanBan(id)} title="Chọn các cửa hàng nhận, điều chỉnh số lượng rồi tạo đơn">Nhân bản sang cửa hàng khác</button>}
                 {coHuyApi &&
                   <button className="odn-nut-phu do" onClick={() => setHop({ loai: 'huy_api', tieu: 'Huỷ đơn trên Odoo', goi_y: 'Lý do huỷ (bắt buộc)', xong: 'Odoo đã huỷ đơn' })}>Huỷ đơn</button>}
                 {laApp && !coHuyApi && ct.trang_thai === 'thanh_cong' && ct.buoc >= 3 && ct.yeu_cau?.trang_thai !== 'cho' && ct.quyen?.yeu_cau && <>
