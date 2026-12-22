@@ -200,3 +200,44 @@ export function BieuDoNgay({ ds, cao = 190 }) {
     </div>
   );
 }
+
+// =====================================================================================================
+// NEW - 3.227.0: BẢNG SỐ LƯỢNG THEO NGÀNH — tách sẵn 2 tầng: Nón bảo hiểm / Nón vải (+ Phụ kiện) × Hàng chính / Hàng sale.
+//   Dòng Tổng cộng = tổng số lượng bán (khớp ô Số lượng / Sản phẩm). Hàng chính = tổng ngành − hàng sale ngành.
+//   Mỗi ô: số lượng + dòng nhỏ TB / ngày (n = số ngày; màn chính: số ngày bán của mọi cửa hàng → TB / cửa hàng / ngày).
+//   Dùng chung cho màn Sale cửa hàng › Doanh thu và Chi tiết cửa hàng.
+// =====================================================================================================
+export function BangNganhSl({ bh, bhS, nv, nvS, tong, tongS, n, tbTen = '/ ngày', phu, cho }) {
+  const pk = n0(tong) - n0(bh) - n0(nv), pkS = n0(tongS) - n0(bhS) - n0(nvS);
+  const dong = [['Nón bảo hiểm', n0(bh), n0(bhS)], ['Nón vải', n0(nv), n0(nvS)], ...(pk || pkS ? [['Phụ kiện', pk, pkS, 'pk']] : [])];
+  const tb = (v) => (n0(n) > 0 ? tbN(v, n) : '—');
+  const o = (v, cls) => <td className={cls}><b>{cho ? '…' : fmt(v)}</b>{!cho && <small>TB {tb(v)}</small>}</td>;   // đơn vị TB ghi ở tiêu đề bảng
+  const tyLeO = (s, t) => (
+    <td className="nsl-tl">{cho || !t ? <span className="nsl-mo">—</span> : <>
+      <span className="nsl-thanh" title={`Hàng sale ${fmt(s)} · hàng chính ${fmt(t - s)}`}><i className="s" style={{ width: Math.max(0, Math.min(100, (s / t) * 100)) + '%' }} /></span>
+      <em>{pt(s, t)} sale</em></>}</td>);
+  return (
+    <section className="nsl" aria-label="Số lượng bán theo ngành">
+      <div className="nsl-dau"><b>Số lượng bán theo ngành</b><span>{phu || 'đơn vị: cái'} · dòng nhỏ: TB {tbTen}</span></div>
+      <div className="nsl-o">
+        <table className="nsl-bang">
+          <colgroup><col className="nsl-c0" /><col /><col /><col /><col className="nsl-c4" /></colgroup>
+          <thead><tr>
+            <th className="nsl-ten">Ngành</th>
+            <th><i className="c" />Hàng chính</th><th><i className="s" />Hàng sale</th><th className="nsl-tong">Tổng</th><th>Tỷ lệ hàng sale</th>
+          </tr></thead>
+          <tbody>
+            {dong.map(([ten, t, s, cls]) => (
+              <tr key={ten} className={cls || ''}>
+                <th className="nsl-ten">{ten}</th>
+                {o(t - s, 'c')}{o(s, 's')}{o(t, 'nsl-tong')}{tyLeO(s, t)}
+              </tr>))}
+          </tbody>
+          <tfoot><tr>
+            <th className="nsl-ten">Tổng cộng</th>
+            {o(n0(tong) - n0(tongS), 'c')}{o(n0(tongS), 's')}{o(n0(tong), 'nsl-tong')}{tyLeO(n0(tongS), n0(tong))}
+          </tr></tfoot>
+        </table>
+      </div>
+    </section>);
+}

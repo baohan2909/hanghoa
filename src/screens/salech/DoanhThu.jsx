@@ -8,7 +8,7 @@
 // =====================================================================================================
 import { useEffect, useMemo, useState } from 'react';
 import { laMayBang } from '../../lib/mayBang.js';
-import { tenNhomSale } from './chung.jsx';
+import { tenNhomSale, BangNganhSl } from './chung.jsx';
 
 const n0 = (v) => Number(v) || 0;
 const fmt = (n) => Number(n || 0).toLocaleString('vi-VN');
@@ -79,6 +79,9 @@ function Tach({ s, t }) {
 }
 const LS_TACH = 'ns_salech_tach';
 
+// NEW - 3.227.0: ô số lượng + dòng nhỏ TB / ngày (n = số ngày bán sale)
+const oSl = (v, n, cls = '') => <td className={'so sc5-cs-ng ' + cls}>{n ? fmt(v) : '—'}{n > 0 && <small>{fmtTb(n0(v) / n)} / ngày</small>}</td>;
+
 export default function DoanhThu({ d, onChon }) {
   const [xem, setXem] = useState('ngay');
   const [tach, setTach] = useState(() => { try { return localStorage.getItem(LS_TACH) !== '0'; } catch { return true; } });
@@ -98,15 +101,16 @@ export default function DoanhThu({ d, onChon }) {
   const hang = useMemo(() => Object.fromEntries([...ds].sort((a, b) => b.dt - a.dt).map((x, i) => [x.ma, i + 1])), [ds]);
   const loc = ds.filter((x) => !tim || kd(x.ten + ' ' + x.ma + ' ' + x.kv).includes(kd(tim)));
   const coSale = loc.filter((x) => x.n > 0);
-  const T = coSale.reduce((s, x) => { ['dt', 'dt0', 'dt0_hs', 'n', 'sl', 'don', 'dt_hs', 'sl_hs', 'ton', 'dut', 'sap', 'ton_sale', 'sl_bh', 'sl_nv'].forEach((k) => { s[k] += n0(x[k]); }); return s; },
-    { dt: 0, dt0: 0, dt0_hs: 0, n: 0, sl: 0, don: 0, dt_hs: 0, sl_hs: 0, ton: 0, dut: 0, sap: 0, ton_sale: 0, sl_bh: 0, sl_nv: 0 });   // NEW - 3.216.0: + số lượng bảo hiểm / nón vải
+  const T = coSale.reduce((s, x) => { ['dt', 'dt0', 'dt0_hs', 'n', 'sl', 'don', 'dt_hs', 'sl_hs', 'ton', 'dut', 'sap', 'ton_sale', 'sl_bh', 'sl_nv', 'sl_bh_hs', 'sl_nv_hs'].forEach((k) => { s[k] += n0(x[k]); }); return s; },
+    { dt: 0, dt0: 0, dt0_hs: 0, n: 0, sl: 0, don: 0, dt_hs: 0, sl_hs: 0, ton: 0, dut: 0, sap: 0, ton_sale: 0, sl_bh: 0, sl_nv: 0, sl_bh_hs: 0, sl_nv_hs: 0 });   // NEW - 3.227.0: + hàng sale theo ngành (SQL 372)   // NEW - 3.216.0: + số lượng bảo hiểm / nón vải
   // NEW - 3.212.4: kỳ trong tháng 12/2026 → "kỳ trước" = TB / ngày tháng 11 (SQL 352); từ 01/2027 tự quay về kỳ trước cùng số ngày
   const t11 = d.ky0 === 't11' && coSale.length > 0 && coSale.every((x) => x.kt);
   const kyTen = t11 ? 'TB tháng 11' : 'TB kỳ trước';
   const soTang = coSale.filter((x) => x.doi !== null && x.doi > 0).length;
   const soGiam = coSale.filter((x) => x.doi !== null && x.doi < 0).length;
   const lay = { hang: (x) => -hang[x.ma], ten: (x) => x.ten, gtb: (x) => (x.sl > 0 ? x.dt / x.sl : null), gdon: (x) => (x.don > 0 ? x.dt / x.don : null),
-    pt: (x) => (x.dt > 0 ? x.dt_hs / x.dt : null) };
+    pt: (x) => (x.dt > 0 ? x.dt_hs / x.dt : null),
+    bh_c: (x) => n0(x.sl_bh) - n0(x.sl_bh_hs), nv_c: (x) => n0(x.sl_nv) - n0(x.sl_nv_hs) };   // NEW - 3.227.0
   ngay.forEach((s) => { lay['d:' + s] = (x) => (s >= x.t1 ? theo[x.ma]?.[s] || 0 : null); });
   const dong = sapXep(loc, sx, lay);
   const tongNgay = ngay.map((s) => coSale.reduce((t, x) => t + (s >= x.t1 ? theo[x.ma]?.[s] || 0 : 0), 0));
@@ -124,11 +128,15 @@ export default function DoanhThu({ d, onChon }) {
           <em>{t11 ? 'TB tháng 11' : 'Kỳ trước'} {T.n ? tien(T.dt0 / T.n) : '—'}</em></div>
         <div className="sc5-k"><span>{t11 ? 'So với TB tháng 11' : 'So với kỳ trước'}</span><b className="sc5-k-doi"><Doi v={tyLe(T.dt, T.dt0)} /></b>
           <em>{fmt(soTang)} cửa hàng tăng · {fmt(soGiam)} cửa hàng giảm</em></div>
-        <div className="sc5-k"><span>Hàng sale chiến dịch</span><b>{tien(T.dt_hs)}</b>
-          <em>{T.dt > 0 ? Math.round(T.dt_hs / T.dt * 100) : 0}% doanh thu · {fmt(T.sl_hs)} sản phẩm</em></div>
+        <div className="sc5-k"><span>Doanh thu hàng sale</span><b>{tien(T.dt_hs)}</b>
+          <em>{T.dt > 0 ? Math.round(T.dt_hs / T.dt * 100) : 0}% tổng doanh thu · {fmt(T.sl_hs)} cái</em></div>
         <div className="sc5-k"><span>Số đơn hàng</span><b>{fmt(T.don)}</b>
           <em>Giá trị TB {T.don ? tien(T.dt / T.don) : '—'} / đơn · {T.don ? fmtTb(T.sl / T.don) : '—'} sản phẩm / đơn</em></div>
       </div>
+
+      {/* NEW - 3.227.0: tách sẵn Bảo hiểm / Nón vải × Hàng chính / Hàng sale (theo danh sách cửa hàng đang xem) */}
+      <BangNganhSl bh={T.sl_bh} bhS={T.sl_bh_hs} nv={T.sl_nv} nvS={T.sl_nv_hs} tong={T.sl} tongS={T.sl_hs} n={T.n} tbTen="/ cửa hàng / ngày"
+        phu={`${fmt(coSale.length)} cửa hàng · đơn vị: cái`} />
 
       <section className="sc5-khung">
         <div className="sc5-khung-dau">
@@ -204,21 +212,27 @@ export default function DoanhThu({ d, onChon }) {
         </>) : (
           <div className="sc5-bang-o keo">
             <table className="sc5-bang sc5-cs">
-              <colgroup><col className="c-so" /><col className="c-ten" />{Array.from({ length: 12 }, (_, i) => <col key={i} />)}</colgroup>
-              <thead><tr>
+              <colgroup><col className="c-so" /><col className="c-ten" />{Array.from({ length: 16 }, (_, i) => <col key={i} />)}</colgroup>
+              <thead>
+                {/* NEW - 3.227.0: nhóm cột — Bảo hiểm / Nón vải tách Chính · Sale · Tổng (SQL 372); Số đơn · Giá trị đơn TB · Giá bán TB đứng cạnh nhau */}
+                <tr className="nhom-cot"><th colSpan={5} /><th colSpan={3} className="sc5-cs-g">Bảo hiểm</th><th colSpan={3} className="sc5-cs-g">Nón vải</th><th colSpan={7} /></tr>
+                <tr>
                 <Th k="hang" sx={sx} onSx={setSx} cls="dinh d1">#</Th>
                 <Th k="ten" sx={sx} onSx={setSx} trai cls="dinh d2">Cửa hàng</Th>
                 <Th k="dt" sx={sx} onSx={setSx}>Doanh thu</Th>
                 <Th k="tb" sx={sx} onSx={setSx}>TB / ngày</Th>
-                <Th k="don" sx={sx} onSx={setSx}>Số đơn</Th>
                 <Th k="sl" sx={sx} onSx={setSx} title="Tổng số sản phẩm bán, gồm cả phụ kiện">Sản phẩm</Th>
-                {/* NEW - 3.216.0: số lượng theo ngành (SQL 360) — dòng nhỏ: trung bình / ngày */}
-                <Th k="sl_bh" sx={sx} onSx={setSx} title="Số lượng mũ bảo hiểm bán trong kỳ — dòng nhỏ: trung bình / ngày">Bảo hiểm</Th>
-                <Th k="sl_nv" sx={sx} onSx={setSx} title="Số lượng nón vải bán trong kỳ — dòng nhỏ: trung bình / ngày">Nón vải</Th>
-                <Th k="gtb" sx={sx} onSx={setSx} title="Doanh thu ÷ số sản phẩm bán">Giá bán TB</Th>
+                <Th k="bh_c" sx={sx} onSx={setSx} cls="sc5-cs-g1" title="Mũ bảo hiểm hàng chính (không thuộc chiến dịch sale)">Chính</Th>
+                <Th k="sl_bh_hs" sx={sx} onSx={setSx} cls="sc5-cs-s" title="Mũ bảo hiểm hàng sale chiến dịch">Sale</Th>
+                <Th k="sl_bh" sx={sx} onSx={setSx} title="Tổng mũ bảo hiểm = chính + sale">Tổng</Th>
+                <Th k="nv_c" sx={sx} onSx={setSx} cls="sc5-cs-g1" title="Nón vải hàng chính (không thuộc chiến dịch sale)">Chính</Th>
+                <Th k="sl_nv_hs" sx={sx} onSx={setSx} cls="sc5-cs-s" title="Nón vải hàng sale chiến dịch">Sale</Th>
+                <Th k="sl_nv" sx={sx} onSx={setSx} title="Tổng nón vải = chính + sale">Tổng</Th>
+                <Th k="don" sx={sx} onSx={setSx} cls="sc5-cs-g1">Số đơn</Th>
                 <Th k="gdon" sx={sx} onSx={setSx} title="Doanh thu ÷ số đơn">Giá trị đơn TB</Th>
-                <Th k="dt_hs" sx={sx} onSx={setSx} title="Doanh thu các mã sale của chiến dịch">Hàng sale</Th>
-                <Th k="pt" sx={sx} onSx={setSx} title="Hàng sale trên tổng doanh thu cửa hàng">Tỷ trọng sale</Th>
+                <Th k="gtb" sx={sx} onSx={setSx} title="Doanh thu ÷ số sản phẩm bán">Giá bán TB</Th>
+                <Th k="dt_hs" sx={sx} onSx={setSx} title="Doanh thu các mã sale của chiến dịch">Doanh thu hàng sale</Th>
+                <Th k="pt" sx={sx} onSx={setSx} title="Doanh thu hàng sale trên tổng doanh thu cửa hàng">Tỷ trọng sale</Th>
                 <Th k="ton" sx={sx} onSx={setSx} title="Tồn hiện tại tại cửa hàng (mọi mã)">Tồn</Th>
                 <Th k="dut" sx={sx} onSx={setSx} title="Số mẫu đang bán trong 30 ngày mà hết tồn">Mẫu hết hàng</Th>
               </tr></thead>
@@ -226,10 +240,10 @@ export default function DoanhThu({ d, onChon }) {
                 <tr className="tong">
                   <td className="dinh d1" /><td className="trai dinh d2"><b>Tổng {fmt(coSale.length)} cửa hàng</b></td>
                   <td className="so dam">{tien(T.dt)}</td><td className="so tb">{T.n ? tien(T.dt / T.n) : '—'}</td>
-                  <td className="so">{fmt(T.don)}</td><td className="so">{fmt(T.sl)}</td>
-                  <td className="so sc5-cs-ng">{fmt(T.sl_bh)}{T.n > 0 && <small>{fmtTb(T.sl_bh / T.n)} / ngày</small>}</td>
-                  <td className="so sc5-cs-ng">{fmt(T.sl_nv)}{T.n > 0 && <small>{fmtTb(T.sl_nv / T.n)} / ngày</small>}</td>
-                  <td className="so">{T.sl ? tien(T.dt / T.sl) : '—'}</td><td className="so">{T.don ? tien(T.dt / T.don) : '—'}</td>
+                  {oSl(T.sl, T.n)}
+                  {oSl(T.sl_bh - T.sl_bh_hs, T.n, 'sc5-cs-g1')}{oSl(T.sl_bh_hs, T.n, 'sc5-cs-s')}{oSl(T.sl_bh, T.n, 'dam')}
+                  {oSl(T.sl_nv - T.sl_nv_hs, T.n, 'sc5-cs-g1')}{oSl(T.sl_nv_hs, T.n, 'sc5-cs-s')}{oSl(T.sl_nv, T.n, 'dam')}
+                  <td className="so sc5-cs-g1">{fmt(T.don)}</td><td className="so">{T.don ? tien(T.dt / T.don) : '—'}</td><td className="so">{T.sl ? tien(T.dt / T.sl) : '—'}</td>
                   <td className="so">{tien(T.dt_hs)}</td><td className="so">{T.dt ? Math.round(T.dt_hs / T.dt * 100) + '%' : '—'}</td>
                   <td className="so">{fmt(T.ton)}</td><td className="so">{fmt(T.dut)}</td>
                 </tr>
@@ -238,15 +252,15 @@ export default function DoanhThu({ d, onChon }) {
                     <td className="hang dinh d1">{hang[x.ma]}</td>
                     <td className="trai ten dinh d2"><b>{x.ten}</b><small>{phuCh(x, nKy)}</small></td>
                     <td className="so dam">{x.n ? tien(x.dt) : '—'}</td><td className="so tb">{x.tb !== null ? tien(x.tb) : '—'}</td>
-                    <td className="so">{fmt(x.don)}</td><td className="so">{fmt(x.sl)}</td>
-                    <td className="so sc5-cs-ng">{x.n ? fmt(x.sl_bh) : '—'}{x.n > 1 && <small>{fmtTb(n0(x.sl_bh) / x.n)} / ngày</small>}</td>
-                    <td className="so sc5-cs-ng">{x.n ? fmt(x.sl_nv) : '—'}{x.n > 1 && <small>{fmtTb(n0(x.sl_nv) / x.n)} / ngày</small>}</td>
-                    <td className="so">{x.sl ? tien(x.dt / x.sl) : '—'}</td><td className="so">{x.don ? tien(x.dt / x.don) : '—'}</td>
+                    {oSl(x.sl, x.n)}
+                    {oSl(n0(x.sl_bh) - n0(x.sl_bh_hs), x.n, 'sc5-cs-g1')}{oSl(x.sl_bh_hs, x.n, 'sc5-cs-s')}{oSl(x.sl_bh, x.n, 'dam')}
+                    {oSl(n0(x.sl_nv) - n0(x.sl_nv_hs), x.n, 'sc5-cs-g1')}{oSl(x.sl_nv_hs, x.n, 'sc5-cs-s')}{oSl(x.sl_nv, x.n, 'dam')}
+                    <td className="so sc5-cs-g1">{fmt(x.don)}</td><td className="so">{x.don ? tien(x.dt / x.don) : '—'}</td><td className="so">{x.sl ? tien(x.dt / x.sl) : '—'}</td>
                     <td className="so">{x.dt_hs ? tien(x.dt_hs) : '—'}</td><td className="so">{x.dt > 0 ? Math.round(x.dt_hs / x.dt * 100) + '%' : '—'}</td>
                     <td className="so">{fmt(x.ton)}</td>
                     <td>{x.dut > 0 ? <i className="sc5-the-so do">{fmt(x.dut)}</i> : <span className="sc5-mo">—</span>}</td>
                   </tr>))}
-                {!dong.length && <tr><td colSpan={14} className="sc5-trong">Không có cửa hàng nào khớp.</td></tr>}
+                {!dong.length && <tr><td colSpan={18} className="sc5-trong">Không có cửa hàng nào khớp.</td></tr>}
               </tbody>
             </table>
           </div>)}
@@ -255,7 +269,7 @@ export default function DoanhThu({ d, onChon }) {
           {xem === 'ngay' && coTruoc && <li><i className="sc5-o-soc" />{d.kieu === 'tk' ? 'Ô kẻ sọc: ngày cửa hàng chưa triển khai sale, không tính.'
             : 'Ô kẻ sọc: ngày trước khi cửa hàng triển khai sale. Số liệu chỉ để tham khảo, không cộng vào Tổng và trung bình.'}</li>}
           <li>Doanh thu mỗi cửa hàng chỉ tính từ ngày triển khai. TB / ngày = Tổng ÷ số ngày bán sale thực tế của cửa hàng đó.</li>
-          {xem !== 'ngay' && <li>Bảo hiểm / Nón vải = số lượng bán trong kỳ, dòng nhỏ là trung bình / ngày. Cột Sản phẩm là tổng mọi sản phẩm, gồm cả phụ kiện.</li>}
+          {xem !== 'ngay' && <li>Bảo hiểm / Nón vải: Chính = mã không thuộc chiến dịch sale, Sale = mã thuộc chiến dịch sale, Tổng = Chính + Sale; dòng nhỏ là trung bình / ngày. Cột Sản phẩm là tổng mọi sản phẩm, gồm cả phụ kiện.</li>}
           <li>{t11 ? 'TB tháng 11 = tổng doanh thu tháng 11/2026 của cửa hàng ÷ 30 ngày (áp dụng cho các kỳ trong tháng 12/2026; từ tháng 1/2027 so với kỳ liền trước cùng số ngày).'
             : 'TB kỳ trước = trung bình / ngày của khoảng liền trước, có cùng số ngày.'} Bấm tiêu đề cột để sắp xếp, bấm một cửa hàng để xem chi tiết.</li>
           {xem === 'ngay' && tach && <li>Hàng sale = các mã thuộc chiến dịch sale; hàng chính = các mã còn lại. Hai dòng nhỏ cộng lại bằng số tổng phía trên.</li>}

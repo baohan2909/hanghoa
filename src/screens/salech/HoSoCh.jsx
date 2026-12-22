@@ -7,13 +7,17 @@
 // NEW - 3.215.0: SỐ LƯỢNG THEO NGÀNH — 2 thẻ Mũ bảo hiểm / Nón vải ngay dưới hàng chỉ số (tổng số lượng, TB / ngày, so kỳ trước, tỷ trọng,
 //   hàng sale / hàng chính, doanh thu, tồn hàng sale). Bấm thẻ = xem riêng ngành đó ở mọi bảng (bấm lại để bỏ). Thẻ mới "Theo ngành":
 //   chi tiết số lượng từng mẫu / từng mã, tách 2 bảng Mũ bảo hiểm · Nón vải (phụ kiện để riêng cuối), mỗi bảng có Tổng + TB / ngày.
+// NEW - 3.227.0: GỌN LẠI — chỉ giữ thông tin cần, mọi số TÁCH SẴN Bảo hiểm / Nón vải × Hàng chính / Hàng sale:
+//   7 ô chỉ số · bảng Số lượng bán theo ngành (dùng chung màn Doanh thu) · thẻ Tổng quan = Hàng bán trong kỳ (đủ mã, chia sẵn) + Doanh thu theo ngày.
+//   Bỏ: lọc Hàng / Ngành (đã chia sẵn), 2 thẻ ngành lớn, Giờ bán, bảng Trước / sau (đã có ô chỉ số), Cơ cấu giá (xem ở thẻ Theo giá),
+//   thẻ Theo ngành + Hàng bán (trùng bảng Hàng bán trong kỳ). Còn 5 thẻ: Tổng quan · Theo giá · Đơn bán · Tồn hàng sale · Hàng sale về.
 // ============================================================================
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { sb } from '../../lib/supabase.js';
-import { Sel, DateBox, isoVN } from '../../lib/ui.jsx';
+import { DateBox, isoVN } from '../../lib/ui.jsx';
 import { useSapLoc, useHienDan, AnhSp, Lech } from '../../lib/bao-cao/thanhPhan.jsx';
-import { fmt, tbN, ngayVN, n0, pt, tyLe, BieuDoNgay, tenNhomSale } from './chung.jsx';
+import { fmt, tbN, ngayVN, n0, pt, tyLe, BieuDoNgay, tenNhomSale, BangNganhSl } from './chung.jsx';
 import { tien as tienK } from './DoanhThu.jsx';   // NEW - 3.212.1: tiền = nghìn đồng (8.300.000 → 8.300)
 const tien = tienK;
 const tbTien = (x, n) => tienK(n0(x) / Math.max(1, n || 1));
@@ -21,7 +25,7 @@ import { giaTxt, mauGia, KHOANG, khoangCua, ThanhCoCau, ptTxt } from '../bchh/ch
 
 const NG = { BH: 'Nón bảo hiểm', NV: 'Nón vải', PK: 'Phụ kiện' };
 const congNgay = (iso, k) => { const x = new Date(iso + 'T00:00:00'); x.setDate(x.getDate() + k); return isoVN(x); };
-const THE = [['tq', 'Tổng quan'], ['ng', 'Theo ngành'], ['gia', 'Theo giá'], ['sp', 'Hàng bán'], ['don', 'Đơn bán'], ['ton', 'Tồn hàng sale'], ['ve', 'Hàng sale về']];
+const THE = [['tq', 'Tổng quan'], ['gia', 'Theo giá'], ['don', 'Đơn bán'], ['ton', 'Tồn hàng sale'], ['ve', 'Hàng sale về']];   // NEW - 3.227.0: bỏ Theo ngành + Hàng bán (trùng bảng chia sẵn ở Tổng quan)
 const TT_VE = { 'Đã nhận': 'ok', 'Đã xuất': 'xanh', 'Một phần': 'vang', 'Chưa chuyển': 'xam', 'Chờ sẵn sàng': 'xam' };
 const phanTram = (v) => (v == null ? '—' : (v >= 0 ? '+' : '−') + Math.abs(v).toLocaleString('vi', { maximumFractionDigits: 1 }) + '%');
 const Trong = ({ chu }) => <div className="odn-trong">{chu}</div>;
@@ -53,14 +57,12 @@ const ChipLoai = ({ sale }) => (sale ? <span className="odn-chip cam">Sale</span
 export default function HoSoCh({ ma, user, tuMac, denMac, dong, locCaMan }) {
   const [tu, setTu] = useState(tuMac || '');
   const [den, setDen] = useState(denMac || '');
-  const [hang, setHang] = useState('');
-  const [ng, setNg] = useState('');
+  const hang = '', ng = '';   // NEW - 3.227.0: bỏ lọc Hàng / Ngành — mọi số đã tách sẵn
   const [the, setThe] = useState('tq');
   const [d, setD] = useState(null);
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
   const [lan, setLan] = useState(0);
-  const [cuon, setCuon] = useState(null);   // NEW - 3.215.0: ngành cần cuộn tới ở thẻ Theo ngành
 
   useEffect(() => { const h = (e) => { if (e.key === 'Escape') dong(); }; window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h); }, [dong]);
   useEffect(() => {
@@ -85,15 +87,6 @@ export default function HoSoCh({ ma, user, tuMac, denMac, dong, locCaMan }) {
     return { ...r, mtc: s.mtc || r.bc, mau: s.mau || '', ng: s.ng || '', sale: !!s.sale, hinh: s.hinh };
   }).filter((r) => khopHang(r.sale) && (!ng || r.ng === ng)), [d, spMap, hang, ng]);   // eslint-disable-line react-hooks/exhaustive-deps
   const spLoc = useMemo(() => (d?.sp || []).filter((s) => khopHang(s.sale) && (!ng || s.ng === ng)), [d, hang, ng]);   // eslint-disable-line react-hooks/exhaustive-deps
-  // gộp theo mã: kỳ này (từ dòng bán) + kỳ trước + tồn
-  const spKy = useMemo(() => {
-    const m = new Map();
-    for (const r of dongL) {
-      const x = m.get(r.bc) || { sl: 0, dt: 0, don: new Set() };
-      x.sl += n0(r.sl); x.dt += n0(r.dt); x.don.add(r.don); m.set(r.bc, x);
-    }
-    return spLoc.map((s) => { const x = m.get(s.bc); return { ...s, sl: x?.sl || 0, dt: x?.dt || 0, so_don: x ? x.don.size : 0, gia_tb: x?.sl ? x.dt / x.sl : null, tb: (x?.sl || 0) / n }; });
-  }, [dongL, spLoc, n]);
   const daBan = useMemo(() => { const m = new Map(); for (const r of d?.dong || []) { const x = m.get(r.bc) || { sl: 0, dt: 0 }; x.sl += n0(r.sl); x.dt += n0(r.dt); m.set(r.bc, x); } return m; }, [d]);
 
   const k = useMemo(() => {
@@ -177,11 +170,6 @@ export default function HoSoCh({ ma, user, tuMac, denMac, dong, locCaMan }) {
               </div>
             </div>
             <div className="sc5-loc-hang">
-              <Sel value={hang} onChange={setHang} placeholder="Tất cả hàng"
-                options={[{ value: '', label: 'Tất cả hàng' }, { value: 'sale', label: 'Hàng sale chiến dịch' }, { value: 'thuong', label: 'Hàng chính' }]} />
-              <Sel value={ng} onChange={setNg} placeholder="Tất cả ngành"
-                options={[{ value: '', label: 'Tất cả ngành' }, ...Object.entries(NG).map(([v, l]) => ({ value: v, label: l }))]} />
-              {(hang || ng) && <button className="sc5-nut phu" onClick={() => { setHang(''); setNg(''); }}>Xóa bộ lọc</button>}
               {d && <span className="sc5-pham">{ngayVN(d.tu).slice(0, 5)} – {ngayVN(d.den).slice(0, 5)} · {n} ngày · so với {ngayVN(d.tu0).slice(0, 5)} – {ngayVN(d.den0).slice(0, 5)}{locThem ? ` · ${locThem}` : ''} · tiền: nghìn đồng</span>}
             </div>
           </section>
@@ -202,22 +190,15 @@ export default function HoSoCh({ ma, user, tuMac, denMac, dong, locCaMan }) {
             <Ks ten="Giá bán TB / sản phẩm" so={k.sl ? tienK(k.dt / k.sl) : '—'} phu={`Hàng sale TB ${k.sl_sale ? tienK(k.dt_sale / k.sl_sale) : '—'}`} />
             <Ks lop="hs-rong" ten="Tồn hàng sale tại cửa hàng" so={fmt(k.ton)} phu={`${fmt(k.ma_ton)} mã có tồn · ${fmt(k.chua_ban)} mã chưa bán trong kỳ`} />
           </div>
-          {/* NEW - 3.215.0: số lượng theo ngành */}
-          <section className="sc5-ng" aria-label="Số lượng theo ngành">
-            {['BH', 'NV'].map((g) => (
-              <TheNganh key={g} g={g} x={theoNg[g]} tong={theoNg.BH.sl + theoNg.NV.sl} n={n} cho={!d} chon={ng === g}
-                bam={() => setNg(ng === g ? '' : g)} xem={() => { setThe('ng'); setCuon(g + '|' + Date.now()); }} />))}
-          </section>
-          {d && theoNg.PK.sl > 0 && <p className="sc5-ng-pk">Phụ kiện bán thêm {fmt(theoNg.PK.sl)} cái · không tính vào tỷ trọng hai ngành</p>}
+          {/* NEW - 3.227.0: số lượng TÁCH SẴN Bảo hiểm / Nón vải (+ Phụ kiện) × Hàng chính / Hàng sale — dòng Tổng cộng = ô Số lượng bán */}
+          <BangNganhSl bh={theoNg.BH.sl} bhS={theoNg.BH.sl_sale} nv={theoNg.NV.sl} nvS={theoNg.NV.sl_sale} tong={k.sl} tongS={k.sl_sale} n={n} cho={!d} />
           <div className="sc5-seg sc5-hs-the">
             {THE.map(([kk, t]) => <button key={kk} className={the === kk ? 'on' : ''} onClick={() => setThe(kk)}>{t}</button>)}
           </div>
 
           {!d ? <Trong chu={dang ? 'Đang tải chi tiết cửa hàng…' : 'Chưa có số liệu'} />
-            : the === 'tq' ? <TongQuanCh d={d} dongL={dongL} spKy={spKy} spLoc={spLoc} spMap={spMap} n={n} tsTb={tsTb} ts={ts} ch={ch} xemGia={() => setThe('gia')} />
-              : the === 'ng' ? <TheoNganh spKy={spKy} n={n} cuon={cuon} />
+            : the === 'tq' ? <TongQuanCh d={d} dongL={dongL} spMap={spMap} n={n} />
               : the === 'gia' ? <TheoGia dongL={dongL} spLoc={spLoc} spMap={spMap} n={n} />
-              : the === 'sp' ? <HangBan spKy={spKy} n={n} />
                 : the === 'don' ? <DonBan dongL={dongL} n={n} />
                   : the === 'ton' ? <TonSale d={d} ng={ng} daBan={daBan} n={n} />
                     : <HangVe d={d} spMap={spMap} ng={ng} />}
@@ -226,62 +207,20 @@ export default function HoSoCh({ ma, user, tuMac, denMac, dong, locCaMan }) {
     </div>, document.body);
 }
 
-/* ---------- Tổng quan: theo ngày · giờ bán · trước / sau · bán chạy ---------- */
-function TongQuanCh({ d, dongL, spLoc, spMap, n, tsTb, ts, ch, xemGia }) {
-  const cg = useMemo(() => gopGia(dongL, spLoc, ''), [dongL, spLoc]);
+/* ---------- Tổng quan — NEW - 3.227.0: chỉ còn Hàng bán trong kỳ (đủ mã, chia sẵn ngành → hàng sale / hàng chính) + Doanh thu theo ngày ---------- */
+function TongQuanCh({ d, dongL, spMap, n }) {
   const ngay = useMemo(() => {
     const m = new Map();
     for (let x = d.tu; x <= d.den; x = congNgay(x, 1)) m.set(x, { ngay: x, dt: 0, sl: 0, dt_sale: 0, sl_sale: 0 });
     for (const r of dongL) { const x = m.get(r.ngay); if (!x) continue; x.dt += n0(r.dt); x.sl += n0(r.sl); if (r.sale) { x.dt_sale += n0(r.dt); x.sl_sale += n0(r.sl); } }
     return [...m.values()];
   }, [d, dongL]);
-  const gio = useMemo(() => {
-    const a = Array.from({ length: 24 }, (_, h) => ({ h, dt: 0, sl: 0, don: new Set() }));
-    for (const r of dongL) { if (!r.gio) continue; const x = a[+r.gio.slice(0, 2)]; if (!x) continue; x.dt += n0(r.dt); x.sl += n0(r.sl); x.don.add(r.don); }
-    const co = a.filter((x) => x.dt > 0);
-    const tu = Math.min(8, ...co.map((x) => x.h)), den = Math.max(21, ...co.map((x) => x.h));
-    return a.slice(tu, den + 1);
-  }, [dongL]);
-  const maxG = Math.max(1, ...gio.map((x) => x.dt));
-  const tongG = gio.reduce((s, x) => s + x.dt, 0);
-  const dinh = [...gio].sort((a, b) => b.dt - a.dt)[0];
   return (<>
+    <HangBanNhom dongL={dongL} spMap={spMap} n={n} />
     <section className="sch-khung">
       <div className="sch-khung-dau"><b>Doanh thu theo ngày</b><span>{ngayVN(d.tu)} – {ngayVN(d.den)} · {n} ngày</span></div>
       <BieuDoNgay ds={ngay} />
     </section>
-    <div className="hs-luoi">
-      <section className="sch-khung">
-        <div className="sch-khung-dau"><b>Giờ bán</b><span>{tongG && dinh ? `đông nhất ${dinh.h}h – ${dinh.h + 1}h · ${pt(dinh.dt, tongG)} doanh thu` : 'chưa có giờ bán'}</span></div>
-        <div className="hs-gio">
-          {gio.map((x) => (
-            <div key={x.h} className="hs-gio-cot" title={`${x.h}h – ${x.h + 1}h\nDoanh thu ${tien(x.dt)} · ${fmt(x.sl)} cái · ${x.don.size} đơn\nTB ${tien(x.dt / n)} / ngày`}>
-              <i style={{ height: `${(x.dt / maxG) * 100}%` }} className={x === dinh && x.dt ? 'dinh' : ''} />
-              <small>{x.h}h</small>
-            </div>))}
-        </div>
-      </section>
-      <section className="sch-khung">
-        <div className="sch-khung-dau"><b>Trước / sau triển khai</b><span>{ch.bat_dau ? `mốc ${ngayVN(ch.bat_dau)} · trước = ${ts.n_truoc || 30} ngày · sau = ${ts.n_sau || 0} ngày · toàn bộ hàng` : 'cửa hàng chưa triển khai'}</span></div>
-        {tsTb ? (
-          <table className="odn-bang sch-bang hs-ts">
-            <thead><tr><th>TB / ngày</th><th className="g">Trước</th><th className="g">Sau</th><th className="g">Tăng / giảm</th></tr></thead>
-            <tbody>
-              <tr><td><b>Doanh thu</b></td><td className="g">{tien(tsTb.truoc)}</td><td className="g"><b>{tien(tsTb.sau)}</b></td><td className="g"><Lech moi={tsTb.sau} cu={tsTb.truoc} /></td></tr>
-              <tr><td><b>Số lượng</b></td><td className="g">{tbN(tsTb.sl_truoc, 1)}</td><td className="g"><b>{tbN(tsTb.sl_sau, 1)}</b></td><td className="g"><Lech moi={tsTb.sl_sau} cu={tsTb.sl_truoc} /></td></tr>
-              <tr><td><b>Doanh thu hàng sale</b></td><td className="g">{tien(tsTb.sale_truoc)}</td><td className="g"><b>{tien(tsTb.sale_sau)}</b></td><td className="g"><Lech moi={tsTb.sale_sau} cu={tsTb.sale_truoc} /></td></tr>
-            </tbody>
-          </table>) : <Trong chu={ch.bat_dau ? 'Chưa có ngày nào sau mốc triển khai' : 'Chưa triển khai — chưa có so sánh trước / sau'} />}
-      </section>
-    </div>
-    <section className="sch-khung">
-      <div className="sch-khung-dau"><b>Cơ cấu giá bán</b><span>theo doanh thu · giá sale nếu có, không thì giá bán{cg.khoang ? ' · đã gộp khoảng giá' : ''}</span>
-        <button className="tts-link hs-xem" onClick={xemGia}>Xem chi tiết theo giá</button></div>
-      <ThanhCoCau phan={cg.ds.map((x) => ({ k: x.k, ten: x.ten, v: x.dt, mau: x.mau }))} cao={16} dv="đ" />
-      {cg.ds.some((x) => x.sl) && <div className="hs-gia-dong">{cg.ds.filter((x) => x.sl).map((x) => (
-        <span key={x.k}><i style={{ background: x.mau }} /><b>{x.ten}</b> {fmt(x.sl)} cái · {ptTxt(x.dt, cg.ds.reduce((a, y) => a + y.dt, 0))} doanh thu · TB {tbN(x.sl, n)} cái / ngày</span>))}</div>}
-    </section>
-    <HangBanNhom dongL={dongL} spMap={spMap} n={n} />
   </>);
 }
 
@@ -342,65 +281,6 @@ function HangBanNhom({ dongL, spMap, n }) {
           </table>
         </div>)}
     </section>);
-}
-
-/* ---------- Hàng bán: theo mã / theo mẫu ---------- */
-function HangBan({ spKy, n }) {
-  const [cap, setCap] = useState('ma');
-  const ds = useMemo(() => {
-    if (cap === 'ma') return spKy;
-    const m = new Map();
-    for (const s of spKy) {
-      const k = s.mau || s.mtc;
-      const x = m.get(k) || { bc: k, mtc: k, mau: k, ng: s.ng, sale: false, hinh: s.hinh, so_ma: 0, sl: 0, dt: 0, sl0: 0, so_don: 0, ton: 0, lan_cuoi: null };
-      x.so_ma += 1; x.sl += s.sl; x.dt += s.dt; x.sl0 += n0(s.sl0); x.so_don += s.so_don; x.ton += n0(s.ton); x.sale = x.sale || s.sale; x.hinh = x.hinh || s.hinh;
-      if (s.lan_cuoi && (!x.lan_cuoi || s.lan_cuoi > x.lan_cuoi)) x.lan_cuoi = s.lan_cuoi;
-      m.set(k, x);
-    }
-    return [...m.values()].map((x) => ({ ...x, gia_tb: x.sl ? x.dt / x.sl : null, tb: x.sl / n }));
-  }, [spKy, cap, n]);
-  const [rows, th, thanhLoc] = useSapLoc(ds, { k: 'dt', d: -1 });
-  const [hien, chan] = useHienDan(rows, 200);
-  const T = rows.reduce((o, s) => ({ sl: o.sl + s.sl, dt: o.dt + s.dt, sl0: o.sl0 + n0(s.sl0), ton: o.ton + n0(s.ton) }), { sl: 0, dt: 0, sl0: 0, ton: 0 });
-  return (<>
-    <div className="odn-loc">
-      <div className="tss-seg">
-        <button className={cap === 'ma' ? 'on' : ''} onClick={() => setCap('ma')}>Mã chi tiết</button>
-        <button className={cap === 'mau' ? 'on' : ''} onClick={() => setCap('mau')}>Theo mẫu</button>
-      </div>
-      <span className="odn-phu">Gồm mã bán trong kỳ và mã có bán kỳ trước (để so) · bấm phễu ở tiêu đề để lọc cột</span>
-    </div>
-    {thanhLoc}
-    <div className="odn-bang-khung">
-      <table className="odn-bang sch-bang">
-        <thead><tr><th className="g">Ảnh</th>{th('mtc', cap === 'mau' ? 'Mẫu' : 'Mã', '', { lay: (r) => `${r.mtc} ${r.bc}` })}
-          {cap === 'ma' ? th('mau', 'Mẫu') : th('so_ma', 'Số mã', 'g')}{th('ng', 'Ngành', 'g', { lay: (r) => NG[r.ng] || '' })}
-          {th('sale', 'Loại', 'g', { lay: (r) => (r.sale ? 'Sale' : 'Chính') })}{th('gia_tb', 'Giá bán TB', 'g')}
-          {th('sl', 'SL', 'g')}{th('tb', 'TB / ngày', 'g')}{th('sl0', 'So kỳ trước', 'g')}{th('dt', 'Doanh thu', 'g')}
-          {th('so_don', 'Số đơn', 'g')}{th('ton', 'Tồn tại CH', 'g')}{th('lan_cuoi', 'Bán gần nhất', 'g', { lay: (r) => (r.lan_cuoi ? ngayVN(r.lan_cuoi) : '') })}</tr></thead>
-        <tbody>
-          {!hien.length && <tr><td colSpan={13} className="odn-trong">Không có mã nào khớp bộ lọc</td></tr>}
-          {hien.map((s) => (
-            <tr key={s.bc} className="khong-bam">
-              <td className="g"><AnhSp url={s.hinh} ma={s.mtc} co={34} /></td>
-              <td><b>{s.mtc}</b><small className="sch-phu">{cap === 'mau' ? `${s.so_ma} mã` : s.bc}</small></td>
-              <td className={cap === 'ma' ? '' : 'g'}>{cap === 'ma' ? s.mau : s.so_ma}</td><td className="g">{s.ng}</td><td className="g"><ChipLoai sale={s.sale} /></td>
-              <td className="g">{s.gia_tb ? <b>{tien(s.gia_tb)}</b> : '—'}{cap === 'ma' && s.sale && s.gia_goc ? <small className="sch-phu"><s className="sch-goc">{tien(s.gia_goc)}</s></small> : null}</td>
-              <td className="g"><b>{fmt(s.sl)}</b></td><td className="g">{tbN(s.sl, n)}</td>
-              <td className="g">{s.sl || s.sl0 ? <Lech moi={s.sl} cu={s.sl0} /> : '—'}</td>
-              <td className="g">{s.dt ? tien(s.dt) : '—'}</td><td className="g">{s.so_don || '—'}</td><td className="g">{fmt(s.ton)}</td>
-              <td className="g">{s.lan_cuoi ? ngayVN(s.lan_cuoi).slice(0, 5) : '—'}</td>
-            </tr>))}
-        </tbody>
-        <tfoot>
-          <tr><td colSpan={6}><b>Tổng {fmt(rows.length)} {cap === 'mau' ? 'mẫu' : 'mã'}</b></td><td className="g"><b>{fmt(T.sl)}</b></td><td className="g">{tbN(T.sl, n)}</td>
-            <td className="g"><Lech moi={T.sl} cu={T.sl0} /></td><td className="g"><b>{tien(T.dt)}</b></td><td /><td className="g">{fmt(T.ton)}</td><td /></tr>
-          <tr><td colSpan={6}><b>Trung bình / ngày</b></td><td className="g" colSpan={2}>{tbN(T.sl, n)} cái</td><td /><td className="g">{tbTien(T.dt, n)}</td><td colSpan={3} /></tr>
-        </tfoot>
-      </table>
-      {chan}
-    </div>
-  </>);
 }
 
 /* ---------- Đơn bán: từng dòng / theo đơn ---------- */
@@ -659,111 +539,4 @@ function TheoGia({ dongL, spLoc, spMap, n }) {
       {chanM}
     </div>
   </>);
-}
-
-/* ---------- NEW - 3.215.0: thẻ số lượng theo ngành (đầu hồ sơ) ---------- */
-function TheNganh({ g, x, tong, n, cho, chon, bam, xem }) {
-  const chinh = x.sl - x.sl_sale;
-  const wS = x.sl ? (x.sl_sale / x.sl) * 100 : 0;
-  return (
-    <div className={'sc5-ng-the' + (chon ? ' on' : '')} role="button" tabIndex={0} aria-pressed={chon} onClick={bam}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); bam(); } }}
-      title={chon ? `Đang xem riêng ${NG[g]} ở các bảng bên dưới — bấm lần nữa để xem lại tất cả` : `Bấm để xem riêng ${NG[g]} ở các bảng bên dưới`}>
-      <div className="dau"><b>{NG[g]}</b><span>{cho ? '' : tong ? `${pt(x.sl, tong)} số lượng` : '—'}</span></div>
-      <div className="so">
-        <b>{cho ? '…' : fmt(x.sl)}</b><i>cái</i>
-        {!cho && <><em>TB {tbN(x.sl, n)} / ngày</em><Lech moi={x.sl} cu={x.sl0} /></>}
-      </div>
-      <div className="thanh" title={`Hàng sale ${fmt(x.sl_sale)} · hàng chính ${fmt(chinh)}`}><i className="s" style={{ width: wS + '%' }} /><i className="c" style={{ width: (x.sl ? 100 - wS : 0) + '%' }} /></div>
-      <dl>
-        <div><dt><i className="s" />Hàng sale</dt><dd>{fmt(x.sl_sale)}<small>{pt(x.sl_sale, x.sl)}</small></dd></div>
-        <div><dt><i className="c" />Hàng chính</dt><dd>{fmt(chinh)}<small>{pt(chinh, x.sl)}</small></dd></div>
-        <div><dt>Doanh thu</dt><dd>{tien(x.dt)}<small>TB {tbTien(x.dt, n)} / ngày</small></dd></div>
-        <div><dt>Tồn hàng sale</dt><dd>{fmt(x.ton)}<small>{fmt(x.ma_ton)} mã</small></dd></div>
-      </dl>
-      <button type="button" className="xem" onClick={(e) => { e.stopPropagation(); xem(); }}>Xem chi tiết từng mẫu</button>
-    </div>);
-}
-
-/* ---------- NEW - 3.215.0: thẻ Theo ngành — chi tiết số lượng từng mẫu / mã, tách theo ngành ---------- */
-function TheoNganh({ spKy, n, cuon }) {
-  const [cap, setCap] = useState('mau');
-  const ref = useRef({});
-  useEffect(() => {
-    if (!cuon) return;
-    const g = cuon.split('|')[0];
-    setTimeout(() => ref.current[g]?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
-  }, [cuon]);
-  const nhom = ['BH', 'NV', 'PK'].map((g) => ({ g, ds: spKy.filter((s) => s.ng === g) })).filter((x) => x.ds.length);
-  return (<>
-    <div className="odn-loc">
-      <div className="tss-seg">
-        <button className={cap === 'mau' ? 'on' : ''} onClick={() => setCap('mau')}>Theo mẫu</button>
-        <button className={cap === 'ma' ? 'on' : ''} onClick={() => setCap('ma')}>Mã chi tiết</button>
-      </div>
-      <span className="odn-phu">Số lượng bán trong kỳ của từng {cap === 'mau' ? 'mẫu' : 'mã'}, tách riêng mũ bảo hiểm và nón vải · bấm tiêu đề cột để sắp xếp</span>
-    </div>
-    {!nhom.length && <Trong chu="Chưa bán mã nào trong kỳ" />}
-    {nhom.map(({ g, ds }) => <div key={g} ref={(el) => { ref.current[g] = el; }} className="sc5-ngb-khoi"><BangNganh g={g} ds={ds} n={n} cap={cap} /></div>)}
-  </>);
-}
-
-function BangNganh({ g, ds, n, cap }) {
-  const rows0 = useMemo(() => {
-    const coSo = ds.filter((s) => s.sl || n0(s.sl0) || n0(s.ton));
-    if (cap === 'ma') return coSo.map((s) => ({ ...s, sl_s: s.sale ? s.sl : 0, sl_c: s.sale ? 0 : s.sl }));
-    const m = new Map();
-    for (const s of coSo) {
-      const k = s.mau || s.mtc;
-      const x = m.get(k) || { bc: k, mtc: k, hinh: s.hinh, so_ma: 0, sl: 0, sl_s: 0, sl_c: 0, sl0: 0, dt: 0, ton: 0 };
-      x.so_ma += 1; x.sl += s.sl; x.dt += s.dt; x.sl0 += n0(s.sl0); x.ton += n0(s.ton); x.hinh = x.hinh || s.hinh;
-      if (s.sale) x.sl_s += s.sl; else x.sl_c += s.sl;
-      m.set(k, x);
-    }
-    return [...m.values()];
-  }, [ds, cap]);
-  const rows1 = useMemo(() => rows0.map((r) => ({ ...r, tb: r.sl / n })), [rows0, n]);
-  const [rows, th, thanhLoc] = useSapLoc(rows1, { k: 'sl', d: -1 });
-  const T = rows.reduce((o, r) => ({ sl: o.sl + r.sl, s: o.s + r.sl_s, c: o.c + r.sl_c, sl0: o.sl0 + n0(r.sl0), dt: o.dt + r.dt, ton: o.ton + n0(r.ton) }),
-    { sl: 0, s: 0, c: 0, sl0: 0, dt: 0, ton: 0 });
-  const laMau = cap === 'mau';
-  return (
-    <section className={'sch-khung sc5-ngb' + (g === 'PK' ? ' pk' : '')}>
-      <div className="sch-khung-dau sc5-ngb-dau">
-        <b>{NG[g]}</b>
-        <span><b className="so">{fmt(T.sl)}</b> cái · TB {tbN(T.sl, n)} / ngày · hàng sale {fmt(T.s)} · hàng chính {fmt(T.c)} · {fmt(rows.length)} {laMau ? 'mẫu' : 'mã'}</span>
-      </div>
-      {thanhLoc}
-      <div className="odn-bang-khung">
-        <table className="odn-bang sch-bang">
-          <thead><tr>
-            <th className="g">Ảnh</th>{th('mtc', laMau ? 'Mẫu' : 'Mã', '', { lay: (r) => `${r.mtc} ${r.bc}` })}
-            {laMau ? th('so_ma', 'Số mã', 'g') : th('sale', 'Loại', 'g', { lay: (r) => (r.sale ? 'Sale' : 'Chính') })}
-            {th('sl', 'Số lượng', 'g')}{th('tb', 'TB / ngày', 'g')}
-            {th('sl_s', 'Hàng sale', 'g')}{th('sl_c', 'Hàng chính', 'g')}
-            {th('sl0', 'So kỳ trước', 'g')}{th('dt', 'Doanh thu', 'g')}{th('ton', 'Tồn tại CH', 'g')}
-          </tr></thead>
-          <tbody>
-            {!rows.length && <tr><td colSpan={10} className="odn-trong">Không có {laMau ? 'mẫu' : 'mã'} nào khớp bộ lọc</td></tr>}
-            {rows.map((r) => (
-              <tr key={r.bc} className="khong-bam">
-                <td className="g"><AnhSp url={r.hinh} ma={r.mtc} co={34} /></td>
-                <td><b>{r.mtc}</b><small className="sch-phu">{laMau ? `${r.so_ma} mã` : r.bc}</small></td>
-                <td className="g">{laMau ? r.so_ma : <ChipLoai sale={r.sale} />}</td>
-                <td className="g"><b>{r.sl ? fmt(r.sl) : '—'}</b></td><td className="g">{r.sl ? tbN(r.sl, n) : '—'}</td>
-                <td className="g sc5-ngb-s">{r.sl_s ? fmt(r.sl_s) : '—'}</td><td className="g sc5-ngb-c">{r.sl_c ? fmt(r.sl_c) : '—'}</td>
-                <td className="g">{r.sl || r.sl0 ? <Lech moi={r.sl} cu={r.sl0} /> : '—'}</td>
-                <td className="g">{r.dt ? tien(r.dt) : '—'}</td><td className="g">{fmt(r.ton)}</td>
-              </tr>))}
-          </tbody>
-          <tfoot>
-            <tr><td colSpan={3}><b>Tổng {NG[g].toLowerCase()}</b></td><td className="g"><b>{fmt(T.sl)}</b></td><td className="g">{tbN(T.sl, n)}</td>
-              <td className="g sc5-ngb-s"><b>{fmt(T.s)}</b></td><td className="g sc5-ngb-c"><b>{fmt(T.c)}</b></td>
-              <td className="g"><Lech moi={T.sl} cu={T.sl0} /></td><td className="g"><b>{tien(T.dt)}</b></td><td className="g">{fmt(T.ton)}</td></tr>
-            <tr><td colSpan={3}><b>Trung bình / ngày</b></td><td className="g" colSpan={2}>{tbN(T.sl, n)} cái</td>
-              <td className="g">{tbN(T.s, n)}</td><td className="g">{tbN(T.c, n)}</td><td /><td className="g">{tbTien(T.dt, n)}</td><td /></tr>
-          </tfoot>
-        </table>
-      </div>
-    </section>);
 }

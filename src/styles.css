@@ -11174,3 +11174,46 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
 .hs-hb tbody tr.hs-hb-loai.c td i { background: #B8C0CC; }
 .hs-hb tbody tr.hs-hb-ma td:nth-child(2) { padding-left: 22px; }
 .hs-hb td.g { font-variant-numeric: tabular-nums; }
+
+/* NEW - 3.227.0: BẢNG SỐ LƯỢNG THEO NGÀNH — Bảo hiểm / Nón vải (+ Phụ kiện) × Hàng chính / Hàng sale (dùng chung màn Doanh thu + Chi tiết cửa hàng) */
+.nsl { background: #fff; border: 1px solid var(--sc5-vien, #E6E3DC); border-radius: 14px; padding: 14px 16px 12px; }
+.nsl-dau { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.nsl-dau b { font-size: 15px; font-weight: 800; color: var(--ink); }
+.nsl-dau span { font-size: 12px; color: var(--ink-2); }
+.nsl-o { overflow-x: auto; border-radius: 10px; border: 1px solid #EEECE6; }
+.nsl-bang { width: 100%; border-collapse: collapse; min-width: 640px; table-layout: fixed; }
+.nsl-bang col.nsl-c0 { width: 170px; }
+.nsl-bang col.nsl-c4 { width: 22%; }
+.nsl-bang th, .nsl-bang td { padding: 10px 8px; text-align: center; border-bottom: 1px solid #F0EEE8; vertical-align: middle; }
+.nsl-bang thead th { font-size: 12px; font-weight: 700; color: var(--ink-2); background: #F8F7F3; padding: 9px 8px; }
+.nsl-bang thead th i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+.nsl-bang i.s { background: #C2558A; }
+.nsl-bang i.c { background: #B8C0CC; }
+.nsl-bang th.nsl-ten { text-align: left; padding-left: 14px; font-size: 14px; font-weight: 800; color: var(--ink); }
+.nsl-bang thead th.nsl-ten { font-size: 12px; font-weight: 700; color: var(--ink-2); }
+.nsl-bang td b { display: block; font: 800 20px/1.15 var(--font-mono); color: var(--ink); font-variant-numeric: tabular-nums; }
+.nsl-bang td small { display: block; margin-top: 3px; font: 500 11px var(--font-mono); color: #8A93A3; white-space: nowrap; }
+.nsl-bang td.s b { color: #A83E72; }
+.nsl-bang td.nsl-tong { background: #FDF4F8; }
+.nsl-bang td.nsl-tong b { color: var(--magenta); }
+.nsl-bang tr.pk th.nsl-ten, .nsl-bang tr.pk td b, .nsl-bang tr.pk td.nsl-tong b { color: #6B7483; }
+.nsl-bang tr.pk td.nsl-tong { background: #F7F8FA; }
+.nsl-bang tfoot th, .nsl-bang tfoot td { background: #1E5F63; border-bottom: 0; }
+.nsl-bang tfoot th.nsl-ten, .nsl-bang tfoot td b, .nsl-bang tfoot td.s b, .nsl-bang tfoot td.nsl-tong b { color: #fff; }
+.nsl-bang tfoot td small { color: #CFE3E3; }
+.nsl-bang tfoot td.nsl-tong { background: #174D50; }
+.nsl-tl .nsl-thanh { display: block; height: 8px; border-radius: 4px; background: #B8C0CC; overflow: hidden; margin: 0 auto 5px; max-width: 180px; }
+.nsl-tl .nsl-thanh i { display: block; height: 100%; background: #C2558A; }
+.nsl-tl em { font: 700 12px var(--font-mono); font-style: normal; color: var(--ink-2); }
+.nsl-bang tfoot .nsl-tl em { color: #fff; }
+.nsl-bang tfoot .nsl-tl .nsl-thanh { background: #8FB5B6; }
+.nsl-mo { color: #B9C0CB; }
+/* bảng Chỉ số bán hàng: nhóm cột Bảo hiểm / Nón vải */
+.sc5-cs { min-width: 1880px; }
+.sc5-bang.sc5-cs td.sc5-cs-ng small { font-size: 10px; }
+.sc5-bang thead tr.nhom-cot th.sc5-cs-g { color: #1E5F63; font-size: 12px; border-bottom: 2px solid #1E5F63; padding-bottom: 4px; }
+.sc5-bang th.sc5-cs-g1, .sc5-bang td.sc5-cs-g1 { border-left: 2px solid #E3E0D8; }
+.sc5-bang td.sc5-cs-s { color: #A83E72; }
+.sc5-bang th.sc5-cs-s button { color: #A83E72; }
+@media (max-width: 700px) { .nsl { padding: 12px 10px 10px; } .nsl-bang td b { font-size: 17px; } .nsl-bang col.nsl-c0 { width: 112px; } .nsl-bang th.nsl-ten { font-size: 13px; padding-left: 10px; } }
+@media print { .nsl { break-inside: avoid; } }
