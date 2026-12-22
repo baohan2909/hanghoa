@@ -22,7 +22,7 @@ const fmtLuc = (t) => {
   return d.toLocaleDateString('vi-VN') + ' ' + d.toTimeString().slice(0, 5);
 };
 const manTen = { xinhang: 'Đề nghị hàng', giamsat: 'Thiếu hàng', vandon: 'Vận đơn',
-  chiamoi: 'Chia hàng mới', dacbiet: 'Hàng đặc biệt', online: 'Theo dõi online',
+  chiamoi: 'Chia hàng mới', dacbiet: 'Phân nhóm hàng', online: 'Theo dõi online',
   kho: 'Kho tổng', baocao: 'Báo cáo', thamso: 'Tham số', duyet: 'Điều phối' };
 
 export default function TheoDoiOnline() {

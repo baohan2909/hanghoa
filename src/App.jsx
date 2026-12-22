@@ -15,7 +15,7 @@ const Dashboard = lazy(() => import('./screens/Dashboard.jsx'));
 const Lich = lazy(() => import('./screens/Lich.jsx'));
 const DauTruong = lazy(() => import('./screens/DauTruong.jsx'));
 const GiamSat = lazy(() => import('./screens/GiamSat.jsx'));
-const DacBiet = lazy(() => import('./screens/DacBiet.jsx'));
+const PhanNhomHang = lazy(() => import('./screens/PhanNhomHang.jsx'));   // NEW - 3.229.0: thay Hàng đặc biệt (SQL 373)
 const TheoDoiOnline = lazy(() => import('./screens/TheoDoiOnline.jsx'));
 const VanDon = lazy(() => import('./screens/VanDon.jsx'));
 const ThamSo = lazy(() => import('./screens/ThamSo.jsx'));
@@ -65,6 +65,7 @@ export const MENU = [   // NEW - 3.187.0: export để Nhật ký Quản Trị �
     { id: 'doisale',   ten: 'Chia hàng đội sale', Ic: IcTeam,  roles: ['DIEU_PHOI', 'ADMIN'] },
     { id: 'chiaonline', ten: 'Chia hàng online', Ic: IcChiaOnl, roles: ['DIEU_PHOI', 'ADMIN'] },   // NEW - 3.157
     { id: 'chiasale',  ten: 'Chia hàng cửa hàng sale', Ic: IcTag, roles: ['DIEU_PHOI', 'ADMIN'] },   // NEW - 3.206.0 (SQL 344)
+    { id: 'dacbiet',   ten: 'Phân nhóm hàng', Ic: IcBox,   roles: ['DIEU_PHOI', 'ADMIN'] },   // NEW - 3.229.0: thay Hàng đặc biệt — mỗi mã chia cho Cửa hàng / Đội sale / Cửa hàng sale
   ]},
   { nhom: 'KHO & ĐƠN', items: [
     { id: 'kho',       ten: 'Kho tổng',       Ic: IcBox,   roles: ['KHO', 'DIEU_PHOI', 'ADMIN'] },
@@ -97,7 +98,6 @@ export const MENU = [   // NEW - 3.187.0: export để Nhật ký Quản Trị �
   ]},
   { nhom: 'CẤU HÌNH', items: [
     { id: 'lich',      ten: 'Lịch đề nghị',   Ic: IcClock, roles: ['DIEU_PHOI', 'ADMIN'] },
-    { id: 'dacbiet',   ten: 'Hàng đặc biệt', Ic: IcBox,   roles: ['DIEU_PHOI', 'ADMIN'] },
     { id: 'online',    ten: 'Theo dõi online', Ic: IcPulse, roles: ['ADMIN'] },
     { id: 'doisoat',   ten: 'Đối soát',       Ic: IcAlert, roles: ['ADMIN'] },
     { id: 'taikhoan',  ten: 'Quản lý tài khoản', Ic: IcTeam, roles: ['ADMIN'] },   // NEW - 3.198.0 (SQL 336)
@@ -346,7 +346,7 @@ export default function App() {
   if (baoTri?.khoa) return <ManBaoTri bt={baoTri} user={user} onKiem={hoiBaoTri} dangXuat={dangXuat} />;
 
   const Screen = { dashboard: Dashboard, xinhang: XinHang, duyet: Duyet, kho: Kho, lich: Lich, dautruong: DauTruong,
-    giamsat: GiamSat, chiamoi: ChiaHangMoi, doisale: DoiSale, chiasale: ChiaSale, chiahang: ChiaHangMoi, dacbiet: DacBiet, online: TheoDoiOnline, vandon: VanDon, thamso: ThamSo, doisoat: DoiSoat, ycdp: YeuCauDieuPhoi, chatluong: ChatLuongDN, dieuhanh: PhongDieuHanh, baocaotg: BaoCaoTelegram, odoo: OdooDon, tiktok: TikTokShop, banonline: BanOnline, tonkd: TonKho, huongdan: HuongDan, chiaonline: ChiaOnline, baocaohh: BaoCaoHH, inbcch: InBaoCaoCH, phieunhap: DoiSoatKhoNhanh, ttlienhe: DonTikTokLienHe, salech: SaleCuaHang, quantri: QuanTri, taikhoan: QuanLyTaiKhoan, canhbao: TrungTamCanhBao, hotro247: HoTro247 }[tab]
+    giamsat: GiamSat, chiamoi: ChiaHangMoi, doisale: DoiSale, chiasale: ChiaSale, chiahang: ChiaHangMoi, dacbiet: PhanNhomHang, online: TheoDoiOnline, vandon: VanDon, thamso: ThamSo, doisoat: DoiSoat, ycdp: YeuCauDieuPhoi, chatluong: ChatLuongDN, dieuhanh: PhongDieuHanh, baocaotg: BaoCaoTelegram, odoo: OdooDon, tiktok: TikTokShop, banonline: BanOnline, tonkd: TonKho, huongdan: HuongDan, chiaonline: ChiaOnline, baocaohh: BaoCaoHH, inbcch: InBaoCaoCH, phieunhap: DoiSoatKhoNhanh, ttlienhe: DonTikTokLienHe, salech: SaleCuaHang, quantri: QuanTri, taikhoan: QuanLyTaiKhoan, canhbao: TrungTamCanhBao, hotro247: HoTro247 }[tab]
     || (user.vai_tro === 'KHO' ? Kho : XinHang);
   const tabDem = user.vai_tro === 'KHO' ? 'kho' : 'duyet';
   const chonTab = (id) => { setTab(id); setMoMenu(false); };

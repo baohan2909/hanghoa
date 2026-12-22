@@ -129,7 +129,7 @@ export default function DsChiaMoi({ dsDoi, ts }) {
       w: Object.fromEntries(w.map((x) => [x.k, x.w])) };
   };
   const chiaMa = (bc, im) => {
-    if (spMap[bc]?.thu_hoi) { if (!im) baoToast(`${spMap[bc].ma_tham_chieu}: mã THU HỒI đội sale (Hàng đặc biệt) — không chia tự động`); return false; }
+    if (spMap[bc]?.thu_hoi) { if (!im) baoToast(`${spMap[bc].ma_tham_chieu}: mã THU HỒI đội sale (Phân nhóm hàng) — không chia tự động`); return false; }
     const kh = keHoach(bc);
     if (!kh) return;
     if (!kh.tong) { if (!im) baoToast('Nhập Tổng SL trước khi chia'); return false; }

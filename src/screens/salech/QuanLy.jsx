@@ -150,8 +150,6 @@ const LOC_SP = [['', 'Tất cả'], ['kho', 'Kho tổng còn hàng'], ['het', 'K
 function QlSanPham({ d, lam }) {
   const [q, setQ] = useState('');
   const [loc, setLoc] = useState('');
-  const [dan, setDan] = useState('');
-  const [kqDan, setKqDan] = useState(null);
   const [sx, setSx] = useState({ k: 'mtc', tang: true });
   const [gioi, setGioi] = useState(200);
   const dem = useMemo(() => ({ '': d.ds_sp.length, kho: d.ds_sp.filter((r) => r.kho > 0).length, het: d.ds_sp.filter((r) => r.dm && !r.kho).length,
@@ -162,26 +160,12 @@ function QlSanPham({ d, lam }) {
       && (!k || [r.bc, r.sku, r.mtc, r.ma_me].some((x) => String(x || '').toUpperCase().includes(k))));
   }, [d, q, loc]);
   const dong = sapXep(ds, sx, { mtc: (r) => r.mtc, ma_me: (r) => r.ma_me || '', nganh: (r) => r.nganh || '', ngay: (r) => r.ngay || '' });
-  const themDan = async () => {
-    const ds2 = dan.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => {
-      const p = l.split(/\t|;|,(?=\s*\d)|\s{2,}|\s+(?=\d[\d.\s]*$)/).map((x) => x.trim()).filter(Boolean);
-      return { ma: p[0], gia: p[1] || '', gia_goc: p[2] || '' };
-    }).filter((x) => x.ma && !/^(barcode|mã|ma|sku)/i.test(x.ma));
-    if (!ds2.length) return;
-    const kq = await lam('them_sp', { ds: ds2 }, (x) => `Đã thêm ${fmt(x?.them)} mã, cập nhật giá ${fmt(x?.sua)} mã${x?.khong?.length ? ` · ${x.khong.length} dòng chưa nhận` : ''}`);
-    if (kq) { setKqDan(kq); if (!kq.khong?.length) setDan(''); }
-  };
   return (<>
-    <section className="sc5-khung">
-      <div className="sc5-khung-dau"><h2>Thêm mã hoặc cập nhật giá sale</h2></div>
-      <textarea className="sc5-dan-o" value={dan} onChange={(e) => setDan(e.target.value)}
-        placeholder={'Dán từ Excel — mỗi dòng: mã (barcode, SKU hoặc mã tham chiếu) · giá sale · giá gốc (không bắt buộc)\n2240000233024\t400000\nNS008ATG-XM156-XL\t250000\t650000'} />
-      <div className="sc5-form-chan">
-        <button className="btn btn-ai" disabled={!dan.trim()} onClick={themDan}>Thêm và cập nhật giá</button>
-        <span className="sc5-ghi">Mã đã có trong chiến dịch sẽ được cập nhật giá. Mã phải có trong danh mục sản phẩm.</span>
-      </div>
-      {kqDan?.khong?.length > 0 && <div className="odn-bao vang"><b>{kqDan.khong.length} dòng chưa nhận</b>
-        <code>{kqDan.khong.slice(0, 30).map((x) => `${x.ma}: ${x.ly_do}`).join('\n')}{kqDan.khong.length > 30 ? '\n…' : ''}</code></div>}
+    {/* NEW - 3.229.0: thêm / gỡ / đổi giá mã sale làm ở 1 chỗ duy nhất — màn Phân nhóm hàng (SQL 373) */}
+    <section className="sc5-khung sc5-pnh-moi">
+      <div><b>Thêm, gỡ mã hoặc đổi giá sale: làm ở màn Phân nhóm hàng</b>
+        <span>Mỗi mã chọn được chia cho Cửa hàng · Đội sale · Cửa hàng sale ở cùng 1 chỗ — dán từ Excel (mã vạch, SKU, mã hoặc mẫu + giá sale), sửa trên dòng, có nhật ký.</span></div>
+      <button className="btn btn-ai" onClick={() => { try { sessionStorage.setItem('pnh-loc', 'chs'); } catch { /* bỏ qua */ } window.dispatchEvent(new CustomEvent('ns-chon-tab', { detail: 'dacbiet' })); }}>Mở Phân nhóm hàng</button>
     </section>
 
     <section className="sc5-khung">
@@ -197,15 +181,15 @@ function QlSanPham({ d, lam }) {
       </div>
       <div className="sc5-bang-o keo">
         <table className="sc5-bang sc5-qlsp">
-          <colgroup><col className="c-ma" /><col /><col /><col /><col /><col /><col /><col /><col /><col className="c-go" /></colgroup>
+          <colgroup><col className="c-ma" /><col /><col /><col /><col /><col /><col /><col /><col /></colgroup>
           <thead><tr>
             <Th k="mtc" sx={sx} onSx={setSx} trai cls="dinh d0">Mã</Th><Th k="ma_me" sx={sx} onSx={setSx} trai>Mẫu</Th><Th k="nganh" sx={sx} onSx={setSx}>Ngành</Th>
             <Th k="gia_goc" sx={sx} onSx={setSx}>Giá gốc</Th><Th k="gia" sx={sx} onSx={setSx}>Giá sale</Th><Th k="ngay" sx={sx} onSx={setSx}>Áp dụng từ</Th>
             <Th k="th" sx={sx} onSx={setSx} title="Mã đang thu hồi: cửa hàng ngoài chiến dịch bị khóa, cửa hàng sale được đề nghị">Thu hồi</Th>
-            <Th k="kho" sx={sx} onSx={setSx}>Kho tổng</Th><Th k="ton_ch" sx={sx} onSx={setSx}>Tồn tại cửa hàng sale</Th><th />
+            <Th k="kho" sx={sx} onSx={setSx}>Kho tổng</Th><Th k="ton_ch" sx={sx} onSx={setSx}>Tồn tại cửa hàng sale</Th>
           </tr></thead>
           <tbody>
-            {!dong.length && <tr><td colSpan={10} className="sc5-trong">Không có mã nào khớp.</td></tr>}
+            {!dong.length && <tr><td colSpan={9} className="sc5-trong">Không có mã nào khớp.</td></tr>}
             {dong.slice(0, gioi).map((r) => (
               <tr key={r.bc} className="khong-bam">
                 <td className="trai ten dinh d0"><b>{r.mtc}</b><small>{r.bc}{!r.dm && <em className="do"> · không có trong danh mục</em>}</small></td>
@@ -214,11 +198,10 @@ function QlSanPham({ d, lam }) {
                 <td>{r.th ? <span className="sc5-the-so cam">Thu hồi</span> : <span className="sc5-mo">—</span>}</td>
                 <td className="so">{r.kho ? fmt(r.kho) : <span className="sc5-mo">0</span>}</td>
                 <td className="so">{r.ton_ch ? <>{fmt(r.ton_ch)}<small className="sc5-phu">{r.so_ch} cửa hàng</small></> : <span className="sc5-mo">—</span>}</td>
-                <td><NutGo onGo={() => lam('bo_sp', { ds: [r.bc] }, `Đã gỡ ${r.mtc} khỏi chiến dịch`)} /></td>
               </tr>))}
           </tbody>
           <tfoot><tr><td className="trai" colSpan={7}><b>{fmt(dong.length)} mã</b></td><td className="so">{fmt(dong.reduce((s, r) => s + (r.kho || 0), 0))}</td>
-            <td className="so">{fmt(dong.reduce((s, r) => s + (r.ton_ch || 0), 0))}</td><td /></tr></tfoot>
+            <td className="so">{fmt(dong.reduce((s, r) => s + (r.ton_ch || 0), 0))}</td></tr></tfoot>
         </table>
       </div>
       {dong.length > gioi && <div className="sc5-them"><button className="sc5-nut phu" onClick={() => setGioi((g) => g + 300)}>Xem thêm {fmt(Math.min(300, dong.length - gioi))} mã</button></div>}
