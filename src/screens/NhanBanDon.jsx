@@ -262,7 +262,7 @@ export default function NhanBanDon({ id, odoo, onDong, onXong }) {
                 {chon.slice(0, 8).map((m) => (
                   <span key={m} className="nbd-chip">{tenGon(chMap.get(m)?.ten || m)}<button type="button" onClick={() => tick(m)} aria-label={'Bỏ ' + m}>×</button></span>))}
                 {chon.length > 8 && <span className="nbd-phu">và {fmt(chon.length - 8)} nơi khác</span>}
-              </> : <span className="nbd-phu">Chưa chọn nơi nhận nào — mỗi nơi nhận là 1 đơn, số lượng mặc định y như phiếu gốc</span>}
+              </> : <span className="nbd-phu">Chưa chọn nơi nhận nào — mỗi nơi nhận là 1 đơn, số lượng mặc định theo phiếu gốc</span>}
             </div>
             <button type="button" className="btn btn-ai" disabled={!chon.length} onClick={() => setBuoc('sua')}>Tiếp: điều chỉnh số lượng</button>
           </footer>

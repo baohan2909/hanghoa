@@ -11439,7 +11439,7 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
 .odn-nb:hover { background: rgba(63,182,168,.1); opacity: 1; }
 .odn-nb:focus-visible { outline: 2px solid #3FB6A8; outline-offset: 2px; }
 
-/* NEW - 3.236.0: Chia hàng sale — nhân bản cột (nút ⧉ trên đầu cột + thanh hỏi "Chia y chang") */
+/* NEW - 3.236.0: Chia hàng sale — nhân bản cột (nút ⧉ trên đầu cột + thanh hỏi "Nhân bản số lượng từ …") */
 .cs-bang .c-ch .nb { position: absolute; top: 2px; right: 22px; width: 18px; height: 18px; border: 0; border-radius: 5px; background: transparent;
   color: #8A94A8; font-size: 12px; line-height: 1; cursor: pointer; opacity: 0; }
 .cs-bang .c-ch:hover .nb, .cs-bang .c-ch .nb:focus-visible { opacity: 1; }
