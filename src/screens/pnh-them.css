@@ -1,0 +1,31 @@
+/* =====================================================================================
+   NEW - 377 (SQL 377): PHÂN NHÓM HÀNG — 4 nhóm sale theo danh sách sale mới (ds_sale)
+   Tiền tố .pnh2- · nạp kèm màn PhanNhomHang (không đụng styles.css)
+   Nhãn nhóm sale (cột "Nhóm hàng sale"): CH = teal #1E5F63 / #EEF6F5 · ĐB = vàng #8A5A00 / #FFF4E0 · Sale = hồng #B8156A / #FCEAF3
+   Nhãn "DS đội": xám trung tính #59626F / #EEF0F2 — chỉ để biết, đội sale vẫn chia theo luật cũ
+   ===================================================================================== */
+.pnh-bang col.pnh2-c-sale { width: 150px; }
+.pnh2-o { display: inline-flex; align-items: center; gap: 5px; flex-wrap: nowrap; }
+.pnh2-cham { font-style: normal; font-size: 9.5px; font-weight: 700; line-height: 16px; height: 16px; padding: 0 5px; border-radius: 4px;
+  background: #EEF0F2; color: #59626F; white-space: nowrap; }
+.pnh2-nhom { display: inline-flex; align-items: center; gap: 4px; }
+.pnh2-n { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 11px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.pnh2-n.cs { background: #EEF6F5; color: #1E5F63; box-shadow: inset 0 0 0 1px #CFE3E0; }
+.pnh2-n.db { background: #FFF4E0; color: #8A5A00; box-shadow: inset 0 0 0 1px #F0D49C; }
+.pnh2-n.sch { background: #FCEAF3; color: #B8156A; box-shadow: inset 0 0 0 1px #F1BFD8; }
+/* ngăn sửa: khối Hàng sale */
+.pnh-n-nhom h4 .pnh2-ghi { margin-left: 8px; font-size: 11px; font-weight: 500; color: #8A93A3; }
+.pnh2-khoi { display: flex; flex-direction: column; gap: 14px; padding: 12px 12px 14px; border: 1px solid #ECEAE4; border-radius: 12px; background: #FCFBF8; }
+.pnh2-khoi-dau { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.pnh2-khoi-dau b { font-size: 13.5px; font-weight: 800; color: var(--ink); }
+.pnh2-khoi-dau span { font-size: 11.5px; color: #8A93A3; }
+.pnh2-khoi .pnh-n-op button { min-height: 46px; padding: 7px 11px; }
+.pnh2-khoi .pnh-n-op button:not(.on) { background: #fff; }
+.pnh-n-gia.pnh2-gia { margin-top: 0; padding-top: 12px; border-top: 1px dashed #E3E0D8; }
+/* nhật ký: 2 nhóm mới */
+.pnh-nk-nhom.ds_sale { background: #EEF0F2; color: #3D4652; }
+.pnh-nk-nhom.nhom_ch { background: #FFF4E0; color: #8A5A00; }
+@media (max-width: 1100px) { .pnh-bang col.pnh2-c-sale { width: 128px; } .pnh2-n { padding: 0 6px; } }
+/* thẻ lọc: 9 thẻ — lưới đều cột, không kéo giãn thẻ lẻ cuối hàng */
+.pnh .the-hang.pnh-the { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.pnh .pnh-the .the-g { min-width: 0; width: auto; }

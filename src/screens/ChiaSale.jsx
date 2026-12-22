@@ -1,5 +1,9 @@
 // =====================================================================================================
-// NEW - 3.206.0: CHIA HÀNG CỬA HÀNG SALE (SQL 344)
+// NEW - 3.206.0: CHIA HÀNG CỬA HÀNG SALE (SQL 344) · 3.233.0 (SQL 376): đổi thành "CHIA HÀNG SALE" theo NHÓM CỬA HÀNG
+//   Ô tìm cửa hàng / đội đầu màn tự nhận nhóm (fn_nhom_ch_nhe): Cửa hàng sale (cột SALE CH) · Cửa hàng chính + sale (cột CỬA HÀNG CHÍNH + SALE)
+//   · Điểm bán chính + sale (cột ĐIỂM BÁN CHÍNH + SALE) → bảng chia chỉ có mã được phép của nhóm đó (fn_chia_sale_nhom) · Đội sale → mở Chia hàng
+//   đội sale (giữ luật cũ) · nhóm chính + sale có nút Hàng chính → Chia hàng mới (mọi mã trừ thu hồi). Mỗi nhóm giữ riêng cột + số đang chia.
+//   Máy chủ kiểm lần cuối khi tạo đơn (fn_odoo_chuan_bi, màn chia_sale): mã ngoài danh sách của nhóm nơi nhận → chặn. Thẻ Quản lý: nạp danh sách + gán nhóm.
 //   Bảng chia: mỗi SẢN PHẨM 1 hàng ngang (STT · hình · mã · tên · tồn khả dụng kho sale · tổng chia · còn lại) — khối này CỐ ĐỊNH bên trái,
 //   mỗi CỬA HÀNG 1 cột dọc (chỉ phần cột cửa hàng cuộn ngang khi nhiều). Sản phẩm xếp tồn nhiều → ít.
 //   Cửa hàng: danh sách cửa hàng sale (Sale cửa hàng › Quản lý) — chọn 5 / 7 / 10… cửa hàng để chia; bổ sung cửa hàng mới ngay tại đây.
@@ -27,13 +31,21 @@ import { sb } from '../lib/supabase.js';
 import { useApp } from '../App.jsx';
 import { useOdooCfg, moOdoo, gomDon } from '../lib/odoo.js';
 import { Sel, isoVN } from '../lib/ui.jsx';
-import { IcRefresh, IcGuiLen, IcAlert, IcLoc, IcMoRong, IcThuNho } from '../lib/icons.jsx';
+import { IcRefresh, IcGuiLen, IcAlert, IcLoc, IcMoRong, IcThuNho, IcSearch } from '../lib/icons.jsx';
 import { boLocSo, boLocChu, ThCot, soSanh } from './DsLocCot.jsx';
 import { NHOM_SALE, tenNhomSale, napNhomSale } from './salech/chung.jsx';
+import { datMo } from '../lib/sttCau.js';   // NEW - 3.233.0: mở Chia hàng đội sale đúng đội
 
 const LS = 'ns_chia_sale_v1';
-const docLs = () => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch { return {}; } };
-const ghiLs = (o) => { try { localStorage.setItem(LS, JSON.stringify(o)); } catch { /* bỏ qua */ } };
+const docLs = (k = LS) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
+const ghiLs = (k, o) => { try { localStorage.setItem(k, JSON.stringify(o)); } catch { /* bỏ qua */ } };
+// NEW - 3.233.0: NHÓM CỬA HÀNG (SQL 376)
+export const NHOM_CH = { SALE: ['Cửa hàng sale', 'cửa hàng sale'], CH_CS: ['Cửa hàng chính + sale', 'cửa hàng'], DB_CS: ['Điểm bán chính + sale', 'điểm bán'],
+  DOI: ['Đội sale', 'đội'], CHINH: ['Chỉ hàng chính', 'cửa hàng'] };
+const NHOM_CHIA = ['SALE', 'CH_CS', 'DB_CS'];
+const COT_FILE = { SALE: 'SALE CH', CH_CS: 'CỬA HÀNG CHÍNH + SALE', DB_CS: 'ĐIỂM BÁN CHÍNH + SALE' };
+const moTab = (t) => window.dispatchEvent(new CustomEvent('ns-chon-tab', { detail: t }));
+const QuanLySale = lazy(() => import('./chiasale/QuanLySale.jsx'));
 const fmt = (n) => Number(n || 0).toLocaleString('vi-VN');
 const fmt1 = (n) => Number(n || 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 });
 const ngayVN = (s) => (s ? String(s).slice(8, 10) + '/' + String(s).slice(5, 7) : '');
@@ -64,10 +76,13 @@ const locChu = (chuoi) => {
 };
 const tinhCua = (t) => (String(t || '').match(/^([A-ZĐ]{3})\s/) || [])[1] || '';
 
-export default function ChiaSale() {
+function BangChia({ nhom: nhomCh, thanhNhom, themMa, daThem }) {
   const { user, baoToast } = useApp();
   const odoo = useOdooCfg(user);
-  const ls0 = useMemo(docLs, []);
+  const lsKey = LS + (nhomCh === 'SALE' ? '' : '_' + nhomCh);   // NEW - 3.233.0: mỗi nhóm giữ riêng cột + số đang chia
+  const khoaCot = 'chia_sale.cot' + (nhomCh === 'SALE' ? '' : '.' + nhomCh);
+  const [tenNhom, donVi] = NHOM_CH[nhomCh] || NHOM_CH.SALE;
+  const ls0 = useMemo(() => docLs(lsKey), [lsKey]);
   const [d, setD] = useState(null);
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState('');
@@ -82,25 +97,25 @@ export default function ChiaSale() {
   const [mau, setMau] = useState(loc0.mau || '');                    // chọn 1 mẫu
   const [thu, setThu] = useState(loc0.thu || []);                    // mẫu đang thu gọn
   const [tc, setTc] = useState(loc0.tc === undefined ? null : loc0.tc); // cửa hàng tham chiếu: null = cột đầu tiên · '' = ẩn · '*' = cộng các cột
-  const [ky, setKy] = useState(loc0.ky || { k: 'tk', tu: '', den: '' }); // kỳ số bán: tk (từ triển khai) · 7 · 14 · 30 · tuy
+  const [ky, setKy] = useState(() => { const k0 = loc0.ky || { k: 'tk', tu: '', den: '' }; return nhomCh !== 'SALE' && k0.k === 'tk' ? { ...k0, k: 30 } : k0; }); // kỳ số bán: tk (từ triển khai) · 7 · 14 · 30 · tuy — NEW - 3.233.0: nhóm chính + sale không có ngày triển khai → mặc định 30 ngày
   const [ban, setBan] = useState(null);                              // { den, ch: { ma: { tu, den, n, b: Map(barcode → số bán), t } } }
   const [dangBan, setDangBan] = useState(false);
   const [moChon, setMoChon] = useState(false);
   const [keo, setKeo] = useState(null);   // NEW - 3.214.0: { tu: cột đang kéo, den: cột đang trỏ, ben: 'trai' | 'phai' }
   const [dien, setDien] = useState({ kieu: 'moi', n: 1, max: 3, x: 14 });
-  const [xem, setXem] = useState(loc0.xem === 'don' ? 'don' : 'chia');   // NEW - 3.210.3: chia | don (đơn đã gửi)
+  const [xem, setXem] = useState(['don', 'ql'].includes(loc0.xem) ? loc0.xem : 'chia');   // NEW - 3.233.0: + ql (Quản lý danh sách & nhóm)   // NEW - 3.210.3: chia | don (đơn đã gửi)
   const lan = useRef(0);
 
   const tai = useCallback(async () => {
     const l = ++lan.current; setDang(true); setLoi('');
-    const { data, error } = await sb.rpc('fn_chia_sale_du_lieu', { p_token: user.token, p_chien_dich: 1 });
+    const { data, error } = await sb.rpc('fn_chia_sale_nhom', { p_token: user.token, p_nhom: nhomCh });   // NEW - 3.233.0 (SQL 376)
     if (l !== lan.current) return;
     setDang(false);
-    if (error) { setLoi(/could not find|PGRST202/i.test(error.message || '') ? 'Máy chủ chưa cập nhật phần chia hàng cửa hàng sale' : error.message); return; }
-    napNhomSale(data?.nhom_ds); setD(data);
-  }, [user.token]);
+    if (error) { setLoi(/could not find|PGRST202/i.test(error.message || '') ? 'Máy chủ chưa cập nhật phần chia hàng sale' : error.message); return; }
+    if (data?.nhom_ds) napNhomSale(data.nhom_ds); setD(data);
+  }, [user.token, nhomCh]);
   useEffect(() => { tai(); }, [tai]);
-  useEffect(() => { ghiLs({ chon, sl }); }, [chon, sl]);
+  useEffect(() => { ghiLs(lsKey, { chon, sl }); }, [lsKey, chon, sl]);
   useEffect(() => { try { localStorage.setItem(LS_LOC, JSON.stringify({ ng, sx, sapCot, locCot, nhanh, mau, thu, tc, ky, xem })); } catch { /* bỏ qua */ } }, [ng, sx, sapCot, locCot, nhanh, mau, thu, tc, ky, xem]);
 
   // ----- dữ liệu -----
@@ -160,7 +175,7 @@ export default function ChiaSale() {
     return { b, tb: n ? b / n : 0, t: tonCua(tcHieu, p), v: tonCh[tcHieu]?.ve[p.i] || 0 };
   }, [tcHieu, cot, banCua, tonCua, ban, tonCh]);
   const tcInfo = tcHieu && tcHieu !== '*' ? ban?.ch[tcHieu] : null;
-  const KY = [['tk', 'Từ triển khai'], [7, '7 ngày'], [14, '14 ngày'], [30, '30 ngày'], ['tuy', 'Tùy chọn']];
+  const KY = [...(nhomCh === 'SALE' ? [['tk', 'Từ triển khai']] : []), [7, '7 ngày'], [14, '14 ngày'], [30, '30 ngày'], ['tuy', 'Tùy chọn']];   // NEW - 3.233.0
   const kyNgan = { tk: 'từ TK', 7: '7 ngày', 14: '14 ngày', 30: '30 ngày', tuy: 'tùy chọn' }[ky.k];
 
   // ----- NEW - 3.209.0: GIỮ NHÁP (nhiều người cùng chia) -----
@@ -201,7 +216,7 @@ export default function ChiaSale() {
   const [daTaiCot, setDaTaiCot] = useState(false);
   useEffect(() => {
     let huy = false;
-    sb.rpc('fn_cai_dat_lay', { p_token: user.token, p_khoa: 'chia_sale.cot' }).then(({ data, error }) => {
+    sb.rpc('fn_cai_dat_lay', { p_token: user.token, p_khoa: khoaCot }).then(({ data, error }) => {
       if (huy) return;
       const sv = !error && Array.isArray(data?.gia_tri) ? data.gia_tri.filter((m) => typeof m === 'string') : null;
       if (sv) {
@@ -214,16 +229,24 @@ export default function ChiaSale() {
       setDaTaiCot(true);
     });
     return () => { huy = true; };
-  }, [user.token]);
+  }, [user.token, khoaCot]);
   useEffect(() => {
     if (!daTaiCot) return undefined;
     const s = JSON.stringify(chon);
     if (s === cotSv.current) return undefined;
     const h = setTimeout(() => {
-      sb.rpc('fn_cai_dat_luu', { p_token: user.token, p_khoa: 'chia_sale.cot', p_gia_tri: chon }).then(({ error }) => { if (!error) cotSv.current = s; });
+      sb.rpc('fn_cai_dat_luu', { p_token: user.token, p_khoa: khoaCot, p_gia_tri: chon }).then(({ error }) => { if (!error) cotSv.current = s; });
     }, 700);
     return () => clearTimeout(h);
-  }, [chon, daTaiCot, user.token]);
+  }, [chon, daTaiCot, user.token, khoaCot]);
+  // NEW - 3.233.0: chọn cửa hàng ở ô tìm đầu màn → tự thêm vào cột (sau khi đã nạp cột theo tài khoản)
+  useEffect(() => {
+    if (!themMa || !d || !daTaiCot) return;
+    const c0 = chMap[themMa];
+    if (c0) { setChon((c) => (c.includes(themMa) ? c : [...c, themMa])); baoToast(`${c0.ten} — nhóm ${tenNhom}: đã thêm vào bảng chia`); }
+    else baoToast(`${themMa} không nằm trong danh sách ${donVi} đang hoạt động của nhóm ${tenNhom}`);
+    if (daThem) daThem();
+  }, [themMa, d, daTaiCot]);   // eslint-disable-line react-hooks/exhaustive-deps
   const doiCho = (tu, den, ben) => {
     if (!tu || !den || tu === den) return;
     setChon((c) => { const a = c.filter((x) => x !== tu); let i = a.indexOf(den); if (i < 0) return c; if (ben === 'phai') i += 1; a.splice(i, 0, tu); return a; });
@@ -441,9 +464,9 @@ export default function ChiaSale() {
     if (!dong.length) { baoToast('Chưa nhập số lượng nào'); return; }
     if (vuot.length && !window.confirm(`⚠ ${vuot.length} mã chia VƯỢT phần còn được chia ở kho sale:\n\n${vuot.slice(0, 12).map((p) => `• ${p.ma}: chia ${fmt(tongSp(p.barcode))}, còn được chia ${fmt(duoc(p))}${khacCua(p) ? ` (tồn ${fmt(p.ton)} − người khác đang chia ${fmt(khacCua(p))})` : ''}`).join('\n')}${vuot.length > 12 ? `\n… và ${vuot.length - 12} mã khác` : ''}\n\nVẫn mở hộp tạo đơn? (máy chủ sẽ hỏi lại các đơn vượt tồn)`)) return;
     const nguon = 'CHIA_SALE_' + isoVN().replace(/-/g, '') + '_' + new Date().toTimeString().slice(0, 5).replace(':', '');
-    const don = gomDon(dong, { prefix: 'HS', tai_lieu_nguon: nguon, ghi_chu: 'Chia hàng cửa hàng sale' });
+    const don = gomDon(dong, { prefix: 'HS', tai_lieu_nguon: nguon, ghi_chu: 'Chia hàng sale · ' + tenNhom });
     moOdoo({
-      tieuDe: `Chia hàng cửa hàng sale — ${don.length} đơn · ${fmt(tongTat)} sản phẩm`, man: 'chia_sale', lyDo: 'Hàng sales', don,
+      tieuDe: `Chia hàng sale · ${tenNhom} — ${don.length} đơn · ${fmt(tongTat)} sản phẩm`, man: 'chia_sale', lyDo: 'Hàng sales', don,
       canh: vuot.length ? [`${vuot.length} mã chia vượt tồn khả dụng kho sale — kiểm lại trước khi gửi`] : [],
       onExcel: () => xuatExcel(dong),
       onThanhCong: (ok) => {
@@ -476,16 +499,17 @@ export default function ChiaSale() {
     <div className="cs" onPointerDown={() => { thaoTac.current = Date.now(); }} onKeyDown={() => { thaoTac.current = Date.now(); }}>
       <div className="cmdbar cs-dau">
         <div className="cmd-title">
-          <h2>Chia hàng cửa hàng sale</h2>
+          <h2>Chia hàng sale</h2>
           <p>{d ? <>{fmt(sp.filter((p) => p.ton > 0 && p.ng !== 'PK').length)} mã sale còn tồn · kho {d.kho.BH} (mũ bảo hiểm) · {d.kho.NV} (nón vải)
             {d.kho.PK ? ` · ${d.kho.PK} (phụ kiện, ${fmt(sp.filter((p) => p.ton > 0 && p.ng === 'PK').length)} mã còn tồn)` : ''}{' '}
             {sp.some((p) => p.ton <= 0 && p.tc > 0) ? `· ${fmt(sp.filter((p) => p.ton <= 0 && p.tc > 0).length)} mã còn ở kho chính, chưa về kho sale (chia trước được) ` : ''}
-            · {fmt(dsCh.length)} cửa hàng sale{gioTon ? ` · tồn khả dụng lúc ${gioTon}` : ''}</> : 'Chia hàng sale cho nhiều cửa hàng sale cùng lúc'}</p>
+            · {fmt(dsCh.length)} {donVi}{gioTon ? ` · tồn khả dụng lúc ${gioTon}` : ''}</> : 'Chia hàng sale theo nhóm cửa hàng — chỉ hiện mã được phép của nhóm'}</p>
         </div>
         <div className="cmd-row">
           <button className="btn-hd" onClick={tai} disabled={dang}><IcRefresh /> {dang ? 'Đang tải…' : 'Tải lại tồn'}</button>
         </div>
       </div>
+      {thanhNhom}
       {loi && <div className="odn-bao do"><IcAlert /> Không tải được: {loi} <button onClick={tai}>Thử lại</button></div>}
 
       {/* NEW - 3.210.3: 2 thẻ — đang chia · đơn đã gửi (kiểm tra lại như Chia hàng đội sale) */}
@@ -493,7 +517,13 @@ export default function ChiaSale() {
         <button role="tab" aria-selected={xem === 'chia'} className={xem === 'chia' ? 'on' : ''} onClick={() => setXem('chia')}>
           Chia hàng{tongTat ? <em>{fmt(tongTat)} sp · {soDon} đơn chưa gửi</em> : null}</button>
         <button role="tab" aria-selected={xem === 'don'} className={xem === 'don' ? 'on' : ''} onClick={() => setXem('don')}>Đơn đã gửi</button>
+        <button role="tab" aria-selected={xem === 'ql'} className={xem === 'ql' ? 'on' : ''} onClick={() => setXem('ql')}
+          title="Nạp danh sách mã sale từ Excel · gán nhóm cho từng cửa hàng">Danh sách & nhóm cửa hàng</button>
       </div>
+
+      {xem === 'ql' && <Suspense fallback={<div className="odn-trong">Đang mở phần quản lý…</div>}>
+        <QuanLySale user={user} baoToast={baoToast} />
+      </Suspense>}
 
       {xem === 'don' && <Suspense fallback={<div className="odn-trong">Đang mở danh sách đơn…</div>}>
         <div className="cs-don"><OdooDon nhung locDau={{ man: 'chia_sale' }} /></div>
@@ -551,7 +581,7 @@ export default function ChiaSale() {
         <span className="cs-tc-mo">{!tcHieu ? 'Bấm tên một cửa hàng trên đầu cột để xem số bán + tồn của cửa hàng đó'
           : dangBan && !ban ? 'Đang tải số bán…'
           : tcHieu === '*' ? <>Cộng {cot.length} cửa hàng · {kyNgan} · bán <b>{fmt(tk.rb)}</b> · <b>{fmt1(tk.rtb)}</b>/ngày · tồn cửa hàng <b>{fmt(tk.rt)}</b></>
-          : !tcInfo || !tcInfo.n ? <>{chMap[tcHieu]?.bd ? 'Chưa có ngày bán trong kỳ' : 'Chưa triển khai — chưa có số bán sale'} · tồn cửa hàng <b>{fmt(tk.rt)}</b></>
+          : !tcInfo || !tcInfo.n ? <>{chMap[tcHieu]?.bd || nhomCh !== 'SALE' ? 'Chưa có ngày bán trong kỳ' : 'Chưa triển khai — chưa có số bán sale'} · tồn cửa hàng <b>{fmt(tk.rt)}</b></>
           : <>{ngayVN(tcInfo.tu)} → {ngayVN(tcInfo.den)} · {tcInfo.n} ngày · bán <b>{fmt(tk.rb)}</b> · <b>{fmt1(tk.rb / tcInfo.n)}</b>/ngày · tồn cửa hàng <b>{fmt(tk.rt)}</b></>}
           {tcHieu && coLoc ? <i className="cs-tc-loc"> · theo các mã đang hiện</i> : null}{dangBan && ban ? ' · đang cập nhật…' : ''}</span>
       </div>}
@@ -679,7 +709,7 @@ export default function ChiaSale() {
 
       </>}
 
-      {moChon && <ChonCh ds={dsCh} chon={cot} tonCh={tonCh} user={user} baoToast={baoToast} dong={() => setMoChon(false)}
+      {moChon && <ChonCh ds={dsCh} chon={cot} tonCh={tonCh} user={user} baoToast={baoToast} dong={() => setMoChon(false)} nhom={nhomCh}
         luu={(x) => { setChon(x); setMoChon(false); }} taiLai={tai} />}
     </div>);
 }
@@ -718,7 +748,9 @@ const Dong = memo(function Dong({ p, r, stt, lop, cot, o, tonCh, tcm, rb, rtb, r
 });
 
 // Hộp chọn cửa hàng sale (+ bổ sung cửa hàng mới vào danh sách sale)
-function ChonCh({ ds, chon, tonCh, user, baoToast, dong, luu, taiLai }) {
+function ChonCh({ ds, chon, tonCh, user, baoToast, dong, luu, taiLai, nhom: nhomCh = 'SALE' }) {
+  const laSale = nhomCh === 'SALE';   // NEW - 3.233.0: nhóm chiến dịch / bổ sung danh sách chỉ có ở nhóm Cửa hàng sale
+  const [tenN, dv] = NHOM_CH[nhomCh] || NHOM_CH.SALE;
   const [x, setX] = useState(chon);
   const [q, setQ] = useState('');
   const [nhom, setNhom] = useState('');
@@ -728,8 +760,9 @@ function ChonCh({ ds, chon, tonCh, user, baoToast, dong, luu, taiLai }) {
   const [dangThem, setDangThem] = useState(false);
   useEffect(() => { const h = (e) => { if (e.key === 'Escape') dong(); }; window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h); }, [dong]);
   useEffect(() => {
+    if (!laSale) return;
     sb.rpc('fn_ds_cua_hang', { p_loai: 'TAT_CA', p_gia_tri: '' }).then(({ data }) => setTatCa((data || []).filter((c) => !ds.some((d) => d.ma === c.ma_ch))));
-  }, [ds]);
+  }, [ds, laSale]);
   const k = kd(q.trim());
   const loc = ds.filter((c) => (!k || kd(c.ten + ' ' + c.ma).includes(k)) && (!nhom || (nhom === 'x' ? !c.nhom : c.nhom === nhom))
     && (!dot || (dot === 'chua' ? !c.bd : !!c.bd)));
@@ -749,13 +782,13 @@ function ChonCh({ ds, chon, tonCh, user, baoToast, dong, luu, taiLai }) {
   };
   return createPortal(
     <div className="modal-nen" onClick={dong}>
-      <div className="modal-hop cs-chon" role="dialog" aria-label="Chọn cửa hàng sale để chia" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-dau"><b>Chọn cửa hàng sale để chia</b><button className="modal-x" onClick={dong} aria-label="Đóng">✕</button></div>
+      <div className="modal-hop cs-chon" role="dialog" aria-label={`Chọn ${dv} để chia`} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-dau"><b>Chọn {dv} để chia{laSale ? '' : ` · nhóm ${tenN}`}</b><button className="modal-x" onClick={dong} aria-label="Đóng">✕</button></div>
         <div className="modal-than">
           <div className="odn-loc">
-            <label className="odn-tim"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm cửa hàng…" autoFocus /></label>
-            <Sel value={nhom} onChange={setNhom} options={[{ value: '', label: 'Mọi nhóm' }, ...opNhomSale(), { value: 'x', label: 'Chưa phân nhóm' }]} />
-            <Sel value={dot} onChange={setDot} options={[{ value: '', label: 'Mọi trạng thái' }, { value: 'chua', label: 'Chưa triển khai' }, { value: 'da', label: 'Đã triển khai' }]} />
+            <label className="odn-tim"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Tìm ${dv}…`} autoFocus /></label>
+            {laSale && <Sel value={nhom} onChange={setNhom} options={[{ value: '', label: 'Mọi nhóm' }, ...opNhomSale(), { value: 'x', label: 'Chưa phân nhóm' }]} />}
+            {laSale && <Sel value={dot} onChange={setDot} options={[{ value: '', label: 'Mọi trạng thái' }, { value: 'chua', label: 'Chưa triển khai' }, { value: 'da', label: 'Đã triển khai' }]} />}
             <button className="odn-nut-phu" onClick={() => setX([])}>Bỏ chọn hết</button>
           </div>
           <div className="cs-chon-ds">
@@ -767,20 +800,20 @@ function ChonCh({ ds, chon, tonCh, user, baoToast, dong, luu, taiLai }) {
                     <i className="tick" />{kv} <small>{cs.filter((c) => x.includes(c.ma)).length}/{cs.length}</small></button>
                   <div className="o-ds">{cs.map((c) => (
                     <button key={c.ma} className={'o' + (x.includes(c.ma) ? ' on' : '')} onClick={() => doi(c.ma)}>
-                      <i className="tick" /><span><b>{c.ten}</b><small>{c.ma} · {c.nhom ? tenNhomSale(c.nhom) : 'chưa phân nhóm'} · {c.bd ? 'triển khai ' + c.bd.slice(8, 10) + '/' + c.bd.slice(5, 7) : 'chưa triển khai'} · có {fmt(tonCh[c.ma]?.t || 0)} sp sale</small></span>
+                      <i className="tick" /><span><b>{c.ten}</b><small>{c.ma}{laSale ? <> · {c.nhom ? tenNhomSale(c.nhom) : 'chưa phân nhóm'} · {c.bd ? 'triển khai ' + c.bd.slice(8, 10) + '/' + c.bd.slice(5, 7) : 'chưa triển khai'}</> : null} · có {fmt(tonCh[c.ma]?.t || 0)} sp sale</small></span>
                     </button>))}</div>
                 </div>);
             })}
             {!loc.length && <div className="odn-trong">Không có cửa hàng nào khớp.</div>}
           </div>
-          <div className="cs-them">
+          {laSale && <div className="cs-them">
             <b>Bổ sung cửa hàng vào danh sách sale</b>
             <Sel value={them.ma} onChange={(v) => setThem({ ...them, ma: v })} placeholder={tatCa ? 'Chọn cửa hàng…' : 'Đang tải…'}
               options={(tatCa || []).map((c) => ({ value: c.ma_ch, label: c.ten, sub: `${c.ma_ch} · ${String(c.khu_vuc || '').replace(/^Khu vực\s*/, '')}` }))} />
             <Sel value={them.nhom} onChange={(v) => setThem({ ...them, nhom: v })} options={[{ value: '', label: 'Chưa phân nhóm' }, ...opNhomSale()]} />
             <label className="cs-ngay">Ngày triển khai <input type="date" value={them.bd} onChange={(e) => setThem({ ...them, bd: e.target.value })} /></label>
             <button className="odn-nut-phu" onClick={themCh} disabled={!them.ma || dangThem}>{dangThem ? 'Đang thêm…' : 'Thêm vào danh sách'}</button>
-          </div>
+          </div>}
           <div className="xuat-nut-ds">
             <button className="btn btn-ai" onClick={() => luu(x)}>{x.length ? `Chia cho ${x.length} cửa hàng` : 'Đóng'}</button>
             <button className="odn-nut-phu" onClick={dong}>Huỷ</button>
@@ -788,4 +821,97 @@ function ChonCh({ ds, chon, tonCh, user, baoToast, dong, luu, taiLai }) {
         </div>
       </div>
     </div>, document.body);
+}
+
+// =====================================================================================================
+// NEW - 3.233.0: KHUNG "CHIA HÀNG SALE" — chọn nhóm / tìm cửa hàng tự nhận nhóm → bảng chia của đúng nhóm (mỗi nhóm 1 bảng riêng)
+// =====================================================================================================
+const LS_NHOM = 'ns_chia_sale_nhom';
+export default function ChiaSale() {
+  const { user, baoToast } = useApp();
+  const [nhom, setNhom] = useState(() => { try { const v = localStorage.getItem(LS_NHOM); return NHOM_CHIA.includes(v) ? v : 'SALE'; } catch { return 'SALE'; } });
+  const [ds, setDs] = useState(null);   // [{ ma, ten, kv, hd, nhom, nguon }]
+  const [themMa, setThemMa] = useState(null);
+  useEffect(() => { try { localStorage.setItem(LS_NHOM, nhom); } catch { /* bỏ qua */ } }, [nhom]);
+  useEffect(() => {
+    sb.rpc('fn_nhom_ch_nhe', { p_token: user.token }).then(({ data, error }) => {
+      if (!error) setDs((data || []).map(([ma, ten, kv, hd, n, nguon]) => ({ ma, ten, kv, hd, nhom: n, nguon })));
+    });
+  }, [user.token]);
+  const moDoi = (ma) => {   // mở Chia hàng đội sale đúng đội (giữ luật đội sale cũ)
+    try { if (ma) localStorage.setItem('dsch.doi_dang', JSON.stringify(ma)); localStorage.setItem('dsch.che', JSON.stringify('doi')); } catch { /* bỏ qua */ }
+    moTab('doisale'); datMo({ man: 'ban', che: 'doi' });
+  };
+  const moChinh = (c) => {
+    moTab('chiamoi');
+    baoToast(`Hàng chính${c ? ' cho ' + c.ten : ''}: chia ở Chia hàng mới — mọi mã, trừ mã thu hồi`);
+  };
+  const chonCh = (c) => {
+    if (!c) return;
+    if (c.nhom === 'DOI') { moDoi(c.ma); return; }
+    if (!NHOM_CHIA.includes(c.nhom)) { baoToast(`${c.ten} thuộc nhóm "${NHOM_CH[c.nhom]?.[0] || 'chưa có nhóm'}" — không chia hàng sale. Đổi nhóm ở thẻ Danh sách & nhóm cửa hàng.`); return; }
+    setThemMa(c.ma);
+    if (c.nhom !== nhom) setNhom(c.nhom);
+  };
+  const thanh = <ThanhNhom nhom={nhom} ds={ds} doiNhom={(n) => { if (n === 'DOI') moDoi(null); else setNhom(n); }} chonCh={chonCh} moChinh={moChinh} />;
+  return <BangChia key={nhom} nhom={nhom} thanhNhom={thanh} themMa={themMa} daThem={() => setThemMa(null)} />;
+}
+
+function ThanhNhom({ nhom, ds, doiNhom, chonCh, moChinh }) {
+  const [q, setQ] = useState('');
+  const [mo, setMo] = useState(false);
+  const [i, setI] = useState(0);
+  const dem = useMemo(() => { const o = {}; (ds || []).forEach((c) => { if (c.hd) o[c.nhom] = (o[c.nhom] || 0) + 1; }); return o; }, [ds]);
+  const kq = useMemo(() => {
+    const k = kd(q.trim()); if (!k || !ds) return [];
+    return ds.filter((c) => kd(c.ma + ' ' + c.ten).includes(k)).sort((a, b) => (b.hd - a.hd) || a.ma.localeCompare(b.ma)).slice(0, 8);
+  }, [q, ds]);
+  const chon = (c) => { chonCh(c); setQ(''); setMo(false); setI(0); };
+  const phim = (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); setI((x) => Math.min(x + 1, kq.length - 1)); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setI((x) => Math.max(x - 1, 0)); }
+    else if (e.key === 'Enter' && kq[i]) { e.preventDefault(); chon(kq[i]); }
+    else if (e.key === 'Escape') setMo(false);
+  };
+  const csLoai = nhom === 'CH_CS' || nhom === 'DB_CS';
+  return (
+    <div className="csn">
+      <div className="csn-hang">
+        <div className="csn-tim">
+          <IcSearch />
+          <input value={q} onChange={(e) => { setQ(e.target.value); setMo(true); setI(0); }} onFocus={() => setMo(true)} onBlur={() => setTimeout(() => setMo(false), 160)}
+            onKeyDown={phim} placeholder={ds ? 'Gõ tên / mã cửa hàng, điểm bán hoặc đội — tự nhận nhóm' : 'Đang tải danh sách cửa hàng…'} aria-label="Tìm cửa hàng hoặc đội" />
+          {mo && kq.length > 0 && (
+            <div className="csn-kq" role="listbox">
+              {kq.map((c, x) => (
+                <button key={c.ma} type="button" role="option" aria-selected={x === i} className={(x === i ? 'on ' : '') + (c.hd ? '' : 'dong')}
+                  onMouseDown={(e) => { e.preventDefault(); chon(c); }} onMouseEnter={() => setI(x)}>
+                  <span className="csn-kq-ten"><b>{c.ten}</b><small>{c.ma}{c.kv ? ' · ' + c.kv : ''}{c.hd ? '' : ' · đã đóng'}</small></span>
+                  <span className={'csn-nhan n-' + (c.nhom || 'x')}>{NHOM_CH[c.nhom]?.[0] || 'Chưa có nhóm'}</span>
+                  <span className="csn-kq-lam">{c.nhom === 'DOI' ? 'Mở Chia hàng đội sale' : NHOM_CHIA.includes(c.nhom) ? 'Thêm vào bảng chia' : 'Không chia hàng sale'}</span>
+                </button>))}
+            </div>)}
+          {mo && q.trim() && ds && !kq.length && <div className="csn-kq"><div className="csn-kq-trong">Không có cửa hàng / đội nào khớp "{q.trim()}"</div></div>}
+        </div>
+        <div className="csn-nhom" role="tablist" aria-label="Nhóm cửa hàng">
+          {['SALE', 'CH_CS', 'DB_CS'].map((n) => (
+            <button key={n} role="tab" aria-selected={nhom === n} className={'n-' + n + (nhom === n ? ' on' : '')} onClick={() => doiNhom(n)}>
+              {NHOM_CH[n][0]}<em>{ds ? dem[n] || 0 : '…'}</em></button>))}
+          <button className="n-DOI" onClick={() => doiNhom('DOI')} title="Đội sale chia ở màn Chia hàng đội sale (giữ nguyên cách chia hiện tại)">Đội sale<em>{ds ? dem.DOI || 0 : '…'}</em><i>↗</i></button>
+        </div>
+      </div>
+      <div className="csn-luat">
+        {csLoai && (
+          <div className="csn-loai" role="group" aria-label="Loại hàng">
+            <button className="on" aria-pressed="true">Hàng sale</button>
+            <button onClick={() => moChinh(null)} title="Hàng chính: mọi mã, trừ mã thu hồi — chia ở Chia hàng mới">Hàng chính<i>↗</i></button>
+          </div>)}
+        <p>
+          <b>{NHOM_CH[nhom][0]}</b>:{' '}
+          {nhom === 'SALE' ? <>bán 100% hàng sale — chỉ chia mã đánh X ở cột <b>{COT_FILE[nhom]}</b> (+ phụ kiện). Đề nghị hàng / Chia hàng mới cũng chặn mã ngoài danh sách.</>
+            : <>hàng sale chỉ chia mã đánh X ở cột <b>{COT_FILE[nhom]}</b>; hàng chính chia ở Chia hàng mới (mọi mã, trừ thu hồi).</>}
+          {' '}Máy chủ kiểm lại khi tạo đơn — mã ngoài danh sách của nhóm bị chặn.
+        </p>
+      </div>
+    </div>);
 }

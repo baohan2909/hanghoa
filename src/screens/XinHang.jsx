@@ -954,7 +954,7 @@ export default function XinHang() {
                       <td className="num">
                         <input className={'qty-input' + (vuot || vuotKho ? ' over' : '') + (r.dac_biet ? ' khoa' : '')}
                           type="number" min="0" disabled={!!r.dac_biet}
-                          title={r.dac_biet ? 'Hàng đặc biệt — phòng Điều phối chia trực tiếp' : undefined}
+                          title={r.dac_biet === 'NGOAI_SALE' ? 'Ngoài danh sách hàng sale của cửa hàng sale — không xin được' : r.dac_biet ? 'Hàng đặc biệt — phòng Điều phối chia trực tiếp' : undefined}   /* NEW - 3.233.0 (SQL 376) */
                           data-qty={idx}
                           value={r.dac_biet ? 0 : r.sl_xin} onChange={(e) => sua(r.barcode, e.target.value)}
                           onKeyDown={(e) => {

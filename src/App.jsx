@@ -64,7 +64,7 @@ export const MENU = [   // NEW - 3.187.0: export để Nhật ký Quản Trị �
     { id: 'chiamoi',   ten: 'Chia hàng mới',  Ic: IcSplit, roles: ['DIEU_PHOI', 'ADMIN'] },
     { id: 'doisale',   ten: 'Chia hàng đội sale', Ic: IcTeam,  roles: ['DIEU_PHOI', 'ADMIN'] },
     { id: 'chiaonline', ten: 'Chia hàng online', Ic: IcChiaOnl, roles: ['DIEU_PHOI', 'ADMIN'] },   // NEW - 3.157
-    { id: 'chiasale',  ten: 'Chia hàng cửa hàng sale', Ic: IcTag, roles: ['DIEU_PHOI', 'ADMIN'] },   // NEW - 3.206.0 (SQL 344)
+    { id: 'chiasale',  ten: 'Chia hàng sale', Ic: IcTag, roles: ['DIEU_PHOI', 'ADMIN'] },   // NEW - 3.233.0 (SQL 376): theo nhóm cửa hàng — đổi tên từ "Chia hàng cửa hàng sale"   // NEW - 3.206.0 (SQL 344)
     { id: 'dacbiet',   ten: 'Phân nhóm hàng', Ic: IcBox,   roles: ['DIEU_PHOI', 'ADMIN'] },   // NEW - 3.229.0: thay Hàng đặc biệt — mỗi mã chia cho Cửa hàng / Đội sale / Cửa hàng sale
   ]},
   { nhom: 'KHO & ĐƠN', items: [
