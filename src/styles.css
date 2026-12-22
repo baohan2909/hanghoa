@@ -11354,3 +11354,5 @@ td > .pnh-seg.nho { margin-top: 4px; }
 .sc5-pnh-moi > div span { font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
 .pnh-nhan.ngoai { background: #FDECEA; color: #B4004F; margin-left: 4px; }
 .pnh-seg button.on.do-nhat { background: #FCE4EE; color: #B4004F; box-shadow: inset 0 0 0 1px #F2B8CF; }   /* phạm vi thu hồi: nhạt hơn ô Thu hồi chính */
+/* NEW - 3.230.0: Chia hàng cửa hàng sale — tồn kho chính chưa chuyển sang kho sale (chia trước / chia âm) */
+.cs-bang .cs-chinh { display: block; font: 600 9.5px var(--font-body); color: #1E7C78; line-height: 1.1; margin-top: 2px; white-space: nowrap; }

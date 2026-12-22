@@ -53,7 +53,7 @@ const LS_LOC = 'ns_chia_sale_loc_v1';
 // NEW - 3.210.3: thẻ "Đơn đã gửi" — xem lại các đơn chia hàng cửa hàng sale đã tạo (dùng chung màn Đơn hàng Odoo, lọc sẵn màn chia_sale)
 const OdooDon = lazy(() => import('./OdooDon.jsx'));
 const docLoc = () => { try { return JSON.parse(localStorage.getItem(LS_LOC)) || {}; } catch { return {}; } };
-const LOC_NHANH = [['con', 'Còn tồn', 'Chỉ mã còn tồn khả dụng ở kho sale (mã đã chia vẫn hiện)'], ['da', 'Đã chia', 'Mã đã nhập số cho ít nhất 1 cửa hàng'],
+const LOC_NHANH = [['con', 'Có hàng', 'Mã còn tồn ở kho sale HOẶC còn hàng ở kho chính chưa chuyển sang kho sale (chia trước / chia âm được) · mã đã chia vẫn hiện'],   // NEW - 3.230.0 (SQL 374) ['da', 'Đã chia', 'Mã đã nhập số cho ít nhất 1 cửa hàng'],
   ['chua', 'Chưa chia', 'Mã chưa nhập số cho cửa hàng nào'], ['vuot', 'Vượt tồn', 'Mã chia nhiều hơn tồn khả dụng']];
 // lọc chữ: "=A;B" đúng giá trị (như phễu) · còn lại: chứa mọi từ, không phân biệt dấu
 const locChu = (chuoi) => {
@@ -105,7 +105,7 @@ export default function ChiaSale() {
 
   // ----- dữ liệu -----
   const sp = useMemo(() => (d?.sp || []).map((r, i) => ({ i, barcode: r[0], ma: r[1], mm: r[2], ng: r[3], sku: r[4], ten: r[5], hinh: r[6],
-    goc: r[7], sale: r[8], kho: r[9], ton: r[10], thuc: r[11], giu: r[12],
+    goc: r[7], sale: r[8], kho: r[9], ton: r[10], thuc: r[11], giu: r[12], tc: r[13] || 0,   // NEW - 3.230.0: tc = tồn kho chính (TP05006 / TP05002) chưa chuyển sang kho sale
     ...(([nm, size]) => ({ nm, size, mau: r[2] || nm }))(tachSize(r[1])) })), [d]);
   const dsMau = useMemo(() => {   // mẫu → số mã còn tồn · tồn (cho ô chọn mẫu)
     const m = new Map(); sp.forEach((p) => { if (ng ? p.ng !== ng : p.ng === 'PK') return;   // NEW - 3.217.0: mẫu theo mục đang xem
@@ -286,7 +286,7 @@ export default function ChiaSale() {
       if (ng ? p.ng !== ng : p.ng === 'PK') return false;   // NEW - 3.217.0: phụ kiện chỉ hiện ở mục Phụ kiện
       if (mau && p.mau !== mau) return false;
       const c = t(p.barcode);
-      if (nhanh.includes('con') && p.ton <= 0 && !c) return false;
+      if (nhanh.includes('con') && p.ton <= 0 && !(p.tc > 0) && !c) return false;   // NEW - 3.230.0: hàng còn ở kho chính vẫn hiện để chia trước
       if (nhanh.includes('da') && !c) return false;
       if (nhanh.includes('chua') && c) return false;
       if (nhanh.includes('vuot') && c <= p.ton - (khac[p.kho + '|' + p.barcode]?.[0] || 0)) return false;
@@ -479,6 +479,7 @@ export default function ChiaSale() {
           <h2>Chia hàng cửa hàng sale</h2>
           <p>{d ? <>{fmt(sp.filter((p) => p.ton > 0 && p.ng !== 'PK').length)} mã sale còn tồn · kho {d.kho.BH} (mũ bảo hiểm) · {d.kho.NV} (nón vải)
             {d.kho.PK ? ` · ${d.kho.PK} (phụ kiện, ${fmt(sp.filter((p) => p.ton > 0 && p.ng === 'PK').length)} mã còn tồn)` : ''}{' '}
+            {sp.some((p) => p.ton <= 0 && p.tc > 0) ? `· ${fmt(sp.filter((p) => p.ton <= 0 && p.tc > 0).length)} mã còn ở kho chính, chưa về kho sale (chia trước được) ` : ''}
             · {fmt(dsCh.length)} cửa hàng sale{gioTon ? ` · tồn khả dụng lúc ${gioTon}` : ''}</> : 'Chia hàng sale cho nhiều cửa hàng sale cùng lúc'}</p>
         </div>
         <div className="cmd-row">
@@ -694,8 +695,8 @@ const Dong = memo(function Dong({ p, r, stt, lop, cot, o, tonCh, tcm, rb, rtb, r
         <span className="anh">{p.hinh ? <img src={p.hinh} alt="" loading="lazy" decoding="async" /> : <i>{p.ng}</i>}</span>
         <span className="chu">{p.size ? <b>{p.nm}-<u>{p.size}</u></b> : <b>{p.ma}</b>}{p.sale ? <em>{giaK(p.sale)}</em> : p.ng === 'PK' ? <em className="cs-pk">phụ kiện</em> : null}</span>
       </td>
-      <td className="g c-ton" title={`Tồn khả dụng ${fmt(p.ton)} (tồn thực ${fmt(p.thuc)}${p.giu ? ` − đơn chờ xuất / giữ ${fmt(p.giu)}` : ''}) · kho ${p.kho}${khN ? `\nNgười khác đang chia ${fmt(khN)} → còn được chia ${fmt(p.ton - khN)}:\n${khT}` : ''}`}>
-        {fmt(p.ton)}{khN ? <small className="cs-khac">−{fmt(khN)}</small> : null}</td>
+      <td className="g c-ton" title={`Tồn khả dụng ${fmt(p.ton)} (tồn thực ${fmt(p.thuc)}${p.giu ? ` − đơn chờ xuất / giữ ${fmt(p.giu)}` : ''}) · kho ${p.kho}${khN ? `\nNgười khác đang chia ${fmt(khN)} → còn được chia ${fmt(p.ton - khN)}:\n${khT}` : ''}${p.tc > 0 ? `\nKho chính còn ${fmt(p.tc)} — chưa chuyển sang kho sale; chia trước được (chia âm), kho sale xuất khi hàng về` : ''}`}>
+        {fmt(p.ton)}{khN ? <small className="cs-khac">−{fmt(khN)}</small> : null}{p.tc > 0 ? <small className="cs-chinh">kho chính {fmt(p.tc)}</small> : null}</td>
       <td className="g c-chia">{tong ? fmt(tong) : ''}</td>
       <td className={'g c-con' + (con < 0 ? ' am' : '')}>{tong ? fmt(con) : ''}</td>
       {rb !== null && <td className="g c-rb cs-tcc" title={rb ? `Bán ${fmt(rb)} · trung bình ${fmt1(rtb)}/ngày` : ''}>{rb ? <>{fmt(rb)}<small>{fmt1(rtb)}/ng</small></> : ''}</td>}
