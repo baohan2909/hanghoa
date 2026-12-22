@@ -25,7 +25,7 @@
 /* nhật ký: 2 nhóm mới */
 .pnh-nk-nhom.ds_sale { background: #EEF0F2; color: #3D4652; }
 .pnh-nk-nhom.nhom_ch { background: #FFF4E0; color: #8A5A00; }
-@media (max-width: 1100px) { .pnh-bang col.pnh2-c-sale { width: 128px; } .pnh2-n { padding: 0 6px; } }
+@media (max-width: 1100px) { .pnh-bang col.pnh2-c-sale { width: 136px; } .pnh2-n { padding: 0 6px; } }
 /* thẻ lọc: 9 thẻ — lưới đều cột, không kéo giãn thẻ lẻ cuối hàng */
 .pnh .the-hang.pnh-the { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .pnh .pnh-the .the-g { min-width: 0; width: auto; }

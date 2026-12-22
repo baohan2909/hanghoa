@@ -14,7 +14,7 @@ export default function NhomCuaHangMan() {
       <div className="cmdbar dh-cmd">
         <div className="dh-cmd-chu">
           <h1>Nhóm cửa hàng</h1>
-          <div className="sub">Mỗi cửa hàng thuộc 1 nhóm — quyết định được chia hàng sale nào: Cửa hàng sale (cột SALE CH) · Cửa hàng: Chính + Sale · Điểm bán: Chính + Sale · Đội sale · Cửa hàng Chính. Đổi ở đây là áp dụng ngay cho Chia hàng sale, Đề nghị hàng, Chia hàng mới và khi tạo đơn Odoo.</div>
+          <div className="sub">Mỗi cửa hàng thuộc 1 nhóm — quyết định được chia hàng sale nào: Cửa hàng Sale (cột SALE CH) · Cửa hàng Chính · Cửa hàng: Chính + Sale (cửa hàng + điểm bán) · Đội sale. Đổi ở đây là áp dụng ngay cho Chia hàng sale, Đề nghị hàng, Chia hàng mới và khi tạo đơn Odoo.</div>
         </div>
       </div>
       <NhomCuaHang user={user} baoToast={baoToast} />

@@ -24,13 +24,13 @@ const ngayGio = (s) => {
 const ngayNgan = (s) => (s ? String(s).slice(8, 10) + '/' + String(s).slice(5, 7) : '');
 
 export const NHOM = {
-  CH_CS: { ten: 'Cửa hàng: Chính + Sale', ngan: 'CH: Chính + Sale' },
-  DB_CS: { ten: 'Điểm bán: Chính + Sale', ngan: 'ĐB: Chính + Sale' },
-  SALE: { ten: 'Cửa hàng sale', ngan: 'Cửa hàng sale' },
+  CH_CS: { ten: 'Cửa hàng: Chính + Sale', ngan: 'Cửa hàng: Chính + Sale' },
+  DB_CS: { ten: 'Cửa hàng: Chính + Sale', ngan: 'Cửa hàng: Chính + Sale' },   // 3.235.0 (SQL 378): Điểm bán gộp vào Cửa hàng: Chính + Sale
+  SALE: { ten: 'Cửa hàng Sale', ngan: 'Cửa hàng Sale' },
   DOI: { ten: 'Đội sale', ngan: 'Đội sale' },
   CHINH: { ten: 'Cửa hàng Chính', ngan: 'Cửa hàng Chính' },
 };
-const COT_NHOM = [['ch', 'CH: Chính + Sale', 'CH_CS'], ['db', 'ĐB: Chính + Sale', 'DB_CS'], ['sch', 'Cửa hàng sale', 'SALE'], ['doi', 'Đội sale', 'DOI']];
+const COT_NHOM = [['sch', 'Cửa hàng Sale', 'SALE'], ['ch', 'Cửa hàng: Chính + Sale', 'CH_CS'], ['doi', 'Đội sale', 'DOI']];   // 3.235.0: bỏ cột ĐB (đã gộp)
 export const NhanNhom = ({ n, nho }) => (n ? <span className={'qls-nhan n-' + n + (nho ? ' nho' : '')}>{NHOM[n]?.ngan || n}</span> : <span className="qls-mo">Chưa có nhóm</span>);
 
 // ----- đọc file Excel -----
@@ -50,7 +50,7 @@ const nhanCot = (t) => {
   if (n === 'SALE CH' || n === 'SALE CUA HANG' || n === 'CUA HANG SALE' || n === 'CH SALE') return 'sch';
   return null;
 };
-const CAN_COT = { bc: 'MÃ VẠCH', gs: 'GIÁ SALE', ch: 'CỬA HÀNG CHÍNH + SALE', db: 'ĐIỂM BÁN CHÍNH + SALE', sch: 'SALE CH', doi: 'SALE ĐỘI' };
+const CAN_COT = { bc: 'MÃ VẠCH', gs: 'GIÁ SALE', ch: 'CỬA HÀNG CHÍNH + SALE', sch: 'SALE CH', doi: 'SALE ĐỘI' };   // 3.235.0: cột ĐIỂM BÁN CHÍNH + SALE không bắt buộc — có thì gộp vào
 const co = (v) => /^(x|✓|✔|1|co|có|yes|y|true)$/i.test(String(v ?? '').trim());
 const soTien = (v) => {
   if (v == null || v === '') return '';
@@ -93,7 +93,7 @@ async function docExcel(file) {
     ds.push({
       bc, mtc: c.mtc != null ? String(r[c.mtc] ?? '').trim() : '', sku: c.sku != null ? String(r[c.sku] ?? '').trim() : '',
       gia: c.gia != null ? soTien(r[c.gia]) : '', gs: soTien(r[c.gs]),
-      ch: co(r[c.ch]), db: co(r[c.db]), sch: co(r[c.sch]), doi: co(r[c.doi]),
+      ch: co(r[c.ch]) || (c.db != null && co(r[c.db])), db: co(r[c.ch]) || (c.db != null && co(r[c.db])), sch: co(r[c.sch]), doi: co(r[c.doi]),
     });
     dongExcel.push(i + 1);
   }
@@ -341,8 +341,8 @@ function ChamDoi({ cu, moi, k }) {
 
 // ============================ 2) NHÓM CỬA HÀNG ============================
 const LOC_NG = [{ value: '', label: 'Tất cả cách gán' }, { value: 'gan', label: 'Đã đổi nhóm' }, { value: 'tu_dong', label: 'Chưa đổi nhóm' }, { value: 'goi_y', label: 'Có gợi ý' }];   // 3.234.2: bỏ chữ "tự động"
-const THE_NHOM = [['', 'Tất cả'], ['CHINH', NHOM.CHINH.ten], ['SALE', NHOM.SALE.ten], ['CH_CS', NHOM.CH_CS.ten], ['DB_CS', NHOM.DB_CS.ten], ['DOI', NHOM.DOI.ten]];   // 3.234.1: thứ tự anh Hân chốt
-const MO_TA_NHOM = { CH_CS: 'hàng chính + sale cột CH', DB_CS: 'hàng chính + sale cột ĐB', SALE: 'chỉ mã cột SALE CH', DOI: 'chia ở màn đội sale', CHINH: 'không chia hàng sale', '': 'cửa hàng · điểm bán · đội' };
+const THE_NHOM = [['', 'Tất cả'], ['SALE', NHOM.SALE.ten], ['CHINH', NHOM.CHINH.ten], ['CH_CS', NHOM.CH_CS.ten], ['DOI', NHOM.DOI.ten]];   // 3.235.0: thứ tự anh Hân chốt, ĐB gộp vào CH_CS
+const MO_TA_NHOM = { CH_CS: 'cửa hàng + điểm bán · hàng chính + sale', DB_CS: 'cửa hàng + điểm bán · hàng chính + sale', SALE: 'chỉ mã cột SALE CH', DOI: 'chia ở màn đội sale', CHINH: 'không chia hàng sale', '': 'cửa hàng · điểm bán · đội' };
 
 export function NhomCuaHang({ user, baoToast }) {   // NEW - 3.234.0: dùng riêng ở menu Nhóm cửa hàng
   const [d, setD] = useState(null);
@@ -405,7 +405,7 @@ export function NhomCuaHang({ user, baoToast }) {   // NEW - 3.234.0: dùng riê
   const tickTat = () => setChon((c) => (hang.length && hang.every((r) => c.has(r.ma)) ? new Set() : new Set(hang.map((r) => r.ma))));
   const coChonDoi = [...chon].some((m) => m.startsWith('DOISALE'));
   // 3.234.2 (anh Hân): ô Đổi nhóm chỉ còn 4 tên nhóm — chọn đúng nhóm mặc định của cửa hàng = bỏ đổi (máy chủ tự xoá dòng gán)
-  const opNhom = () => ['CHINH', 'SALE', 'CH_CS', 'DB_CS'].map((n) => ({ value: n, label: NHOM[n].ten }));
+  const opNhom = () => ['SALE', 'CHINH', 'CH_CS'].map((n) => ({ value: n, label: NHOM[n].ten }));
 
   return (
     <div className="qls-khoi">
@@ -434,7 +434,7 @@ export function NhomCuaHang({ user, baoToast }) {   // NEW - 3.234.0: dùng riê
       {chon.size > 0 && (
         <div className="qls-loat">
           <b>{fmt(chon.size)} nơi đã chọn</b>
-          <Sel value={nhomLoat} onChange={setNhomLoat} placeholder="Chọn nhóm" options={['CHINH', 'SALE', 'CH_CS', 'DB_CS'].map((n) => ({ value: n, label: NHOM[n].ten }))} />
+          <Sel value={nhomLoat} onChange={setNhomLoat} placeholder="Chọn nhóm" options={['SALE', 'CHINH', 'CH_CS'].map((n) => ({ value: n, label: NHOM[n].ten }))} />
           <input className="qls-ghi-chu" value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} placeholder="Ghi chú (không bắt buộc)" />
           <button type="button" className="btn btn-ai" disabled={!nhomLoat || luu} onClick={() => gui([...chon].map((m) => ({ ma_ch: m, nhom: nhomLoat })), ghiChu)}>
             {luu ? 'Đang lưu…' : `Áp dụng ${fmt(chon.size)} nơi`}</button>
@@ -484,8 +484,8 @@ export function NhomCuaHang({ user, baoToast }) {   // NEW - 3.234.0: dùng riê
         </table>
       </div>
       <p className="qls-ghi">
-        <b>Nhóm mặc định</b>: DOISALE… → Đội sale · cửa hàng trong chiến dịch Sale cửa hàng đang chạy → Cửa hàng sale · các CH… còn lại → Cửa hàng: Chính + Sale · các DB… còn lại → Điểm bán: Chính + Sale.
-        {' '}Đổi nhóm ở cột Đổi nhóm sẽ ghi đè nhóm mặc định; chọn lại đúng nhóm mặc định là trả về như cũ. <b>Gợi ý</b>: bán từ 90% hàng sale trở lên trong 14 ngày (từ 20 cái) → đề xuất Cửa hàng sale; cửa hàng sale triển khai trên 7 ngày mà dưới 50% → đề xuất về chính + sale.
+        <b>Nhóm mặc định</b>: DOISALE… → Đội sale · cửa hàng trong chiến dịch Sale cửa hàng đang chạy → Cửa hàng Sale · các CH… và DB… còn lại → Cửa hàng: Chính + Sale.
+        {' '}Đổi nhóm ở cột Đổi nhóm sẽ ghi đè nhóm mặc định; chọn lại đúng nhóm mặc định là trả về như cũ. <b>Gợi ý</b>: bán từ 90% hàng sale trở lên trong 14 ngày (từ 20 cái) → đề xuất Cửa hàng Sale; Cửa hàng Sale triển khai trên 7 ngày mà dưới 50% → đề xuất về Cửa hàng: Chính + Sale.
       </p>
     </div>);
 }

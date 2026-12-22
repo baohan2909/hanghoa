@@ -1,7 +1,7 @@
 // =====================================================================================================
 // NEW - 3.206.0: CHIA HÀNG CỬA HÀNG SALE (SQL 344) · 3.233.0 (SQL 376): đổi thành "CHIA HÀNG SALE" theo NHÓM CỬA HÀNG
 //   Ô tìm cửa hàng / đội đầu màn tự nhận nhóm (fn_nhom_ch_nhe): Cửa hàng sale (cột SALE CH) · Cửa hàng: Chính + Sale (cột CỬA HÀNG CHÍNH + SALE)
-//   · Điểm bán: Chính + Sale (cột ĐIỂM BÁN CHÍNH + SALE) → bảng chia chỉ có mã được phép của nhóm đó (fn_chia_sale_nhom) · Đội sale → mở Chia hàng
+//   · (3.235.0: Điểm bán đã gộp vào Cửa hàng: Chính + Sale) → bảng chia chỉ có mã được phép của nhóm đó (fn_chia_sale_nhom) · Đội sale → mở Chia hàng
 //   đội sale (giữ luật cũ) · nhóm chính + sale có nút Hàng chính → Chia hàng mới (mọi mã trừ thu hồi). Mỗi nhóm giữ riêng cột + số đang chia.
 //   Máy chủ kiểm lần cuối khi tạo đơn (fn_odoo_chuan_bi, màn chia_sale): mã ngoài danh sách của nhóm nơi nhận → chặn. Thẻ Quản lý: nạp danh sách + gán nhóm.
 //   Bảng chia: mỗi SẢN PHẨM 1 hàng ngang (STT · hình · mã · tên · tồn khả dụng kho sale · tổng chia · còn lại) — khối này CỐ ĐỊNH bên trái,
@@ -40,10 +40,10 @@ const LS = 'ns_chia_sale_v1';
 const docLs = (k = LS) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
 const ghiLs = (k, o) => { try { localStorage.setItem(k, JSON.stringify(o)); } catch { /* bỏ qua */ } };
 // NEW - 3.233.0: NHÓM CỬA HÀNG (SQL 376)
-export const NHOM_CH = { SALE: ['Cửa hàng sale', 'cửa hàng sale'], CH_CS: ['Cửa hàng: Chính + Sale', 'cửa hàng'], DB_CS: ['Điểm bán: Chính + Sale', 'điểm bán'],
+export const NHOM_CH = { SALE: ['Cửa hàng Sale', 'cửa hàng sale'], CH_CS: ['Cửa hàng: Chính + Sale', 'cửa hàng'], DB_CS: ['Cửa hàng: Chính + Sale', 'cửa hàng'],   // 3.235.0 (SQL 378): Điểm bán gộp vào Cửa hàng: Chính + Sale
   DOI: ['Đội sale', 'đội'], CHINH: ['Cửa hàng Chính', 'cửa hàng'] };
-const NHOM_CHIA = ['SALE', 'CH_CS', 'DB_CS'];
-const COT_FILE = { SALE: 'SALE CH', CH_CS: 'CỬA HÀNG CHÍNH + SALE', DB_CS: 'ĐIỂM BÁN CHÍNH + SALE' };
+const NHOM_CHIA = ['SALE', 'CH_CS'];
+const COT_FILE = { SALE: 'SALE CH', CH_CS: 'CỬA HÀNG CHÍNH + SALE' };
 const moTab = (t) => window.dispatchEvent(new CustomEvent('ns-chon-tab', { detail: t }));
 const fmt = (n) => Number(n || 0).toLocaleString('vi-VN');
 const fmt1 = (n) => Number(n || 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 });
@@ -822,7 +822,7 @@ function ChonCh({ ds, chon, tonCh, user, baoToast, dong, luu, taiLai, nhom: nhom
 const LS_NHOM = 'ns_chia_sale_nhom';
 export default function ChiaSale() {
   const { user, baoToast } = useApp();
-  const [nhom, setNhom] = useState(() => { try { const v = localStorage.getItem(LS_NHOM); return NHOM_CHIA.includes(v) ? v : 'SALE'; } catch { return 'SALE'; } });
+  const [nhom, setNhom] = useState(() => { try { const v = localStorage.getItem(LS_NHOM); return v === 'DB_CS' ? 'CH_CS' : NHOM_CHIA.includes(v) ? v : 'SALE'; } catch { return 'SALE'; } });
   const [ds, setDs] = useState(null);   // [{ ma, ten, kv, hd, nhom, nguon }]
   const [themMa, setThemMa] = useState(null);
   useEffect(() => { try { localStorage.setItem(LS_NHOM, nhom); } catch { /* bỏ qua */ } }, [nhom]);
@@ -866,7 +866,7 @@ function ThanhNhom({ nhom, ds, doiNhom, chonCh, moChinh }) {
     else if (e.key === 'Enter' && kq[i]) { e.preventDefault(); chon(kq[i]); }
     else if (e.key === 'Escape') setMo(false);
   };
-  const csLoai = nhom === 'CH_CS' || nhom === 'DB_CS';
+  const csLoai = nhom === 'CH_CS';
   return (
     <div className="csn">
       <div className="csn-hang">
@@ -887,7 +887,7 @@ function ThanhNhom({ nhom, ds, doiNhom, chonCh, moChinh }) {
           {mo && q.trim() && ds && !kq.length && <div className="csn-kq"><div className="csn-kq-trong">Không có cửa hàng / đội nào khớp "{q.trim()}"</div></div>}
         </div>
         <div className="csn-nhom" role="tablist" aria-label="Nhóm cửa hàng">
-          {['SALE', 'CH_CS', 'DB_CS'].map((n) => (
+          {NHOM_CHIA.map((n) => (
             <button key={n} role="tab" aria-selected={nhom === n} className={'n-' + n + (nhom === n ? ' on' : '')} onClick={() => doiNhom(n)}>
               {NHOM_CH[n][0]}<em>{ds ? dem[n] || 0 : '…'}</em></button>))}
           <button className="n-DOI" onClick={() => doiNhom('DOI')} title="Đội sale chia ở màn Chia hàng đội sale (giữ nguyên cách chia hiện tại)">Đội sale<em>{ds ? dem.DOI || 0 : '…'}</em><i>↗</i></button>
