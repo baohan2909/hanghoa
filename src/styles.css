@@ -11162,3 +11162,15 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
   .ht-the-hang .the-g { min-width: calc(50% - 5px); }
   .ht-tep-them { width: 100%; }
 }
+
+/* NEW - 3.226.0: Chi tiết cửa hàng sale — ô Tồn hàng sale rộng 2 ô; bảng Hàng bán trong kỳ chia ngành → hàng sale / hàng chính */
+.sc5-kpi.tam > .sc5-k.hs-rong { grid-column: span 2; }
+.sch .odn-bang.hs-hb tbody tr.hs-hb-ng td { background: #EAF2F2; color: #1E5F63; border-top: 2px solid #1E5F63; padding-top: 9px; padding-bottom: 9px; }
+.hs-hb tbody tr.hs-hb-ng td b { font-size: 14px; }
+.hs-hb tbody tr.hs-hb-ng td small, .hs-hb tbody tr.hs-hb-loai td small { margin-left: 8px; font-size: 11.5px; font-weight: 500; color: var(--ink-2); }
+.sch .odn-bang.hs-hb tbody tr.hs-hb-loai td { background: #F7F9FA; font-weight: 700; color: var(--ink); }
+.hs-hb tbody tr.hs-hb-loai td i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 7px; vertical-align: 0; }
+.hs-hb tbody tr.hs-hb-loai.s td i { background: #C2558A; }
+.hs-hb tbody tr.hs-hb-loai.c td i { background: #B8C0CC; }
+.hs-hb tbody tr.hs-hb-ma td:nth-child(2) { padding-left: 22px; }
+.hs-hb td.g { font-variant-numeric: tabular-nums; }
