@@ -293,12 +293,14 @@ export default function XinHang() {
   const [dckCH, setDckCH] = useState(null);   // trạng thái điều chuyển thật (mã DK) theo ngày
   // NEW - 3.186.0 (SQL 328): CH thuộc chiến dịch Sale cửa hàng → được đề nghị mọi mã sale (kể cả mã thu hồi)
   const [saleCH, setSaleCH] = useState(null);   // { ten, bat_dau, so_ma, ds:[barcode] } | null
-  const saleSet = useMemo(() => new Set(saleCH?.ds || []), [saleCH]);
   useEffect(() => {
     setSaleCH(null);
     if (!maCH) return undefined;
     let huy = false;
-    sb.rpc('fn_sale_ch_cua_ch', { p_ma_ch: maCH }).then(({ data }) => { if (!huy) setSaleCH(data || null); });
+    sb.rpc('fn_sale_ch_cua_ch', { p_ma_ch: maCH }).then(({ data }) => { if (!huy) {
+      setSaleCH(data || null);
+      if (data?.so_ma > 0) setNhomXem((x) => (x === 'BH_C' ? 'BH_S' : x));   // NEW - 3.233.1: cửa hàng sale mở sẵn thẻ Bảo hiểm — sale
+    } });
     return () => { huy = true; };
   }, [maCH]);
   useEffect(() => {
@@ -364,10 +366,10 @@ export default function XinHang() {
 
   // Số lượng theo từng nhóm để hiện badge trên tab
   const demNhom = useMemo(() => {
-    const d = { BH_C: 0, BH_S: 0, NV_C: 0, NV_S: 0, SALE_CH: 0 };
-    (rows || []).forEach((r) => { if (r.sl_xin > 0) { d[nhomCua(r)] += r.sl_xin; if (saleSet.has(r.barcode)) d.SALE_CH += r.sl_xin; } });
+    const d = { BH_C: 0, BH_S: 0, NV_C: 0, NV_S: 0 };   // NEW - 3.233.1: bỏ thẻ Sale CH (trùng Bảo hiểm — sale + Nón vải — sale)
+    (rows || []).forEach((r) => { if (r.sl_xin > 0) d[nhomCua(r)] += r.sl_xin; });
     return d;
-  }, [rows, saleSet]);
+  }, [rows]);
 
   const hienAll = useMemo(() => {
     if (!rows) return [];
@@ -381,7 +383,6 @@ export default function XinHang() {
     // Khi tìm: tìm xuyên TẤT CẢ nhóm (gõ mã là ra, kể cả mã sale ở tab khác).
     // Không tìm: lọc theo nhóm tab đang xem.
     let v = (dangTim || nhomXem === 'ALL') ? base
-      : nhomXem === 'SALE_CH' ? base.filter((r) => saleSet.has(r.barcode))   // NEW - 3.186.0
       : base.filter((r) => nhomCua(r) === nhomXem);
     if (q) {
       const k = q.toUpperCase();
@@ -462,7 +463,7 @@ export default function XinHang() {
       v = [...v.filter((r) => !laCSX(r)), ...v.filter(laCSX)];
     }
     return v;
-  }, [rows, nhomXem, q, sortBy, flt, saleSet]);
+  }, [rows, nhomXem, q, sortBy, flt]);
   const hien = useMemo(() => hienAll.slice(0, gioiHan), [hienAll, gioiHan]);
   useEffect(() => { setGioiHan(200); }, [nhomXem, q]);
 
@@ -687,7 +688,7 @@ export default function XinHang() {
         <div className="lich-banner-thin sale-ch-banner">
           <span className="lbt-txt">
             <b>Cửa hàng thuộc chiến dịch {saleCH.ten}</b> từ {String(saleCH.bat_dau || '').split('-').reverse().slice(0, 2).join('/')} — được đề nghị
-            {' '}<b>{Number(saleCH.so_ma || 0).toLocaleString('vi')} mã sale</b>, kể cả mã đang thu hồi. Bấm thẻ <b>Sale CH</b> để xem riêng; mã đã bán sẽ được AI tự đề nghị bổ sung.
+            {' '}<b>{Number(saleCH.so_ma || 0).toLocaleString('vi')} mã sale</b>, kể cả mã đang thu hồi — nằm ở thẻ <b>Bảo hiểm — sale</b> và <b>Nón vải — sale</b>; mã ngoài danh sách bị khoá. Mã đã bán sẽ được AI tự đề nghị bổ sung.
           </span>
         </div>
       )}
@@ -785,18 +786,11 @@ export default function XinHang() {
                 {demNhom[n.id] > 0 && <span className="nhom-badge">{demNhom[n.id]}</span>}
               </button>
             ))}
-            {saleCH && (
-              <button className={'nhom-tab nhom-tab-sale' + (nhomXem === 'SALE_CH' ? ' on' : '')} onClick={() => setNhomXem('SALE_CH')}
-                title="Mã sale của chiến dịch Sale cửa hàng — cửa hàng được đề nghị, kể cả mã đang thu hồi">
-                Sale CH
-                {demNhom.SALE_CH > 0 && <span className="nhom-badge">{demNhom.SALE_CH}</span>}
-              </button>
-            )}
             <button className={'nhom-tab' + (nhomXem === 'ALL' ? ' on' : '')} onClick={() => setNhomXem('ALL')}>
               Xem tất cả
             </button>
             <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
-              {nhomXem !== 'ALL' && nhomXem !== 'SALE_CH' &&
+              {nhomXem !== 'ALL' &&
                 <button className="btn btn-ghost btn-h" onClick={() => xuatNhom(nhomXem)}><IcDown /> Xuất nhóm này</button>}
               <button className="btn btn-gold btn-h" onClick={xuatTatCa}><IcDown /> Xuất tất cả (1 file)</button>
               {odoo && <button className="btn btn-ai btn-h od-nut" onClick={taoOdoo} title="Tạo đơn điều chuyển thẳng trên Odoo — không cần xuất Excel">
