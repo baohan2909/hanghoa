@@ -340,7 +340,7 @@ function ChamDoi({ cu, moi, k }) {
 }
 
 // ============================ 2) NHÓM CỬA HÀNG ============================
-const LOC_NG = [{ value: '', label: 'Tất cả cách gán' }, { value: 'gan', label: 'Đã gán tay' }, { value: 'tu_dong', label: 'Tự động' }, { value: 'goi_y', label: 'Có gợi ý' }];
+const LOC_NG = [{ value: '', label: 'Tất cả cách gán' }, { value: 'gan', label: 'Đã đổi nhóm' }, { value: 'tu_dong', label: 'Chưa đổi nhóm' }, { value: 'goi_y', label: 'Có gợi ý' }];   // 3.234.2: bỏ chữ "tự động"
 const THE_NHOM = [['', 'Tất cả'], ['CHINH', NHOM.CHINH.ten], ['SALE', NHOM.SALE.ten], ['CH_CS', NHOM.CH_CS.ten], ['DB_CS', NHOM.DB_CS.ten], ['DOI', NHOM.DOI.ten]];   // 3.234.1: thứ tự anh Hân chốt
 const MO_TA_NHOM = { CH_CS: 'hàng chính + sale cột CH', DB_CS: 'hàng chính + sale cột ĐB', SALE: 'chỉ mã cột SALE CH', DOI: 'chia ở màn đội sale', CHINH: 'không chia hàng sale', '': 'cửa hàng · điểm bán · đội' };
 
@@ -404,8 +404,8 @@ export function NhomCuaHang({ user, baoToast }) {   // NEW - 3.234.0: dùng riê
   const tick = (ma) => setChon((c) => { const n = new Set(c); if (n.has(ma)) n.delete(ma); else n.add(ma); return n; });
   const tickTat = () => setChon((c) => (hang.length && hang.every((r) => c.has(r.ma)) ? new Set() : new Set(hang.map((r) => r.ma))));
   const coChonDoi = [...chon].some((m) => m.startsWith('DOISALE'));
-  const opNhom = (r) => (r.doi ? [{ value: '', label: 'Đội sale (tự động)' }]
-    : [{ value: '', label: `Tự động · ${NHOM[r.td]?.ngan || '—'}` }, ...['CHINH', 'SALE', 'CH_CS', 'DB_CS'].filter((n) => n !== r.td).map((n) => ({ value: n, label: NHOM[n].ten }))]);
+  // 3.234.2 (anh Hân): ô Đổi nhóm chỉ còn 4 tên nhóm — chọn đúng nhóm mặc định của cửa hàng = bỏ đổi (máy chủ tự xoá dòng gán)
+  const opNhom = () => ['CHINH', 'SALE', 'CH_CS', 'DB_CS'].map((n) => ({ value: n, label: NHOM[n].ten }));
 
   return (
     <div className="qls-khoi">
@@ -438,7 +438,7 @@ export function NhomCuaHang({ user, baoToast }) {   // NEW - 3.234.0: dùng riê
           <input className="qls-ghi-chu" value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} placeholder="Ghi chú (không bắt buộc)" />
           <button type="button" className="btn btn-ai" disabled={!nhomLoat || luu} onClick={() => gui([...chon].map((m) => ({ ma_ch: m, nhom: nhomLoat })), ghiChu)}>
             {luu ? 'Đang lưu…' : `Áp dụng ${fmt(chon.size)} nơi`}</button>
-          <button type="button" className="btn btn-ghost" disabled={luu} onClick={() => gui([...chon].map((m) => ({ ma_ch: m, nhom: null })), ghiChu)}>Về tự động</button>
+          <button type="button" className="btn btn-ghost" disabled={luu} onClick={() => gui([...chon].map((m) => ({ ma_ch: m, nhom: null })), ghiChu)} title="Bỏ các thay đổi, trả về nhóm mặc định của từng nơi">Về nhóm mặc định</button>
           <button type="button" className="btn btn-ghost" onClick={() => setChon(new Set())}>Bỏ chọn</button>
           {coChonDoi && <span className="qls-loat-ghi">Đội sale chỉ thuộc nhóm Đội sale — sẽ bỏ qua</span>}
         </div>)}
@@ -464,14 +464,14 @@ export function NhomCuaHang({ user, baoToast }) {   // NEW - 3.234.0: dùng riê
                 <td><input type="checkbox" aria-label={'Chọn ' + r.ma} checked={chon.has(r.ma)} onChange={() => tick(r.ma)} /></td>
                 <td className="trai qls-ten"><b>{r.ten || r.ma}</b><small>{r.ma}{!r.hd ? ' · đã đóng' : ''}{r.cd ? ` · chiến dịch Sale CH${r.cdNhom ? ' nhóm ' + r.cdNhom : ''}${r.batDau ? ' · triển khai ' + ngayNgan(r.batDau) : ' · chưa triển khai'}` : ''}</small></td>
                 <td className="qls-kv">{r.kv || '—'}</td>
-                <td className="qls-nhom-o"><NhanNhom n={r.nhom} /><small>{r.nguon === 'gan' ? `gán tay${r.nguoi ? ' · ' + String(r.nguoi).split(' · ')[0] : ''}${r.luc ? ' · ' + ngayNgan(String(r.luc).slice(0, 10)) : ''}` : 'tự động'}</small>
+                <td className="qls-nhom-o"><NhanNhom n={r.nhom} /><small>{r.nguon === 'gan' ? `đã đổi${r.nguoi ? ' · ' + String(r.nguoi).split(' · ')[0] : ''}${r.luc ? ' · ' + ngayNgan(String(r.luc).slice(0, 10)) : ''}` : ''}</small>
                   {r.ghiChu && r.nguon === 'gan' ? <small className="qls-gc" title={r.ghiChu}>{r.ghiChu}</small> : null}</td>
                 <td className="so">{r.sl ? fmt(r.sl) : <span className="qls-mo">0</span>}</td>
                 <td className="so">{r.pt == null ? <span className="qls-mo">—</span> : <span className="qls-pt"><i><s style={{ width: Math.min(100, r.pt) + '%' }} /></i>{fmt(r.pt)}%</span>}</td>
                 <td>{r.goiY ? <button type="button" className="qls-goi-y" disabled={luu} onClick={() => gui([{ ma_ch: r.ma, nhom: r.goiY }], 'Theo gợi ý tỷ lệ bán hàng sale 14 ngày')}
                   title={`Bán ${fmt(r.pt)}% hàng sale trong 14 ngày`}>→ {NHOM[r.goiY]?.ngan}</button> : <span className="qls-mo">—</span>}</td>
                 <td>{r.doi ? <span className="qls-mo">Đội sale</span>
-                  : <Sel value={r.nguon === 'gan' ? r.nhom : ''} onChange={(v) => gui([{ ma_ch: r.ma, nhom: v || null }])} options={opNhom(r)} />}</td>
+                  : <Sel value={r.nhom} onChange={(v) => { if (v && v !== r.nhom) gui([{ ma_ch: r.ma, nhom: v }]); }} options={opNhom(r)} />}</td>
               </tr>))}
           </tbody>
           {hang.length > 0 && (
@@ -484,8 +484,8 @@ export function NhomCuaHang({ user, baoToast }) {   // NEW - 3.234.0: dùng riê
         </table>
       </div>
       <p className="qls-ghi">
-        <b>Luật tự động</b>: DOISALE… → Đội sale · cửa hàng trong chiến dịch Sale cửa hàng đang chạy → Cửa hàng sale · các CH… còn lại → Cửa hàng: Chính + Sale · các DB… còn lại → Điểm bán: Chính + Sale.
-        {' '}Gán tay sẽ ghi đè luật; chọn "Tự động" để bỏ gán. <b>Gợi ý</b>: bán từ 90% hàng sale trở lên trong 14 ngày (từ 20 cái) → đề xuất Cửa hàng sale; cửa hàng sale triển khai trên 7 ngày mà dưới 50% → đề xuất về chính + sale.
+        <b>Nhóm mặc định</b>: DOISALE… → Đội sale · cửa hàng trong chiến dịch Sale cửa hàng đang chạy → Cửa hàng sale · các CH… còn lại → Cửa hàng: Chính + Sale · các DB… còn lại → Điểm bán: Chính + Sale.
+        {' '}Đổi nhóm ở cột Đổi nhóm sẽ ghi đè nhóm mặc định; chọn lại đúng nhóm mặc định là trả về như cũ. <b>Gợi ý</b>: bán từ 90% hàng sale trở lên trong 14 ngày (từ 20 cái) → đề xuất Cửa hàng sale; cửa hàng sale triển khai trên 7 ngày mà dưới 50% → đề xuất về chính + sale.
       </p>
     </div>);
 }
