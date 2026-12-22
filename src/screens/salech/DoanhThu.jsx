@@ -135,7 +135,7 @@ export default function DoanhThu({ d, onChon }) {
       </div>
 
       {/* NEW - 3.227.0: tách sẵn Bảo hiểm / Nón vải × Hàng chính / Hàng sale (theo danh sách cửa hàng đang xem) */}
-      <BangNganhSl bh={T.sl_bh} bhS={T.sl_bh_hs} nv={T.sl_nv} nvS={T.sl_nv_hs} tong={T.sl} tongS={T.sl_hs} n={T.n} tbTen="/ cửa hàng / ngày"
+      <BangNganhSl bh={T.sl_bh} bhS={T.sl_bh_hs} nv={T.sl_nv} nvS={T.sl_nv_hs} n={T.n} tbTen="/ cửa hàng / ngày"
         phu={`${fmt(coSale.length)} cửa hàng · đơn vị: cái`} />
 
       <section className="sc5-khung">
@@ -221,7 +221,7 @@ export default function DoanhThu({ d, onChon }) {
                 <Th k="ten" sx={sx} onSx={setSx} trai cls="dinh d2">Cửa hàng</Th>
                 <Th k="dt" sx={sx} onSx={setSx}>Doanh thu</Th>
                 <Th k="tb" sx={sx} onSx={setSx}>TB / ngày</Th>
-                <Th k="sl" sx={sx} onSx={setSx} title="Tổng số sản phẩm bán, gồm cả phụ kiện">Sản phẩm</Th>
+                <Th k="sl" sx={sx} onSx={setSx} title="Tổng số nón bán (bảo hiểm + nón vải), không tính phụ kiện">Sản phẩm</Th>
                 <Th k="bh_c" sx={sx} onSx={setSx} cls="sc5-cs-g1" title="Mũ bảo hiểm hàng chính (không thuộc chiến dịch sale)">Chính</Th>
                 <Th k="sl_bh_hs" sx={sx} onSx={setSx} cls="sc5-cs-s" title="Mũ bảo hiểm hàng sale chiến dịch">Sale</Th>
                 <Th k="sl_bh" sx={sx} onSx={setSx} title="Tổng mũ bảo hiểm = chính + sale">Tổng</Th>
@@ -269,7 +269,7 @@ export default function DoanhThu({ d, onChon }) {
           {xem === 'ngay' && coTruoc && <li><i className="sc5-o-soc" />{d.kieu === 'tk' ? 'Ô kẻ sọc: ngày cửa hàng chưa triển khai sale, không tính.'
             : 'Ô kẻ sọc: ngày trước khi cửa hàng triển khai sale. Số liệu chỉ để tham khảo, không cộng vào Tổng và trung bình.'}</li>}
           <li>Doanh thu mỗi cửa hàng chỉ tính từ ngày triển khai. TB / ngày = Tổng ÷ số ngày bán sale thực tế của cửa hàng đó.</li>
-          {xem !== 'ngay' && <li>Bảo hiểm / Nón vải: Chính = mã không thuộc chiến dịch sale, Sale = mã thuộc chiến dịch sale, Tổng = Chính + Sale; dòng nhỏ là trung bình / ngày. Cột Sản phẩm là tổng mọi sản phẩm, gồm cả phụ kiện.</li>}
+          {xem !== 'ngay' && <li>Bảo hiểm / Nón vải: Chính = mã không thuộc chiến dịch sale, Sale = mã thuộc chiến dịch sale, Tổng = Chính + Sale; dòng nhỏ là trung bình / ngày. Cột Sản phẩm = nón bảo hiểm + nón vải, không tính phụ kiện (túi, bao, kính, lưới…); doanh thu vẫn gồm tiền phụ kiện bán có giá.</li>}
           <li>{t11 ? 'TB tháng 11 = tổng doanh thu tháng 11/2026 của cửa hàng ÷ 30 ngày (áp dụng cho các kỳ trong tháng 12/2026; từ tháng 1/2027 so với kỳ liền trước cùng số ngày).'
             : 'TB kỳ trước = trung bình / ngày của khoảng liền trước, có cùng số ngày.'} Bấm tiêu đề cột để sắp xếp, bấm một cửa hàng để xem chi tiết.</li>
           {xem === 'ngay' && tach && <li>Hàng sale = các mã thuộc chiến dịch sale; hàng chính = các mã còn lại. Hai dòng nhỏ cộng lại bằng số tổng phía trên.</li>}

@@ -176,8 +176,7 @@ export async function taoPdf(ctx, meta, bao) {
 const slTb = (v, nn, dam, nhat) => ({ text: [{ text: so(v), bold: true, fontSize: dam ? 8.6 : 8 }, { text: '\n' + (nn > 0 ? fmtTb(n0(v) / nn) : '—') + ' / ngày', fontSize: 5.8, color: nhat ? '#CFE3E3' : MAU.mo, bold: false }], alignment: 'center' });
 function nganhPdf(A) {
   const { T } = A;
-  const pk = T.sl - T.sl_bh - T.sl_nv, pkS = T.sl_hs - T.sl_bh_hs - T.sl_nv_hs;
-  const dong = [{ ten: 'Nón bảo hiểm', t: T.sl_bh, s: T.sl_bh_hs }, { ten: 'Nón vải', t: T.sl_nv, s: T.sl_nv_hs }, ...(pk || pkS ? [{ ten: 'Phụ kiện', t: pk, s: pkS }] : [])];
+  const dong = [{ ten: 'Nón bảo hiểm', t: T.sl_bh, s: T.sl_bh_hs }, { ten: 'Nón vải', t: T.sl_nv, s: T.sl_nv_hs }];   // NEW - 3.232.0: bỏ dòng Phụ kiện
   const cot = [
     { ten: 'Ngành', rong: '*', f: (r) => ({ text: r.ten, bold: true }) },
     { ten: 'Hàng chính', rong: 82, canh: 'center', f: (r) => slTb(r.t - r.s, T.n, false, r.laTong) },
@@ -187,8 +186,8 @@ function nganhPdf(A) {
   ];
   return [
     muc('Số lượng bán theo ngành', 'tách sẵn hàng chính / hàng sale · đơn vị: cái · dòng nhỏ: TB / cửa hàng / ngày'),
-    bangG(cot, dong, { coChu: 8, tong: { laTong: true, ten: 'Tổng cộng', t: T.sl, s: T.sl_hs } }),
-    ghiChu('Hàng sale = mã thuộc chiến dịch sale; hàng chính = các mã còn lại. Dòng Tổng cộng = tổng số sản phẩm bán (gồm cả phụ kiện).'),
+    bangG(cot, dong, { coChu: 8, tong: { laTong: true, ten: 'Tổng cộng', t: n0(T.sl_bh) + n0(T.sl_nv), s: n0(T.sl_bh_hs) + n0(T.sl_nv_hs) } }),
+    ghiChu('Hàng sale = mã thuộc chiến dịch sale; hàng chính = các mã còn lại. Dòng Tổng cộng = nón bảo hiểm + nón vải (không tính phụ kiện).'),
   ];
 }
 // NEW - 3.227.0: từng cửa hàng — Bảo hiểm / Nón vải tách Chính · Sale · Tổng, mỗi ô kèm TB / ngày
@@ -211,7 +210,7 @@ function nganhChPdf(A, nKy) {
   return [
     muc('Số lượng theo ngành từng cửa hàng', 'xếp theo doanh thu · đơn vị: cái · dòng nhỏ: TB / ngày (tổng: TB / cửa hàng / ngày)', { truocTrang: true }),
     bangG(cot, A.ds, { coChu: 6.8, tong }),
-    ghiChu('Chính = mã không thuộc chiến dịch sale; Sale = mã thuộc chiến dịch sale; Tổng = Chính + Sale. Tổng sản phẩm gồm cả phụ kiện.'),
+    ghiChu('Chính = mã không thuộc chiến dịch sale; Sale = mã thuộc chiến dịch sale; Tổng = Chính + Sale. Tổng sản phẩm = nón bảo hiểm + nón vải, không tính phụ kiện.'),
   ];
 }
 

@@ -207,13 +207,12 @@ export function BieuDoNgay({ ds, cao = 190 }) {
 //   2 dòng Hàng sale · Hàng chính (số + % + TB). Thẻ "Tổng cộng" cuối = tổng số lượng bán (khớp ô Số lượng / Sản phẩm).
 //   Hàng chính = tổng ngành − hàng sale ngành. Dùng chung màn Sale cửa hàng › Doanh thu và Chi tiết cửa hàng.
 // =====================================================================================================
-export function BangNganhSl({ bh, bhS, nv, nvS, tong, tongS, n, tbTen = '/ ngày', phu, cho }) {
-  const pk = n0(tong) - n0(bh) - n0(nv), pkS = n0(tongS) - n0(bhS) - n0(nvS);
+// NEW - 3.232.0 (anh Hân 22/12): BỎ thẻ Phụ kiện — Tổng cộng = Nón bảo hiểm + Nón vải (không cộng phụ kiện) ở mọi nơi
+export function BangNganhSl({ bh, bhS, nv, nvS, n, tbTen = '/ ngày', phu, cho }) {
   const the = [
     { ten: 'Nón bảo hiểm', t: n0(bh), s: n0(bhS) },
     { ten: 'Nón vải', t: n0(nv), s: n0(nvS) },
-    ...(pk || pkS ? [{ ten: 'Phụ kiện', t: pk, s: pkS }] : []),
-    { ten: 'Tổng cộng', t: n0(tong), s: n0(tongS), tong: true },
+    { ten: 'Tổng cộng', t: n0(bh) + n0(nv), s: n0(bhS) + n0(nvS), tong: true },
   ];
   const tb = (v) => (cho ? '…' : n0(n) > 0 ? tbN(v, n) : '—');
   return (

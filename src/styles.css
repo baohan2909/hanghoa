@@ -11375,3 +11375,7 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
   .pnh-bang col.c-kho { width: 70px; } .pnh-bang col.c-nhom { width: 104px; } .pnh-bang col.c-gia { width: 104px; }
 }
 @media (max-width: 900px) { .pnh-dem { margin-left: 0; } .pnh-n-gia { grid-template-columns: 1fr; } }
+
+/* NEW - 3.232.0: Sale cửa hàng — phụ kiện chỉ để xem ở chi tiết, không cộng vào số lượng */
+.sch .odn-bang.hs-hb tbody tr.hs-hb-ng.pk td { background: #FAF9F6; color: var(--ink-2); border-top: 1px dashed #DDD8CE; }
+.hs-pk-sl { color: #9AA2AE; font-weight: 600; }

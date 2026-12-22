@@ -92,7 +92,9 @@ export default function SanPhamBc({ d, goiCt }) {
     const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) setGioi((v) => v + 90); }, { rootMargin: '1200px 0px' });
     io.observe(el); return () => io.disconnect();
   }, [ds, kieu]);
-  const T = loc.reduce((s, x) => ({ sl: s.sl + x.sl, sl0: s.sl0 + x.sl0, dt: s.dt + x.dt, ton: s.ton + x.ton, sale: s.sale + (x.sale ? x.sl : 0) }), { sl: 0, sl0: 0, dt: 0, ton: 0, sale: 0 });
+  // NEW - 3.232.0: ô tổng chỉ cộng nón (bỏ phụ kiện) — trừ khi đang lọc riêng ngành Phụ kiện; danh sách vẫn hiện phụ kiện có tiền (kính, lưới…)
+  //   doanh thu vẫn cộng cả tiền phụ kiện (khớp thẻ Doanh thu); giá bán TB / sản phẩm chỉ tính nón
+  const T = loc.reduce((s, x) => { const c = ng === 'PK' || x.ng !== 'PK'; return { sl: s.sl + (c ? x.sl : 0), sl0: s.sl0 + (c ? x.sl0 : 0), dt: s.dt + x.dt, dtn: s.dtn + (c ? x.dt : 0), ton: s.ton + (c ? x.ton : 0), sale: s.sale + (x.sale ? x.sl : 0) }; }, { sl: 0, sl0: 0, dt: 0, dtn: 0, ton: 0, sale: 0 });
   const max = Math.max(1, ...ds.map((x) => x.sl));
   const kvCo = useMemo(() => KV_MAU.filter(([k]) => tat.some((x) => x.kv[k] > 0)), [tat]);
   const bang = sapXep(loc, sxB, { mm: (x) => x.mm, gia: (x) => (x.sale ? x.g1 : x.goc) });
@@ -103,7 +105,7 @@ export default function SanPhamBc({ d, goiCt }) {
       <div className="sc5-kpi sc5-sp-kpi">
         <div className="sc5-k chinh"><span>Sản phẩm bán ra</span><b>{fmt(T.sl)}</b><em>{fmt(loc.filter((x) => x.sl > 0).length)} mẫu có bán · TB {fmtTb(T.sl / nNgay)} / ngày</em></div>
         <div className="sc5-k"><span>So với kỳ trước</span><b className="sc5-k-doi"><Doi v={tyLe(T.sl, T.sl0)} /></b><em>Kỳ trước {fmt(T.sl0)} sản phẩm</em></div>
-        <div className="sc5-k"><span>Doanh thu</span><b>{tien(T.dt)}</b><em>Giá bán TB {T.sl ? tien(T.dt / T.sl) : '—'} / sản phẩm</em></div>
+        <div className="sc5-k"><span>Doanh thu</span><b>{tien(T.dt)}</b><em>Giá bán TB {T.sl ? tien(T.dtn / T.sl) : '—'} / sản phẩm</em></div>
         <div className="sc5-k"><span>Hàng sale chiến dịch</span><b>{fmt(T.sale)}</b><em>{T.sl ? Math.round(T.sale / T.sl * 100) : 0}% số lượng bán · {fmt(loc.filter((x) => x.sale && x.sl > 0).length)} mẫu</em></div>
         <div className="sc5-k"><span>Tồn tại cửa hàng</span><b>{fmt(T.ton)}</b><em>Đủ bán ≈ {T.sl ? chuDu(T.ton / (T.sl / nNgay)) : '—'}</em></div>
       </div>
