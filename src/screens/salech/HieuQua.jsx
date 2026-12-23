@@ -29,19 +29,28 @@ function useRong(ref) {
   return w;
 }
 
-// Biểu đồ: chỉ số doanh thu theo ngày so với ngày triển khai (TB 30 ngày trước = 100) — nhóm sale vs đối chứng
-function BieuDo({ diem: ds, nT }) {
+// Biểu đồ quanh ngày triển khai — cửa hàng sale vs cửa hàng không sale (ngoài chiến dịch), 2 kiểu xem:
+//   NEW - 3.237.1: 'tien' (mặc định) = doanh thu TB / cửa hàng / ngày THẬT (nghìn đồng) + nét đứt = TB 30 ngày trước của từng nhóm
+//                  'chiso' = mỗi nhóm lấy TB 30 ngày trước của CHÍNH nhóm đó làm mốc 100 (để so mức tăng, không so độ lớn)
+const buocDep = (v) => { const e = 10 ** Math.floor(Math.log10(Math.max(1, v))); const m = v / e; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * e; };
+function BieuDo({ diem: ds, nT, kieu = 'tien', tbS = null, tbC = null }) {
   const ref = useRef(null);
-  const W = useRong(ref), H = 250, L = 44, R = 14, T = 16, B = 34;
+  const W = useRong(ref), H = 250, L = 52, R = 14, T = 16, B = 34;
   const [chon, setChon] = useState(null);
   if (!ds.length) return <div ref={ref} className="sc5-trong">Chưa có ngày nào sau triển khai.</div>;
+  const laTien = kieu === 'tien';
+  const fS = laTien ? (q) => q.sA : (q) => q.s, fC = laTien ? (q) => q.cA : (q) => q.c;
   const k0 = ds[0].k, k1 = ds[ds.length - 1].k;
-  const ys = ds.flatMap((p) => [p.s, p.c]).filter((v) => v !== null);
-  const lo = Math.min(60, Math.floor(Math.min(...ys) / 20) * 20), hi = Math.max(160, Math.ceil(Math.max(...ys) / 20) * 20);
+  const ys = ds.flatMap((p) => [fS(p), fC(p)]).concat(laTien ? [tbS, tbC] : []).filter((v) => v !== null && v !== undefined && Number.isFinite(v));
+  let lo, hi, buoc;
+  if (laTien) { buoc = buocDep(Math.max(...ys, 1) / 5); lo = 0; hi = Math.ceil(Math.max(...ys, 1) * 1.05 / buoc) * buoc; }
+  else { buoc = 20; lo = Math.min(60, Math.floor(Math.min(...ys) / 20) * 20); hi = Math.max(160, Math.ceil(Math.max(...ys) / 20) * 20); }
   const x = (k) => L + ((k - k0) / Math.max(1, k1 - k0)) * (W - L - R);
   const y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
-  const duong = (f) => ds.filter((p) => f(p) !== null).map((p, i) => `${i ? 'L' : 'M'}${x(p.k).toFixed(1)},${y(f(p)).toFixed(1)}`).join('');
-  const luoi = []; for (let v = lo; v <= hi; v += 20) luoi.push(v);
+  const duong = (f) => ds.filter((p) => f(p) !== null && f(p) !== undefined).map((p, i) => `${i ? 'L' : 'M'}${x(p.k).toFixed(1)},${y(f(p)).toFixed(1)}`).join('');
+  const luoi = []; for (let v = lo; v <= hi + 1e-9; v += buoc) luoi.push(v);
+  const nhanY = (v) => (laTien ? tien(v) : v);
+  const soTip = (v) => (v === null || v === undefined ? '—' : laTien ? tien(v) : fmt(Math.round(v)));
   const nhanX = ds.filter((p) => p.k === 0 || p.k % 7 === 0 || ((p.k === k0 || p.k === k1) && ds.every((q) => q.k === p.k || !(q.k === 0 || q.k % 7 === 0) || Math.abs(q.k - p.k) > 2)));
   const diChuot = (e) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -53,31 +62,35 @@ function BieuDo({ diem: ds, nT }) {
     <div ref={ref} className="sc5-bd">
       <svg width={W} height={H} role="img" aria-label="Chỉ số doanh thu theo ngày so với ngày triển khai, cửa hàng sale và cửa hàng không sale" onMouseMove={diChuot} onMouseLeave={() => setChon(null)}>
         <rect x={x(0)} y={T} width={Math.max(0, x(k1) - x(0))} height={H - T - B} fill="#FDF4F8" />
-        {luoi.map((v) => <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke={v === 100 ? '#B9C0CB' : '#EFEDE7'} strokeDasharray={v === 100 ? '4 4' : undefined} />
-          <text x={L - 8} y={y(v) + 4} textAnchor="end" className="sc5-bd-t">{v}</text></g>)}
+        {luoi.map((v) => <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke={!laTien && v === 100 ? '#B9C0CB' : '#EFEDE7'} strokeDasharray={!laTien && v === 100 ? '4 4' : undefined} />
+          <text x={L - 8} y={y(v) + 4} textAnchor="end" className="sc5-bd-t">{nhanY(v)}</text></g>)}
+        {laTien && tbC !== null && <line x1={L} x2={W - R} y1={y(tbC)} y2={y(tbC)} stroke={MAU_DC} strokeOpacity=".7" strokeDasharray="5 4" />}
+        {laTien && tbS !== null && <line x1={L} x2={W - R} y1={y(tbS)} y2={y(tbS)} stroke={MAU_SALE} strokeOpacity=".55" strokeDasharray="5 4" />}
         <line x1={x(0)} x2={x(0)} y1={T} y2={H - B} stroke="#D6006C" strokeWidth="1.5" />
         <text x={x(0) - 6} y={T + 12} textAnchor="end" className="sc5-bd-t hong">Ngày triển khai</text>
         {nhanX.map((q) => <text key={q.k} x={x(q.k)} y={H - B + 18} textAnchor="middle" className="sc5-bd-t">{q.k === 0 ? '0' : q.k > 0 ? '+' + q.k : q.k}</text>)}
         <text x={W - R} y={H - 4} textAnchor="end" className="sc5-bd-t">ngày so với ngày triển khai</text>
-        <path d={duong((q) => q.c)} fill="none" stroke={MAU_DC} strokeWidth="2" strokeLinejoin="round" />
-        <path d={duong((q) => q.s)} fill="none" stroke={MAU_SALE} strokeWidth="2" strokeLinejoin="round" />
+        <path d={duong(fC)} fill="none" stroke={MAU_DC} strokeWidth="2" strokeLinejoin="round" />
+        <path d={duong(fS)} fill="none" stroke={MAU_SALE} strokeWidth="2" strokeLinejoin="round" />
         {p && <g>
           <line x1={x(p.k)} x2={x(p.k)} y1={T} y2={H - B} stroke="#14213A" strokeOpacity=".25" />
-          {p.c !== null && <circle cx={x(p.k)} cy={y(p.c)} r="4" fill={MAU_DC} stroke="#fff" strokeWidth="2" />}
-          {p.s !== null && <circle cx={x(p.k)} cy={y(p.s)} r="4" fill={MAU_SALE} stroke="#fff" strokeWidth="2" />}
+          {fC(p) !== null && fC(p) !== undefined && <circle cx={x(p.k)} cy={y(fC(p))} r="4" fill={MAU_DC} stroke="#fff" strokeWidth="2" />}
+          {fS(p) !== null && fS(p) !== undefined && <circle cx={x(p.k)} cy={y(fS(p))} r="4" fill={MAU_SALE} stroke="#fff" strokeWidth="2" />}
         </g>}
       </svg>
       {p && (
         <div className="sc5-bd-tip" style={{ left: x(p.k) > W / 2 ? Math.max(0, x(p.k) - 202) : Math.min(W - 192, x(p.k) + 12) }}>{/* hộp số nằm phía đối diện để không che đường */}
           <b>{p.k === 0 ? 'Ngày triển khai' : p.k > 0 ? `Ngày thứ ${p.k + 1} sau triển khai` : `${-p.k} ngày trước triển khai`}</b>
-          <span><i style={{ background: MAU_SALE }} />Cửa hàng sale <em>{p.s === null ? '—' : fmt(Math.round(p.s))}</em></span>
-          <span><i style={{ background: MAU_DC }} />Cửa hàng không sale <em>{p.c === null ? '—' : fmt(Math.round(p.c))}</em></span>
-          <small>{p.so} cửa hàng sale có số ngày này</small>
+          <span><i style={{ background: MAU_SALE }} />Cửa hàng sale <em>{soTip(fS(p))}</em></span>
+          <span><i style={{ background: MAU_DC }} />Cửa hàng không sale <em>{soTip(fC(p))}</em></span>
+          <small>{laTien ? 'nghìn đồng / cửa hàng / ngày · ' : ''}{p.so} cửa hàng sale có số ngày này</small>
         </div>)}
       <div className="sc5-chu-giai">
         <span><i style={{ background: MAU_SALE }} />Cửa hàng sale</span>
         <span><i style={{ background: MAU_DC }} />Cửa hàng không sale</span>
-        <span className="mo">100 = trung bình {nT} ngày trước triển khai</span>
+        {laTien
+          ? <span className="mo">Nét đứt: trung bình {nT} ngày trước triển khai của từng nhóm{tbS !== null && tbC !== null ? ` (cửa hàng sale ${tien(tbS)} · cửa hàng không sale ${tien(tbC)})` : ''}</span>
+          : <span className="mo">Mỗi nhóm lấy trung bình {nT} ngày trước triển khai của chính nhóm đó = 100, nên trước triển khai hai đường cùng quanh 100 — không có nghĩa doanh thu hai nhóm bằng nhau</span>}
       </div>
     </div>);
 }
@@ -133,7 +146,7 @@ export default function HieuQua({ d, onChon }) {
     const theoK = new Map();
     (d.ngay || []).forEach(([ma, k, dt]) => { if (tb[ma] === undefined) return; const o = theoK.get(k) || {}; o[ma] = n0(dt); theoK.set(k, o); });
     const dcK = {};
-    (d.dc || []).forEach((c) => { const m = {}; (c.ngay || []).forEach(([k, dt]) => { m[k] = n0(dt); }); dcK[c.b] = { m, t: n0(c.t[0]) / nT }; });
+    (d.dc || []).forEach((c) => { const m = {}; (c.ngay || []).forEach(([k, dt]) => { m[k] = n0(dt); }); dcK[c.b] = { m, t: n0(c.t[0]) / nT, so: n0(c.so_ch) }; });
     const out = [];
     for (let k = -nT; k < nMax; k++) {
       const co = ds.filter((x) => k < x.n_sau);
@@ -142,10 +155,24 @@ export default function HieuQua({ d, onChon }) {
       const o = theoK.get(k) || {};
       const s = mau > 0 ? co.reduce((t, x) => t + (o[x.ma] || 0), 0) / mau * 100 : null;
       const c = mau > 0 ? co.reduce((t, x) => { const z = dcK[x.bat_dau]; return t + (z && z.t > 0 ? x.tbTruoc * (z.m[k] || 0) / z.t : x.tbTruoc); }, 0) / mau * 100 : null;
-      out.push({ k, s, c, so: co.length });
+      // NEW - 3.237.1: doanh thu thật TB / cửa hàng / ngày — cửa hàng không sale lấy theo đúng mốc thời gian đợt của từng cửa hàng sale
+      const sA = co.reduce((t, x) => t + (o[x.ma] || 0), 0) / co.length;
+      const coDc = co.filter((x) => dcK[x.bat_dau]?.so > 0);
+      const cA = coDc.length ? coDc.reduce((t, x) => { const z = dcK[x.bat_dau]; return t + (z.m[k] || 0) / z.so; }, 0) / coDc.length : null;
+      out.push({ k, s, c, sA, cA, so: co.length });
     }
     return out;
   }, [d, ds, nT, nMax]);
+
+  // NEW - 3.237.1: mốc TB 30 ngày trước triển khai của từng nhóm (nghìn đồng / cửa hàng / ngày) cho nét đứt
+  const [tbS, tbC] = useMemo(() => {
+    if (!ds.length) return [null, null];
+    const dcT = Object.fromEntries((d.dc || []).map((c) => [c.b, n0(c.so_ch) > 0 ? n0(c.t[0]) / nT / n0(c.so_ch) : null]));
+    const coDc = ds.filter((x) => dcT[x.bat_dau] !== null && dcT[x.bat_dau] !== undefined);
+    return [ds.reduce((t, x) => t + x.tbTruoc, 0) / ds.length, coDc.length ? coDc.reduce((t, x) => t + dcT[x.bat_dau], 0) / coDc.length : null];
+  }, [d, ds, nT]);
+  const [kieuBd, setKieuBd] = useState(() => { try { return localStorage.getItem('ns_salech_bd') === 'chiso' ? 'chiso' : 'tien'; } catch { return 'tien'; } });
+  const doiKieuBd = (v) => { setKieuBd(v); try { localStorage.setItem('ns_salech_bd', v); } catch { /* bỏ qua */ } };
 
   const nhom = useMemo(() => {
     const khoa = theo === 'nhom' ? (x) => x.nhom || 'z' : theo === 'dot' ? (x) => x.bat_dau : (x) => x.kv || 'Chưa có khu vực';
@@ -179,8 +206,15 @@ export default function HieuQua({ d, onChon }) {
       </div>
 
       <section className="sc5-khung">
-        <div className="sc5-khung-dau"><h2>Diễn biến doanh thu quanh ngày triển khai<small>chỉ số doanh thu theo ngày · 100 = trung bình {nT} ngày trước triển khai</small></h2></div>
-        <BieuDo diem={diemBd} nT={nT} />
+        <div className="sc5-khung-dau">
+          <h2>Diễn biến doanh thu quanh ngày triển khai<small>{kieuBd === 'tien' ? 'doanh thu trung bình / cửa hàng / ngày · tiền: nghìn đồng'
+            : `chỉ số · 100 = trung bình ${nT} ngày trước triển khai của chính nhóm đó`}</small></h2>
+          <div className="sc5-seg" role="group" aria-label="Kiểu biểu đồ">
+            <button className={kieuBd === 'tien' ? 'on' : ''} onClick={() => doiKieuBd('tien')}>Doanh thu / cửa hàng / ngày</button>
+            <button className={kieuBd === 'chiso' ? 'on' : ''} onClick={() => doiKieuBd('chiso')}>Mức tăng so với trước triển khai</button>
+          </div>
+        </div>
+        <BieuDo diem={diemBd} nT={nT} kieu={kieuBd} tbS={tbS} tbC={tbC} />
       </section>
 
       <div className="sc5-hai">
