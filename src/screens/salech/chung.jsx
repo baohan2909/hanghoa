@@ -242,3 +242,20 @@ export function BangNganhSl({ bh, bhS, nv, nvS, n, tbTen = '/ ngày', phu, cho }
       </div>
     </section>);
 }
+
+// NEW - 3.237.0: TỔNG QUAN THEO KHU VỰC — gộp các cửa hàng có ngày bán sale trong kỳ (cửa hàng + điểm bán tính chung)
+export const tenKv = (k) => String(k || 'Chưa có khu vực').replace(/^Khu vực\s+/i, '');
+const KV_KHOA = ['n', 'dt', 'dt0', 'dt_hs', 'don', 'sl', 'sl_bh', 'sl_bh_hs', 'sl_nv', 'sl_nv_hs'];
+export function gopKv(ds) {
+  const m = new Map();
+  (ds || []).forEach((x) => {
+    if (!(Number(x.n) > 0)) return;
+    const k = x.kv || '';
+    let g = m.get(k);
+    if (!g) { g = { kv: k, so: 0, tang: 0, giam: 0 }; KV_KHOA.forEach((t) => { g[t] = 0; }); m.set(k, g); }
+    g.so += 1; KV_KHOA.forEach((t) => { g[t] += Number(x[t]) || 0; });
+    const d0 = Number(x.dt0) || 0; const d1 = Number(x.dt) || 0;
+    if (d0 > 0 && d1 > d0) g.tang += 1; else if (d0 > 0 && d1 < d0) g.giam += 1;
+  });
+  return [...m.values()].sort((a, b) => b.dt - a.dt);
+}

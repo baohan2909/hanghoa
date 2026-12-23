@@ -11451,3 +11451,28 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
 .cs-nb-sel { flex: 0 1 300px; min-width: 200px; }
 .cs-nb-sel .sel-btn { height: 36px; width: 100%; }
 .cs-nb .btn { height: 36px; }
+
+/* NEW - 3.237.0: Sale cửa hàng — 6 thẻ (thêm "Cửa hàng triển khai") + bảng Tổng quan theo khu vực */
+.sc5-kpi.sau { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@media (max-width: 1200px) {
+  .sc5-kpi.sau:not(.bon):not(.tam) > .sc5-k, .sc5-kpi.sau:not(.bon):not(.tam) > .sc5-k:nth-child(-n+2) { grid-column: span 2; }
+}
+@media (max-width: 699px) {
+  .sc5-kpi.sau:not(.bon):not(.tam) > .sc5-k, .sc5-kpi.sau:not(.bon):not(.tam) > .sc5-k:nth-child(-n+2) { grid-column: auto; }
+}
+.sc5-bang.sc5-cs.sc5-kvb { min-width: 940px; }
+.sc5-bang.sc5-kvb col.c-ten { width: 190px; }
+.sc5-bang.sc5-kvb col.c-ch { width: 82px; }
+.sc5-bang.sc5-kvb col.c-dt { width: 108px; }
+.sc5-bang.sc5-kvb col.c-doi { width: 118px; }
+.sc5-bang.sc5-kvb col.c-pt { width: 96px; }
+.sc5-bang.sc5-kvb td.ten small { display: block; margin-top: 2px; font-size: 11px; font-weight: 500; color: #8A93A3; }
+.sc5-bang.sc5-kvb tr.bam { cursor: pointer; }
+.sc5-bang.sc5-kvb tr.bam:hover td { background: #F7FBFA; }
+.sc5-bang.sc5-kvb tr.bam:focus-visible td { outline: none; background: #EEF6F5; }
+.sc5-bang.sc5-kvb tr.tong td { position: static; }
+@media (max-width: 1280px) {
+  .sc5-bang.sc5-kvb col.c-ten { width: 140px; } .sc5-bang.sc5-kvb col.c-ch { width: 66px; } .sc5-bang.sc5-kvb col.c-dt { width: 92px; }
+  .sc5-bang.sc5-kvb col.c-doi { width: 96px; } .sc5-bang.sc5-kvb col.c-pt { width: 78px; }
+  .sc5-bang.sc5-cs.sc5-kvb td.sc5-cs-ng small { font-size: 9.5px; letter-spacing: -.3px; }
+}

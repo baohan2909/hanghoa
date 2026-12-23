@@ -7,7 +7,7 @@
 //   Excel: Doanh thu theo ngày · Chỉ số cửa hàng · Hiệu quả từng cửa hàng · Hiệu quả theo nhóm · Chỉ số trước - sau · Sản phẩm
 import { MAU, RONG, so, muc, dauTrang, luoiKpi, bang, taiLieu, taoPdfBlob } from '../../lib/bao-cao/pdf.js';
 import { excelBlob } from '../../lib/bao-cao/excel.js';
-import { ngayVN, ngayNgan, tenNhomSale, cotKy } from './chung.jsx';
+import { ngayVN, ngayNgan, tenNhomSale, cotKy, gopKv, tenKv } from './chung.jsx';
 // NEW - 3.212.1: TIỀN = NGHÌN ĐỒNG trong cả file PDF — chỉ bỏ 3 số 0 cuối (8.300.000 → 8.300)
 const nghin = (v) => { const n = Math.round((Number(v) || 0) / 1000); return (n < 0 ? '−' : '') + Math.abs(n).toLocaleString('vi'); };
 const tien = nghin, trieu = nghin;
@@ -161,6 +161,7 @@ export async function taoPdf(ctx, meta, bao) {
     ], 5),
     ghiChu(`Doanh thu mỗi cửa hàng chỉ tính từ ngày triển khai của cửa hàng đó. TB / ngày = tổng ÷ số ngày bán sale thực tế; ${A.kyGiai}.`, [0, 8, 0, 0]),
     ...nganhPdf(A),   // NEW - 3.227.0: số lượng tách sẵn ngành × chính / sale
+    ...kvPdf(A),      // NEW - 3.237.0: tổng quan theo khu vực
     ...chiSoPdf(A, nKy),
     ...nganhChPdf(A, nKy),
     ...hieuQuaPdf(D.hq, H),
@@ -190,6 +191,34 @@ function nganhPdf(A) {
     ghiChu('Hàng sale = mã thuộc chiến dịch sale; hàng chính = các mã còn lại. Dòng Tổng cộng = nón bảo hiểm + nón vải (không tính phụ kiện).'),
   ];
 }
+// NEW - 3.237.0: TỔNG QUAN THEO KHU VỰC — cửa hàng + điểm bán tính chung (giống bảng trên màn)
+function kvPdf(A) {
+  const kvs = gopKv(A.ds);
+  if (kvs.length < 2) return [];
+  const T = kvs.reduce((s, x) => { Object.keys(s).forEach((k) => { s[k] += n0(x[k]); }); return s; },
+    { so: 0, n: 0, dt: 0, dt0: 0, dt_hs: 0, sl_bh: 0, sl_bh_hs: 0, sl_nv: 0, sl_nv_hs: 0 });
+  const o = (f, dam) => (r) => slTb(f(r), r.n, dam, r.laTong);
+  const cot = [
+    { ten: 'Khu vực', rong: '*', f: (r) => ({ text: r.laTong ? `Tổng ${kvs.length} khu vực` : tenKv(r.kv), bold: true }) },
+    { ten: 'Cửa hàng', rong: 30, canh: 'center', f: (r) => ({ text: so(r.so), bold: true }) },
+    { ten: 'Doanh thu', rong: 44, canh: 'center', f: (r) => ({ text: tienK(r.dt), bold: true }) },
+    { ten: 'TB / CH / ngày', rong: 38, canh: 'center', f: (r) => (r.n ? { text: tienK(r.dt / r.n), bold: true, color: r.laTong ? undefined : MAU.hong } : '—') },
+    { ten: A.t11 ? 'So với TB tháng 11' : 'So với kỳ trước', rong: 40, canh: 'center', f: (r) => ptDoi(tyLe(r.dt, r.dt0)) },
+    { ten: 'Tỷ trọng sale', rong: 32, canh: 'center', f: (r) => ptSo(r.dt_hs, r.dt) },
+    { ten: 'Bảo hiểm chính', rong: 38, canh: 'center', f: o((r) => n0(r.sl_bh) - n0(r.sl_bh_hs)) },
+    { ten: 'Bảo hiểm sale', rong: 38, canh: 'center', f: o((r) => n0(r.sl_bh_hs)) },
+    { ten: 'Bảo hiểm tổng', rong: 38, canh: 'center', f: o((r) => n0(r.sl_bh), true) },
+    { ten: 'Nón vải chính', rong: 38, canh: 'center', f: o((r) => n0(r.sl_nv) - n0(r.sl_nv_hs)) },
+    { ten: 'Nón vải sale', rong: 38, canh: 'center', f: o((r) => n0(r.sl_nv_hs)) },
+    { ten: 'Nón vải tổng', rong: 38, canh: 'center', f: o((r) => n0(r.sl_nv), true) },
+  ];
+  return [
+    muc('Tổng quan theo khu vực', 'cửa hàng và điểm bán tính chung · tiền: nghìn đồng · dòng nhỏ: TB / cửa hàng / ngày'),
+    bangG(cot, kvs, { coChu: 7, tong: { laTong: true, ...T } }),
+    ghiChu('Cửa hàng = số cửa hàng và điểm bán đã triển khai có ngày bán sale trong kỳ. TB / CH / ngày = doanh thu ÷ tổng số ngày bán sale của các cửa hàng trong khu vực.'),
+  ];
+}
+
 // NEW - 3.227.0: từng cửa hàng — Bảo hiểm / Nón vải tách Chính · Sale · Tổng, mỗi ô kèm TB / ngày
 function nganhChPdf(A, nKy) {
   const { T } = A;
@@ -399,6 +428,7 @@ export async function taoExcel(ctx, meta, bao) {
   const hqTatCa = { laTong: true, ma: '', ten: 'TẤT CẢ', ...H.G, tbTruoc: H.G.tbTruoc, tbSau: H.G.tbSau, n_sau: H.G.N };
   const nhomDong = [['Nhóm sale', H.nhom.nhom], ['Đợt triển khai', H.nhom.dot], ['Khu vực', H.nhom.kv]].flatMap(([theo, a]) => [...a.map((r) => ({ theo, ...r })), { theo, k: 'Tất cả', ...H.G }]);
   const nNgaySp = D.sp.so_ngay || 1;
+  const kvDong = gopKv(A.ds);   // NEW - 3.237.0
   const sp = (D.sp.ds || []).map((r) => docSp(r, nNgaySp)).sort((a, b) => b.sl - a.sl || b.dt - a.dt);
   const blob = await excelBlob([
     { ten: 'Doanh thu theo ngày', tieuDe: 'Sale cửa hàng — doanh thu từng cửa hàng theo từng ngày (đồng)',
@@ -413,6 +443,21 @@ export async function taoExcel(ctx, meta, bao) {
         { ten: 'TB / ngày hàng sale', f: (r) => (r.n > 0 ? n0(r.dt_hs) / r.n : null), kieu: 'tien', w: 14 },
         { ten: 'TB / ngày hàng chính', f: (r) => (r.n > 0 ? (n0(r.dt) - n0(r.dt_hs)) / r.n : null), kieu: 'tien', w: 14 }],
       tong: tongCh },
+    // NEW - 3.237.0: tổng quan theo khu vực (cửa hàng + điểm bán tính chung)
+    ...(kvDong.length > 1 ? [{ ten: 'Theo khu vực', tieuDe: 'Sale cửa hàng — tổng quan theo khu vực (cửa hàng và điểm bán tính chung)', ghiChu: ghi, dong: kvDong, cot: [
+      { ten: 'Khu vực', f: (r) => (r.laTong ? `TỔNG ${kvDong.length} khu vực` : tenKv(r.kv)), w: 20 }, { ten: 'Số cửa hàng', k: 'so', kieu: 'so', w: 11 },
+      { ten: 'Số ngày sale', k: 'n', kieu: 'so', w: 11 }, { ten: 'Doanh thu', k: 'dt', kieu: 'tien', w: 14 },
+      { ten: 'TB / cửa hàng / ngày', f: (r) => (r.n ? r.dt / r.n : null), kieu: 'tien', w: 16 }, { ten: A.kyTen + ' / cửa hàng', f: (r) => (r.n ? r.dt0 / r.n : null), kieu: 'tien', w: 16 },
+      { ten: 'Tăng / giảm', f: (r) => tyLe(r.dt, r.dt0), kieu: 'pt', w: 11 }, { ten: 'Doanh thu hàng sale', k: 'dt_hs', kieu: 'tien', w: 15 },
+      { ten: 'Tỷ trọng sale', f: (r) => (r.dt ? r.dt_hs / r.dt : null), kieu: 'pt', w: 11 },
+      ...[['Bảo hiểm', 'sl_bh', 'sl_bh_hs'], ['Nón vải', 'sl_nv', 'sl_nv_hs']].flatMap(([ten, kt, ks]) => [
+        ['chính', (r) => n0(r[kt]) - n0(r[ks])], ['sale', (r) => n0(r[ks])], ['tổng', (r) => n0(r[kt])],
+      ].flatMap(([loai, g]) => [
+        { ten: `${ten} ${loai}`, f: g, kieu: 'so', w: 12 },
+        { ten: `${ten} ${loai} TB / CH / ngày`, f: (r) => (r.n ? g(r) / r.n : null), kieu: 'thap', w: 18 },
+      ]))],
+      tong: { laTong: true, ...kvDong.reduce((s, x) => { Object.keys(s).forEach((k) => { s[k] += n0(x[k]); }); return s; },
+        { so: 0, n: 0, dt: 0, dt0: 0, dt_hs: 0, sl_bh: 0, sl_bh_hs: 0, sl_nv: 0, sl_nv_hs: 0 }) } }] : []),
     { ten: 'Chỉ số cửa hàng', tieuDe: 'Sale cửa hàng — chỉ số bán hàng từng cửa hàng', ghiChu: ghi, dong: A.ds, cot: [
       ...cotCh,
       { ten: 'Doanh thu', f: (r) => (r.laTong || r.n > 0 ? r.dt : null), kieu: 'tien', w: 13 }, { ten: 'TB / ngày', k: 'tb', kieu: 'tien' }, { ten: A.kyTen, k: 'tb0', kieu: 'tien' },
