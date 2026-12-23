@@ -150,6 +150,7 @@ export async function taoPdf(ctx, meta, bao) {
   const { T } = A;
   const kyChu = meta.ky || `${ngayVN(D.dt.tu)} – ${ngayVN(D.dt.den)} · ${nKy} ngày`;
 
+  const gTb = (dt, sl) => (sl > 0 ? tienK(dt / sl) : '—');   // NEW - 3.238.1
   const noiDung = [
     dauTrang({ tieuDe: 'Sale cửa hàng', ky: kyChu, soSanh: A.t11 ? 'trung bình / ngày tháng 11/2026 của từng cửa hàng' : 'kỳ trước cùng số ngày của từng cửa hàng', loc: meta.pham }),
     luoiKpi([
@@ -158,8 +159,8 @@ export async function taoPdf(ctx, meta, bao) {
       { ten: A.t11 ? 'So với TB tháng 11' : 'So với kỳ trước', so: ptDoi(tyLe(T.dt, T.dt0)).text, mau: ptDoi(tyLe(T.dt, T.dt0)).color, phu: `${A.soTang} cửa hàng tăng · ${A.soGiam} giảm` },
       { ten: 'Doanh thu hàng sale', so: tien(T.dt_hs), phu: `${ptSo(T.dt_hs, T.dt)} tổng doanh thu · ${so(T.sl_hs)} cái` },
       // NEW - 3.238.0: thay Số đơn hàng = giá bán TB / sản phẩm (nghìn đồng)
-      { ten: 'Giá bán TB / sản phẩm', so: T.sl_bh_hs > 0 ? tien(T.dt_bh_hs / T.sl_bh_hs) : '—',
-        phu: `BH sale (trên) · BH chính ${T.sl_bh - T.sl_bh_hs > 0 ? tienK((T.dt_bh - T.dt_bh_hs) / (T.sl_bh - T.sl_bh_hs)) : '—'} · NV chính ${T.sl_nv - T.sl_nv_hs > 0 ? tienK((T.dt_nv - T.dt_nv_hs) / (T.sl_nv - T.sl_nv_hs)) : '—'} · NV sale ${T.sl_nv_hs > 0 ? tienK(T.dt_nv_hs / T.sl_nv_hs) : '—'}` },
+      { ten: 'Giá bán TB / sản phẩm', so: T.sl_bh + T.sl_nv > 0 ? tien((T.dt_bh + T.dt_nv) / (T.sl_bh + T.sl_nv)) : '—',
+        phu: `BH Chính/Sale: ${gTb(T.dt_bh - T.dt_bh_hs, T.sl_bh - T.sl_bh_hs)} / ${gTb(T.dt_bh_hs, T.sl_bh_hs)} · NV Chính/Sale: ${gTb(T.dt_nv - T.dt_nv_hs, T.sl_nv - T.sl_nv_hs)} / ${gTb(T.dt_nv_hs, T.sl_nv_hs)}` },
     ], 5),
     ghiChu(`Doanh thu mỗi cửa hàng chỉ tính từ ngày triển khai của cửa hàng đó. TB / ngày = tổng ÷ số ngày bán sale thực tế; ${A.kyGiai}.`, [0, 8, 0, 0]),
     ...nganhPdf(A),   // NEW - 3.227.0: số lượng tách sẵn ngành × chính / sale
