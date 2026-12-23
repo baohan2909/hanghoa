@@ -11476,3 +11476,11 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
   .sc5-bang.sc5-kvb col.c-doi { width: 96px; } .sc5-bang.sc5-kvb col.c-pt { width: 78px; }
   .sc5-bang.sc5-cs.sc5-kvb td.sc5-cs-ng small { font-size: 9.5px; letter-spacing: -.3px; }
 }
+
+/* NEW - 3.238.0: thẻ Giá bán TB / sản phẩm — 2 × 2 (Bảo hiểm / Nón vải × chính / sale) */
+.sc5-k.sc5-gtb { gap: 6px; }
+.sc5-gtb-o { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin-top: 2px; }
+.sc5-gtb-o > div { display: flex; flex-direction: column; min-width: 0; }
+.sc5-gtb-o small { font-size: 11.5px; color: #8A93A3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc5-gtb-o b { font: 700 19px var(--font-mono); color: var(--ink); line-height: 1.25; }
+.sc5-gtb-o .sale b { color: var(--magenta); }

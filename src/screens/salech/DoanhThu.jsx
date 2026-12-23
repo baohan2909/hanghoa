@@ -170,8 +170,8 @@ export default function DoanhThu({ d, onChon, tk, onKv }) {
   const loc = ds.filter((x) => !tim || kd(x.ten + ' ' + x.ma + ' ' + x.kv).includes(kd(tim)));
   const coSale = loc.filter((x) => x.n > 0);
   const soSau = ds.filter((x) => !(x.n > 0)).length;   // NEW - 3.237.0: đã triển khai nhưng ngày triển khai sau kỳ đang xem
-  const T = coSale.reduce((s, x) => { ['dt', 'dt0', 'dt0_hs', 'n', 'sl', 'don', 'dt_hs', 'sl_hs', 'ton', 'dut', 'sap', 'ton_sale', 'sl_bh', 'sl_nv', 'sl_bh_hs', 'sl_nv_hs'].forEach((k) => { s[k] += n0(x[k]); }); return s; },
-    { dt: 0, dt0: 0, dt0_hs: 0, n: 0, sl: 0, don: 0, dt_hs: 0, sl_hs: 0, ton: 0, dut: 0, sap: 0, ton_sale: 0, sl_bh: 0, sl_nv: 0, sl_bh_hs: 0, sl_nv_hs: 0 });   // NEW - 3.227.0: + hàng sale theo ngành (SQL 372)   // NEW - 3.216.0: + số lượng bảo hiểm / nón vải
+  const T = coSale.reduce((s, x) => { ['dt', 'dt0', 'dt0_hs', 'n', 'sl', 'don', 'dt_hs', 'sl_hs', 'ton', 'dut', 'sap', 'ton_sale', 'sl_bh', 'sl_nv', 'sl_bh_hs', 'sl_nv_hs', 'dt_bh', 'dt_bh_hs', 'dt_nv', 'dt_nv_hs'].forEach((k) => { s[k] += n0(x[k]); }); return s; },
+    { dt: 0, dt0: 0, dt0_hs: 0, n: 0, sl: 0, don: 0, dt_hs: 0, sl_hs: 0, ton: 0, dut: 0, sap: 0, ton_sale: 0, sl_bh: 0, sl_nv: 0, sl_bh_hs: 0, sl_nv_hs: 0, dt_bh: 0, dt_bh_hs: 0, dt_nv: 0, dt_nv_hs: 0 });   // NEW - 3.238.0: + doanh thu ngành (SQL 380)   // NEW - 3.227.0: + hàng sale theo ngành (SQL 372)   // NEW - 3.216.0: + số lượng bảo hiểm / nón vải
   // NEW - 3.212.4: kỳ trong tháng 12/2026 → "kỳ trước" = TB / ngày tháng 11 (SQL 352); từ 01/2027 tự quay về kỳ trước cùng số ngày
   const t11 = d.ky0 === 't11' && coSale.length > 0 && coSale.every((x) => x.kt);
   const kyTen = t11 ? 'TB tháng 11' : 'TB kỳ trước';
@@ -203,8 +203,13 @@ export default function DoanhThu({ d, onChon, tk, onKv }) {
           <em>{fmt(soTang)} cửa hàng tăng · {fmt(soGiam)} cửa hàng giảm</em></div>
         <div className="sc5-k"><span>Doanh thu hàng sale</span><b>{tien(T.dt_hs)}</b>
           <em>{T.dt > 0 ? Math.round(T.dt_hs / T.dt * 100) : 0}% tổng doanh thu · {fmt(T.sl_hs)} cái</em></div>
-        <div className="sc5-k"><span>Số đơn hàng</span><b>{fmt(T.don)}</b>
-          <em>Giá trị TB {T.don ? tien(T.dt / T.don) : '—'} / đơn · {T.don ? fmtTb(T.sl / T.don) : '—'} sản phẩm / đơn</em></div>
+        {/* NEW - 3.238.0 (anh Hân): thay thẻ Số đơn hàng = giá bán TB / sản phẩm theo Bảo hiểm / Nón vải × chính / sale (SQL 380) */}
+        <div className="sc5-k sc5-gtb"><span>Giá bán TB / sản phẩm</span>
+          <div className="sc5-gtb-o">
+            {[['Bảo hiểm chính', T.dt_bh - T.dt_bh_hs, T.sl_bh - T.sl_bh_hs, ''], ['Bảo hiểm sale', T.dt_bh_hs, T.sl_bh_hs, 'sale'],
+              ['Nón vải chính', T.dt_nv - T.dt_nv_hs, T.sl_nv - T.sl_nv_hs, ''], ['Nón vải sale', T.dt_nv_hs, T.sl_nv_hs, 'sale']].map(([ten, dt, sl, l]) => (
+              <div key={ten} className={l} title={`${ten}: ${tien(dt)} ÷ ${fmt(sl)} cái`}><small>{ten}</small><b>{sl > 0 ? tien(dt / sl) : '—'}</b></div>))}
+          </div></div>
       </div>
 
       {/* NEW - 3.227.0: tách sẵn Bảo hiểm / Nón vải × Hàng chính / Hàng sale (theo danh sách cửa hàng đang xem) */}

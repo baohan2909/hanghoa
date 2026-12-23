@@ -85,8 +85,8 @@ function tinhDt(dt) {
   const ds = (dt.ds || []).map((x) => ({ ...x, kv: x.kv || '', tb: x.n > 0 ? n0(x.dt) / x.n : null, tb0: x.n > 0 ? n0(x.dt0) / x.n : null, doi: x.n > 0 ? tyLe(n0(x.dt), n0(x.dt0)) : null }))
     .sort((a, b) => n0(b.dt) - n0(a.dt));
   const coSale = ds.filter((x) => x.n > 0);
-  const T = coSale.reduce((s, x) => { ['dt', 'dt0', 'dt0_hs', 'n', 'sl', 'don', 'dt_hs', 'sl_hs', 'ton', 'dut', 'sap', 'khong', 'ton_sale', 'sl_bh', 'sl_nv', 'sl_bh_hs', 'sl_nv_hs'].forEach((k) => { s[k] += n0(x[k]); }); return s; },
-    { dt: 0, dt0: 0, dt0_hs: 0, n: 0, sl: 0, don: 0, dt_hs: 0, sl_hs: 0, ton: 0, dut: 0, sap: 0, khong: 0, ton_sale: 0, sl_bh: 0, sl_nv: 0, sl_bh_hs: 0, sl_nv_hs: 0 });   // NEW - 3.216.0 · 3.227.0: + hàng sale theo ngành
+  const T = coSale.reduce((s, x) => { ['dt', 'dt0', 'dt0_hs', 'n', 'sl', 'don', 'dt_hs', 'sl_hs', 'ton', 'dut', 'sap', 'khong', 'ton_sale', 'sl_bh', 'sl_nv', 'sl_bh_hs', 'sl_nv_hs', 'dt_bh', 'dt_bh_hs', 'dt_nv', 'dt_nv_hs'].forEach((k) => { s[k] += n0(x[k]); }); return s; },
+    { dt: 0, dt0: 0, dt0_hs: 0, n: 0, sl: 0, don: 0, dt_hs: 0, sl_hs: 0, ton: 0, dut: 0, sap: 0, khong: 0, ton_sale: 0, sl_bh: 0, sl_nv: 0, sl_bh_hs: 0, sl_nv_hs: 0, dt_bh: 0, dt_bh_hs: 0, dt_nv: 0, dt_nv_hs: 0 });   // NEW - 3.238.0   // NEW - 3.216.0 · 3.227.0: + hàng sale theo ngành
   // NEW - 3.212.4: kỳ trong tháng 12/2026 → so với TB / ngày tháng 11 (SQL 352)
   const t11 = dt.ky0 === 't11' && coSale.length > 0 && coSale.every((x) => x.kt);
   return { ngay, theo, ds, coSale, T, t11, kyTen: t11 ? 'TB tháng 11' : 'TB kỳ trước', kyNgan: t11 ? 'TB tháng 11' : 'kỳ trước',
@@ -157,7 +157,9 @@ export async function taoPdf(ctx, meta, bao) {
       { ten: 'TB / cửa hàng / ngày', so: T.n ? tien(T.dt / T.n) : '—', phu: `${A.kyNgan} ${T.n ? tien(T.dt0 / T.n) : '—'}` },
       { ten: A.t11 ? 'So với TB tháng 11' : 'So với kỳ trước', so: ptDoi(tyLe(T.dt, T.dt0)).text, mau: ptDoi(tyLe(T.dt, T.dt0)).color, phu: `${A.soTang} cửa hàng tăng · ${A.soGiam} giảm` },
       { ten: 'Doanh thu hàng sale', so: tien(T.dt_hs), phu: `${ptSo(T.dt_hs, T.dt)} tổng doanh thu · ${so(T.sl_hs)} cái` },
-      { ten: 'Số đơn hàng', so: so(T.don), phu: `giá trị TB ${T.don ? tienK(T.dt / T.don) : '—'} / đơn · TB ${T.n ? fmtTb(T.don / T.n) : '—'} đơn / CH / ngày` },
+      // NEW - 3.238.0: thay Số đơn hàng = giá bán TB / sản phẩm (nghìn đồng)
+      { ten: 'Giá bán TB / sản phẩm', so: T.sl_bh_hs > 0 ? tien(T.dt_bh_hs / T.sl_bh_hs) : '—',
+        phu: `BH sale (trên) · BH chính ${T.sl_bh - T.sl_bh_hs > 0 ? tienK((T.dt_bh - T.dt_bh_hs) / (T.sl_bh - T.sl_bh_hs)) : '—'} · NV chính ${T.sl_nv - T.sl_nv_hs > 0 ? tienK((T.dt_nv - T.dt_nv_hs) / (T.sl_nv - T.sl_nv_hs)) : '—'} · NV sale ${T.sl_nv_hs > 0 ? tienK(T.dt_nv_hs / T.sl_nv_hs) : '—'}` },
     ], 5),
     ghiChu(`Doanh thu mỗi cửa hàng chỉ tính từ ngày triển khai của cửa hàng đó. TB / ngày = tổng ÷ số ngày bán sale thực tế; ${A.kyGiai}.`, [0, 8, 0, 0]),
     ...nganhPdf(A),   // NEW - 3.227.0: số lượng tách sẵn ngành × chính / sale
