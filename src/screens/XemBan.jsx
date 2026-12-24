@@ -377,7 +377,7 @@ const IC = {
 const Ic = ({ k }) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{IC[k]}</svg>;
 
 // =====================================================================================================
-export default function XemBan({ user, dangXuat, capNhat, onThoat }) {
+export default function XemBan({ user, dangXuat, capNhat, onThoat, chuyenMoi }) {   // NEW - 3.242.0: chuyenMoi = mở Báo cáo doanh thu & hàng hóa
   const token = user.token;
   const [cfg, setCfg] = useState(() => ({ ky: 'hn', tu: '', den: '', kenh: [], kv: [], ng: ['BH', 'NV'], tab: 'tq', sxChuoi: 'moi', sxSp: 'nhieu',
     kieuSp: 'the', buoc: 'ngay', ssTheo: 'ngay', ssTop: 20, ghim: [], mat: 'vua', co: 160, chMa: '', ...docCfg() }));
@@ -602,6 +602,7 @@ export default function XemBan({ user, dangXuat, capNhat, onThoat }) {
                 <div className="xb-menu">
                   <p><b>{kenh?.toi?.ten || user.ten}</b>{toi?.chuc_danh && <span className="xb-menu-cd">{toi.chuc_danh}</span>}{capNhatLuc ? `Dữ liệu về lúc ${gio(capNhatLuc)}` : 'Đang kết nối…'}</p>
                   <button onClick={() => { setMoMenu(false); setNhip((v) => v + 3); }}>Tải lại dữ liệu</button>
+                  {chuyenMoi && <button onClick={() => { setMoMenu(false); chuyenMoi(); }}>Báo cáo doanh thu &amp; hàng hóa (màn mới)</button>}
                   {onThoat ? <button onClick={onThoat}>Đóng xem trước</button>
                     : <button className="do" onClick={() => { setMoMenu(false); setHoiThoat(true); }}>Đăng xuất</button>}
                 </div>)}

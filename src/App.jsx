@@ -35,7 +35,7 @@ const BaoCaoHH = lazy(() => import('./screens/BaoCaoHH.jsx'));     // NEW - 3.17
 const InBaoCaoCH = lazy(() => import('./screens/InBaoCaoCH.jsx'));           // NEW - 3.191.0 In báo cáo hàng hóa cửa hàng (SQL 330)
 const DoiSoatKhoNhanh = lazy(() => import('./screens/DoiSoatKhoNhanh.jsx'));   // NEW - 3.183.0 Đối soát Kho - Nhanh (thay màn Phiếu nhập Nhanh 3.181)
 const DonTikTokLienHe = lazy(() => import('./screens/DonTikTokLienHe.jsx'));   // NEW - 3.184.0 Đơn TikTok · Liên hệ (SĐT khách)
-const SaleCuaHang = lazy(() => import('./screens/SaleCuaHang.jsx'));
+// 3.242.0: màn Sale cửa hàng nằm trong Báo cáo doanh thu & hàng hóa (phần Hệ thống cửa hàng · Chiến dịch sale) — không import riêng ở đây nữa
 const PhanTichHCM = lazy(() => import('./screens/PhanTichHCM.jsx'));   // NEW - 3.240.0 Phân tích khu vực (SQL 383+)
 const BanDoCuaHang = lazy(() => import('./screens/BanDoCuaHang.jsx'));
 const BaoCaoDTHH = lazy(() => import('./screens/BaoCaoDTHH.jsx'));   // NEW - 3.242.0 Báo cáo doanh thu & hàng hóa (SQL 392+)
@@ -160,6 +160,7 @@ export default function App() {
   const [dem, setDem] = useState(null);            // đếm ngược tự cập nhật (giây), null = không đếm
   const banRef = useRef(new Set());                // các màn đang có thao tác dở
   const [dangBan, setDangBan] = useState(false);
+  const [manXemBan, setManXemBan] = useState(() => { try { return localStorage.getItem('ns_xb_man') === 'cu' ? 'cu' : 'moi'; } catch { return 'moi'; } });   // NEW - 3.242.0: XEM_BAN chọn màn mới / cũ
   // Màn con gọi: datBan('xinhang', true/false) khi bắt đầu / kết thúc việc dở.
   const datBan = (id, ban) => {
     const s = banRef.current;
@@ -335,24 +336,30 @@ export default function App() {
 
   if (!user) return <Login onOk={(u) => { localStorage.setItem('nsflow_user', JSON.stringify(u)); localStorage.setItem('nsflow_login_at', String(Date.now())); setUser(u); }} />;
 
-  // NEW - 3.212.3: tài khoản XEM_BAN chức danh "Sale cửa hàng" → chỉ màn Sale cửa hàng (không menu, không thẻ Quản lý) — SQL 351
-  if (user.vai_tro === 'XEM_BAN' && String(user.chuc_danh || '').trim().toLowerCase() === 'sale cửa hàng') return (
-    <Ctx.Provider value={{ user, baoToast, dangXuat, datBan }}>
-      <div className="xsc">
-        <ErrBound><Suspense fallback={<div className="xb-cho">Đang mở…</div>}>
-          <SaleCuaHang chiXem dangXuat={dangXuat} />
-        </Suspense></ErrBound>
-      </div>
-      {toast && <div className="toast" role="status">{toast}</div>}
-    </Ctx.Provider>
-  );
-
-  // NEW - 3.176: tài khoản XEM_BAN → giao diện riêng hoàn toàn (không menu, không phân hệ khác, không khoá bảo trì)
-  if (user.vai_tro === 'XEM_BAN') return (
-    <ErrBound><Suspense fallback={<div className="xb-cho">Đang mở…</div>}>
-      <XemBan user={user} dangXuat={dangXuat} capNhat={banMoi ? (dem !== null ? dem : 0) : null} />
-    </Suspense></ErrBound>
-  );
+  // NEW - 3.242.0: tài khoản XEM_BAN → khung riêng (không menu, không khoá bảo trì):
+  //   · chức danh "Sale cửa hàng" → Báo cáo doanh thu & hàng hóa, mở thẳng phần Hệ thống cửa hàng · Chiến dịch sale (thay màn Sale cửa hàng riêng của 3.212.3)
+  //   · trợ lý / theo dõi đặc biệt → mặc định Báo cáo doanh thu & hàng hóa; màn cũ "Theo dõi hàng bán" chạy song song (chuyển qua lại, nhớ lựa chọn)
+  if (user.vai_tro === 'XEM_BAN') {
+    const laSale = String(user.chuc_danh || '').trim().toLowerCase() === 'sale cửa hàng';
+    const manXb = laSale ? 'moi' : manXemBan;
+    const doiMan = (m) => { setManXemBan(m); try { localStorage.setItem('ns_xb_man', m); } catch { /* bỏ qua */ } };
+    return (
+      <Ctx.Provider value={{ user, baoToast, dangXuat, datBan }}>
+        {manXb === 'moi' ? (
+          <div className="xsc">
+            <ErrBound><Suspense fallback={<div className="xb-cho">Đang mở…</div>}>
+              <BaoCaoDTHH dau={laSale ? { phan: 'ch', cheDo: 'sale' } : undefined} dangXuat={dangXuat} chuyenCu={laSale ? undefined : () => doiMan('cu')} />
+            </Suspense></ErrBound>
+          </div>
+        ) : (
+          <ErrBound><Suspense fallback={<div className="xb-cho">Đang mở…</div>}>
+            <XemBan user={user} dangXuat={dangXuat} capNhat={banMoi ? (dem !== null ? dem : 0) : null} chuyenMoi={() => doiMan('moi')} />
+          </Suspense></ErrBound>
+        )}
+        {toast && <div className="toast" role="status">{toast}</div>}
+      </Ctx.Provider>
+    );
+  }
 
   // v3.119.0: đang bảo trì và vai trò này bị khoá -> chỉ hiện màn thông báo (máy chủ cũng từ chối mọi thao tác)
   if (baoTri?.khoa) return <ManBaoTri bt={baoTri} user={user} onKiem={hoiBaoTri} dangXuat={dangXuat} />;
