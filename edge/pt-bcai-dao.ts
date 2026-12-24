@@ -3,7 +3,7 @@
 import { kiemSo, lapKho, mang } from "./pt-bcai-so.ts";
 import type { SuThat } from "./pt-bcai-su-that.ts";
 type J = Record<string, any>;   // eslint-disable-line @typescript-eslint/no-explicit-any
-export const boNguon = (x: unknown) => String(x ?? "").replace(/\s*[([](?:theo |xem |nguồn:? ?)?(?:(?:S|tc)\d+(?:\s*[,;và]+\s*)?)+[)\]]/giu, "").replace(/\b(?:S|tc)\d+\b(?:\s*(?:ghi rõ|ghi|nói))?:?\s*/gu, "").trim();
+export const boNguon = (x: unknown) => String(x ?? "").replace(/\s*[([](?:theo |xem |nguồn:? ?)?(?:(?:S|tc)\d+(?:\s*[,;và]+\s*)?)+[)\]]/giu, "").replace(/\b(?:S|tc)\d+\b(?:\s*(?:ghi rõ|ghi|nói))?:?\s*/gu, "").replace(/\s*\(?\bDOISALE\d+\b\)?/gu, "").trim();   // mã đội sale không vào câu chữ: gọi đội theo nơi đứng
 export function xetPhatHien(n: J | undefined, tc: J[], st: SuThat[], goi: J): { ds: J[]; loi: string[]; hong: number; tong: number } {
   const loi: string[] = []; let hongN = 0, tong = 0; if (!n) return { ds: [], loi, hong: 0, tong: 0 }; const K = lapKho({ ...goi, tra_cuu: tc }), coTc = new Set(tc.map((x) => String(x.id)));
   const ds = mang(n.phat_hien).map((x, i) => {

@@ -10,9 +10,10 @@ import { bangRutGon, bangSuThat, bangViec } from "./pt-bcai-su-that.ts";
 import { chuThao, dungBaoCao, duyet, lapNen, mang, type Nen, soat } from "./pt-bcai-thao.ts";
 import { apConLai, apSua, boMa, chotBai, docBai, NOP_BAI, NOP_SUA, thucDonBai } from "./pt-bcai-bai.ts";
 import { chu, ganDay, kyBc, luc, luu, phan, phucVu, toiCua, viecCu } from "./pt-bcai-chung.ts";
-import { che, type Ctx, goiCoCauTruc, type J } from "./pt-bcai-khoa.ts";
+import { chot2, laV2, suaCong2, vietDau, vietPhan } from "./pt-bcai-v2.ts";
+import { che, type Ctx, goiCoCauTruc, type J, nghi } from "./pt-bcai-khoa.ts";
 // 'chinh' = người viết (cfg.mh_viet, khóa chính hãng trước) · 'phu' = người viết nháp thứ hai và phản biện (cfg.mh_phan)
-const VIET = "chinh" as const, KIA = "phu" as const;
+const VIET = "chinh" as const, KIA = "phu" as const, CHO_B = 215000;
 const nenCua = (b: J): Nen => { const g = b.goi || {}, h = b.nhap || {}; return lapNen(g, h.su_that || [], [], h.viec_goi_y || [], lapKho(g), b.viec_cu || []); };
 const chuLoi = (l: J[]) => l.map((x) => `[${x.id}] ${x.loi}`).join("\n") || "(không có)", dan = (t: J) => new Set<string>(["S1", "S2", "S3", "S4", ...duyet(t).flatMap((x) => x.o.ma)]);
 const phatHien = (h: J) => mang(h.phat_hien).map((x, i) => `${i + 1}. ${x.luan_diem} Bằng chứng: ${mang(x.bang_chung).map((y) => y.ma || y.nguon).join(", ")}. Đi ngược hoặc chưa chắc: ${mang(x.phan_bac).join(" ") || "chưa thấy"}${x.quyet_dinh ? ` Nếu đúng: ${x.quyet_dinh}` : ""}`).join("\n");
@@ -23,10 +24,10 @@ const xetSan = (t: J, N: Nen, loi: J[]) => { const can = dan(t); return { dan: b
 async function buocViet(c: Ctx): Promise<string> {
   const b = c.b, N = nenCua(b), tuan = b.kieu === "tuan", san: J = b.nhap?.san || {}, ban: J = b.nhap?.ban || {}, de = deBai(b, N), can = (c.cfg.mot_ban ? ["a"] : ["a", "b"]).filter((k) => !ban[k]);
   const r = await Promise.allSettled(can.map(async (k) => {
-    const x = await goiBai(c, N, "viet_" + k, "viet_bai", `${de}\n\n${b.loi_dan?.["goc_" + k] || ""}\n\nHãy viết trọn bài.`, k === "a" ? VIET : KIA), { t, loi, bu } = docBai(x, N, tuan, san); boMa(t, N, b.ngay);
+    const goi = goiBai(c, N, "viet_" + k, "viet_bai", `${de}\n\n${b.loi_dan?.["goc_" + k] || ""}\n\nHãy viết trọn bài.`, k === "a" ? VIET : KIA), x = k === "a" ? await goi : await Promise.race([goi, nghi(CHO_B - (Date.now() - c.t0)).then(() => { throw new Error("Bản nháp thứ hai chưa xong, viết tiếp bằng bản thứ nhất"); })]), { t, loi, bu } = docBai(x, N, tuan, san); boMa(t, N, b.ngay);
     ban[k] = { goc: x, thao: t, chu: chuThao(t), loi: chuLoi(soat(t, N, b.ngay).loi), doc_bai: { loi, bu } }; await luu(b.id, { nhap_ghep: { ban, viec_chu: bangViec(N.viec) }, ...phan(c) });
   }));
-  const loi = r.map((x) => (x.status === "rejected" ? (x.reason as Error) : null)).find(Boolean), co = ["a", "b"].filter((k) => ban[k]); const gap = !!b.han && Date.parse(b.han) - Date.now() < 15 * 60000; if (loi && (!co.length || (n0(b.lan) < 2 && !gap))) throw loi;   // còn lượt và còn giờ thì làm lại đúng bản hỏng, bản xong giữ nguyên; sát hạn thì đi tiếp bằng bản đã có
+  const loi = r.map((x) => (x.status === "rejected" ? (x.reason as Error) : null)).find(Boolean), co = ["a", "b"].filter((k) => ban[k]); const gap = !!b.han && Date.parse(b.han) - Date.now() < 15 * 60000; if (loi && (!co.length || (!ban.a && n0(b.lan) < 2 && !gap))) throw loi;   // bản chính hỏng mà còn lượt, còn giờ thì làm lại đúng bản đó; bản thứ hai hỏng hoặc quá chậm thì không chờ
   if (co.length > 1) { await luu(b.id, { buoc: "so_ban", lan_moi: true, mo: true, ...phan(c) }); return "so_ban"; }
   const t = ban[co[0]].thao; await luu(b.id, { buoc: "phan_bien", nhap_ghep: { thao: t, bai_goc: ban[co[0]].goc, xet_san: xetSan(t, N, soat(t, N, b.ngay).loi) }, lan_moi: true, mo: true, ...phan(c) }); return "phan_bien";
 }
@@ -63,9 +64,9 @@ async function buocSuaCong(c: Ctx): Promise<string> {
 
 Deno.serve(phucVu({
   nha: "pt-bcai-viet",
-  lam: async (c) => { const b = c.b; c.nhat.push({ luc: luc(), viec: "bat_dau:" + b.buoc }); return b.buoc === "viet" ? await buocViet(c) : b.buoc === "viet_cuoi" ? await buocVietCuoi(c) : b.buoc === "sua_cong" ? await buocSuaCong(c) : await buocChot(c, true, null); },
+  lam: async (c) => { const b = c.b; c.nhat.push({ luc: luc(), viec: "bat_dau:" + b.buoc }); if (laV2(b)) return b.buoc === "viet" ? await vietPhan(c) : b.buoc === "viet_cuoi" ? await vietDau(c) : b.buoc === "sua_cong" ? await suaCong2(c) : await chot2(c); return b.buoc === "viet" ? await buocViet(c) : b.buoc === "viet_cuoi" ? await buocVietCuoi(c) : b.buoc === "sua_cong" ? await buocSuaCong(c) : await buocChot(c, true, null); },
   bo: async (c, ly) => {   // hết hạn, hết token hoặc hỏng nhiều lần: bài ĐÃ qua phản biện thì máy áp nhận xét rồi chốt; bản cuối hỏng thì dùng bản nháp tốt; chưa phản biện mà hết giờ thì dùng bản theo luật (bài nháp vẫn giữ trong nhap)
-    const b = c.b; if (b.buoc === "chot" && b.nhap?.nhan_xet && b.nhap?.thao?.phan?.length) return await buocChot(c, false, ly);
+    const b = c.b; if (laV2(b)) return b.buoc === "chot" && b.nhap?.bai2 ? await chot2(c) : await sangLuat(b, ly); if (b.buoc === "chot" && b.nhap?.nhan_xet && b.nhap?.thao?.phan?.length) return await buocChot(c, false, ly);
     const k = ["a", "b"].find((x) => b.nhap?.ban?.[x]); if (b.buoc === "viet_cuoi" && k && !b.qua_han && !/trần token/.test(ly)) { const N = nenCua(b), t = b.nhap.ban[k].thao; await luu(b.id, { buoc: "phan_bien", nhap_ghep: { thao: t, bai_goc: b.nhap.ban[k].goc, xet_san: xetSan(t, N, soat(t, N, b.ngay).loi) }, loi: ly, lan_moi: true, mo: true }); return "phan_bien"; }
     return await sangLuat(b, ly);
   },

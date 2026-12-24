@@ -8,6 +8,7 @@
 import { cc, ghepLoi, mang, n0 } from "./pt-bcai-so.ts";
 import { bangSuThat, type SuThat } from "./pt-bcai-su-that.ts";
 import { chu, ganDay, kyBc, luc, luu, phan, phucVu, toiCua, viecCu } from "./pt-bcai-chung.ts";
+import { laV2, phanBien2 } from "./pt-bcai-v2.ts";
 import { boNguon, doiSoChot, ghepPhatHien, xetPhatHien } from "./pt-bcai-dao.ts";
 import { congCu, type Ctx, goiAI, goiCoCauTruc, type J, khoiTraLai, LoiAI, rpc } from "./pt-bcai-khoa.ts";
 
@@ -78,8 +79,8 @@ async function buocPhanBien(c: Ctx): Promise<string> {
 }
 Deno.serve(phucVu({
   nha: "pt-bcai-sau",
-  lam: async (c) => { c.nhat.push({ luc: luc(), viec: "bat_dau:" + c.b.buoc }); return c.b.buoc === "doi_so" ? await buocDoiSo(c) : c.b.buoc === "dao_sau" ? await buocDaoSau(c) : c.b.buoc === "so_ban" ? await buocSoBan(c) : await buocPhanBien(c); },
+  lam: async (c) => { c.nhat.push({ luc: luc(), viec: "bat_dau:" + c.b.buoc }); if (laV2(c.b)) { if (c.b.buoc === "phan_bien") return await phanBien2(c); await luu(c.b.id, { buoc: "viet", lan_moi: true, mo: true }); return "viet"; } return c.b.buoc === "doi_so" ? await buocDoiSo(c) : c.b.buoc === "dao_sau" ? await buocDaoSau(c) : c.b.buoc === "so_ban" ? await buocSoBan(c) : await buocPhanBien(c); },
   // hỏng nhiều lần: bỏ qua bước này, bài vẫn viết được; riêng bản chưa phản biện thì không bao giờ được phát hành nên chuyển sang bản theo luật
-  bo: async (c, ly) => { const b = c.b; if (b.nhap?.tam) return await veChot(c, null); if (b.qua_han || b.buoc === "phan_bien" || /trần token/.test(ly)) { await luu(b.id, { buoc: "luat", nhap_ghep: { ly_luat: ly }, lan_moi: true, mo: true }); return "luat"; }
+  bo: async (c, ly) => { const b = c.b; if (laV2(b) && b.nhap?.bai2 && Object.values(b.nhap?.xet2 || {}).filter((x) => !(x as J).hong).length >= 2) { await luu(b.id, { buoc: "chot", loi: ly, lan_moi: true, mo: true }); return "chot"; } if (b.nhap?.tam) return await veChot(c, null); if (b.qua_han || b.buoc === "phan_bien" || /trần token/.test(ly)) { await luu(b.id, { buoc: "luat", nhap_ghep: { ly_luat: ly }, lan_moi: true, mo: true }); return "luat"; }
     if (b.buoc === "so_ban") { await luu(b.id, { buoc: "viet_cuoi", nhap_ghep: { so_ban: null }, loi: ly, lan_moi: true, mo: true }); return "viet_cuoi"; } await luu(b.id, { buoc: "viet", nhap_ghep: { dao: { bo: ly } }, loi: ly, lan_moi: true, mo: true }); return "viet"; },
 }));

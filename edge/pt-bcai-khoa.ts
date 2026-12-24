@@ -65,13 +65,13 @@ const chuCua = (kq: Kq) => kq.khoi.filter((x) => x.type === "text").map((x) => x
 function docJson(s: string): J | null { const i = s.indexOf("{"), j = s.lastIndexOf("}"); if (i < 0 || j <= i) return null; try { return JSON.parse(s.slice(i, j + 1)); } catch { return null; } }
 // gọi và bắt buộc nhận được kết quả có cấu trúc. kiem(r) trả danh sách lỗi dạng (rỗng = đạt): hỏng thì trả lại đúng lượt đó kèm lỗi, tối đa 3 lần.
 // Lần cuối vẫn còn lỗi: nhan(r) = true thì nhận (lỗi nhẹ, máy tự sửa được), không thì báo hỏng.
-export async function goiCoCauTruc(c: Ctx, viec: string, o: { sys: string; cc: J[]; msgs: J[]; toi: number; muc?: string; vai?: Vai; lan?: number; gioi?: number; mh?: string }, ten: string, kiem?: (r: J) => string[], nhan?: (r: J) => boolean): Promise<J> {
+export async function goiCoCauTruc(c: Ctx, viec: string, o: { sys: string; cc: J[]; msgs: J[]; toi: number; muc?: string; vai?: Vai; lan?: number; gioi?: number; mh?: string }, ten: string, kiem?: (r: J) => string[] | Promise<string[]>, nhan?: (r: J) => boolean): Promise<J> {
   let msgs = o.msgs, cuoi: J | null = null, mhCu: string | undefined, vi = ""; const lan = o.lan || 3;
   for (let i = 0; i < lan; i++) {
     const kq = await goiAI(c, i ? `${viec}#${i + 1}` : viec, { ...o, msgs, ep: ten, mhCu }); mhCu = kq.noi;
     if (kq.cat && i < lan - 1) { c.nhat.push({ luc: new Date().toISOString(), viec, tra_lai: `chạm trần ${o.toi} chữ, gọi lại với trần gấp đôi` }); o = { ...o, toi: Math.min(o.toi * 2, 128000) }; continue; }   // cổng báo "tool_use" cả khi bị cắt: không tin stop_reason
     let r = congCu(kq, ten) as J | null | undefined, tuChu = false; if (!r || !Object.keys(r).length) { const j = docJson(chuCua(kq)); r = j && Object.keys(j).length > 1 ? j : null; tuChu = !!r; }
-    if (r) { cuoi = r; const loi = kiem ? kiem(r) : []; if (!loi.length) return r; vi = loi.slice(0, 8).join("; "); c.nhat.push({ luc: new Date().toISOString(), viec, tra_lai: vi.slice(0, 400) }); }
+    if (r) { cuoi = r; const loi = kiem ? await kiem(r) : []; if (!loi.length) return r; vi = loi.slice(0, 8).join("; "); c.nhat.push({ luc: new Date().toISOString(), viec, tra_lai: vi.slice(0, 400) }); }
     const cu = kq.khoi.find((x) => x.type === "tool_use" && x.name === ten);
     msgs = r && cu && !tuChu
       ? [...o.msgs, { role: "assistant", content: khoiTraLai(kq.khoi.filter((x) => x.type !== "tool_use" || x === cu)) }, { role: "user", content: [{ type: "tool_result", tool_use_id: cu.id, is_error: true, content: `Chưa nhận. ${vi}` }, { type: "text", text: "Sửa đúng các điểm trên rồi nộp lại trọn vẹn." }] }]
