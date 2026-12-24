@@ -276,15 +276,18 @@ function ChuyenHang({ b, mo, moCh, ma }) {
 
 // ===== 3B. Hết hàng · 3C. Hàng chính nằm lại =====
 function HetHang({ b, dtNgay, mo, moCh, motCh }) {
-  const [xem, setXem] = useState('ma'), h = b.het_hang || {}; if (!n0(h.mat)) return null;
+  const [xem, setXem] = useState('ma'), h = b.het_hang || {}, chuaCa = h.ghi_chu?.includes('cho cả ngày');
+  if (h.mat == null && h.ghi_chu) return <Khung ten="Hết hàng làm mất bao nhiêu doanh thu"><p className="nchg-ghi">{h.ghi_chu}</p></Khung>;
+  if (!n0(h.mat)) return null;
   const ds = xem === 'ma' || motCh ? (h.theo_ma || []).slice(0, 6).map((x) => ({ k: x.mm, ten: x.mm, phu: [x.size && 'size ' + x.size, !motCh && `${x.so_ch} cửa hàng`, x.so_ch_nay > 0 && (motCh ? 'đang hết' : `${x.so_ch_nay} cửa hàng đang hết`)].filter(Boolean).join(' · ') || mauDong(x), v: x.mat, bam: () => mo(x.mm) }))
     : (h.theo_ch || []).slice(0, 6).map((x) => ({ k: x.ma, ten: tenGon(x.ten), phu: `${x.so_ma} mã`, v: x.mat, bam: () => moCh(x.ma) }));
   const m = Math.max(...ds.map((x) => x.v));
   return (
     <Khung ten={<>Hết hàng làm mất bao nhiêu doanh thu<Chac loai="uoc_tinh" /></>} phai={!motCh && <Nhom nhan="Xem theo" v={xem} chon={setXem} ds={[['ma', 'Theo mã'], ['ch', 'Theo cửa hàng']]} />}
-      y={`Khoảng ${tienChu(h.mat_ngay)} mỗi ngày, bằng ${fmt((100 * h.mat_ngay) / Math.max(1, dtNgay), 1)}% doanh thu cửa hàng${n0(h.dang_het) > 0 ? `; ${fmt(h.dang_het)} mã, size vẫn đang hết` : ''}.`}
+      y={`Khoảng ${tienChu(h.mat_ngay)}${h.n_ngay === 1 ? '' : ' mỗi ngày'}${dtNgay > 0 && !chuaCa ? `, bằng ${fmt((100 * h.mat_ngay) / dtNgay, 1)}% doanh thu cửa hàng` : ''}${n0(h.dang_het) > 0 ? `; ${fmt(h.dang_het)} mã, size vẫn đang hết` : ''}.`}
       giup="Chỉ tính mã đã bán ít nhất 2 cái trong 2 ngày khác nhau của 28 ngày qua tại đúng cửa hàng, đúng size. Doanh thu mất bằng số ngày hết hàng nhân sức bán những ngày còn hàng nhân giá bán trung bình. Khách có thể đã chọn mã khác nên số thật có thể thấp hơn.">
       <div className="nchg-tr-ds">{ds.map((x) => <button type="button" key={x.k} onClick={x.bam}><span className="nchg-ten"><b>{x.ten}</b><small>{x.phu}</small></span><span className="nchg-tr"><i style={{ width: (100 * x.v) / m + '%' }} /></span><b>{tienNgan(x.v)}</b></button>)}</div>
+      {h.ghi_chu && <p className="nchg-ghi">{h.ghi_chu}</p>}
       {!motCh && n0(b.chinh_ch_cs?.so_ch) > 0 && <p className="nchg-ghi">Đây là mức thận trọng: chưa tính hàng chính bị hết ở {fmt(b.chinh_ch_cs.so_ch)} cửa hàng vừa bán hàng chính vừa bán sale.</p>}
     </Khung>);
 }
@@ -327,12 +330,12 @@ export default function HangHoaNc({ ctx }) {
   const cau2 = motCh
     ? (cua ? `Bán sale từ ${ddmm(cua.tu)}: cửa hàng ${tr(cua.truoc)} → ${tr(cua.sau)} triệu mỗi ngày${n0(cua.doi_truoc) > 0 ? `; trước đó đội sale bán ${tr(cua.doi_truoc)} triệu` : ''}.` : dot ? `Đội sale tới từ ${ddmm(dot.tu)}, bán ${tr(dot.doi_ngay)} triệu mỗi ngày.` : 'Cửa hàng không bán sale và không có đội sale mới trong 60 ngày qua.')
     : [[han && `${han.so_ch} cửa hàng chuyển hẳn sang bán sale ${han.rong >= 0 ? 'bán thêm' : 'bán ít đi'} ${tr(Math.abs(han.rong))} triệu mỗi ngày`, vua && `${vua.so_ch} cửa hàng vừa bán hàng chính vừa bán sale ${vua.rong >= 0 ? 'bán thêm' : 'bán ít đi'} ${tr(Math.abs(vua.rong))} triệu`].filter(Boolean).join(', ') + (han || vua ? '.' : ''), roi && roi.diem_sau < roi.diem_truoc && `${roi.so_ch} cửa hàng có đội sale rời đi bán ít đi ${tr(roi.diem_truoc - roi.diem_sau)} triệu.`].filter(Boolean).join(' ') || 'Chưa có cửa hàng nào bán sale.';
-  // nhật ký hết hàng của ngày vừa qua về trễ hơn số bán: chưa có thì nói chuyện chuyển hàng, KHÔNG ghi "mất 0 đồng"
-  const coHet = n0(b?.het_hang?.mat_ngay) > 0;
+  // nhật ký hết hàng ghi lúc 8 giờ sáng hôm sau: máy chủ tạm tính theo tồn hiện tại (ghi_chu); ngày cũ không có nhật ký thì mat = null, KHÔNG ghi "mất 0 đồng"
+  const coHet = n0(b?.het_hang?.mat_ngay) > 0, tamTinh = b?.het_hang?.ghi_chu?.includes('tạm tính');
   const MUC = [
     ['ban', 'Đang bán gì', a && (sale > 0 ? fmt((100 * sale) / a.tong.dt) + '%' : tienNgan(a.tong.dt)), a && sale <= 0 ? 'doanh thu, toàn bộ là hàng chính' : 'doanh thu cửa hàng là hàng sale', a && (pOn != null && !motCh ? `${on.so_ch} cửa hàng chỉ bán hàng chính ${pOn >= 0 ? 'tăng' : 'giảm'} ${fmt(Math.abs(pOn), 1)}%.` : `Bán ra ${fmt(a.tong.so_ma)} mã, giá trung bình ${nghin(a.tong.gia)}.`), A],
     ['sale', 'Sale và đội sale', a && (lDiem != null ? trNgay(lDiem) : '—'), (ctx.motNgay ? '' : 'mỗi ngày, ') + 'gồm cả đội sale', c && cau2, C],
-    ['ton', 'Thiếu và thừa hàng', b && (coHet ? tienNgan(b.het_hang.mat_ngay) : `${fmt(b.luan_chuyen?.length)} lượt`), coHet ? 'mất' + (ctx.motNgay ? '' : ' mỗi ngày') + ' do hết hàng, ước tính' : 'nên chuyển hàng giữa các cửa hàng', b && (n0(b.chinh_nam_lai?.sl) >= 20 ? motCh ? `Còn tồn ${fmt(b.chinh_nam_lai.sl)} sản phẩm hàng chính, giá niêm yết ${fmt(b.chinh_nam_lai.gt / 1e9, 2)} tỷ.` : `Còn ${fmt(b.chinh_nam_lai.sl)} sản phẩm hàng chính tồn ở cửa hàng đã chuyển hẳn sang bán sale.` : n0(b.het_hang?.dang_het) > 0 ? `${fmt(b.het_hang.dang_het)} mã đang hết tại cửa hàng.` : 'Chưa có số liệu hết hàng của kỳ này.'), B]];
+    ['ton', 'Thiếu và thừa hàng', b && (coHet ? tienNgan(b.het_hang.mat_ngay) : `${fmt((b.luan_chuyen || []).length)} lượt`), coHet ? 'mất' + (ctx.motNgay ? '' : ' mỗi ngày') + (tamTinh ? ' do hết hàng, tạm tính' : ' do hết hàng, ước tính') : 'nên chuyển hàng giữa các cửa hàng', b && (n0(b.chinh_nam_lai?.sl) >= 20 ? motCh ? `Còn tồn ${fmt(b.chinh_nam_lai.sl)} sản phẩm hàng chính, giá niêm yết ${fmt(b.chinh_nam_lai.gt / 1e9, 2)} tỷ.` : `Còn ${fmt(b.chinh_nam_lai.sl)} sản phẩm hàng chính tồn ở cửa hàng đã chuyển hẳn sang bán sale.` : n0(b.het_hang?.dang_het) > 0 ? `${fmt(b.het_hang.dang_het)} mã đang hết tại cửa hàng.` : b.het_hang?.mat === 0 ? 'Không có mã bán đều nào bị hết hàng.' : b.het_hang?.ghi_chu || 'Chưa có số liệu hết hàng của kỳ này.'), B]];
   const mo = setSp, moCh = (m) => ctx.moCh(m);
   const trong = (r, f) => (r.loi ? <Loi chu={r.loi} thuLai={() => setThu((x) => x + 1)} /> : !r.d ? <KhungCho ten="Đang tải hàng hóa" so={2} /> : <div className={'nc-trang' + (r.dang ? ' nchg-mo' : '')}>{f(r.d)}</div>);
   return (

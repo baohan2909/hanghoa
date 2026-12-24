@@ -48,7 +48,7 @@
 .nchg-bang.nho td { padding: 6px 8px; }
 .nchg .do, .nchg-keo .do { color: #C23A3F !important; font-weight: 700; }
 .nchg-o { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; } .nchg-o.tron { border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(20, 33, 58, .18); vertical-align: -1px; }
-.nchg-dl { min-width: 0; } .nchg-dl .nc-dl-th.thieu { background: #D6006C; }
+.nchg-dl { min-width: 0; } /* thanh ở trang này chia đều hai bên: vạch giữa 50%, không theo 58% của nc.css */ .nc-dl.nchg-dl .nc-dl-tam { left: 50%; } .nc-dl.nchg-dl em.p { right: calc(50% + 5px); } .nc-dl.nchg-dl em.t { left: calc(50% + 5px); } .nchg-dl .nc-dl-th.thieu { background: #D6006C; }
 .nchg-hai { display: flex; justify-content: space-between; } .nchg-hai i { font-style: normal; }
 .nchg-o-thanh { width: 34%; } .nchg-o-thanh i { display: block; height: 8px; border-radius: 0 4px 4px 0; background: #1E5F63; }
 .nchg-ch { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; text-align: left; }
