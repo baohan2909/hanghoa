@@ -86,7 +86,7 @@ function Trang({ d, ctx, dang }) {
 
       <div className={doi ? 'nc-2' : ''}>
         <Khung ten="Thêm giờ công thì bán thêm được bao nhiêu?" y={cauThem(bien, rong, tb.dt_gio)}
-          giup={'Nhân viên cửa hàng: so ngày nhiều giờ công với ngày ít giờ công của cùng một cửa hàng, đã trừ phần cả khu vực cùng tăng hoặc cùng giảm hôm đó. Đội sale: phần bán thêm khi có đội, đã trừ phần cửa hàng bán ít đi, chia cho số giờ công tăng thêm. Số liệu cho thấy hai việc đi cùng nhau, chưa chứng minh cái này gây ra cái kia.' + ghiUoc}>
+          giup={'Nhân viên cửa hàng: so ngày nhiều giờ công với ngày ít giờ công của cùng một cửa hàng, đã trừ phần cả khu vực cùng tăng hoặc cùng giảm hôm đó. Đội sale: phần bán thêm khi có đội, đã trừ phần cửa hàng bán ít đi, chia cho số giờ công tăng thêm. Hình theo tuần: nhân viên cửa hàng không tính nơi không có nhân viên cửa hàng chấm công, đội sale không tính nơi đội chưa có giờ công hợp lệ. Số liệu cho thấy hai việc đi cùng nhau, chưa chứng minh cái này gây ra cái kia.' + ghiUoc}>
           <ThanhGio ds={them} />
           {doi && d.tuan?.length > 3 && <HinhHai tuan={d.tuan} uoc={uoc} />}
           {bien.hai && <p className="ncns-ghi">Ở {bien.hai.so_ch} cửa hàng có cả ngày một người và ngày hai người trực: giờ công tăng {fmt(bien.hai.gio_pt)}%, doanh thu cửa hàng {bien.hai.dt_pt >= 0 ? 'tăng' : 'lại giảm'} {fmt(Math.abs(bien.hai.dt_pt))}%; {bien.hai.ch_tang} cửa hàng bán được nhiều hơn vào ngày hai người.</p>}
@@ -225,7 +225,7 @@ function ChiTiet({ c, d, nv, ctx }) {
     c.gio_lech != null && thuaRo(c) && `Khi bán được như vậy, trước đây cửa hàng dùng khoảng ${fmt(c.gio_xua)} giờ công với ${fmt(c.nv_xua, 0)} người; nay ${fmt(c.gio)} giờ với ${fmt(c.nv, d.mot_ngay ? 0 : 1)} người (so với ${c.so_ngay_mau} ngày tương tự).`,
     n0(c.nhip?.doi) >= 2 && c.nhip.tu && c.nhip.den && `Nên dời khoảng ${fmt(c.nhip.doi, 0)} giờ công mỗi ngày từ khung ${c.nhip.tu} sang ${c.nhip.den}.`,
     c.doi && n0(c.nv_quay) < 0.5 && 'Không có nhân viên cửa hàng chấm công: đội sale trông cửa hàng.',
-    c.doi && n0(c.gio_quay) > 0 && `Mỗi giờ công của nhân viên cửa hàng bán được ${nghin(c.dt / c.gio_quay)} nghìn đồng, của đội sale ${nghin(n0(c.dt_doi) / (c.gio_doi || 1))} nghìn.`,
+    c.doi && n0(c.dt_gio_quay) > 0 && n0(c.dt_gio_doi) > 0 && `Mỗi giờ công của nhân viên cửa hàng bán được ${nghin(c.dt_gio_quay)} nghìn đồng, của đội sale ${nghin(c.dt_gio_doi)} nghìn.`,
     c.nv > 0 && c.nv <= 1.05 && c.gio >= 12 && 'Một người trực cả ngày: không có người thay khi nghỉ hoặc khi đông khách.'].filter(Boolean);
   const quay = ds.filter((p) => !p.d), doi = ds.filter((p) => p.d);
   const Nguoi = ({ p }) => { const ct = (p.ca || []).filter((x) => x.tt !== 'duyet'); return (
