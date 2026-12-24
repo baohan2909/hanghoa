@@ -30,7 +30,7 @@ export function dungBk({ goi, bao_cao, ten_kv }, PDFDocument, phong, { anh, baoL
   const bk = goi.bk || {}, bc = { nhan: {}, ket: {}, ...(bao_cao || {}) }, ngay = bk.tong?.ngay || goi.dh?.den, tk = ten_kv || bk.tong?.ten_kv || '';
   const g = new Giay(PDFDocument, phong, { anh, tieu: bc.tieu_de || `Báo cáo khu vực ${tk}`, nho: `Báo cáo khu vực ${tk} ngày ${ngay}` });
   g.ngayBc = String(ngay || '').slice(8, 10); dauBao(g, { ten_kv: tk, ngay, chot: goi.chot_luc ? gioVN(goi.chot_luc) : '', tieu_de: bc.tieu_de || `Tình hình khu vực ${tk}`, mot_cau: bc.mot_cau });
-  const co = THU_TU.filter((p) => (p.bao ? (bc.de_xuat || []).length || (bc.nhin_lai || []).length : p.co.some((k) => bk[k] && Object.keys(bk[k]).length))); let cho = null;
+  const co = THU_TU.filter((p) => (p.bao ? (bc.de_xuat || []).length || (bc.nhin_lai || []).length : p.co.some((k) => bk[k] && Object.keys(bk[k]).length))); let cho = null; g.soPhan = Object.fromEntries(co.map((p, i) => [p.k, i + 1]));
   co.forEach((p, i) => { for (const f of [p.ve, p.tiep]) if (f) { try { const r = f(g, bk, bc, i + 1, co.length); if (r?.o) cho = r; } catch (e) { baoLoi?.(p.k, e); } } });   // một phần hỏng không làm mất cả báo cáo
   if (cho) vietMuc(g, cho);
   return { doc: g.ghi(chanTrang({ ten_kv: tk, ngay })), trang: g.tr.length, canh: g.canh };

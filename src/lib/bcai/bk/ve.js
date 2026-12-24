@@ -33,6 +33,8 @@ export class Giay {
   }
   rong(s, c = 9, k = 'R') { let w = 0; for (const ch of String(s ?? '').normalize('NFC')) w += this.kt(ch, k).w; return w * c; }
   vua(s, r, c, k) { s = String(s ?? ''); if (this.rong(s, c, k) <= r + 0.01) return s; while (s.length > 1 && this.rong(s + '…', c, k) > r) s = s.slice(0, -1); return s.replace(/[\s,.;:-]+$/, '') + '…'; }
+  // chữ một dòng trong bề rộng r: dài hơn thì thu cỡ chữ tới 82%, vẫn dài mới cắt bằng dấu ba chấm
+  chuVua(s, x, y, r, { c = 9, k = 'R', ...o } = {}) { const w = this.rong(s, c, k), c1 = w > r ? Math.max(c * 0.82, 7.2, (c * r) / w - 0.01) : c; return this.chu(this.vua(s, r, c1, k), x, y, { c: c1, k, ...o }); }
   // chữ một dòng; y là đường chân chữ. a: 'l' trái | 'r' phải (x là mép phải) | 'g' giữa
   chu(s, x, y, { c = 9, k = 'R', m = M.chu, a = 'l' } = {}) {
     s = String(s ?? '').normalize('NFC'); if (!s) return 0;
