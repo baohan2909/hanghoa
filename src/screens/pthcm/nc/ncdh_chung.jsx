@@ -1,0 +1,74 @@
+// NEW - 3.243.0: hàm + hình dùng chung cho hai trang Điều hành và Cửa hàng (luồng dhu)
+import { useCallback, useRef, useState } from 'react';
+import { fmt, n0, trieu, tienNgan } from '../chung.js';
+
+// tên ngắn trong khu vực TP.HCM: tiền tố "HCM", "DB Hồ Chí Minh 06 - " lặp ở mọi dòng nên bỏ; khu vực khác giữ nguyên tên
+export const tenGon = (t) => String(t || '').replace(/^HCM\s+/, '').replace(/^DB\s+Hồ Chí Minh\s+\d+\s*-\s*/, '');
+// DOISALE03 -> Đội sale 03
+export const tenDoi = (t) => { const m = /^DOI\s*SALE\s*0*(\d+)$/i.exec(String(t || '').trim()); return m ? 'Đội sale ' + m[1].padStart(2, '0') : /đội/i.test(t || '') ? t : t ? 'Đội ' + t : 'Đội sale'; };
+export const nghin = (d, le = 0) => (d == null || !isFinite(d) ? '—' : n0(d) >= 1e6 ? fmt(n0(d) / 1e6, n0(d) % 1e6 ? 2 : 0) + ' tr' : fmt(n0(d) / 1000, le) + 'k');
+export const dau = (v, f) => (v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + f(Math.abs(v)));
+export const trTien = (d) => (d == null ? '—' : Math.abs(n0(d)) >= 1e9 ? tienNgan(d) : trieu(d) + ' tr');
+// dùng trong câu: viết đủ chữ triệu / nghìn
+export const trChu = (d) => trTien(d).replace(/ tr$/, ' triệu');
+export const nghinChu = (d) => nghin(d).replace(/k$/, ' nghìn').replace(/ tr$/, ' triệu');
+export const lechPt = (a, b) => (n0(b) > 0 && a != null ? (a / b - 1) * 100 : null);
+export const chuPt = (v) => (v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '±') + fmt(Math.abs(v), Math.abs(v) < 10 ? 1 : 0) + '%');
+
+// bề rộng thật của phần tử (vẽ SVG đúng tỷ lệ 1:1, chữ không phóng to)
+export function useRong(dau0 = 0) {
+  const [w, setW] = useState(dau0);
+  const ro = useRef(null);
+  const ref = useCallback((el) => {
+    ro.current?.disconnect(); ro.current = null;
+    if (!el) return;
+    const do1 = () => { const x = Math.floor(el.clientWidth); if (x > 0) setW((c) => (c === x ? c : x)); };
+    do1();
+    if (typeof ResizeObserver !== 'undefined') { ro.current = new ResizeObserver(do1); ro.current.observe(el); }
+  }, []);
+  return [ref, w];
+}
+
+export const buocDep = (max, n = 4) => {
+  if (!(max > 0)) return 1;
+  const tho = max / n, mu = 10 ** Math.floor(Math.log10(tho)), r = tho / mu;
+  return (r <= 1 ? 1 : r <= 2 ? 2 : r <= 2.5 ? 2.5 : r <= 5 ? 5 : 10) * mu;
+};
+
+// đo chữ để đặt nhãn không chồng nhau
+let ctxDo = null;
+export const rongChu = (s, co = 12, day = 600) => {
+  if (!ctxDo && typeof document !== 'undefined') ctxDo = document.createElement('canvas').getContext('2d');
+  if (!ctxDo) return s.length * co * 0.56;
+  ctxDo.font = `${day} ${co}px 'Be Vietnam Pro', sans-serif`;
+  return ctxDo.measureText(s).width;
+};
+
+// hình của nhóm (trùng XepChip): tam giác lên = tốt · tròn = bình thường · tam giác xuống = báo động
+export const MAU_XEP = { tot: '#2FB36B', thuong: '#8C9BAB', bao_dong: '#E5484D' };
+export const hinhXep = (xep, x, y, r) => {
+  if (xep === 'tot') return `M${x} ${y - r * 1.12}L${x + r * 1.08} ${y + r * 0.76}H${x - r * 1.08}Z`;
+  if (xep === 'bao_dong') return `M${x} ${y + r * 1.12}L${x - r * 1.08} ${y - r * 0.76}H${x + r * 1.08}Z`;
+  return `M${x - r} ${y}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0Z`;
+};
+
+// KỲ CÓ HÔM NAY: mốc cả ngày được nhân với phần doanh thu thường đạt tới giờ đã trọn (khóa cung_gio của máy chủ; chưa có thì tính từ gio[], phần quầy).
+// mot = ngày đang chạy đơn lẻ (so tới cùng giờ, có ước cả ngày); kỳ nhiều ngày chỉ quy mốc.
+export function cungGio(d) {
+  if (!d?.tam_tinh) return null;
+  const c = d.cung_gio, mot = !!d.mot_ngay;
+  if (!mot) return c?.ty_phan > 0 ? { mot, h: c.h, phan: c.ty_phan, lech: lechPt(c.dt, c.dt_moc) } : null;
+  const H = c?.h ?? (Number(String(d.cap_nhat || '').slice(11, 13)) || 0) - 1, dtM = n0(d.moc?.cung_thu?.dt);
+  const v = (x) => n0(x.dt_ch ?? x.dt), vm = (x) => n0(x.dt_ch_moc ?? x.dt_moc), g = d.gio || [], S = (a, f) => a.reduce((s, x) => s + f(x), 0), qua = g.filter((x) => x.h <= H);
+  const phan = c?.ty_phan ?? (S(g, vm) > 0 ? S(qua, vm) / S(g, vm) : 0), dt = c?.dt ?? S(qua, v), moc = c?.dt_moc ?? dtM * phan;
+  // ước cả ngày chỉ khi đã qua ít nhất 1/4 doanh thu thường lệ — sớm hơn thì sai số quá lớn
+  return { mot, h: H, phan, dt, moc, lech: phan > 0 ? lechPt(dt, moc) : null, uoc: phan >= 0.25 ? dt / phan : null };
+}
+// mốc của cửa hàng đã quy về cùng giờ (ngày đang chạy) — nhân tỷ phần của khu vực
+export const quyMoc = (v, cg) => (v == null ? null : cg ? (cg.phan > 0 ? v * cg.phan : null) : v);
+
+export const Mui = ({ xuong }) => <svg className="ncdh-mui" viewBox="0 0 16 16" aria-hidden="true"><path d={xuong ? 'M3.5 6l4.5 4.5L12.5 6' : 'M6 3.5l4.5 4.5L6 12.5'} /></svg>;
+// dấu nhỏ: cửa hàng đang có đội sale đứng bán
+export const DauDoi = ({ doi, chu }) => (doi ? <span className="ncdh-doi" title={`${tenDoi(doi)} đang bán tại cửa hàng`}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.6 7.4a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4zM1.8 13c.2-2.4 1.8-3.9 3.8-3.9s3.6 1.5 3.8 3.9M10.7 7.6a1.9 1.9 0 1 0-.5-3.7M11.4 9.3c1.6.2 2.7 1.6 2.8 3.7" /></svg>{chu || 'Đội sale'}</span> : null);
+// đội sale vừa tới / vừa rời: hai chế độ vận hành khác nhau, không coi là hiệu suất thay đổi
+export const CHE_DO = { doi_toi: ['đội sale mới tới', 'Đội sale mới tới cửa hàng: số người và doanh thu khác hẳn ngày không có đội sale, nên không so doanh thu mỗi giờ công với trước.'], doi_roi: ['đội sale đã rời', 'Đội sale đã rời cửa hàng: số người và doanh thu khác hẳn ngày còn đội sale, nên không so doanh thu mỗi giờ công với trước.'] };
