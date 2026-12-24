@@ -1,6 +1,6 @@
 // NS FLOW — Edge Function: pt-bcai-pdf (NEW - 3.243.0, SQL 407)
 // Dựng bản PDF A4 của BÁO CÁO AI (Phân tích khu vực) từ pt_bcai.goi + pt_bcai.bao_cao, lưu kho riêng tư `pt-bao-cao-ai`.
-//   · Máy chủ gọi:  POST {id} + đầu x-bcai-khoa (khóa nội bộ, kiểm bằng _fn_bcai_khoa_dung) → dựng, lưu, ghi pt_bcai.pdf_duong / pdf_byte → {ok, duong, byte, ms}
+//   · Máy chủ gọi:  POST {id} + đầu x-bcai-khoa (khóa nội bộ, kiểm bằng _fn_bcai_khoa_dung) → dựng, lưu, ghi pt_bcai.pdf_duong / pdf_byte → {ok, duong, byte, trang, ms}; thêm link:true thì kèm url ký 10 phút
 //   · App gọi:      POST {token, id} → kiểm quyền xem + khu vực bằng _fn_bcai_pdf_quyen; đã có bản thì trả link ký 10 phút, chưa có thì dựng ngay → {ok, url, ten}
 // Tắt kiểm JWT ở cổng (tự xác thực như trên). KHÔNG phụ thuộc GitHub: lõi dựng tài liệu (src/lib/bcai/*) được đóng gói nằm ngay trong hàm.
 //
@@ -92,7 +92,7 @@ Deno.serve(async (req: Request) => {
     if (khoa) {
       if ((await rpc("_fn_bcai_khoa_dung", { p_khoa: khoa }).catch(() => false)) !== true) return tra({ ok: false }, 401);
       const x = await dung(id);
-      return tra({ ok: true, id, ban: BAN, ...x });
+      return tra({ ok: true, id, ban: BAN, ...x, ...(b.link ? { url: await linkKy(x.duong, `Bao cao AI ${id}.pdf`) } : {}) });
     }
     if (!/^[0-9a-f-]{36}$/i.test(String(b.token || ""))) return tra({ ok: false, loi: "Phiên đăng nhập không hợp lệ" }, 401);
     let q: any;

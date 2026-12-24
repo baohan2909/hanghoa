@@ -26,7 +26,8 @@ export const tien = (d) => { const t = tienTach(d); return t.so + (t.dv ? ' ' + 
 export const trieu = (d, le = 1) => so(n0(d) / 1e6, le);
 export const dauSo = (v, f = (x) => so(x)) => (!coSo(v) ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + f(Math.abs(v)));
 export const ptLech = (a, b) => (coSo(a) && Number(b) > 0 ? (Number(a) / Number(b) - 1) * 100 : null);
-export const chuPt = (v) => (!coSo(v) ? '—' : Math.abs(v) < 0.5 ? '±0%' : (v > 0 ? '+' : '−') + so(Math.abs(v), Math.abs(v) < 10 ? 1 : 0) + '%');
+// tăng quá xa thì nói 'gấp 23 lần' thay cho '+2.193%'
+export const chuPt = (v) => (!coSo(v) ? '—' : Math.abs(v) < 0.5 ? '±0%' : v >= 400 ? `gấp ${so(v / 100 + 1, v < 900 ? 1 : 0)} lần` : (v > 0 ? '+' : '−') + so(Math.abs(v), Math.abs(v) < 10 ? 1 : 0) + '%');
 
 /* ---------- ngày ---------- */
 export const ddmm = (iso) => (iso ? String(iso).slice(8, 10) + '/' + String(iso).slice(5, 7) : '');

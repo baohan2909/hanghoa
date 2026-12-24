@@ -8,7 +8,7 @@ import { goiPt, useTaiPt, congNgay } from '../chung.js';
 import { Dang, Loi, Spark, XepChip } from './bo.jsx';
 import { chuan, chuanGoi } from '../../../lib/bcai/chuan.js';
 import { ve, tieuBd, hepDuoc, layTop } from '../../../lib/bcai/ve.js';
-import { hinhChinh, dongBangCh, cotBangCh, dichViec, gioVN, tenTepBcai } from '../../../lib/bcai/pdf.js';
+import { hinhChinh, bangNs, dongBangCh, cotBangCh, dichViec, gioVN, tenTepBcai } from '../../../lib/bcai/pdf.js';
 import { goiDh, n0, coSo, so, soCd, tien, ngayVN, ddmm, kyChu, chuPt, ptLech, dauSo, oSo, soTrangDau, tenGon, timCh, tachDam, tachCuaHang, tenNguon, thuCua, TEN_KIEU, TEN_LOAI, TEN_TIN, TEN_KQ, TEN_XEP } from '../../../lib/bcai/du_lieu.js';
 import './ncbc.css';
 
@@ -78,7 +78,7 @@ const COT = {
   gio: ['Giờ công', 'g', (c) => soCd(c.gio)], gio_moc: ['Giờ công trung bình', 'g', (c) => soCd(c.gio_moc)], gio_xua: ['Giờ công trước đây', 'g', (c) => soCd(c.gio_xua)], gio_lech: ['Giờ công chênh lệch', 'g', (c) => <em className={mauLech(c.gio_lech, true)}>{dauSo(c.gio_lech, (v) => soCd(v))}</em>],
   nv: ['Người', 'g', (c) => so(c.nv)], nv_moc: ['Người, trung bình', 'g', (c) => so(c.nv_moc, 1)], dt_gio: ['Nghìn mỗi giờ công', 'p', (c) => so(n0(c.dt_gio) / 1e3)], dt_gio_moc: ['Nghìn mỗi giờ công, trung bình', 'p', (c) => so(n0(c.dt_gio_moc) / 1e3)],
   bh_pt: ['Mũ bảo hiểm', 'g', (c) => so(c.bh_pt) + '%'], sale_pt: ['Doanh thu sale', 'g', (c) => so(c.sale_pt) + '%'], sale_sl_pt: ['Sản phẩm sale', 'g', (c) => so(c.sale_sl_pt) + '%'], het: ['Mã hết hàng', 'g', (c) => so(c.het)], phien: ['Lượt khách', 'g', (c) => so(c.phien)], mua: ['Khách mua', 'g', (c) => so(c.mua)],
-  ly_do: ['Lý do chính', 't', (c) => <span className="ncbc-lydo">{(c.ly_do || []).slice(0, 2).map((x) => x.chu).filter(Boolean).join('; ') || '—'}</span>], sp14: ['14 ngày', 't', (c) => <Spark ds={c.sp14} rong={84} cao={22} />],
+  ly_do: ['Lý do chính', 't', (c) => <span className="ncbc-lydo">{(c.ly_do || []).map((x) => x?.chu).find(Boolean) || '—'}</span>], sp14: ['14 ngày', 't', (c) => <Spark ds={c.sp14} rong={84} cao={22} />],
 };
 function Bang({ dau, dong, khoa }) {   // dau = [[tên, 't'|'g'|'p']], dong = [[ô…]]; màn hẹp: mỗi dòng thành một khối nhãn – số
   return (
@@ -101,8 +101,8 @@ function KhoiBang({ k, goi, mo }) {
     than = <Bang dau={[['Sản phẩm', 't'], ['Số lượng', 'g'], ['Doanh thu, triệu', 'p'], ['Giá bình quân, nghìn', 'p']]} khoa={(i) => ds[i].ma}
       dong={ds.map((x) => [<span key="s" className="ncbc-sp">{hinh[x.ma] ? <img src={hinh[x.ma]} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.display = 'none'; }} /> : null}<span>{x.ten && x.ten !== x.ma ? <>{x.ten}<small>{x.ma}</small></> : x.ma}</span></span>, so(x.sl), soCd(x.dt / 1e6), so(n0(x.gia) / 1e3)])} />;
   } else {
-    const ds = (goi?.ns?.ds || goi?.ns?.nv || []).slice(0, k.n);
-    than = <Bang dau={[['Nhân sự', 't'], ['Cửa hàng', 't'], ['Giờ công', 'g'], ['Nghìn mỗi giờ công, ước tính', 'p']]} dong={ds.map((x) => [x.ten || x.ma_nv, <Chu key="c" t={x.ten_ch || timCh(goi, x.ma_ch)?.ten || x.ma_ch} goi={goi} mo={mo} />, soCd(x.gio), so(n0(x.dt_gio) / 1e3)])} />;
+    const x = bangNs(goi, k);
+    than = <Bang dau={x.cot} dong={x.dong.map((r) => r.map((v, i) => (i === 1 ? <Chu key="c" t={v} goi={goi} mo={mo} /> : v)))} />;
   }
   return { than, phu };
 }
@@ -171,7 +171,7 @@ function Khoi({ k, goi, mo }) {
 function ToBaoCao({ r, mo }) {
   const goi = useMemo(() => ({ ...chuanGoi(r.goi), hinh: r.hinh || {} }), [r]);
   const bc = useMemo(() => chuan(r.bao_cao, goi), [r, goi]);
-  const dh = goiDh(goi), h = useMemo(() => hinhChinh(bc, goi, r.bao_cao), [bc, goi, r]), soD = useMemo(() => soTrangDau(goi, bc, 5), [goi, bc]);
+  const dh = goiDh(goi), h = useMemo(() => hinhChinh(bc, goi), [bc, goi]), soD = useMemo(() => soTrangDau(goi, bc, 5), [goi, bc]);
   const phan = useMemo(() => { const st = { trai: true }; return bc.phan.map((p) => ({ ...p, khoi: ghep(p.khoi, st) })); }, [bc]);
   const bang = ['canh_bao', 'co_hoi'].includes(bc.kieu_bc), ngang = bang || ['tuan', 'diem_tin'].includes(bc.kieu_bc);
   // việc: lấy bản có kết quả đánh giá nếu máy chủ đã đối chiếu
@@ -263,7 +263,7 @@ export default function BaoCaoAI({ ctx }) {
           {ql && r?.bao_cao && <button type="button" className="ncbc-phu" disabled={!!viecDang || !!lam} onClick={() => setHoi((x) => !x)}><IcRefresh /> Tạo lại</button>}
           <button type="button" className="ncbc-phu ncbc-mods" aria-expanded={moDs} onClick={() => setMoDs((x) => !x)}>{r ? `Ngày ${ddmm(r.ngay)}` : 'Chọn ngày'}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" /></svg></button>
         </div>
-        {hoi && <div className="ncbc-hoi"><p>AI sẽ viết lại báo cáo ngày {ngayVN(r.ngay)} từ số liệu mới nhất, mất vài phút. Bản đang xem vẫn được giữ.</p><div><button type="button" className="ncbc-phu dam" onClick={tao}>Viết lại</button><button type="button" className="ncbc-phu" onClick={() => setHoi(false)}>Đóng</button></div></div>}
+        {hoi && <div className="ncbc-hoi"><p>AI sẽ viết lại báo cáo ngày {ngayVN(r.ngay)} từ số liệu mới nhất, mất vài phút. Bản đang xem vẫn mở được cho tới khi bản mới xong.</p><div><button type="button" className="ncbc-phu dam" onClick={tao}>Viết lại</button><button type="button" className="ncbc-phu" onClick={() => setHoi(false)}>Đóng</button></div></div>}
         {lam && <div className="ncbc-lam" role="status"><b>Đang viết báo cáo ngày {ddmm(lam.ngay)}</b><ol>{BUOC.map(([k, t], i) => <li key={k} className={i < buoc ? 'xong' : i === buoc ? 'nay' : ''}>{t}</li>)}</ol></div>}
         {loiMoi && <div className="ncbc-loi"><b>Lần viết ngày {ddmm(loiMoi.ngay)} không hoàn thành</b><p>{loiMoi.loi || 'Không rõ nguyên nhân'}</p></div>}
         <div className={'ncbc-kho' + (moDs ? ' mo' : '')}>

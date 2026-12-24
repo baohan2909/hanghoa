@@ -32,7 +32,7 @@ export function vua(s, r, c, b) {
 // ngắt dòng theo bề rộng; toi = số dòng tối đa
 export function ngat(s, r, c, b, toi = 3) {
   const ra = []; let d = '';
-  for (const tu of String(s ?? '').split(/\s+/)) {
+  for (const tu of String(s ?? '').split(/[^\S\u00a0]+/)) {   // khoảng trắng dính ('223 giờ') không ngắt, giống pdfmake
     const thu = d ? d + ' ' + tu : tu;
     if (d && rongChu(thu, c, b) > r) { ra.push(d); d = tu; } else d = thu;
   }

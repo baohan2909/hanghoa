@@ -104,7 +104,7 @@ function gioTrongNgay(goi, { rong: W, co: c, ts, cao, man }) {
     const X = trai + o * i + (o - w) / 2, cx = X + w / 2;
     s += cotDung(X, Y(V(x)), w, duoi - Y(V(x)), M.teal);
     if (coMoc) s += L(X - o * 0.12, Y(Mv(x)), X + w + o * 0.12, Y(Mv(x)), '#FFFFFF', 3.6) + L(X - o * 0.12, Y(Mv(x)), X + w + o * 0.12, Y(Mv(x)), M.vangDam, 2);
-    if (cao3.includes(x.h)) s += T(cx, Math.min(Y(V(x)), Y(Mv(x))) - c * 0.5, don ? so(V(x)) : W < 330 ? so(V(x) / chia) : soCd(V(x) / chia), { c, b: true, a: 'middle' });
+    if (cao3.includes(x.h)) s += T(cx, (Y(V(x)) - Y(Mv(x)) > c * 1.7 ? Y(V(x)) : Math.min(Y(V(x)), Y(Mv(x)))) - c * 0.5, don ? so(V(x)) : W < 330 ? so(V(x) / chia) : soCd(V(x) / chia), { c, b: true, a: 'middle' });
     if (i % buocN === 0) s += T(cx, duoi + c * 1.35, x.h + 'h', { c: c * 0.92, f: M.chu3, a: 'middle' });
     s += bat(man, trai + o * i, tren, o, duoi - tren, `${x.h} giờ|${don ? 'Số đơn' : 'Doanh thu'}: ${so(V(x) / chia, don ? 0 : 1)}${don ? '' : ' triệu'}|${tenMoc(dh)}: ${so(Mv(x) / chia, 1)}`);
   });
@@ -166,7 +166,7 @@ const LECH_CS = {
 };
 function dsLech(goi, ts) {
   const cs = LECH_CS[ts.chi_so] ? ts.chi_so : 'dt', f = LECH_CS[cs], m = ts.moc || 'cung_thu', loc = Array.isArray(ts.ds) ? new Set(ts.ds.map(String)) : null;
-  return (goiDh(goi).ch || []).filter((c) => !loc || loc.has(c.ma)).map((c) => { const a = cs === 'gio_lech' ? c.gio : c[cs], b = f[1](c, m); return coSo(a) && coSo(b) ? { c, v: a - b, pt: ptLech(a, b) } : null; }).filter((x) => x && Math.abs(x.v) > 0);
+  return (goiDh(goi).ch || []).filter((c) => !loc || loc.has(c.ma)).map((c) => { const a = cs === 'gio_lech' ? c.gio : c[cs], b = f[1](c, m); return coSo(a) && coSo(b) ? { c, v: cs === 'gio_lech' && coSo(c.gio_lech) ? Number(c.gio_lech) : a - b, pt: ptLech(a, b) } : null; }).filter((x) => x && Math.abs(x.v) > 0);
 }
 function lechCh(goi, { rong: W, co: c, ts }) {
   const dh = goiDh(goi), cs = LECH_CS[ts.chi_so] ? ts.chi_so : 'dt', f = LECH_CS[cs], tat = dsLech(goi, ts).sort((a, b) => b.v - a.v);
@@ -176,7 +176,7 @@ function lechCh(goi, { rong: W, co: c, ts }) {
   let tang = tat.filter((x) => x.v > 0).slice(0, n), giam = tat.filter((x) => x.v < 0).slice(-n);
   if (ts.huong === 'tang') giam = []; if (ts.huong === 'giam') tang = [];
   const ds = [...tang, ...giam], hang = c * 1.95, wT = Math.min(W * 0.36, Math.max(...ds.map((x) => rongChu(tenGon(x.c.ten), c))) + 6);
-  const wPt = W > 330 ? c * 4.2 : 0, wV = rongChu('+00,0', c, true) + 6, dau = c * 2.2, trai = wT + wV, phai = W - wPt - wV;
+  const wPt = W > 330 ? Math.max(c * 4.2, ...ds.map((x) => rongChu(chuPt(x.pt), c) + c * 0.6)) : 0, wV = rongChu('+00,0', c, true) + 6, dau = c * 2.2, trai = wT + wV, phai = W - wPt - wV;
   const mxT = Math.max(0, ...tang.map((x) => x.v)), mxG = Math.max(0, ...giam.map((x) => -x.v)), ty = (phai - trai) / (mxT + mxG || 1), x0 = trai + mxG * ty;
   const H = dau + ds.length * hang + (tang.length && giam.length ? c * 0.9 : 0) + 4;
   let s = T(0, c, vua(`Chênh lệch ${f[0]}, ${f[3]}`, W - wPt - 6, c * 0.95), { c: c * 0.95, f: M.chu3 }) + (wPt ? T(W, c, 'Tỷ lệ', { c: c * 0.95, f: M.chu3, a: 'end' }) : '');
@@ -199,11 +199,12 @@ const c0 = (d) => d.c;
 function maTran(goi, { rong: W, co: c, ts, cao, man }) {
   const dh = goiDh(goi), ds = dsMaTran(goi, ts); if (ds.length < 6) return null;
   const H = cao || Math.max(240, Math.min(330, W * 0.6)), ap = (t) => rongChu(t, c * 0.95, true);
-  const cg = chuGiai([{ ten: 'Phát triển tốt', xep: 'tot' }, { ten: 'Bình thường', xep: 'thuong' }, { ten: 'Báo động', xep: 'bao_dong' }, { ten: 'Ký hiệu to nhỏ theo doanh thu', kieu: 'chu' }], 0, c, W, c);
+  const giuaV = coSo(dh.tb?.dt_gio) ? Number(dh.tb.dt_gio) : giuaCua(ds.map((d) => d.y));   // vạch ngang = doanh thu mỗi giờ công chung của khu vực
+  const cg = chuGiai([{ ten: 'Phát triển tốt', xep: 'tot' }, { ten: 'Bình thường', xep: 'thuong' }, { ten: 'Báo động', xep: 'bao_dong' }, { ten: `Chung khu vực: ${nghin(giuaV)}`, mau: M.chu2, kieu: 'duong', dut: '3.5 2' }], 0, c, W, c);
   const dai = c * 1.7, tren = cg.cao + c * 2, duoi = H - c * 3.1, trai = c * 3, phai = W, le = c * 1.2;
   // trục ngang theo SỐ LẦN (log): giảm một nửa và tăng gấp đôi cách mốc 0 bằng nhau; quá 8 lần dồn về mép
   const lg = (v) => Math.max(-3, Math.min(3, Math.log2(Math.max(0.001, 1 + v / 100)))), ys = ds.map((d) => d.y).sort((a, b) => a - b);
-  const y9 = Math.min(ys[ys.length - 1], ys[Math.max(0, Math.floor(ys.length * 0.96) - 1)] * 1.3), b = buocDep(y9, 4), tran = Math.max(b, Math.ceil(y9 / b) * b), giua = giuaCua(ys);
+  const y9 = Math.min(ys[ys.length - 1], ys[Math.max(0, Math.floor(ys.length * 0.96) - 1)] * 1.3), b = buocDep(y9, 4), tran = Math.max(b, Math.ceil(y9 / b) * b), giua = giuaV;
   const X = (v) => trai + le + ((lg(v) + 3) / 6) * (phai - trai - 2 * le), Y = (v) => duoi - dai - (Math.min(tran, v) / tran) * (duoi - tren - 2 * dai);
   let s = cg.s + O(trai, tren, X(0) - trai, duoi - tren, '#FBF4F3') + O(X(0), tren, phai - X(0), duoi - tren, '#F0F7F3');
   for (let v = 0; v <= tran + 1; v += b) s += L(trai, Y(v), phai, Y(v), '#E1E6EA', 0.7) + T(trai - 5, Y(v) + c * 0.34, nghin(v), { c: c * 0.92, f: M.chu3, a: 'end' });
@@ -213,10 +214,10 @@ function maTran(goi, { rong: W, co: c, ts, cao, man }) {
   s += T((trai + phai) / 2, duoi + c * 2.75, `Doanh thu cửa hàng so với ${thuongDau(tenMoc(dh, ts.moc || 'cung_thu'))}`, { c: c * 0.95, f: M.chu2, a: 'middle' });
   const o = [], nho = W < 400, goc = [[trai + 5, tren + c * 1.15, nho ? 'Giảm, giờ công tốt' : 'Doanh thu giảm, mỗi giờ công bán tốt', 'start'], [phai - 5, tren + c * 1.15, nho ? 'Tăng, giờ công tốt' : 'Doanh thu tăng, mỗi giờ công bán tốt', 'end'], [trai + 5, duoi - c * 0.5, nho ? 'Giảm, giờ công kém' : 'Doanh thu giảm, mỗi giờ công bán kém', 'start'], [phai - 5, duoi - c * 0.5, nho ? 'Tăng, giờ công kém' : 'Doanh thu tăng, mỗi giờ công bán kém', 'end']];
   goc.forEach(([x, y, t, a]) => { s += T(x, y, t, { c: c * 0.95, f: M.chu2, b: true, a }); o.push({ x: a === 'end' ? x - ap(t) : x, y: y - c, w: ap(t), h: c * 1.3 }); });
-  s += (() => { const t = `Mức trung bình: ${nghin(giua)}`, w = rongChu(t, c * 0.92); o.push({ x: trai + 3, y: Y(giua) - c * 1.4, w, h: c * 1.2 }); return T(trai + 4, Y(giua) - c * 0.4, t, { c: c * 0.92, f: M.chu2 }); })();
   const mxDt = Math.max(...ds.map((d) => n0(d.c.dt)), 1), r = (d) => c * (0.42 + 0.5 * Math.sqrt(n0(d.c.dt) / mxDt));
   const pt = ds.map((d) => ({ ...d, px: X(d.x), py: Y(d.y), r: r(d) }));
   pt.forEach((d) => o.push({ x: d.px - d.r, y: d.py - d.r, w: d.r * 2, h: d.r * 2, diem: 1 }));
+  o.push({ x: trai, y: Y(giua) - 1.5, w: phai - trai, h: 3 });   // tên cửa hàng không đè lên vạch ngang
   // ghi tên: cửa hàng AI nêu, nhóm báo động, điểm xa nhất; bỏ nhãn nào chồng lên chữ hay điểm khác
   const uu = new Set([...(Array.isArray(ts.ds) ? ts.ds : []), ts.ma_ch].filter(Boolean).map(String));
   const hang = [...pt].sort((a, b2) => (uu.has(b2.c.ma) - uu.has(a.c.ma)) || diemXa(b2) - diemXa(a));
@@ -303,7 +304,7 @@ function nguoiTheoGio(goi, { rong: W, co: c, cao, man }) {
   const buocN = o < rongChu('20h', c * 0.92) + 3 ? 2 : 1;
   a.forEach((x, i) => { if (i % buocN === 0) s += T(trai + o * (i + 0.5), duoi + c * 1.35, x.h + 'h', { c: c * 0.92, f: M.chu3, a: 'middle' }); });
   const yD = duoi + c * 2.1, hD = c * 1.6, loai = a.map((x) => (x.d - x.n > 1.2 ? 1 : x.n - x.d > 1.2 ? -1 : 0));
-  let i = 0; while (i < n) { let j = i; while (j + 1 < n && loai[j + 1] === loai[i]) j++; if (loai[i]) { const x = trai + o * i + 1, w2 = o * (j - i + 1) - 2, t = loai[i] > 0 ? ['Khách mua đông, thiếu người', 'Thiếu người', 'Thiếu'] : ['Đông người, ít khách mua', 'Thừa người', 'Thừa'], tt = t.find((z) => rongChu(z, c * 0.95, true) < w2 - 4); s += O(x, yD, w2, hD, loai[i] > 0 ? M.do : '#D3DAE0') + (tt ? T(x + w2 / 2, yD + hD * 0.72, tt, { c: c * 0.95, b: true, a: 'middle', f: loai[i] > 0 ? '#FFFFFF' : M.chu }) : ''); } i = j + 1; }
+  let i = 0; while (i < n) { let j = i; while (j + 1 < n && loai[j + 1] === loai[i]) j++; if (loai[i]) { const x = trai + o * i + 1, w2 = o * (j - i + 1) - 2, t = loai[i] > 0 ? ['Đông khách mua hơn giờ công', 'Đông khách mua', 'Đông khách'] : ['Nhiều giờ công, ít khách mua', 'Nhiều giờ công', 'Nhiều giờ'], tt = t.find((z) => rongChu(z, c * 0.95, true) < w2 - 4); if (tt) s += O(x, yD, w2, hD, loai[i] > 0 ? M.teal : '#D3DAE0') + (tt ? T(x + w2 / 2, yD + hD * 0.72, tt, { c: c * 0.95, b: true, a: 'middle', f: loai[i] > 0 ? '#FFFFFF' : M.chu }) : ''); } i = j + 1; }
   a.forEach((x, k) => { s += bat(man, trai + o * k, tren, o, duoi - tren, `${x.h} giờ|Giờ công: ${so(x.n, 1)}% (${so(g[k].ng_gio, 1)} giờ)|Doanh thu: ${so(x.d, 1)}% (${trieu(g[k].dt)} triệu)`); });
   return svg(W, H, s, 'Tỷ trọng giờ công và doanh thu theo giờ trong ngày');
 }
@@ -341,7 +342,7 @@ function nhomCh(goi, { rong: W, co: c }) {
     const wB = wS - rongChu('000,0  −00%', c, true) - 6, w = (n0(x.dt) / mx) * wB;
     s += thanh(x2, yc - c * 0.75, w, c * 1.5, x.k === 'tot' ? M.xanh : x.k === 'bao_dong' ? M.do : M.xam); const p = ptLech(x.dt, x.dt_moc);
     if (n0(x.dt_moc) > 0) { const xm = x2 + (n0(x.dt_moc) / mx) * wB; s += L(xm, yc - c * 1.15, xm, yc + c * 1.15, '#FFFFFF', 4) + L(xm, yc - c * 1.15, xm, yc + c * 1.15, M.chu, 1.8); }
-    s += T(W, yc + c * 0.35, `${trieu(x.dt)}${p == null ? '' : '  ' + chuPt(p)}`, { c, b: true, a: 'end' });
+    s += T(W, yc + c * 0.35, `${soCd(n0(x.dt) / 1e6)}${p == null ? '' : '  ' + chuPt(p)}`, { c, b: true, a: 'end' });
     y += H1; s += L(0, y, W, y, M.luoi, 0.6); y += 2;
   }
   return svg(W, y, s, 'Ba nhóm cửa hàng');
@@ -370,7 +371,7 @@ function nsCh(goi, { rong: W, co: c, ts, cao }) {
     if (n0(moc) > 0) s += L(trai, Y(moc), phai, Y(moc), M.chu, 1, '5 3') + T(W, y1 - c * 1.1, [`Vạch đứt, ${tenM}: ${f(moc, 1)}`, `Vạch đứt, trung bình: ${f(moc, 1)}`, `Vạch đứt: ${f(moc, 1)}`].find((z) => rongChu(z, c * 0.92) < W - rongChu(ten, c * 0.98, true) - 10) || '', { c: c * 0.92, f: M.chu2, a: 'end' });
     return s;
   };
-  let s = o1(tT + c * 1.3, h1, a, doi, (v, l) => so(v / 1e6, l ? 1 : v < 5e6 ? 1 : 0), doi ? 'Triệu đồng: cửa hàng (đậm), đội sale (vàng)' : 'Doanh thu, triệu đồng', [M.teal, M.tealNhat], [M.vang, M.vangNhat], doi ? ch.dt_diem_moc : ch.dt_moc, thuongDau(tenMoc(dh)));
+  let s = o1(tT + c * 1.3, h1, a, doi, (v, l) => so(v / 1e6, l ? 1 : v < 5e6 ? 1 : 0), doi ? 'Triệu đồng: cửa hàng (đậm), đội sale (nhạt)' : 'Doanh thu, triệu đồng', [M.teal, M.tealNhat], [M.vang, M.vangNhat], doi ? ch.dt_diem_moc : ch.dt_moc, thuongDau(tenMoc(dh)));
   if (g) s += o1(h1 + c * 3, H - c * 1.9, g, null, (v) => so(v), 'Giờ công', ['#5B6B7B', '#BAC4CD'], null, ch.gio_xua, 'trước đây ở cùng doanh thu');
   for (let i = n - 1; i >= 0; i -= o < rongChu('00/00', c * 0.92) + 4 ? 2 : 1) s += Tm(trai + o * (i + 0.5), H - c * 0.55, ddmm(ngay[i]), W, { c: c * 0.92, f: i === n - 1 ? M.hong : M.chu3, b: i === n - 1 });
   return svg(W, H, s, `Doanh thu và giờ công 14 ngày của ${ch.ten}`);
@@ -398,7 +399,7 @@ export const LOAI_BD = Object.keys(DS);
 export const TEN_BD = Object.fromEntries(LOAI_BD.map((k) => [k, DS[k].ten]));
 export const hepDuoc = (loai) => !!DS[loai]?.hep;
 export function coDuLieu(loai, goi, ts = {}) {
-  if (loai === 'ns_bang') return Array.isArray(goi?.ns?.ds || goi?.ns?.nv) && (goi.ns.ds || goi.ns.nv).length > 0;
+  if (loai === 'ns_bang') return (Array.isArray(goi?.ns?.nguoi?.can_nghi) && goi.ns.nguoi.can_nghi.length > 0) || (Array.isArray(ts?.ds) && ts.ds.length > 0 && Array.isArray(goi?.ns?.ch) && goi.ns.ch.some((c) => ts.ds.includes(c?.ma)));
   try { return !!DS[loai]?.co(goi, ts || {}); } catch { return false; }
 }
 export function ve(loai, goi, { rong = 511, co = 8.5, ts = {}, cao, man = false } = {}) {
