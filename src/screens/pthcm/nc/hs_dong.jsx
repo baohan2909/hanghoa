@@ -70,6 +70,8 @@ export default function DongNgay({ d, chonSp }) {
   const daQua = (h) => bayGio == null || h <= bayGio;
   // khung giờ có thể đang phát trực tiếp: một hàng mỏng ngay dưới số người có mặt, để đọc "đông người mà ít khách"
   const live = useMemo(() => docLive(d.live_phien?.length ? d.live_phien : d.live_gio), [d]).filter((x) => x.b > h0 && x.a < h1), coLive = live.length > 0, HL = coLive ? OG : 0, uoc = live.some((x) => x.uoc);
+  // phần tô trong ô theo số phút phát; giờ mở đầu một phiên (giờ trước không phát, giờ sau còn phát) thì tô dồn về cuối ô
+  const day1 = (x, w) => (x.phut ? Math.max(3, w * Math.min(1, x.phut / 60)) : w), dauPhien = (x) => !!x.phut && !live.some((y) => y.a === x.a - 1) && live.some((y) => y.a === x.a + 1);
 
   // làn nhân sự, chia nhóm khi có đội sale
   const CO = hep ? 32 : 28, LAN = hep ? 38 : 38; let y = YG + OG * 2 + HL + 16;
@@ -160,7 +162,7 @@ export default function DongNgay({ d, chonSp }) {
               const day = x.phien ? gc + (n0(x.don) > 0 ? ` · ${fmt(x.don)} đơn` : '') : n0(x.don) > 0 ? fmt(x.don) : '', chu = !x.phien || w > day.length * 6.4 + 14 ? day : w > gc.length * 6.4 + 10 ? gc : ''; return <g key={'l' + x.a}>
               <title>{`${gc}: phát trực tiếp${x.uoc ? ' (ước tính)' : x.phut ? ` ${fmt(x.phut)} phút` : ''}${n0(x.don) > 0 ? `, ${fmt(x.don)} đơn TikTok` : ''}`}</title>
               <rect x={a} y={YG + OG * 2} width={w} height={OG - 4} rx="3" fill="#FBF0EA" stroke="#DE9B78" />
-              <rect x={a} y={YG + OG * 2} width={x.phut ? Math.max(3, w * Math.min(1, x.phut / 60)) : w} height={OG - 4} rx="3" fill="#F0C9B2" />
+              <rect x={dauPhien(x) ? a + w - day1(x, w) : a} y={YG + OG * 2} width={day1(x, w)} height={OG - 4} rx="3" fill="#F0C9B2" />
               {chu && <text x={a + w / 2} y={YG + OG * 2 + 15} textAnchor="middle" className="nchs-t o" style={{ fill: '#6B3210' }}>{chu}</text>}
             </g>; })}
             {coLive && hep && <text x={P + 6} y={YG + OG * 2 + 15} className="nchs-t truc">phát</text>}
