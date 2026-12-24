@@ -9,7 +9,7 @@
 //          Không in khoá ra log. Không gửi số liệu cho dịch vụ bên thứ ba ngoài FableAI và Telegram.
 // Chế độ thử (bao.thu = true): chạy đủ AI + vẽ ảnh nhưng KHÔNG gửi Telegram.
 
-import * as B from "./sgs-bieu-do.ts";
+import { so } from "./sgs-bieu-do.ts";
 
 type J = Record<string, any>;   // eslint-disable-line @typescript-eslint/no-explicit-any
 const tra = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
@@ -35,56 +35,22 @@ const homNay = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 1
 const gioVN = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(11, 16);
 
 // ---------------------------------------------------------------------------
-// VẼ PNG (resvg-wasm + Be Vietnam Pro)
+// VẼ PNG: gọi hàm riêng sgs-ve (mỗi ảnh một lần, lần lượt) — vẽ nét cao tốn CPU, tách hàm để
+// nếu máy vẽ quá giới hạn CPU thì chỉ máy vẽ bị dừng, hàm điều phối này vẫn chạy tiếp và thử lại.
 // ---------------------------------------------------------------------------
-let san: Promise<{ Resvg: any; fonts: Uint8Array[] }> | null = null;   // eslint-disable-line @typescript-eslint/no-explicit-any
-const PHONG = ["Regular", "SemiBold", "Bold"].map((w) => `https://raw.githubusercontent.com/google/fonts/main/ofl/bevietnampro/BeVietnamPro-${w}.ttf`);
-const WASM = "https://cdn.jsdelivr.net/npm/@resvg/resvg-wasm@2.6.2/index_bg.wasm";
-function chuanBi() {
-  if (!san) {
-    san = (async () => {
-      // index.ts của hàm (bản triển khai) nạp sẵn npm:@resvg/resvg-wasm vào globalThis.__resvg (mô-đun từ xa không tự nạp npm)
-      const ten = "npm:" + "@resvg/resvg-wasm@2.6.2";
-      const mod = (globalThis as J).__resvg || await import(ten);
-      const tai = (u: string) => fetch(u, { signal: AbortSignal.timeout(20000) }).then((r) => { if (!r.ok) throw new Error("tải " + u.split("/").pop() + " " + r.status); return r.arrayBuffer(); });
-      const [w, ...fs] = await Promise.all([tai(WASM), ...PHONG.map(tai)]);
-      await mod.initWasm(w);
-      return { Resvg: mod.Resvg, fonts: fs.map((b) => new Uint8Array(b)) };
-    })();
-    san.catch(() => { san = null; });
-  }
-  return san;
-}
-async function sangPng(svg: string): Promise<Uint8Array> {
-  const { Resvg, fonts } = await chuanBi();
-  // NEW - 381g: vẽ nét gấp ~2 lần (cạnh dài tối đa 2560px = mức ảnh HD lớn nhất Telegram giữ lại) để chữ không mờ
-  const m = svg.match(/<svg[^>]*\swidth="(\d+)"[^>]*\sheight="(\d+)"/);
-  const canh = m ? Math.max(Number(m[1]), Number(m[2])) : 1280;
-  const zoom = Math.max(1, Math.min(2, 2560 / canh));
-  const r = new Resvg(svg, { font: { fontBuffers: fonts, defaultFontFamily: "Be Vietnam Pro", loadSystemFonts: false }, fitTo: { mode: "zoom", value: zoom } });
-  const png = r.render().asPng();
-  try { r.free?.(); } catch { /* */ }
-  return png;
-}
-function svgCua(ve: number, d: J, chuoi: J[], cfg: J): string {
-  if (ve === 1) return B.veTongQuan(d, cfg);
-  if (ve === 2) return B.veXuHuong(d, chuoi);
-  if (ve === 3) return B.veKhuVuc(d);
-  return B.veMaBanChay(d);
-}
-// gọi lại chính hàm để vẽ 1 ảnh (mỗi lần gọi có hạn mức CPU riêng)
 async function veAnh(khoa: string, ve: number, d: J, chuoi: J[], cfg: J): Promise<Uint8Array> {
   let loi = "";
-  for (let lan = 1; lan <= 2; lan++) {
+  for (let lan = 1; lan <= 4; lan++) {
     try {
-      const r = await fetch(`${SB_URL}/functions/v1/ai-giam-sat`, {
-        method: "POST", signal: AbortSignal.timeout(60000),
+      const r = await fetch(`${SB_URL}/functions/v1/sgs-ve`, {
+        method: "POST", signal: AbortSignal.timeout(45000),
         headers: { "Content-Type": "application/json", "x-sgs-khoa": khoa },
         body: JSON.stringify({ ve, d, chuoi, cfg }),
       });
       if (r.ok && (r.headers.get("content-type") || "").includes("image/png")) return new Uint8Array(await r.arrayBuffer());
-      loi = "ảnh " + ve + ": " + r.status + " " + (await r.text()).slice(0, 160);
-    } catch (e) { loi = "ảnh " + ve + ": " + String((e as Error)?.message || e).slice(0, 160); }
+      loi = "ảnh " + ve + ": " + r.status + " " + (await r.text()).slice(0, 120);
+    } catch (e) { loi = "ảnh " + ve + ": " + String((e as Error)?.message || e).slice(0, 120); }
+    await new Promise((x) => setTimeout(x, 1500 * lan));
   }
   throw new Error(loi);
 }
@@ -183,7 +149,7 @@ function goiNhan(bao: J): string {
 // BẢN THEO LUẬT (AI lỗi / quá trần): vẫn đủ số liệu + tín hiệu + đề xuất
 // ---------------------------------------------------------------------------
 const e = (s: unknown) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const tr = (n: number, le = 1) => B.so((Number(n) || 0) / 1000, le);
+const tr = (n: number, le = 1) => so((Number(n) || 0) / 1000, le);
 export function banLuat(d: J, sang: boolean, lyDo: string): string {
   const T = d.tong || {}, Hg = d.hang || {}, Dc = d.doi_chung || {};
   const dsTh = ((d.tin_hieu || []) as J[]).filter((x) => sang || x.moi !== false);
@@ -192,11 +158,11 @@ export function banLuat(d: J, sang: boolean, lyDo: string): string {
   if (sang) {
     const hq = T.tb_ch_truoc_tk ? (T.tb_ch_sau_tk / T.tb_ch_truoc_tk - 1) * 100 : 0;
     dong.push("<b>🧠 TÓM TẮT</b> <i>(bản tự động theo luật — AI tạm lỗi)</i>");
-    dong.push(`Doanh thu ngày ${ngay}: <b>${tr(T.dt)} triệu đ</b> · ${B.so(T.so_ch_co_ban)}/${B.so(T.so_ch)} cửa hàng có bán`);
+    dong.push(`Doanh thu ngày ${ngay}: <b>${tr(T.dt)} triệu đ</b> · ${so(T.so_ch_co_ban)}/${so(T.so_ch)} cửa hàng có bán`);
     dong.push(`TB/cửa hàng/ngày: <b>${tr(T.tb_ch, 2)} triệu đ</b> (TB 7 ngày ${tr(T.tb_ch_7ngay, 2)}) · cửa hàng không sale ${tr(Dc.tb_ch, 2)}`);
-    dong.push(`Từ khi triển khai: ${tr(T.tb_ch_truoc_tk, 2)} → ${tr(T.tb_ch_sau_tk, 2)} triệu đ/CH/ngày (${hq >= 0 ? "+" : ""}${B.so(hq, 0)}%)`);
-    dong.push(`Bán ra: BH sale ${B.so(T.bh_sale)} · BH chính ${B.so(T.bh_chinh)} · NV sale ${B.so(T.nv_sale)} · NV chính ${B.so(T.nv_chinh)} sp`);
-    dong.push(`Hàng sale: hết ${B.so(Hg.ma_het)} mã · sắp hết ${B.so(Hg.ma_sap_het)} mã · cần bổ sung ${B.so(Hg.can_bo_sung)} sp · kho sale ${B.so(Hg.kho_sale_kd)} sp`);
+    dong.push(`Từ khi triển khai: ${tr(T.tb_ch_truoc_tk, 2)} → ${tr(T.tb_ch_sau_tk, 2)} triệu đ/CH/ngày (${hq >= 0 ? "+" : ""}${so(hq, 0)}%)`);
+    dong.push(`Bán ra: BH sale ${so(T.bh_sale)} · BH chính ${so(T.bh_chinh)} · NV sale ${so(T.nv_sale)} · NV chính ${so(T.nv_chinh)} sp`);
+    dong.push(`Hàng sale: hết ${so(Hg.ma_het)} mã · sắp hết ${so(Hg.ma_sap_het)} mã · cần bổ sung ${so(Hg.can_bo_sung)} sp · kho sale ${so(Hg.kho_sale_kd)} sp`);
   } else {
     dong.push(`<b>⚡ CẢNH BÁO SALE CỬA HÀNG · ${e(d.gio || gioVN())}</b>`);
     dong.push(`<i>Bản tự động theo luật (AI tạm lỗi)</i> · hôm nay đến giờ: ${tr(T.dt)} triệu đ · TB ${tr(T.tb_ch, 2)} triệu đ/CH`);
@@ -315,8 +281,9 @@ async function xuLy(id: number, khoaNoiBo: string) {
     const tinHieu = (d.tin_hieu || []) as J[];
     const dem: J = {}; tinHieu.forEach((x) => { dem[x.muc] = (dem[x.muc] || 0) + 1; });
     const dv = { ngay: d.ngay, ngay_bao: homNay(), tong: d.tong, doi_chung: d.doi_chung, hang: d.hang, khu_vuc: d.khu_vuc, ma_ban_chay: d.ma_ban_chay, dem_muc: dem };
-    const ra = await Promise.allSettled([1, 2, 3, 4].map((v) => veAnh(khoaNoiBo, v, dv, bao.chuoi || [], sgs)));
-    ra.forEach((r) => { if (r.status === "fulfilled") anh.push(r.value); else loiAnh.push(String(r.reason?.message || r.reason)); });
+    for (const v of [1, 2, 3, 4]) {   // lần lượt, không gọi song song (tránh dồn CPU vào một máy vẽ)
+      try { anh.push(await veAnh(khoaNoiBo, v, dv, bao.chuoi || [], sgs)); } catch (e) { loiAnh.push(String((e as Error)?.message || e)); }
+    }
   }
 
   // 3) gửi Telegram (không gửi khi chạy thử)
@@ -388,14 +355,6 @@ Deno.serve(async (req) => {
   if (dung !== true) return tra({ ok: false }, 401);
   let body: J = {};
   try { body = await req.json(); } catch { /* */ }
-
-  // vẽ 1 ảnh
-  if (body.ve != null) {
-    try {
-      const png = await sangPng(svgCua(Number(body.ve), body.d || {}, body.chuoi || [], body.cfg || {}));
-      return new Response(png as unknown as BodyInit, { headers: { "Content-Type": "image/png" } });
-    } catch (e) { return tra({ ok: false, loi: String((e as Error)?.message || e).slice(0, 300) }, 500); }
-  }
 
   // chạy quét theo yêu cầu (nút "Phân tích ngay")
   if (body.chay) {
