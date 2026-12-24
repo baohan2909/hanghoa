@@ -42,7 +42,7 @@ const dvNgan = (d) => ({ 'triệu đồng': 'triệu', 'nghìn đồng': 'nghìn
 function oDung(x) {   // ô số xếp dọc ở cột lề trang đầu
   return { margin: [0, 0, 0, 11], stack: [ke(LE, 0.7, '#AEB7C1', [0, 0, 0, 5]), { text: x.ten, fontSize: 8.8, color: M.chu2, lineHeight: 1 },
     { text: [{ text: x.so, fontSize: 21, bold: true, color: M.chu }, { text: x.dv === '%' ? '%' : ' ' + dvNgan(x.dv), fontSize: 8.8, color: M.chu2 }], lineHeight: 1, margin: [0, 1, 0, 1] },
-    x.moc ? { text: [{ text: chuPt(x.moc.pt), bold: true, color: mauLech(x.moc.pt, x.moc.nguoc, x.moc.trung) }, { text: ` so với ${x.moc.ten}, ${x.moc.chu.replace(/ /g, '\u00a0')}`, color: M.chu2 }], fontSize: 8.4, lineHeight: 1.05 } : null].filter(Boolean) };
+    x.moc ? { text: [{ text: chuPt(x.moc.pt), bold: true, color: mauLech(x.moc.pt, x.moc.nguoc, x.moc.trung) }, { text: ` so với ${x.moc.ten}, ${x.moc.chu.replace(/ /g, '\u00a0')}`, color: M.chu2 }], fontSize: 8.4, lineHeight: 1.05 } : null, x.ghi ? { text: x.ghi, fontSize: 8.2, color: M.chu3, lineHeight: 1.05, margin: [0, 1, 0, 0] } : null].filter(Boolean) };
 }
 function daiSo(ds, { co = 19, margin = [0, 0, 0, 0], ke: vien = true } = {}) {   // dải số ngang, ngăn bằng vạch đứng
   // ba hàng riêng (tên, số, so sánh) để các số luôn thẳng hàng dù tên dài ngắn khác nhau
@@ -50,16 +50,15 @@ function daiSo(ds, { co = 19, margin = [0, 0, 0, 0], ke: vien = true } = {}) {  
   const hang = [ds.map((x) => ({ text: haiD && ngat(x.ten, w, 8.8, false, 9).length < 2 ? '\n' + x.ten : x.ten, fontSize: 8.8, color: M.chu2, lineHeight: 1 })),
     ds.map((x) => ({ text: [{ text: x.so, fontSize: co, bold: true, color: M.chu }, { text: x.dv === '%' ? '%' : ' ' + dvNgan(x.dv), fontSize: 8.6, color: M.chu2 }], lineHeight: 1 })),
     ds.map((x) => (x.moc ? { text: [{ text: chuPt(x.moc.pt), bold: true, color: mauLech(x.moc.pt, x.moc.nguoc, x.moc.trung) }, { text: ' so với ' + x.moc.chu.replace(/ /g, '\u00a0'), color: M.chu2 }], fontSize: 8.4, lineHeight: 1.05 } : { text: ' ', fontSize: 8.4 }))];
-  const cung = [...new Set(ds.map((x) => x.moc?.ten).filter(Boolean))];
+  const cung = [...new Set(ds.map((x) => x.moc?.ten).filter(Boolean))], ghi = ds.filter((x) => x.ghi).map((x) => `${x.so} ${dvNgan(x.dv)} ${x.ghi}`);
   return { margin, unbreakable: true, stack: [{ table: { widths: ds.map(() => '*'), body: hang }, layout: { hLineWidth: (i) => (vien && (i === 0 || i === 3) ? 0.8 : 0), hLineColor: () => '#AEB7C1', vLineWidth: (i, n) => (i === 0 || i === n.table.widths.length ? 0 : 0.6), vLineColor: () => '#CBD2D9', paddingLeft: (i) => (i ? 9 : 0), paddingRight: () => 6, paddingTop: (i) => (i === 0 ? 7 : 1.5), paddingBottom: (i) => (i === 2 ? 7 : 0) } },
-    cung.length === 1 ? { text: `So sánh với ${cung[0] === 'trung bình cùng thứ' ? 'trung bình 4 tuần cùng thứ' : cung[0]}`, fontSize: 8.2, color: M.chu3, margin: [0, 3, 0, 0] } : null].filter(Boolean) };
+    cung.length === 1 ? { text: `So sánh với ${cung[0] === 'trung bình cùng thứ' ? 'trung bình 4 tuần cùng thứ' : cung[0]}`, fontSize: 8.2, color: M.chu3, margin: [0, 3, 0, 0] } : null, ...ghi.map((t) => ({ text: t, fontSize: 8.2, color: M.chu2, margin: [0, 2, 0, 0] }))].filter(Boolean) };
 }
 
 /* ---------- bảng ---------- */
 const BANG = { hLineWidth: (i, n) => (i === 0 ? 0 : i === 1 ? 0.9 : i === n.table.body.length ? 0.7 : 0.4), hLineColor: (i) => (i === 1 ? M.chu : '#DDE2E7'), vLineWidth: () => 0, paddingLeft: (i) => (i ? 4 : 0), paddingRight: (i, n) => (i === n.table.widths.length - 1 ? 0 : 4), paddingTop: () => 3.6, paddingBottom: () => 3.6 };
 const COT = {   // ten, rộng, canh, hàm vẽ ô
   xep: ['Xếp loại', 62, 'left', (c) => ({ text: TEN_XEP[c.xep] || '—', bold: c.xep !== 'thuong', color: c.xep === 'tot' ? M.xanhDam : c.xep === 'bao_dong' ? M.doDam : M.chu2 })],
-  diem: ['Điểm', 32, 'center', (c) => so(c.diem)],
   dt: ['Doanh thu, triệu', 52, 'right', (c) => soCd(n0(c.dt) / 1e6)], dt_doi: ['Đội sale, triệu', 48, 'right', (c) => (n0(c.dt_doi) > 0 ? soCd(c.dt_doi / 1e6) : '—')], dt_onl: ['TikTok cửa hàng, triệu', 58, 'right', (c) => (n0(c.dt_onl) > 0 ? soCd(c.dt_onl / 1e6) : '—')], dt_diem: ['Cửa hàng và đội sale, triệu', 62, 'right', (c) => soCd((c.dt_diem ?? n0(c.dt) + n0(c.dt_doi)) / 1e6)], doi: ['Đội sale', 60, 'left', (c) => c.doi || '—'],
   dt_moc: ['Trung bình cùng thứ, triệu', 60, 'right', (c) => soCd(n0(c.dt_moc) / 1e6)], dt_truoc: ['Kỳ trước, triệu', 50, 'right', (c) => soCd(n0(c.dt_truoc) / 1e6)], dt_tb7: ['Trung bình 7 ngày, triệu', 60, 'right', (c) => soCd(n0(c.dt_tb7) / 1e6)], dt_t11: ['Trung bình tháng 11, triệu', 62, 'right', (c) => soCd(n0(c.dt_t11) / 1e6)],
   lech: ['Chênh lệch, triệu', 54, 'right', (c) => ({ text: dauSo(n0(c.dt) - n0(c.dt_moc), (v) => soCd(v / 1e6)), color: mauLech(c.dt - c.dt_moc), bold: true })],
@@ -88,7 +87,7 @@ export function dongBangCh(goi, k) {
   if (k.ds.length) return k.ds.map((m) => ch.find((c) => c.ma === m)).filter(Boolean);
   return ch.slice(0, k.n);
 }
-const COT_MAC = { ch: ['xep', 'dt', 'lech_pt', 'gio', 'dt_gio', 'sp14'], ch_xep: ['xep', 'diem', 'dt', 'lech_pt', 'ly_do'] };
+const COT_MAC = { ch: ['xep', 'dt', 'lech_pt', 'gio', 'dt_gio', 'sp14'], ch_xep: ['xep', 'dt', 'lech_pt', 'ly_do'] };   // hiện nhóm và lý do, không xếp hạng theo điểm
 export const cotBangCh = (k) => (k.cot.length ? k.cot : COT_MAC[k.loai] || COT_MAC.ch);
 // bảng nhân sự: có chỉ định cửa hàng → người làm trong ngày của cửa hàng đó; không → những người làm liền nhiều ngày cần được nghỉ
 // (doanh thu theo từng người chỉ là ước tính nên không đưa vào bảng, không xếp hạng cá nhân)
@@ -161,7 +160,7 @@ function khoiHoSo(k, goi, st) {
   const dong = [['Doanh thu cửa hàng', tien(c.dt), p == null ? '' : chuPt(p), mauLech(p)], n0(c.dt_doi) > 0 ? ['Đội sale tại cửa hàng', tien(c.dt_doi), '', M.chu2] : null, n0(c.dt_onl) >= 1e6 ? ['TikTok cửa hàng, tính riêng', tien(c.dt_onl), '', M.chu2] : null, ['Giờ công', soCd(c.gio) + ' giờ', coSo(c.gio_lech) && Math.abs(c.gio_lech) >= 1 ? dauSo(c.gio_lech, (v) => so(v)) + ' giờ' : '', mauLech(c.gio_lech, true)], ['Mỗi giờ công', tien(c.dt_gio), coSo(c.dt_gio_moc) ? chuPt(ptLech(c.dt_gio, c.dt_gio_moc)) : '', mauLech(ptLech(c.dt_gio, c.dt_gio_moc))]].filter(Boolean);
   const s = veH(st, 'ns_ch', goi, { rong: CH, co: CO, ts: { ma_ch: k.ma }, cao: Array.isArray(c.gio14) ? 176 : 118 });
   const mx = c.xep === 'tot' ? M.xanhDam : c.xep === 'bao_dong' ? M.doDam : M.chu2;
-  return hai([{ text: tenGon(c.ten), fontSize: 12, bold: true, lineHeight: 1.02 }, c.xep ? { text: TEN_XEP[c.xep] + (coSo(c.diem) ? `, ${so(c.diem)} điểm` : ''), fontSize: 9, bold: true, color: mx, margin: [0, 2, 0, 6] } : null,
+  return hai([{ text: tenGon(c.ten), fontSize: 12, bold: true, lineHeight: 1.02 }, c.xep ? { text: TEN_XEP[c.xep], fontSize: 9, bold: true, color: mx, margin: [0, 2, 0, 6] } : null,
     ...dong.map(([a, b, l, m]) => ({ margin: [0, 0, 0, 4], stack: [{ text: a, fontSize: 8.4, color: M.chu2, lineHeight: 1 }, { text: [{ text: b, bold: true, fontSize: 10.4 }, l ? { text: '  ' + l, fontSize: 8.8, bold: true, color: m } : ''], lineHeight: 1.02 }] }))],
   [ke(CH, 0.7, '#AEB7C1', [0, 1, 0, 7]), k.chu ? vanBan(k.chu, { margin: [0, 0, 0, s ? 8 : 0] }) : null, s ? hinh(s) : null], { margin: [0, 2, 0, KC] });
 }
