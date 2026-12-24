@@ -48,8 +48,9 @@ async function luat(b: J, ly: string) {
   await luu(b.id, { buoc: "cong", nguon: "luat", loi: ly, bao_cao: bc, lan_moi: true, mo: true });
 }
 async function buocPdf(b: J, khoa: string): Promise<string | null> {
-  const r = await goiHam("pt-bcai-pdf", khoa, { id: b.id }, 170000);
-  const t = await r.text(); if (!r.ok) return `PDF ${r.status}: ${t.slice(0, 160)}`;
+  let r = await goiHam("pt-bcai-pdf", khoa, { id: b.id }, 60000), t = await r.text();
+  for (let l = 0; l < 3 && !r.ok && r.status >= 500; l++) { await nghi(4000 + 3000 * l); r = await goiHam("pt-bcai-pdf", khoa, { id: b.id }, 45000); t = await r.text(); }   // 546: máy dựng hết bộ nhớ vì vừa dựng tệp khác, đợi vài giây là được
+  if (!r.ok) return `PDF ${r.status}: ${t.slice(0, 160)}`;
   let j: J = {}; try { j = JSON.parse(t); } catch { /* */ } return j.ok === false ? `PDF: ${j.loi || "lỗi"}` : null;
 }
 

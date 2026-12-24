@@ -12,7 +12,7 @@ import { boNguon, doiSoChot, ghepPhatHien, xetPhatHien } from "./pt-bcai-dao.ts"
 import { congCu, type Ctx, goiAI, goiCoCauTruc, type J, khoiTraLai, LoiAI, rpc } from "./pt-bcai-khoa.ts";
 
 const T = { type: "string" }, DS = (p: J, d?: string) => ({ type: "array", items: p, ...(d ? { description: d } : {}) }), O = (p: J, r: string[]) => ({ type: "object", properties: p, required: r });
-const PHAN = "phu" as const;   // người so bản và phản biện là mô hình kia
+const PHAN = "soat" as const;   // người so bản và phản biện là mô hình kia
 // ===========================================================================
 // 1. ĐIỀU TRA
 // ===========================================================================
@@ -21,7 +21,7 @@ const NOP_PH = cc("nop_phat_hien", "Nộp kết quả điều tra khi đã đủ
   da_bac_bo: DS(T, "giả thuyết đã thử và bị số liệu bác bỏ, kèm số"), goi_y_bai: { type: "string", description: "nếu chỉ được viết một chuyện hôm nay thì viết chuyện gì, vì sao, khác các báo cáo gần đây ở đâu" },
 }, ["phat_hien", "goi_y_bai"]);
 // điều tra trước trên SỐ TẠM (từ 23:05): giữ phát hiện và danh sách lần tra cứu, quay về bước lập gói để chờ giờ chốt số; pt-bcai chạy lại đúng các lần tra cứu đó trên số chốt rồi dò lại từng câu
-const veChot = async (c: Ctx, dao: J | null): Promise<string> => { await luu(c.b.id, { buoc: "goi", nhap: { cfg: c.b.nhap?.cfg, ...(dao ? { dao_tam: dao } : {}) }, lan_moi: true, mo: true, ...phan(c) }); return "goi"; };
+const veChot = async (c: Ctx, dao: J | null): Promise<string> => { await luu(c.b.id, { buoc: "goi", nhap: { cfg: c.b.nhap?.cfg, su_that: c.b.nhap?.su_that, viec_goi_y: c.b.nhap?.viec_goi_y, ...(dao ? { dao_tam: dao } : {}) }, lan_moi: true, mo: true, ...phan(c) }); return "goi"; };
 async function buocDaoSau(c: Ctx): Promise<string> {
   const b = c.b, g: J = b.goi || {}, st: SuThat[] = b.nhap?.su_that || [], tc: J[] = mang(g.tra_cuu), d: J = b.nhap?.dao?.msgs ? b.nhap.dao : { msgs: [], vong: 0, tra: 0, nhac: 0 }, vongMax = n0(c.cfg.dao_vong) || 5, traMax = n0(c.cfg.dao_tra) || 16, CC: J[] = mang(b.loi_dan?.cong_cu).map((x: J) => ({ name: x.name, description: x.description, input_schema: x.input_schema }));
   if (!d.msgs.length) { const gn: string[] = mang(b.loi_dan?.goc_nhin).map(String), k = Math.floor(Date.parse(b.ngay) / 864e5), nay = gn.length ? [0, 1, 2].map((i) => gn[(k * 3 + i) % gn.length]) : [];   // mỗi ngày gợi ba góc khác nhau, xoay vòng
