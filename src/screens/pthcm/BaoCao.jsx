@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Sel, DateBox } from '../../lib/ui.jsx';
 import { SUPABASE_URL, SUPABASE_ANON } from '../../config.js';
-import { goiPt, useTaiPt, fmt, trieu, ptLech, ngayVN, ddmm, congNgay, n0, MAU, NHOM_CH, thuCua } from './chung.js';
+import { goiPt, useTaiPt, fmt, trieu, ptLech, ngayVN, ddmm, congNgay, n0, MAU, NHOM_CH, thuCua, kvTen } from './chung.js';
 import './bc/bc.css';
 
 const TT = { nhap: ['Bản nháp', 'xam'], da_duyet: ['Đã duyệt', 'teal'], da_gui: ['Đã gửi', 'tang'] };
@@ -26,6 +26,7 @@ function taiVe({ blob, ten }) {
 export default function BaoCao({ ctx }) {
   const { user, kv, baoToast, homQua } = ctx;
   const admin = user.vai_tro === 'ADMIN';
+  const ql = !!ctx.ql;   // NEW - SQL 399: Duyệt / Duyệt và gửi: Điều phối / Quản trị · tài khoản xem (XEM_BAN): tạo, sửa bản nháp, xem / in PDF
   const [kieu, setKieu] = useState('ngay');
   const [den, setDen] = useState(homQua);
   const [lanDs, setLanDs] = useState(0);
@@ -48,6 +49,7 @@ export default function BaoCao({ ctx }) {
   }, [chonId]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const daSua = bc && nd !== (bc.nhan_dinh || '');
+  const khoaNd = !!bc && !ql && bc.trang_thai !== 'nhap';   // NEW - SQL 399: bản đã duyệt chỉ Điều phối / Quản trị sửa
   const chay = async (viec, f) => { if (dang) return; setDang(viec); try { await f(); } catch (e) { baoToast(e?.message || String(e)); } finally { setDang(''); } };
 
   const tao = () => chay('tao', async () => {
@@ -117,7 +119,7 @@ export default function BaoCao({ ctx }) {
             <button className={kieu === 'tuan' ? 'on' : ''} onClick={() => setKieu('tuan')}>Báo cáo tuần</button>
           </div>
           <DateBox label="Ngày chốt" value={den} onChange={(v) => v && setDen(v > homQua ? homQua : v)} />
-          <p className="ptbc-mo">{kieu === 'tuan' ? `7 ngày ${ddmm(congNgay(den, -6))} – ${ngayVN(den)}` : `Ngày ${ngayVN(den)} (${thuCua(den)})`} · so với TB/ngày tháng 11 · số liệu được chốt lúc tạo.</p>
+          <p className="ptbc-mo">Khu vực {ctx.tenKv || kvTen(kv)} · {kieu === 'tuan' ? `7 ngày ${ddmm(congNgay(den, -6))} – ${ngayVN(den)}` : `Ngày ${ngayVN(den)} (${thuCua(den)})`} · so với TB/ngày tháng 11 · số liệu được chốt lúc tạo.</p>
           <button className="btn btn-ai odn-nut-chinh ptbc-nut-lon" disabled={!!dang} onClick={tao}>{dang === 'tao' ? 'Đang tổng hợp…' : 'Tạo báo cáo'}</button>
           <div className="ptbc-nhan">
             <span>Gửi tới nhóm Telegram</span>
@@ -153,21 +155,22 @@ export default function BaoCao({ ctx }) {
               {bc.gui_luc && <small>gửi {bc.gui_tg} lúc {new Date(bc.gui_luc).toLocaleString('vi-VN')}</small>}
             </div>
             <div className="ptbc-thanh-nut">
-              <button className="btn btn-ghost" disabled={!!dang || !daSua} onClick={luu}>{dang === 'luu' ? 'Đang lưu…' : 'Lưu nhận định'}</button>
+              {!khoaNd && <button className="btn btn-ghost" disabled={!!dang || !daSua} onClick={luu}>{dang === 'luu' ? 'Đang lưu…' : 'Lưu nhận định'}</button>}
               <button className="btn btn-ghost" disabled={!!dang} onClick={xemIn}>{dang === 'in' ? 'Đang dựng…' : 'Xem và in'}</button>
               <button className="btn btn-ghost" disabled={!!dang} onClick={taiPdf}>{dang === 'pdf' ? 'Đang dựng…' : 'Tải PDF'}</button>
-              {bc.trang_thai === 'nhap' && <button className="btn btn-ghost" disabled={!!dang} onClick={duyet}>{dang === 'duyet' ? 'Đang duyệt…' : 'Duyệt'}</button>}
-              <button className="btn btn-ai odn-nut-chinh" disabled={!!dang || !cfg.chat} onClick={() => setHoiGui(true)}>
-                {dang === 'gui' ? 'Đang gửi…' : bc.trang_thai === 'da_gui' ? 'Gửi lại' : 'Duyệt và gửi'}</button>
+              {ql && bc.trang_thai === 'nhap' && <button className="btn btn-ghost" disabled={!!dang} onClick={duyet}>{dang === 'duyet' ? 'Đang duyệt…' : 'Duyệt'}</button>}
+              {ql && <button className="btn btn-ai odn-nut-chinh" disabled={!!dang || !cfg.chat} onClick={() => setHoiGui(true)}>
+                {dang === 'gui' ? 'Đang gửi…' : bc.trang_thai === 'da_gui' ? 'Gửi lại' : 'Duyệt và gửi'}</button>}
             </div>
           </div>
           {hoiGui && (
             <div className="ptbc-hoi" role="alertdialog" aria-label="Xác nhận gửi">
-              <span>Gửi nhận định và tệp PDF báo cáo {kyNgan(bc)} sang nhóm Telegram <b>{cfg.ten || cfg.chat}</b>?</span>
+              <span>Gửi nhận định và tệp PDF báo cáo {kyNgan(bc)} · khu vực {kvTen(bc.kv)} sang nhóm Telegram <b>{cfg.ten || cfg.chat}</b>?</span>
               <div><button className="btn btn-ghost" onClick={() => setHoiGui(false)}>Huỷ</button>
                 <button className="btn btn-ai odn-nut-chinh" onClick={gui}>Gửi ngay</button></div>
             </div>)}
-          <XemTruoc bc={bc} nd={nd} setNd={setNd} />
+          {!ql && <p className="ptbc-mo">Duyệt và gửi báo cáo sang nhóm Telegram do Điều phối / Quản trị thực hiện.{khoaNd ? ' Báo cáo đã duyệt — nhận định chỉ xem.' : ''}</p>}
+          <XemTruoc bc={bc} nd={nd} setNd={setNd} khoa={khoaNd} />
         </>}
       </section>
     </div>
@@ -175,7 +178,7 @@ export default function BaoCao({ ctx }) {
 }
 
 // Bản xem trước trên màn — cùng số với PDF (đọc từ du_lieu đã chốt)
-function XemTruoc({ bc, nd, setNd }) {
+function XemTruoc({ bc, nd, setNd, khoa }) {
   const v = bc.du_lieu || {};
   const t = v.tong || {};
   const cc = v.co_cau || {};
@@ -207,7 +210,7 @@ function XemTruoc({ bc, nd, setNd }) {
     <article className="ptbc-giay">
       <header className="ptbc-giay-dau">
         <small>NÓN SƠN · PHÂN TÍCH KHU VỰC</small>
-        <h3>Báo cáo {bc.kieu === 'tuan' ? 'tuần' : 'ngày'} · {bc.kv === 'Hồ Chí Minh' ? 'TP.HCM' : bc.kv}</h3>
+        <h3>Báo cáo {bc.kieu === 'tuan' ? 'tuần' : 'ngày'} · {kvTen(bc.kv)}</h3>
         <span>{kyNgan(bc)} · so với TB/ngày tháng 11 · {fmt(v.so_ch)} cửa hàng · số bán đến {ngayVN(v.ngay_moi)}</span>
       </header>
 
@@ -222,8 +225,8 @@ function XemTruoc({ bc, nd, setNd }) {
       </div>
 
       <label className="ptbc-nd">
-        <span>Nhận định {bc.trang_thai === 'da_gui' ? '(đã gửi — sửa và bấm Gửi lại nếu cần)' : '(sửa trực tiếp, mỗi dòng một ý)'}</span>
-        <textarea value={nd} onChange={(e) => setNd(e.target.value)} rows={Math.min(16, Math.max(6, nd.split('\n').length + 1))} />
+        <span>Nhận định {khoa ? '(chỉ xem)' : bc.trang_thai === 'da_gui' ? '(đã gửi — sửa và bấm Gửi lại nếu cần)' : '(sửa trực tiếp, mỗi dòng một ý)'}</span>
+        <textarea value={nd} readOnly={khoa} onChange={(e) => setNd(e.target.value)} rows={Math.min(16, Math.max(6, nd.split('\n').length + 1))} />
       </label>
 
       <div className="ptbc-hai">

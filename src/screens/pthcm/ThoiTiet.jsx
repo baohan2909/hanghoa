@@ -3,7 +3,7 @@
 // fn_pt_tt: mưa theo ngày × cụm (sáng / trưa / chiều / tối), doanh thu theo ngày, dự báo ngày mai, ảnh hưởng mưa, sự kiện.
 // fn_pt_tt_sk_ds / fn_pt_tt_sk_luu: quản lý lịch sự kiện (lễ, ngày lương, học sinh, khác).
 import { useMemo, useState } from 'react';
-import { goiPt, fmt, trieu, ptLech, ngayVN, ddmm, congNgay, dsNgay, thuCua, MAU, n0 } from './chung.js';
+import { goiPt, fmt, trieu, ptLech, ngayVN, ddmm, congNgay, dsNgay, thuCua, MAU, n0, kvMa, kvTen } from './chung.js';
 import { BdCot, BdNhiet, ChuGiai } from './BieuDo.jsx';
 import { Sel, DateBox } from '../../lib/ui.jsx';
 import BdMua from './bd/BdMua.jsx';
@@ -18,6 +18,7 @@ const ROI = { id: null, ngay: '', den: '', ten: '', loai: 'khac', pham_vi: '', g
 
 export default function ThoiTiet({ ctx }) {
   const { user, kv, tu, den, dsMa, lan, baoToast, homNay } = ctx;
+  const tenKv = ctx.tenKv || kvTen(kv);
   const [lanSk, setLanSk] = useState(0);
   const s = useTaiLai(true, 'fn_pt_tt', { p_token: user.token, p_kv: kv, p_tu: tu, p_den: den, p_ch: dsMa }, [kv, tu, den, dsMa.join(','), lan, lanSk].join('|'));
   const skDs = useTaiLai(true, 'fn_pt_tt_sk_ds', { p_token: user.token, p_kv: kv }, [kv, lan, lanSk].join('|'));
@@ -73,35 +74,43 @@ export default function ThoiTiet({ ctx }) {
   const nhanCot = cotNgay.map((n) => (n === homNay ? 'Hôm nay' : n === mai ? 'Ngày mai' : ddmm(n)));
   const gtNhiet = diem.map((p) => cotNgay.map((n) => { const r = muaMa[n + '|' + p.id]; return r && n0(r.sg) ? n0(r[khung]) : null; }));
   const oChon = o ? { p: diem[o.i], n: cotNgay[o.j], r: muaMa[cotNgay[o.j] + '|' + diem[o.i]?.id] } : null;
+  // NEW - SQL 399: khu vực chưa có điểm thu thập thời tiết (lịch pt_thoi_tiet hiện chạy cho TP.HCM) -> báo rõ, ẩn phần chỉ có thời tiết
+  const coTT = d.co_tt !== false;
 
   return (
     <div className={'pttt' + (s.dang ? ' ptbd-mo' : '')}>
       <div className="pt-kpi">
         <div className="pt-k"><b>{ngayCoTT ? `${fmt(ngayMua)}/${fmt(ngayCoTT)}` : '—'}</b><div><span>Ngày có mưa trong kỳ</span>
-          <small>{ngayCoTT ? `TB ${mmChu(muaTb)}/ngày (6–22 giờ)` : `Thời tiết lưu từ ${ttTu ? ngayVN(ttTu) : 'hôm nay'}`}</small></div></div>
+          <small>{!coTT ? 'Chưa thu thập thời tiết cho khu vực này' : ngayCoTT ? `TB ${mmChu(muaTb)}/ngày (6–22 giờ)` : `Thời tiết lưu từ ${ttTu ? ngayVN(ttTu) : 'hôm nay'}`}</small></div></div>
         <div className="pt-k"><b>{trieu(dtTb, 1)}</b><div><span>Doanh thu TB/ngày (triệu đồng)</span>
           <small>So TB/ngày tháng 11: <em className={n0(d.t11_ngay) && dtTb > d.t11_ngay ? 'pt-tang' : 'pt-giam'}>{ptLech(dtTb, d.t11_ngay)}</em></small></div></div>
         <div className="pt-k"><b>{maiDs.length ? `${fmt(maiMua.length)}/${fmt(maiDs.length)}` : '—'}</b><div><span>Cụm có mưa ngày mai</span>
-          <small>{maiMua.length ? `Nhiều nhất: ${maiMua[0].p.ten} (${mmChu(maiMua[0].r.tong)})` : maiDs.length ? 'Không cụm nào mưa từ 1 mm' : 'Chưa có dự báo'}</small></div></div>
+          <small>{!coTT ? 'Chưa thu thập thời tiết cho khu vực này' : maiMua.length ? `Nhiều nhất: ${maiMua[0].p.ten} (${mmChu(maiMua[0].r.tong)})` : maiDs.length ? 'Không cụm nào mưa từ 1 mm' : 'Chưa có dự báo'}</small></div></div>
         <div className="pt-k"><b>{fmt(skTrongKy.length)}</b><div><span>Sự kiện trong kỳ</span><small>{fmt(skToi.length)} sự kiện trong 30 ngày tới (không tính ngày lương)</small></div></div>
       </div>
 
+      {!coTT && (
+        <div className="pt-chua" role="status">
+          <b>Chưa thu thập dữ liệu thời tiết cho khu vực {tenKv}.</b>
+          <span>Hệ thống hiện lấy thời tiết theo giờ (MET Norway) cho các cụm cửa hàng TP.HCM. Doanh thu theo ngày và lịch sự kiện bên dưới vẫn là số của khu vực đang xem; lượng mưa, dự báo ngày mai và ảnh hưởng của mưa sẽ có khi bật thu thập cho khu vực này.</span>
+        </div>)}
+
       <section className="pt-the">
         <div className="pt-the-dau">
-          <h2>Doanh thu theo ngày, lượng mưa và sự kiện</h2>
+          <h2>{coTT ? 'Doanh thu theo ngày, lượng mưa và sự kiện' : 'Doanh thu theo ngày và sự kiện'}</h2>
           <span>{ngayVN(d.tu)}{d.tu !== d.den ? ` – ${ngayVN(d.den)}` : ''} · {fmt(dsMa.length)} cửa hàng · TB {tr(dtTb)}/ngày</span>
         </div>
-        <ChuGiai ds={[{ ten: 'Doanh thu ngày', mau: '#1E5F63' }, { ten: 'Lượng mưa TB 6–22 giờ (cột treo từ mép trên)', mau: MAU_MUA },
+        <ChuGiai ds={[{ ten: 'Doanh thu ngày', mau: '#1E5F63' }, ...(coTT ? [{ ten: 'Lượng mưa TB 6–22 giờ (cột treo từ mép trên)', mau: MAU_MUA }] : []),
           { ten: 'TB/ngày tháng 11', mau: '#CBA45A', net: 'dut' }, ...Object.entries(LOAI_SK).map(([, v]) => ({ ten: v.ten, mau: v.mau }))]} />
         <BdMua ngay={ngayKy} dt={ngayKy.map((n) => n0(dtNgay.find((x) => x.n === n)?.dt))} don={ngayKy.map((n) => n0(dtNgay.find((x) => x.n === n)?.don))}
           mua={dsMua.map((x) => (x ? x.tong : null))} khung={dsMua} sk={ngayKy.map((n) => skKy[n] || [])} moc={n0(d.t11_ngay)} />
-        <div className="ptbd-ghi">
+        {coTT && <div className="ptbd-ghi">
           Dữ liệu thời tiết: MET Norway (dự báo theo giờ, giờ đã qua chốt theo lần dự báo gần nhất) · lưu từ {ttTu ? ngayVN(ttTu) : '—'}
           {d.tt_cap_nhat ? ` · cập nhật lần cuối ${gioVN(d.tt_cap_nhat)} ${ngayVN(ngayCua(d.tt_cap_nhat))}` : ''}. Ngày trước mốc này chưa có số liệu mưa.
-        </div>
+        </div>}
       </section>
 
-      <section className="pt-the">
+      {coTT && <section className="pt-the">
         <div className="pt-the-dau">
           <h2>Lượng mưa theo cụm (mm)</h2>
           <span>{fmt(diem.length)} cụm thời tiết · mỗi cửa hàng dùng điểm đo gần nhất · bấm ô để xem chi tiết</span>
@@ -121,9 +130,9 @@ export default function ThoiTiet({ ctx }) {
             <span>{oChon.r.bd != null ? `Bắt đầu mưa khoảng ${oChon.r.bd}:00` : 'Không mưa trong giờ bán'}{n0(oChon.r.mx) > 0 ? ` · giờ mưa lớn nhất ${mmChu(oChon.r.mx)}` : ''} · {tenTT(oChon.r.ma)}{oChon.r.dong ? ' · có dông' : ''}</span>
             <span>Nhiệt độ {fmt(oChon.r.nmin, 0)}–{fmt(oChon.r.nmax, 0)}°C · {oChon.r.db ? 'còn giờ dự báo' : 'số liệu đã chốt'} · {fmt(oChon.r.sg)} giờ có số liệu · cửa hàng: {(oChon.p.ds || []).length} </span>
           </div>)}
-      </section>
+      </section>}
 
-      <section className="pt-the">
+      {coTT && <section className="pt-the">
         <div className="pt-the-dau">
           <h2>Dự báo ngày mai — {thuCua(mai)}, {ngayVN(mai)}</h2>
           <span>{maiDs.length ? `${fmt(maiMua.length)} / ${fmt(maiDs.length)} cụm có mưa từ 1 mm trong giờ bán (6–22 giờ)` : 'Chưa có dự báo'}</span>
@@ -142,17 +151,17 @@ export default function ThoiTiet({ ctx }) {
                 <small className="pttt-mai-ch">{(p.ds || []).map((m) => tenNgan(ctx.dsChTat.find((x) => x.ma === m)?.ten || m)).join(' · ')}</small>
               </div>))}
           </div>)}
-      </section>
+      </section>}
 
-      <AnhHuong ah={d.ah} ttTu={ttTu} />
+      {coTT && <AnhHuong ah={d.ah} ttTu={ttTu} kv={kv} tenKv={tenKv} />}
 
-      <LichSuKien ds={skDs.d?.ds || []} dang={skDs.dang} loi={skDs.loi} kv={kv} user={user} baoToast={baoToast} homNay={homNay}
+      <LichSuKien ds={skDs.d?.ds || []} dang={skDs.dang} loi={skDs.loi} kv={kv} tenKv={tenKv} ql={!!ctx.ql} user={user} baoToast={baoToast} homNay={homNay}
         daLuu={() => setLanSk((x) => x + 1)} />
     </div>
   );
 }
 
-function AnhHuong({ ah, ttTu }) {
+function AnhHuong({ ah, ttTu, kv, tenKv }) {
   if (!ah) return null;
   const tienTrinh = Math.min(100, (n0(ah.so_ngay) / 14) * 100);
   return (
@@ -168,7 +177,7 @@ function AnhHuong({ ah, ttTu }) {
             {n0(ah.can_ngay) > 0 ? <> còn thiếu <b>{fmt(ah.can_ngay)} ngày</b></> : ' đã đủ số ngày'}.</span>
           <div className="pttt-thanh"><i style={{ width: tienTrinh + '%' }} /></div>
           <span>Lượt cửa hàng gặp mưa trong khung giờ bán (từ 0,5 mm): <b>{fmt(ah.luot_khung)}</b> / tối thiểu 5 lượt.
-            TP.HCM đang trong mùa khô (tháng 12 – tháng 4), có thể phải chờ đến mùa mưa mới đủ lượt so sánh.</span>
+            {['HCM', 'DNB', 'TNB'].includes(kv) ? ` ${tenKv} đang trong mùa khô (tháng 12 – tháng 4), có thể phải chờ đến mùa mưa mới đủ lượt so sánh.` : ''}</span>
         </div>
       ) : (
         <div className="ptbd-hai pttt-ah">
@@ -200,13 +209,13 @@ function AnhHuong({ ah, ttTu }) {
   );
 }
 
-function LichSuKien({ ds, dang, loi, kv, user, baoToast, homNay, daLuu }) {
+function LichSuKien({ ds, dang, loi, kv, tenKv, ql, user, baoToast, homNay, daLuu }) {
   const [loc, setLoc] = useState('su');
   const [an, setAn] = useState(false);
   const [f, setF] = useState(null);
   const [luu, setLuu] = useState(false);
   const hien = ds.filter((e) => (an || !e.an) && (loc === 'tat' || (loc === 'su' ? e.loai !== 'luong' : e.loai === loc)));
-  const mo = (e) => setF(e ? { ...ROI, ...e, den: e.den || '', pham_vi: e.pham_vi || '', ghi_chu: e.ghi_chu || '' } : { ...ROI, ngay: homNay });
+  const mo = (e) => setF(e ? { ...ROI, ...e, den: e.den || '', pham_vi: e.pham_vi ? (kvMa(e.pham_vi) || e.pham_vi) : '', ghi_chu: e.ghi_chu || '' } : { ...ROI, ngay: homNay });
   const gui = async (them = {}) => {
     if (!f) return;
     setLuu(true);
@@ -229,7 +238,7 @@ function LichSuKien({ ds, dang, loi, kv, user, baoToast, homNay, daLuu }) {
         </div>
         <button className={'sc5-nut phu' + (an ? ' on' : '')} onClick={() => setAn((x) => !x)}>{an ? 'Đang hiện cả mục đã ẩn' : 'Hiện cả mục đã ẩn'}</button>
         <span className="pttt-gian" />
-        <button className="btn btn-ai pttt-nut-lon" onClick={() => mo(null)}>Thêm sự kiện</button>
+        {ql && <button className="btn btn-ai pttt-nut-lon" onClick={() => mo(null)}>Thêm sự kiện</button>}
       </div>
 
       {f && (
@@ -243,7 +252,7 @@ function LichSuKien({ ds, dang, loi, kv, user, baoToast, homNay, daLuu }) {
               options={Object.entries(LOAI_SK).map(([k, v]) => ({ value: k, label: v.ten }))} /></div>
           <div className="pttt-sel"><span>Phạm vi</span>
             <Sel value={f.pham_vi} onChange={(v) => setF((x) => ({ ...x, pham_vi: v }))}
-              options={[{ value: '', label: 'Toàn quốc' }, { value: kv, label: `Chỉ khu vực ${kv === 'Hồ Chí Minh' ? 'TP.HCM' : kv}` }]} /></div>
+              options={[{ value: '', label: 'Toàn quốc' }, { value: kv, label: `Chỉ khu vực ${tenKv}` }]} /></div>
           <label className="pttt-o rong"><span>Ghi chú</span>
             <input value={f.ghi_chu} maxLength={300} onChange={(e) => setF((x) => ({ ...x, ghi_chu: e.target.value }))} /></label>
           <div className="pttt-form-nut">
@@ -266,9 +275,9 @@ function LichSuKien({ ds, dang, loi, kv, user, baoToast, homNay, daLuu }) {
                 <td className="trai so">{thuCua(e.ngay)} {ngayVN(e.ngay)}{e.den ? <small className="pttt-den">đến {ddmm(e.den)}</small> : null}</td>
                 <td className="ten trai"><b>{e.ten}{e.an ? ' (đã ẩn)' : ''}</b>{e.ghi_chu ? <small>{e.ghi_chu}</small> : null}</td>
                 <td><span className="pttt-loai" style={{ '--m': (LOAI_SK[e.loai] || LOAI_SK.khac).mau }}>{(LOAI_SK[e.loai] || LOAI_SK.khac).ten}</span></td>
-                <td className="mo">{e.pham_vi ? (e.pham_vi === 'Hồ Chí Minh' ? 'TP.HCM' : e.pham_vi) : 'Toàn quốc'}</td>
+                <td className="mo">{e.pham_vi ? kvTen(e.pham_vi) : 'Toàn quốc'}</td>
                 <td className="mo">{e.nguon === 'nap_san' && !e.nguoi ? 'Nạp sẵn' : e.nguoi || '—'}</td>
-                <td><button className="sc5-nut phu pttt-sua" onClick={() => mo(e)}>Sửa</button></td>
+                <td>{ql && <button className="sc5-nut phu pttt-sua" onClick={() => mo(e)}>Sửa</button>}</td>
               </tr>))}
           </tbody>
         </table>

@@ -39,13 +39,13 @@ function taoKieu(lop, mx) {
   };
 }
 
-function taoTip(lop) {
+function taoTip(lop, coTT = true) {   // NEW - SQL 399: coTT = khu vực đã có điểm thu thập thời tiết
   return (c) => {
     const dau = `<b>${esc(c.ten)}</b>${c.sale ? ' <em>· Sale</em>' : ''}<br>`;
     if (lop === 'dt' || lop === 'tang') return dau + `Doanh thu TB/ngày: <b>${tr(c.dt_ngay, 2)}</b><br>So TB/ngày tháng 11: <b>${pt(c.pt_t11)}</b>`;
     if (lop === 'th') return dau + `Màu bán nhiều nhất: <b>${esc(c.mau?.[0]?.ten || '—')}</b><br>Dòng bán nhiều nhất: <b>${esc(c.dong?.[0]?.ten || '—')}</b>`;
     if (lop === 'rui') return dau + `Mã hết hàng: <b>${fmt(c.het)}</b> · sắp hết: <b>${fmt(c.sap)}</b>`;
-    if (lop === 'tt') return dau + (c.mua == null ? 'Chưa có số liệu thời tiết giờ này' : `Mưa giờ hiện tại: <b>${mmChu(c.mua)}</b> · ${esc(tenTT(c.ma_tt))}<br>3 giờ tới: <b>${mmChu(c.mua_sau3)}</b>${c.nhiet != null ? ` · ${fmt(c.nhiet, 0)}°C` : ''}`);
+    if (lop === 'tt') return dau + (c.mua == null ? (coTT ? 'Chưa có số liệu thời tiết giờ này' : 'Chưa thu thập dữ liệu thời tiết cho khu vực này') : `Mưa giờ hiện tại: <b>${mmChu(c.mua)}</b> · ${esc(tenTT(c.ma_tt))}<br>3 giờ tới: <b>${mmChu(c.mua_sau3)}</b>${c.nhiet != null ? ` · ${fmt(c.nhiet, 0)}°C` : ''}`);
     return dau + `Tín hiệu AI hôm nay: <b>${fmt(c.th)}</b> · phiếu 247 đang mở: <b>${fmt(n0(c.ph_mo) + n0(c.ph_cho))}</b>`;
   };
 }
@@ -58,7 +58,7 @@ function ChuGiaiLop({ lop, d }) {
   if (lop === 'tang') ds = [tron(MAU.xanh, null, 'Tăng so tháng 11'), tron(MAU.do, null, 'Giảm so tháng 11'), <span key="c" className="ptbd-cg-phu">Vòng càng to, thay đổi càng lớn</span>];
   if (lop === 'th') ds = [<span key="c" className="ptbd-cg-phu">Chấm tô đúng màu bán nhiều nhất trong kỳ (Mũ bảo hiểm + Nón vải)</span>];
   if (lop === 'rui') ds = [tron(MAU.hong, null, 'Có mã hết hàng'), tron(MAU.cam, null, 'Chỉ có mã sắp hết (dưới 3 ngày bán)'), tron('#D5DCE2', null, 'Đủ hàng')];
-  if (lop === 'tt') ds = [...MUC_MUA.map((m) => tron(m.mau, null, m.ten)), <span key="c" className="ptbd-cg-phu">{d?.tt_cap_nhat ? `Giờ ${gioVN(d.gio_tt)} – ${gioVN(new Date(new Date(d.gio_tt).getTime() + 3600000).toISOString())} · cập nhật ${gioVN(d.tt_cap_nhat)} · Dữ liệu thời tiết: MET Norway` : 'Chưa có số liệu thời tiết'}</span>];
+  if (lop === 'tt') ds = [...MUC_MUA.map((m) => tron(m.mau, null, m.ten)), <span key="c" className="ptbd-cg-phu">{d?.co_tt === false ? 'Chưa thu thập dữ liệu thời tiết cho khu vực này (hiện thu thập cho TP.HCM)' : d?.tt_cap_nhat ? `Giờ ${gioVN(d.gio_tt)} – ${gioVN(new Date(new Date(d.gio_tt).getTime() + 3600000).toISOString())} · cập nhật ${gioVN(d.tt_cap_nhat)} · Dữ liệu thời tiết: MET Norway` : 'Chưa có số liệu thời tiết'}</span>];
   if (lop === 'sc') ds = [tron(MAU.hong, null, 'Có tín hiệu khẩn / cảnh báo hoặc phiếu mới'), tron(MAU.cam, null, 'Có tín hiệu / phiếu khác'), tron('#D5DCE2', null, 'Không có')];
   return (
     <div className="ptbd-cg">
@@ -89,7 +89,7 @@ export default function BanDo({ ctx }) {
     sc: Math.max(1, ...ch.map((c) => n0(c.th) + n0(c.ph_mo) + n0(c.ph_cho))),
   }), [ch]);
   const kieu = useMemo(() => taoKieu(lop, mx), [lop, mx]);
-  const tip = useMemo(() => taoTip(lop), [lop]);
+  const tip = useMemo(() => taoTip(lop, d?.co_tt !== false), [lop, d?.co_tt]);
   const onChon = useCallback((ma) => setChon(ma), []);
   const c = ch.find((x) => x.ma === chon) || null;
   // bộ lọc chỉ còn 1 cửa hàng -> mở luôn khung chi tiết
@@ -271,9 +271,9 @@ function TongQuanLop({ lop, ch, onChon, d }) {
   return (
     <div className="ptbd-ben-o">
       <h3>{tieuDe}</h3>
-      {lop === 'tt' && <p className="ptbd-goi">{d.tt_cap_nhat ? `Dữ liệu thời tiết: MET Norway · lưu từ ${ngayVN(ngayCuaVN(d.tt_tu))}` : 'Chưa có số liệu thời tiết. Hệ thống lấy mỗi giờ (phút thứ 5).'}</p>}
+      {lop === 'tt' && <p className="ptbd-goi">{d.co_tt === false ? 'Chưa thu thập dữ liệu thời tiết cho khu vực này — hệ thống hiện lấy thời tiết theo giờ cho các cụm cửa hàng TP.HCM.' : d.tt_cap_nhat ? `Dữ liệu thời tiết: MET Norway · lưu từ ${ngayVN(ngayCuaVN(d.tt_tu))}` : 'Chưa có số liệu thời tiết. Hệ thống lấy mỗi giờ (phút thứ 5).'}</p>}
       {ds.length === 0
-        ? <p className="ptbd-goi">{lop === 'tt' ? 'Không cửa hàng nào có mưa trong giờ hiện tại và 3 giờ tới.' : 'Không có cửa hàng nào.'}</p>
+        ? (lop === 'tt' && d.co_tt === false ? null : <p className="ptbd-goi">{lop === 'tt' ? 'Không cửa hàng nào có mưa trong giờ hiện tại và 3 giờ tới.' : 'Không có cửa hàng nào.'}</p>)
         : <ol className="ptbd-ds">{ds.slice(0, 10).map((c) => (
           <li key={c.ma} onClick={() => onChon(c.ma)}><span>{tenNgan(c.ten)}</span><b>{giaTri(c)}</b></li>))}</ol>}
       <p className="ptbd-goi">Bấm vào một cửa hàng trên bản đồ hoặc trong danh sách để xem chi tiết.</p>
@@ -357,7 +357,7 @@ function ChiTiet({ c, d, soNgay, tatToa, dsCo, onChon, onDong }) {
 
       <div className="ptbd-muc">
         <h4>Thời tiết giờ hiện tại</h4>
-        {c.mua == null ? <p className="ptbd-goi">Chưa có số liệu thời tiết giờ này.</p>
+        {c.mua == null ? <p className="ptbd-goi">{d?.co_tt === false ? 'Chưa thu thập dữ liệu thời tiết cho khu vực này.' : 'Chưa có số liệu thời tiết giờ này.'}</p>
           : <p className="ptbd-dong">{tenTT(c.ma_tt)} · mưa {mmChu(c.mua)} · 3 giờ qua {mmChu(c.mua_truoc3)} · 3 giờ tới {mmChu(c.mua_sau3)}{c.nhiet != null ? ` · ${fmt(c.nhiet, 0)}°C` : ''}</p>}
       </div>
 

@@ -1,11 +1,13 @@
 // NEW - 3.240.0: PHÂN TÍCH KHU VỰC (mặc định TP.HCM) — SQL 383+
+// NEW - SQL 399: chạy cho cả 5 khu vực mới (MB = Hà Nội + Bắc Trung Bộ, TTN, HCM, DNB, TNB), mở theo quyền khu vực (_fn_bcq_u):
+//   chỉ hiện khu vực được xem (khoá khi chỉ 1), tài khoản XEM_BAN trợ lý dùng được; lựa chọn cũ 'Hồ Chí Minh' tự chuyển 'HCM'.
 // Khung chung: tiêu đề, chọn khu vực, 8 thẻ, bộ lọc thời gian / nhóm / cửa hàng dùng chung cho các thẻ.
 // Mỗi thẻ là 1 tệp riêng trong src/screens/pthcm/ (tải khi mở), nhận props ctx bên dưới.
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { useApp } from '../App.jsx';
 import { Sel, DateBox } from '../lib/ui.jsx';
 import { IcRefresh } from '../lib/icons.jsx';
-import { useTaiPt, ngayVN, ddmm, congNgay, isoNgay, soNgay, NHOM_CH, fmt } from './pthcm/chung.js';
+import { useTaiPt, ngayVN, ddmm, congNgay, isoNgay, soNgay, NHOM_CH, fmt, kvMa, kvTen } from './pthcm/chung.js';
 import './pthcm/pthcm.css';
 
 const THE = [
@@ -27,7 +29,7 @@ export default function PhanTichHCM() {
   const { user, baoToast } = useApp();
   const luu = (() => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch { return {}; } })();
   const [the, setThe] = useState(luu.the || 'tq');
-  const [kv, setKv] = useState(luu.kv || 'Hồ Chí Minh');
+  const [kv, setKv] = useState(kvMa(luu.kv) || 'HCM');   // NEW - SQL 399: mã khu vực mới; 'Hồ Chí Minh' cũ -> 'HCM'
   const [ky, setKy] = useState(luu.ky || '7');
   const [tuTuy, setTuTuy] = useState(luu.tu || null);
   const [denTuy, setDenTuy] = useState(luu.den || null);
@@ -37,8 +39,18 @@ export default function PhanTichHCM() {
   useEffect(() => { try { localStorage.setItem(LS, JSON.stringify({ the, kv, ky, tu: tuTuy, den: denTuy, nhom })); } catch { /* */ } }, [the, kv, ky, tuTuy, denTuy, nhom]);
 
   const kvDs = useTaiPt(true, 'fn_pt_kv_ds', { p_token: user.token }, 'kv');
-  const chDs = useTaiPt(!!kv, 'fn_pt_ch_ds', { p_token: user.token, p_kv: kv }, kv + '|' + lan);
-  const tat = chDs.d?.ds || [];
+  // NEW - SQL 399: chỉ khu vực được xem; khu vực đã lưu không còn quyền -> TP.HCM nếu được xem, không thì khu vực đầu tiên
+  const dsKv = Array.isArray(kvDs.d) ? kvDs.d : [];
+  const kvOk = dsKv.some((k) => k.ma === kv);
+  useEffect(() => {
+    if (!dsKv.length || kvOk) return;
+    setKv(dsKv.some((k) => k.ma === 'HCM') ? 'HCM' : dsKv[0].ma); setChon('');
+  }, [kvDs.d]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const kvChon = dsKv.find((k) => k.ma === kv);
+  const tenKv = kvChon?.ten || kvTen(kv);
+  const ql = ['ADMIN', 'DIEU_PHOI'].includes(user.vai_tro);   // ghi (duyệt / gửi báo cáo, sự kiện, từ điển màu): Điều phối / Quản trị
+  const chDs = useTaiPt(kvOk, 'fn_pt_ch_ds', { p_token: user.token, p_kv: kv }, kv + '|' + lan);
+  const tat = chDs.d?.kv === kv ? chDs.d.ds || [] : [];   // NEW - SQL 399: bỏ danh sách của khu vực trước khi đang tải khu vực mới
   const homNay = isoNgay(), homQua = congNgay(homNay, -1);
   const tkTu = useMemo(() => tat.map((c) => c.bat_dau).filter(Boolean).sort()[0] || '2026-12-08', [tat]);
   const [tu, den] = (() => {
@@ -53,19 +65,21 @@ export default function PhanTichHCM() {
   const dsCh = tat.filter((c) => (!nhom || c.nhom === nhom) && (!chon || c.ma === chon));
   const dsMa = dsCh.map((c) => c.ma);
   const nhomCo = [...new Set(tat.map((c) => c.nhom).filter(Boolean))];
-  const ctx = { user, kv, tu, den, ky, nhom, chon, dsCh, dsMa, dsChTat: tat, moi: chDs.d?.moi, lan, baoToast, setThe, setChon, homNay, homQua, tkTu };
+  const ctx = { user, kv, tenKv, ql, tu, den, ky, nhom, chon, dsCh, dsMa, dsChTat: tat, moi: chDs.d?.moi, lan, baoToast, setThe, setChon, homNay, homQua, tkTu };
   const Man = MAN[the];
 
   return (
     <>
       <div className="cmdbar dh-cmd">
         <div className="dh-cmd-chu">
-          <h1>Phân tích khu vực {kv === 'Hồ Chí Minh' ? 'TP.HCM' : kv}</h1>
-          <div className="sub">{fmt(tat.length)} cửa hàng đang hoạt động{chDs.d?.moi ? ` · số liệu bán đến ${ngayVN(chDs.d.moi)}` : ''} · doanh thu tính theo thành tiền</div>
+          <h1>Phân tích khu vực {tenKv}</h1>
+          <div className="sub">{kv === 'MB' ? 'Khu vực Hà Nội + Khu vực Bắc Trung Bộ · ' : ''}{fmt(tat.length)} cửa hàng đang hoạt động{chDs.d?.moi ? ` · số liệu bán đến ${ngayVN(chDs.d.moi)}` : ''} · doanh thu tính theo thành tiền</div>
         </div>
         <div className="dh-cmd-nut">
-          <div className="pt-kv"><Sel value={kv} onChange={(v) => { setKv(v); setChon(''); }} timKiem
-            options={(kvDs.d || [{ kv: 'Hồ Chí Minh', so_ch: tat.length }]).map((k) => ({ value: k.kv, label: k.kv, sub: `${k.so_ch} cửa hàng` }))} /></div>
+          {dsKv.length > 1
+            ? <div className="pt-kv"><Sel value={kv} onChange={(v) => { setKv(v); setChon(''); }}
+                options={dsKv.map((k) => ({ value: k.ma, label: k.ten, sub: `${fmt(k.so_ch)} cửa hàng` }))} /></div>
+            : <div className="pt-kv pt-kv-khoa" title="Tài khoản chỉ được xem khu vực này"><span>{tenKv}</span><small>{kvChon ? `${fmt(kvChon.so_ch)} cửa hàng` : ''}</small></div>}
           <button className="dh-nut-trang" onClick={() => setLan((x) => x + 1)}><IcRefresh /> Làm mới</button>
         </div>
       </div>
@@ -99,11 +113,15 @@ export default function PhanTichHCM() {
             </div>
           </section>)}
 
+        {kvDs.loi && <div className="pt-trong">Không mở được Phân tích khu vực: {kvDs.loi}</div>}
+        {!kvDs.loi && kvDs.d && !dsKv.length && <div className="pt-trong">Tài khoản chưa được gán quyền xem khu vực nào — liên hệ Quản trị (Quản lý tài khoản › Quyền báo cáo).</div>}
         {chDs.loi && <div className="odn-bao do">Không tải được danh sách cửa hàng: {chDs.loi}</div>}
-        <Suspense fallback={<div className="pt-dang">Đang mở…</div>}>
-          {(tat.length > 0 || !CO_LOC.has(the)) && <Man ctx={ctx} />}
-          {!tat.length && CO_LOC.has(the) && !chDs.loi && <div className="pt-dang">Đang tải danh sách cửa hàng…</div>}
-        </Suspense>
+        {kvOk && (
+          <Suspense fallback={<div className="pt-dang">Đang mở…</div>}>
+            {(tat.length > 0 || !CO_LOC.has(the)) && <Man key={kv} ctx={ctx} />}
+            {!tat.length && CO_LOC.has(the) && !chDs.loi && <div className="pt-dang">Đang tải danh sách cửa hàng…</div>}
+          </Suspense>)}
+        {!kvOk && !kvDs.loi && (!kvDs.d || dsKv.length > 0) && <div className="pt-dang">Đang tải khu vực…</div>}
       </div>
     </>
   );
