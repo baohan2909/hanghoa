@@ -29,14 +29,14 @@ function Trong({ d, ctx, dang }) {
   const [cach, setCach] = useState('ds');           // ds | nhom | so
   const [loc, setLoc] = useState('');               // '' | xep | 'doi'
   const [q, setQ] = useState('');
-  const [mk, setMk] = useState('dt_moc');
+  const [mk0, setMk] = useState('dt_moc'), mk = d.ch.some((c) => c[mk0] != null) ? mk0 : MOC.find(([k]) => d.ch.some((c) => c[k] != null))?.[0] || 'dt_moc';
   const [sap, setSap] = useState({ k: 'dt', giam: true });
   const [chon, setChon] = useState([]);             // mã đang chọn để so
   const [mo, setMo] = useState({});
   // chuẩn hóa một lần: mốc theo lựa chọn, đã quy về cùng giờ nếu kỳ có hôm nay
   const tat = useMemo(() => d.ch.map((c) => {
     const moc = quyMoc(c[mk], cg);
-    return { ...c, moc, lech: lechPt(c.dt, moc), dt_diem: c.dt_diem ?? n0(c.dt) + n0(c.dt_doi), du: cg?.mot ? null : c.gio_lech, thuXep: THU_TU[c.xep] };
+    return { ...c, moc, lech: lechPt(c.dt, moc), dt_diem: c.dt_diem ?? n0(c.dt) + n0(c.dt_doi), du: cg?.mot ? null : c.gio_lech, dt_gio_moc: cg?.mot ? null : c.dt_gio_moc, thuXep: THU_TU[c.xep] };
   }), [d, mk, cg?.phan]);   // eslint-disable-line react-hooks/exhaustive-deps
   const dem = useMemo(() => { const n = (f) => tat.filter(f).length; return { bao_dong: n((c) => c.xep === 'bao_dong'), thuong: n((c) => c.xep === 'thuong'), tot: n((c) => c.xep === 'tot'), doi: n((c) => c.doi) }; }, [tat]);
   const ds = useMemo(() => {
@@ -59,7 +59,7 @@ function Trong({ d, ctx, dang }) {
               <button type="button" key={k} className={loc === k ? 'on' : ''} aria-pressed={loc === k} onClick={() => setLoc(k)}>{t}<i>{fmt(s)}</i></button>))}</div>}
           <div className="ncch-moc"><Sel value={mk} onChange={setMk} options={MOC.filter(([k]) => tat.some((c) => c[k] != null)).map(([k, t]) => ({ value: k, label: 'So với ' + (t || (d.mot_ngay ? 'hôm trước' : 'kỳ trước')) }))} /></div>
         </div>
-        {d.tam_tinh && <p className="ncdh-tam ncch-tam"><b>Tạm tính.</b> {cg?.mot ? 'Mốc so sánh đã quy về cùng giờ; giờ công dư chỉ tính khi hết ngày.' : 'Kỳ này gồm cả hôm nay, số liệu còn thay đổi.'}</p>}
+        {d.tam_tinh && <p className="ncdh-tam ncch-tam"><b>Tạm tính.</b> {cg?.mot ? 'Mốc doanh thu đã quy về cùng giờ; hiệu suất giờ công và giờ dư chỉ so khi hết ngày.' : 'Kỳ này gồm cả hôm nay, số liệu còn thay đổi.'}</p>}
         {cach === 'ds' && <DanhSach {...p} />}
         {cach === 'nhom' && <TheoNhom {...p} coTim={!!q.trim()} />}
         {cach === 'so' && <SoSanh {...p} />}
@@ -104,7 +104,7 @@ const GioO = ({ c, max, dv }) => (n0(c.gio) > 0 ? (
   <span className="ncch-gio" title={`${fmt(c.gio_duyet, 1)} giờ đã duyệt, ${fmt(c.gio_cho, 1)} giờ chờ duyệt${n0(c.gio_chua) > 0 ? `, ${fmt(c.gio_chua, 1)} giờ chưa giải trình (không tính)` : ''}`}>
     <b>{fmt(c.gio, 1)}{dv ? ' giờ' : ''}</b><i style={{ width: Math.max(6, (n0(c.gio) / max) * 100) + '%' }}><i style={{ flexGrow: n0(c.gio_duyet) }} />{n0(c.gio_cho) > 0 && <i className="cho" style={{ flexGrow: n0(c.gio_cho) }} />}</i>
   </span>) : <span className="ncch-mo">—</span>);
-const HsO = ({ c }) => <span className="ncch-hai"><b>{nghin(c.dt_gio)}</b>{CHE_DO[c.che_do] ? <small title={CHE_DO[c.che_do][1]}>{CHE_DO[c.che_do][0]}</small> : <Lech a={c.dt_gio} b={c.dt_gio_moc} />}</span>;
+const HsO = ({ c }) => <span className="ncch-hai"><b>{nghin(c.dt_gio)}</b>{CHE_DO[c.che_do] ? <small title={CHE_DO[c.che_do][1]}>{CHE_DO[c.che_do][0]}</small> : c.dt_gio != null && c.dt_gio_moc > 0 ? <Lech a={c.dt_gio} b={c.dt_gio_moc} /> : null}</span>;
 const DuO = ({ v }) => (v == null ? <span className="ncch-mo">—</span> : <span className={'ncch-du ' + (v >= 2 ? 'xau' : v <= -2 ? 'tot' : '')}>{Math.abs(v) < 0.05 ? '0' : (v > 0 ? '+' : '−') + fmt(Math.abs(v), Math.abs(v) >= 100 ? 0 : 1)}</span>);
 const DtO = ({ c, dv }) => <span className="ncch-hai p"><b>{dv ? trTien(c.dt) : trieu(c.dt)}</b>{n0(c.dt_doi) > 0 && <small title={`${tenDoi(c.doi)}: ${trTien(c.dt_doi)} bán tại cửa hàng, tính riêng`}>đội {trieu(c.dt_doi)}</small>}</span>;
 const TenO = ({ c, ctx, chip }) => <span className="ncch-ten"><button type="button" onClick={(e) => { e.stopPropagation(); ctx.moCh(c.ma); }} title={c.ten}>{tenGon(c.ten)}</button>{c.doi ? <DauDoi doi={c.doi} chu=" " /> : null}{chip && <XepChip xep={c.xep} gon />}</span>;

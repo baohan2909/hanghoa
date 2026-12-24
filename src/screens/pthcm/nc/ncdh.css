@@ -80,7 +80,7 @@
 .ncdh-hang > .ten, .ncdh-soi > .ten { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ncdh-hang > .ten em { margin-left: 6px; padding: 1px 6px; border-radius: 5px; background: #F1F0EC; font: 600 11px var(--font-body); font-style: normal; color: var(--ink-2); } .ncdh-hang > .ten .ncdh-doi { margin-left: 5px; }
 .ncdh-hang > .ld { font: 500 12.5px/1.4 var(--font-body); color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ncdh-hang > .ld u { text-decoration: none; color: #7A838D; }
 .ncdh-hang:hover { background: #F8F7F3; } .ncdh-hang > .ncdh-tv, .ncdh-soi > .ncdh-tv { align-self: stretch; } .ncdh-hang > .ncdh-tv { min-height: 28px; } .ncdh-hang > .ncdh-tv > .th { top: 8px; }
-.ncdh-soi { padding: 0; } .ncdh-soi > .ten { display: inline-flex; align-items: center; gap: 5px; color: #1E5F63; } .ncdh-soi:hover > .ten { text-decoration: underline; text-underline-offset: 3px; }
+.ncdh-soi { padding: 0; } .ncdh-soi > .ten { overflow: visible; display: inline-flex; align-items: center; gap: 5px; color: #1E5F63; } .ncdh-soi:hover > .ten { text-decoration: underline; text-underline-offset: 3px; }
 .ncdh-tv.soi { display: flex; flex-direction: column; gap: 1.5px; padding: 7px 0; } .ncdh-tv.soi > i { height: 2.5px; border-radius: 1px; opacity: .8; }
 
 /* 4. ma trận */
