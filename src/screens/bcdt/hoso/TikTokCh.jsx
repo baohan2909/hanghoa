@@ -1,0 +1,54 @@
+// NEW - 3.242.x: HỒ SƠ CỬA HÀNG — TikTok của cửa hàng (tài khoản tt_creator gắn mã cửa hàng + doanh thu Online cửa hàng trong kỳ)
+//   Đơn TikTok của cửa hàng không nằm trong doanh thu tại quầy → cột riêng, không cộng.
+import { useMemo } from 'react';
+import { fmt, n0 } from '../chung.js';
+import { ng, chia, ptSo, LOAI_TT, useSx } from './tienIch.js';
+import { Muc, Th, Chip, Trong } from './ThanhPhan.jsx';
+
+export default function TikTokCh({ d, n }) {
+  const rows = useMemo(() => {
+    const m = new Map();
+    for (const x of d.tt || []) m.set(x.tk, { tk: x.tk, ten: x.ten, loai: x.loai, dt: n0(x.dt), don: n0(x.don), sl: n0(x.sl), dt0: n0(x.dt0), gan: false });
+    for (const x of d.tt_gan || []) { const r = m.get(x.tk); if (r) { r.gan = true; r.loai = r.loai || x.loai; r.ten = r.ten || x.ten; } else m.set(x.tk, { tk: x.tk, ten: x.ten, loai: x.loai, dt: 0, don: 0, sl: 0, dt0: 0, gan: true }); }
+    return [...m.values()].map((r) => ({ ...r, tb: r.dt / n, gtd: chia(r.dt, r.don), pt: ptSo(r.dt, r.dt0) }));
+  }, [d, n]);
+  const { ds, sx, bam } = useSx(rows, 'dt');
+  const p = { sx, bam };
+  const T = rows.reduce((o, r) => ({ dt: o.dt + r.dt, don: o.don + r.don, sl: o.sl + r.sl, dt0: o.dt0 + r.dt0 }), { dt: 0, don: 0, sl: 0, dt0: 0 });
+  return (
+    <Muc id="bchs-tt" ten="TikTok của cửa hàng" phu="Online cửa hàng · tài khoản TikTok gắn mã cửa hàng · cột riêng, không cộng vào doanh thu cửa hàng">
+      {!rows.length ? <Trong chu="Cửa hàng chưa có tài khoản TikTok được ghi nhận và không có đơn TikTok trong kỳ." /> : (
+        <div className="bchs-bang-khung">
+          <table className="bchs-bang">
+            <thead><tr>
+              <Th k="tk" lop="" chu {...p}>Tài khoản</Th>
+              <Th k="loai" chu {...p}>Loại</Th>
+              <Th k="dt" lop="tien" {...p}>Doanh thu</Th>
+              <Th k="tb" lop="tien" {...p}>TB/ngày</Th>
+              <Th k="don" {...p}>Số đơn</Th>
+              <Th k="gtd" lop="tien" {...p}>Giá trị TB/đơn</Th>
+              <Th k="pt" {...p}>So kỳ trước</Th>
+            </tr></thead>
+            <tbody>
+              {ds.map((r) => (
+                <tr key={r.tk} className={r.dt > 0 ? '' : 'mo'}>
+                  <td><div className="bchs-mau"><b>{r.tk}</b>{(r.ten || !r.gan) && <small>{r.ten || 'chưa gắn trong danh sách tài khoản'}</small>}</div></td>
+                  <td className="so">{LOAI_TT[r.loai] || r.loai || '—'}</td>
+                  <td className="tien"><b>{ng(r.dt)}</b></td>
+                  <td className="tien">{ng(r.tb)}</td>
+                  <td className="so">{fmt(r.don)}</td>
+                  <td className="tien">{r.gtd == null ? '—' : ng(r.gtd)}</td>
+                  <td className="so">{r.dt0 > 0 ? <Chip v={r.pt} nguong={5} /> : '—'}</td>
+                </tr>))}
+            </tbody>
+            <tfoot>
+              <tr><td><b>Tổng {fmt(rows.length)} tài khoản</b></td><td />
+                <td className="tien"><b>{ng(T.dt)}</b></td><td className="tien"><b>{ng(T.dt / n)}</b></td><td className="so"><b>{fmt(T.don)}</b></td>
+                <td className="tien">{ng(chia(T.dt, T.don))}</td><td className="so">{T.dt0 > 0 ? <Chip v={ptSo(T.dt, T.dt0)} nguong={5} /> : '—'}</td></tr>
+              <tr className="tb"><td><b>Trung bình / ngày</b></td><td /><td className="tien"><b>{ng(T.dt / n)}</b></td><td /><td className="so">{fmt(T.don / n, 1)}</td><td colSpan={2} /></tr>
+            </tfoot>
+          </table>
+          <p className="bchs-ghi">Tiền: nghìn đồng. Doanh thu TikTok = Mũ BH + Nón vải của đơn trên tài khoản gắn cửa hàng.</p>
+        </div>)}
+    </Muc>);
+}
