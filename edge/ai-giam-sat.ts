@@ -57,7 +57,11 @@ function chuanBi() {
 }
 async function sangPng(svg: string): Promise<Uint8Array> {
   const { Resvg, fonts } = await chuanBi();
-  const r = new Resvg(svg, { font: { fontBuffers: fonts, defaultFontFamily: "Be Vietnam Pro", loadSystemFonts: false }, fitTo: { mode: "original" } });
+  // NEW - 381g: vẽ nét gấp ~2 lần (cạnh dài tối đa 2560px = mức ảnh HD lớn nhất Telegram giữ lại) để chữ không mờ
+  const m = svg.match(/<svg[^>]*\swidth="(\d+)"[^>]*\sheight="(\d+)"/);
+  const canh = m ? Math.max(Number(m[1]), Number(m[2])) : 1280;
+  const zoom = Math.max(1, Math.min(2, 2560 / canh));
+  const r = new Resvg(svg, { font: { fontBuffers: fonts, defaultFontFamily: "Be Vietnam Pro", loadSystemFonts: false }, fitTo: { mode: "zoom", value: zoom } });
   const png = r.render().asPng();
   try { r.free?.(); } catch { /* */ }
   return png;
@@ -330,6 +334,19 @@ async function xuLy(id: number, khoaNoiBo: string) {
       fd.append("media", JSON.stringify(anh.map((_, i) => ({ type: "photo", media: `attach://a${i + 1}`, ...(i === 0 ? { caption: tieuDe, parse_mode: "HTML" } : {}) }))));
       anh.forEach((p, i) => fd.append(`a${i + 1}`, new Blob([p as unknown as BlobPart], { type: "image/png" }), `bao-cao-${i + 1}.png`));
       const r = await tg(String(dich.token), "sendMediaGroup", fd);
+      // Telegram có thể tự thu nhỏ ảnh (bản cũ giới hạn 1280px) -> kiểm tra cỡ lớn nhất nhận được; nhỏ thì gửi kèm bản gốc dạng tệp
+      const coLon = r.ok ? Math.max(0, ...((r.result || []) as J[]).map((x) => { const p = (x.photo || []).at(-1) || {}; return Math.max(p.width || 0, p.height || 0); })) : 0;
+      if (r.ok) loi.push(`ảnh Telegram giữ ${coLon}px`);
+      if (r.ok && coLon > 0 && coLon < 2000) {
+        const fd2 = new FormData();
+        fd2.append("chat_id", String(dich.chat));
+        fd2.append("media", JSON.stringify(anh.map((_, i) => ({ type: "document", media: `attach://g${i + 1}`,
+          ...(i === anh.length - 1 ? { caption: "<i>Bản gốc độ nét cao — bấm từng tệp để xem rõ chữ</i>", parse_mode: "HTML" } : {}) }))));
+        const ten = ["1-tong-quan", "2-xu-huong", "3-khu-vuc", "4-ma-ban-chay"];
+        anh.forEach((p, i) => fd2.append(`g${i + 1}`, new Blob([p as unknown as BlobPart], { type: "image/png" }), `bao-cao-sang-${ten[i] || i + 1}.png`));
+        const r2 = await tg(String(dich.token), "sendMediaGroup", fd2);
+        loi.push(r2.ok ? "đã gửi kèm bản gốc" : r2.loi);
+      }
       if (!r.ok) {   // album lỗi -> gửi từng ảnh
         loi.push(r.loi);
         for (let i = 0; i < anh.length; i++) {
@@ -343,7 +360,7 @@ async function xuLy(id: number, khoaNoiBo: string) {
       }
     }
     loi.push(...await guiChu(String(dich.token), String(dich.chat), html));
-    gui = `${dich.ten || dich.chat} · ${anh.length} ảnh` + (loi.length ? " · lỗi: " + loi.join(" | ").slice(0, 400) : " · OK");
+    gui = `${dich.ten || dich.chat} · ${anh.length} ảnh · ` + (loi.length ? loi.join(" | ").slice(0, 400) : "OK");
   }
   await rpc("_fn_sgs_bao_ket", { p_id: id, p_kq: { noi_dung: html, mo_hinh: kq.mo_hinh, vao: kq.vao, ra: kq.ra, ms: Date.now() - t0, gui_tg: gui, loi: loiAi, ...(sang ? { chuoi: bao.chuoi || [] } : {}) } });
 }
