@@ -92,7 +92,7 @@ export const MENU = [   // NEW - 3.187.0: export để Nhật ký Quản Trị �
   ]},
   { nhom: 'PHÂN TÍCH', items: [   // NEW - 3.240.0
     { id: 'pthcm',    ten: 'Phân tích TP.HCM', Ic: IcPulse, roles: ['DIEU_PHOI', 'ADMIN'] },
-    { id: 'bcnhanh',  ten: 'Báo cáo nhanh',  Ic: IcCheck, roles: ['CH'] },
+    { id: 'bcnhanh',  ten: 'Báo cáo nhanh',  Ic: IcCheck, roles: ['CH', 'DIEU_PHOI', 'ADMIN'] },   // Điều phối / Admin: xem trước bộ câu hỏi của cửa hàng (chỉ xem)
   ]},
   { nhom: 'THI ĐUA', items: [
     { id: 'dautruong', ten: 'Đấu trường',     Ic: IcTrophy, roles: ['CH', 'KHO', 'DIEU_PHOI', 'ADMIN'] },
