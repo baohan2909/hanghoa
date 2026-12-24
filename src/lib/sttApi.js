@@ -75,6 +75,7 @@ export const aiCauHinh = (token) => rpc('fn_ai_cau_hinh', { p_token: token });
 export const aiCauHinhLuu = (token, cfg) => rpc('fn_ai_cau_hinh_luu', { p_token: token, p_cfg: cfg });
 export const aiLuuKhoa = (token, khoa) => rpc('fn_ai_luu_khoa', { p_token: token, p_khoa: khoa });
 export const aiLuuKhoa2 = (token, khoa) => rpc('fn_ai_luu_khoa_2', { p_token: token, p_khoa: khoa });   // NEW - 3.242.4: khoá thứ hai (dự phòng / chạy song song)
+export const aiLuuKhoaCh = (token, khoa) => rpc('fn_ai_luu_khoa_ch', { p_token: token, p_khoa: khoa });   // NEW - 3.243.2: khoá Claude chính hãng
 // NEW - 3.130 danh sách cuộc trò chuyện kiểu ChatGPT (SQL 217)
 export const aiDsPhien = (token, tim = null, gioiHan = 150) => rpc('fn_ai_ds_phien', { p_token: token, p_tim: tim || null, p_gioi_han: gioiHan });
 export const aiPhienSua = (token, id, p) => rpc('fn_ai_phien_sua', { p_token: token, p_phien: id, p });

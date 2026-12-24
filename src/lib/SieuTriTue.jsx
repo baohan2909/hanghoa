@@ -9,7 +9,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { IcBrain, IcCheck, IcAlert, IcClock, IcGear, IcMoRong, IcThuNho, IcRefresh, IcSpark, IcBox } from './icons.jsx';
 import { Sel } from './ui.jsx';
 import { layCau, choCau, datMo } from './sttCau.js';
-import { goiLuong, goiJson, aiQuyen, aiLichSu, aiViecCt, aiPhienTin, aiDuyet, aiXong, aiHuy, aiCauHinh, aiCauHinhLuu, aiLuuKhoa, aiLuuKhoa2, aiDsPhien, aiPhienSua, aiDoiChieu, aiBaoSai, aiDsBaoSai, aiTriThucDs, aiTriThucLuu, aiNguoiDs, aiVanDe, aiHocXem, aiHocCauHinh } from './sttApi.js';
+import { goiLuong, goiJson, aiQuyen, aiLichSu, aiViecCt, aiPhienTin, aiDuyet, aiXong, aiHuy, aiCauHinh, aiCauHinhLuu, aiLuuKhoa, aiLuuKhoaCh, aiLuuKhoa2, aiDsPhien, aiPhienSua, aiDoiChieu, aiBaoSai, aiDsBaoSai, aiTriThucDs, aiTriThucLuu, aiNguoiDs, aiVanDe, aiHocXem, aiHocCauHinh } from './sttApi.js';
 import { useGiong } from './sttGiong.js';   // NEW - 3.129 giọng nói nói dài, bấm nhiều lần
 
 const fmt = (n) => (n == null || n === '' ? '—' : Number(n).toLocaleString('vi'));
@@ -1008,6 +1008,7 @@ function CaiDat({ token, onDoi, baoToast, onCt }) {
   const [cfg, setCfg] = useState(null);
   const [khoa, setKhoa] = useState('');
   const [khoa2, setKhoa2] = useState('');   // NEW - 3.242.4: khoá thứ hai
+  const [khoaCh, setKhoaCh] = useState('');   // NEW - 3.243.2: khoá Claude chính hãng
   const [thu, setThu] = useState(null);
   const [dang, setDang] = useState('');
   const [loi, setLoi] = useState('');
@@ -1028,6 +1029,12 @@ function CaiDat({ token, onDoi, baoToast, onCt }) {
     try { const r = await aiLuuKhoa2(token, khoa2); setKhoa2(''); baoToast?.(`Đã lưu khoá thứ hai (…${r.khoa_cuoi})`); await tai(); } catch (e) { baoToast?.('Chưa lưu khoá thứ hai: ' + e.message); }
     setDang('');
   };
+  const luuKhoaCh = async () => {
+    setDang('khoach');
+    try { const r = await aiLuuKhoaCh(token, khoaCh); setKhoaCh(''); baoToast?.(`Đã lưu khoá chính hãng (…${r.khoa_cuoi})`); await tai(); } catch (e) { baoToast?.('Chưa lưu khoá chính hãng: ' + e.message); }
+    setDang('');
+  };
+  const kc = (d?.khoa || []).find((k) => k.ten === 'ai_chinh_hang');
   const k1 = (d?.khoa || []).find((k) => k.ten === 'ai_fable_key'), k2 = (d?.khoa || []).find((k) => k.ten === 'ai_fable_key_2');
   const thuNoi = async () => { setDang('thu'); setThu(null); setThu(await goiJson({ token, hanh_dong: 'thu' })); setDang(''); };
   // NEW - 3.132 đối chiếu số liệu AI với công thức màn hình
@@ -1044,6 +1051,13 @@ function CaiDat({ token, onDoi, baoToast, onCt }) {
   return (
     <div className="stt-khung stt-cai">
       <section>
+        {/* NEW - 3.243.2: khoá Claude chính hãng — gọi thẳng api.anthropic.com, tách hẳn khỏi hai khoá trung gian */}
+        <h4 className="stt-h-khoa">Khoá Claude chính hãng {kc ? <span className={'stt-chip ' + (kc.hong ? 'c-loi' : 'c-xong')}>…{kc.cuoi}{kc.hong ? ' đang lỗi' : ''}</span> : <span className="stt-chip">chưa có</span>}</h4>
+        <div className="stt-hang">
+          <input type="password" autoComplete="off" value={khoaCh} onChange={(e) => setKhoaCh(e.target.value)} placeholder="Dán khoá lấy ở platform.claude.com" aria-label="Khoá Claude chính hãng" />
+          <button className="btn btn-ai" disabled={khoaCh.trim().length < 20 || dang === 'khoach'} onClick={luuKhoaCh}>{dang === 'khoach' ? 'Đang lưu…' : 'Lưu khoá'}</button>
+        </div>
+        <p className="stt-nho">Dùng cho Báo cáo AI trước, các phần AI khác chuyển sang sau khi thử xong. Hai khoá FableAI bên dưới làm dự phòng.</p>
         <h4 className="stt-h-khoa">Khoá FableAI chính {k1?.hong ? <span className="stt-chip c-loi">…{k1.cuoi} đang lỗi</span> : d?.khoa_cuoi ? <span className="stt-chip c-xong">…{d.khoa_cuoi}</span> : <span className="stt-chip c-loi">chưa có</span>}</h4>
         <div className="stt-hang">
           <input type="password" autoComplete="off" value={khoa} onChange={(e) => setKhoa(e.target.value)} placeholder="Dán khoá mới (sk-…)" />
