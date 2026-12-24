@@ -16,6 +16,7 @@ import { sb } from '../lib/supabase.js';
 import { Sel } from '../lib/ui.jsx';
 import { IcRefresh, IcSearch } from '../lib/icons.jsx';
 import { useApp } from '../App.jsx';
+import QuyenBaoCao from './taikhoan/QuyenBaoCao.jsx';   // NEW - 3.242.0 thẻ Quyền báo cáo (SQL 392)
 
 const fmt = (n) => Number(n || 0).toLocaleString('vi-VN');
 const kd = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -40,7 +41,32 @@ const laSale = (cd) => kd(cd) === 'salecuahang';
 const loaiCua = (t) => (laSale(t.chuc_danh) ? 'sale' : t.pv?.tro_ly ? (t.pv.kv || !t.pv.hop_le ? 'kv' : 'all') : 'db');
 const LOAI = { kv: ['Trợ lý khu vực', 'xanh'], all: ['Trợ lý mọi khu vực', 'xanh'], sale: ['Sale cửa hàng', 'vang'], db: ['Theo dõi đặc biệt', 'xam'] };
 
+// NEW - 3.242.0: 2 thẻ — Tài khoản xem hàng bán (màn cũ) · Quyền báo cáo (phạm vi xem Báo cáo doanh thu & hàng hóa theo người)
+const LS_THE = 'ns_qltk_the';
 export default function QuanLyTaiKhoan() {
+  const [the, setThe] = useState(() => { try { return localStorage.getItem(LS_THE) === 'qbc' ? 'qbc' : 'tk'; } catch { return 'tk'; } });
+  const chon = (k) => { setThe(k); try { localStorage.setItem(LS_THE, k); } catch { /* bỏ qua */ } };
+  const thanh = (
+    <div className="qbc-the-hang">
+      <nav className="sc5-the" aria-label="Mục quản lý tài khoản">
+        {[['tk', 'Tài khoản xem hàng bán'], ['qbc', 'Quyền báo cáo']].map(([k, t]) => (
+          <button key={k} className={the === k ? 'on' : ''} aria-current={the === k ? 'page' : undefined} onClick={() => chon(k)}>{t}</button>))}
+      </nav>
+    </div>);
+  if (the === 'qbc') return (
+    <>
+      <div className="cmdbar dh-cmd">
+        <div className="dh-cmd-chu">
+          <h1>Quản lý tài khoản</h1>
+          <div className="sub">Quyền xem Báo cáo doanh thu &amp; hàng hóa theo từng người · Tổng · 5 khu vực · Online công ty · Online cửa hàng</div>
+        </div>
+      </div>
+      <div className="odn tts tk">{thanh}<QuyenBaoCao /></div>
+    </>);
+  return <TaiKhoanXemBan thanh={thanh} />;
+}
+
+function TaiKhoanXemBan({ thanh }) {
   const { user, baoToast } = useApp();
   const [d, setD] = useState(null);
   const [loi, setLoi] = useState('');
@@ -108,6 +134,7 @@ export default function QuanLyTaiKhoan() {
       </div>
 
       <div className="odn tts tk">
+        {thanh}
         {loi && <div className="odn-bao do">Không tải được: {loi} <button onClick={() => setLan((x) => x + 1)}>Thử lại</button></div>}
 
         <div className="odn-kpi tk-kpi">

@@ -1,0 +1,56 @@
+/* NEW - 3.242.0: Quản lý tài khoản › Quyền báo cáo — tiền tố qbc- */
+.qbc { display: flex; flex-direction: column; gap: 12px; }
+.qbc-gioi { background: #F4FAF9; border: 1px solid #CFE6E2; border-radius: 12px; padding: 11px 14px; font: 500 13px/1.6 var(--font-body); color: var(--ink-2); }
+.qbc-gioi b { color: var(--ink); font-weight: 700; }
+.qbc .odn-kpi.qbc-kpi { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }
+.qbc-dem { font: 600 13px var(--font-body); color: var(--ink-2); white-space: nowrap; margin-left: auto; }
+.qbc-nhap { background: #FFF7E6; border: 1px solid #F2D49B; border-radius: 10px; padding: 9px 12px; font: 500 13px var(--font-body); color: #8A5A00; }
+.qbc-khung { background: #fff; border: 1px solid #E6E3DC; border-radius: 14px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.qbc-bang { width: 100%; border-collapse: collapse; font: 500 13px var(--font-body); color: var(--ink); min-width: 980px; }
+.qbc-bang.nk { min-width: 720px; }
+.qbc-bang th { position: sticky; top: 0; background: #F7F6F2; font: 700 12px var(--font-body); color: var(--ink-2); padding: 10px 6px; text-align: center; border-bottom: 1px solid #E6E3DC; white-space: nowrap; }
+.qbc-bang th.tong { color: #1E5F63; }
+.qbc-bang th.onl { color: #2F6FB3; }
+.qbc-bang td { padding: 8px 6px; text-align: center; border-bottom: 1px solid #F0EEE8; vertical-align: middle; }
+.qbc-bang .trai { text-align: left; padding-left: 14px; }
+.qbc-bang td.trai b { display: block; font-weight: 700; font-size: 13.5px; }
+.qbc-bang td.trai small { display: block; color: var(--ink-3, #8C9BAB); font-size: 12px; margin-top: 1px; }
+.qbc-bang tr.sua td { background: #FFFBF0; }
+.qbc-bang tr.khoa td { opacity: .55; }
+.qbc-bang tbody tr:hover td { background: #FAFAF7; }
+.qbc-bang tr.sua:hover td { background: #FFF7E3; }
+.qbc-o { width: 28px; height: 28px; border-radius: 8px; border: 1.5px solid #CFD6DC; background: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.qbc-o svg { width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.qbc-o:hover:not(:disabled) { border-color: #1E5F63; }
+.qbc-o.on { background: #1E5F63; border-color: #1E5F63; }
+.qbc-o.ngam { background: #E3F1EF; border-color: #BFDAD6; }
+.qbc-o.ngam svg { stroke: #5E9F99; }
+.qbc-o:focus-visible { outline: 2px solid #3FB6A8; outline-offset: 2px; }
+.qbc-nguon { display: inline-block; padding: 2px 8px; border-radius: 6px; font: 700 11.5px var(--font-body); }
+.qbc-nguon.rieng { background: #E3F1EF; color: #1E5F63; }
+.qbc-nguon.md { background: #F0EEE8; color: var(--ink-2); }
+.qbc-nguon.nhap { background: #FFEFC7; color: #8A5A00; }
+.qbc-nut { white-space: nowrap; text-align: right !important; padding-right: 12px !important; }
+.qbc-nut button { height: 32px; padding: 0 12px; border-radius: 8px; font: 700 12.5px var(--font-body); cursor: pointer; margin-left: 6px; }
+.qbc-luu { background: #1E5F63; color: #fff; border: 1px solid #1E5F63; }
+.qbc-huy { background: #fff; color: var(--ink-2); border: 1px solid #DCD9D1; }
+.qbc-huy:hover { border-color: #1E5F63; color: #1E5F63; }
+.qbc-nut button:disabled { opacity: .55; cursor: default; }
+.qbc-trong { padding: 22px !important; color: var(--ink-2); }
+.qbc-ghi { margin: 0; font: 500 12.5px var(--font-body); color: var(--ink-3, #8C9BAB); }
+.qbc-nk { display: flex; flex-direction: column; gap: 8px; }
+.qbc-nk-dau { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; border: 1px solid #E6E3DC; border-radius: 12px; background: #fff; font: 700 13.5px var(--font-body); color: var(--ink); cursor: pointer; text-align: left; }
+.qbc-nk-dau em { font-style: normal; font-weight: 500; color: var(--ink-3, #8C9BAB); font-size: 12.5px; }
+.qbc-nk-dau span { margin-left: auto; color: #1E5F63; font-size: 12.5px; }
+/* thanh thẻ của màn Quản lý tài khoản */
+.qbc-the-hang { --sc5-vien: #E6E3DC; margin: 0 0 2px; }
+@media (max-width: 760px) { .qbc-dem { margin-left: 0; } }
+.qbc-tai { height: 36px; padding: 0 14px; display: inline-flex; align-items: center; gap: 6px; border-radius: 10px; border: 1px solid #DCD9D1; background: #fff; font: 600 13px var(--font-body); color: var(--ink); cursor: pointer; }
+.qbc-tai:hover:not(:disabled) { border-color: #1E5F63; color: #1E5F63; }
+.qbc-tai svg { width: 15px; height: 15px; }
+/* cột Tài khoản dính trái khi cuộn ngang bảng */
+.qbc-bang th:first-child, .qbc-bang td:first-child { position: sticky; left: 0; z-index: 1; background: #fff; min-width: 200px; box-shadow: 1px 0 0 #F0EEE8; }
+.qbc-bang th:first-child { background: #F7F6F2; z-index: 2; }
+.qbc-bang tr.sua td:first-child { background: #FFFBF0; }
+.qbc-bang.nk th:first-child, .qbc-bang.nk td:first-child { min-width: 130px; }
+@media (max-width: 760px) { .qbc-bang th:first-child, .qbc-bang td:first-child { min-width: 160px; } }
