@@ -209,7 +209,7 @@ export function banLuat(d: J, sang: boolean, lyDo: string): string {
     });
     if (ds.length > toiDa) dong.push(`  … và ${ds.length - toiDa} tín hiệu khác (xem trong app)`);
   }
-  dong.push("", `<i>Lý do: ${e(lyDo).slice(0, 160)}</i>`);
+  void lyDo;   // lý do lỗi chỉ lưu trong app (cột loi), không đưa vào nhóm Telegram
   return dong.join("\n");
 }
 
