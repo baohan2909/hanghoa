@@ -5,12 +5,12 @@
 //         -> trả 202 ngay, xử lý nền: AI (FableAI, Opus) viết nhận định -> vẽ 4 biểu đồ PNG -> gửi Telegram
 //         -> _fn_sgs_bao_xong. AI lỗi / quá trần token -> _fn_sgs_bao_loi gửi bản tự động theo luật.
 // Vẽ biểu đồ: mỗi ảnh một lần gọi lại chính hàm này { ve, d } để không vượt giới hạn CPU của một lần gọi.
-// Bảo mật: khoá FableAI chỉ đọc qua fn_ai_khoa (service_role); token Telegram qua _fn_sgs_tg (service_role).
+// Bảo mật: khoá AI chỉ đọc qua fn_ai_khoa_ds2 (service_role); token Telegram qua _fn_sgs_tg (service_role).
 //          Không in khoá ra log. Không gửi số liệu cho dịch vụ bên thứ ba ngoài FableAI và Telegram.
 // Chế độ thử (bao.thu = true): chạy đủ AI + vẽ ảnh nhưng KHÔNG gửi Telegram.
 
 import { so } from "./sgs-bieu-do.ts";
-import { goiMessages, type Nghi, nghiCua } from "./ai-goi.ts";   // gọi AI có suy nghĩ, tự lùi khi cổng báo lỗi 400
+import { dsKhoa, goiMessages, type Khoa, LoiGoi, type Nghi, nghiCua, quaKhoa } from "./ai-goi.ts";   // gọi AI có suy nghĩ, tự lùi khi cổng báo lỗi 400
 
 type J = Record<string, any>;   // eslint-disable-line @typescript-eslint/no-explicit-any
 const tra = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
@@ -24,12 +24,6 @@ async function rpc(fn: string, body: unknown): Promise<any> {   // eslint-disabl
   let j: unknown = null; try { j = JSON.parse(t); } catch { /* */ }
   if (r.status >= 300) throw new Error(((j as J)?.message as string) || t.slice(0, 300));
   return j;
-}
-async function layKhoa(): Promise<string> {
-  const env = Deno.env.get("AI_FABLE_KEY");
-  if (env) return env;
-  const k = await rpc("fn_ai_khoa", {});
-  return typeof k === "string" ? k : "";
 }
 const NGUOI = "AI_GIAM_SAT";
 const homNay = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
@@ -59,9 +53,9 @@ async function veAnh(khoa: string, ve: number, d: J, chuoi: J[], cfg: J): Promis
 // ---------------------------------------------------------------------------
 // AI (FableAI, kiểu Anthropic Messages)
 // ---------------------------------------------------------------------------
-async function goiMot(cfg: J, khoa: string, mo_hinh: string, sys: string, user: string, maxTok: number, nghi: Nghi) {
-  const url = String(cfg.url || "https://api.fableaiapi.com").replace(/\/+$/, "");
-  if (cfg.kieu !== "openai") {
+async function goiMot(cfg: J, k0: Khoa, mo_hinh: string, sys: string, user: string, maxTok: number, nghi: Nghi) {
+  const url = k0.url.replace(/\/+$/, ""), khoa = k0.khoa;   // địa chỉ đi kèm từng khoá, không dùng địa chỉ chung
+  if (cfg.kieu !== "openai" || k0.chinh_hang) {   // khoá chính hãng luôn gọi kiểu Anthropic
     const k = await goiMessages({ url, khoa, nghi, ms: 170000, body: { model: mo_hinh, max_tokens: maxTok, system: sys, messages: [{ role: "user", content: user }] } });
     if (k.cat) throw Object.assign(new Error("AI trả lời bị cắt giữa chừng"), { thuLai: false });
     return { text: k.content.filter((b: J) => b.type === "text").map((b: J) => b.text).join("\n"), vao: k.vao, ra: k.ra, mo_hinh };
@@ -74,24 +68,16 @@ async function goiMot(cfg: J, khoa: string, mo_hinh: string, sys: string, user: 
       body: JSON.stringify({ model: mo_hinh, max_tokens: maxTok, messages: [{ role: "system", content: sys }, { role: "user", content: user }] }),
     });
   } catch (e) {
-    throw Object.assign(new Error("Không kết nối được FableAI: " + String((e as Error)?.message || e).slice(0, 120)), { thuLai: true });
+    throw new LoiGoi("Không kết nối được cổng AI: " + String((e as Error)?.message || e).slice(0, 120), 0, true, 2500);
   }
   const t = await r.text();
-  if (!r.ok) throw Object.assign(new Error("FableAI " + r.status + ": " + t.replace(/\s+/g, " ").slice(0, 200)), { thuLai: r.status === 429 || r.status >= 500 });
+  if (!r.ok) { const nhip = r.status === 429 || (r.status === 403 && /rate.?limit/i.test(t)); throw new LoiGoi("Cổng AI " + (nhip ? "đang giới hạn tốc độ" : r.status + ": " + t.replace(/\s+/g, " ").slice(0, 200)), nhip ? 429 : r.status, nhip || r.status >= 500, 2500); }
   const j = JSON.parse(t);
   return { text: String(j?.choices?.[0]?.message?.content || ""), vao: j?.usage?.prompt_tokens || 0, ra: j?.usage?.completion_tokens || 0, mo_hinh };
 }
-async function goiAI(cfg: J, khoa: string, chinh: string, sys: string, user: string, maxTok: number) {
+async function goiAI(cfg: J, ds: Khoa[], chinh: string, sys: string, user: string, maxTok: number) {
   const nghi = nghiCua(cfg, "giam_sat", { muc: "high", them: 24000 });
-  try { return await goiMot(cfg, khoa, chinh, sys, user, maxTok, nghi); } catch (e) {
-    if (!(e as J).thuLai) throw e;
-    await new Promise((r) => setTimeout(r, Math.max(3000, (e as J).cho || 0)));
-    try { return await goiMot(cfg, khoa, chinh, sys, user, maxTok, nghi); } catch (e2) {
-      const phu = String(cfg.mo_hinh_du_phong || "");
-      if (!(e2 as J).thuLai || !phu || phu === chinh) throw e2;
-      return await goiMot(cfg, khoa, phu, sys, user, maxTok, nghi);
-    }
-  }
+  return await quaKhoa(rpc, ds, cfg, chinh, 200000, (k, mh) => goiMot(cfg, k, mh, sys, user, maxTok, nghi));
 }
 
 const LUAT_CHUNG = [
@@ -255,8 +241,8 @@ async function xuLy(id: number, khoaNoiBo: string) {
     const daDung = Number(await rpc("fn_ai_bd_token", { p_nguoi: NGUOI, p_mo_hinh: mo_hinh, p_vao: 0, p_ra: 0 })) || 0;
     const tran = Number(ai.tran_token_ngay) || 0;
     if (tran > 0 && daDung >= tran) throw new Error(`Vượt trần token/ngày (${daDung}/${tran})`);
-    const khoa = await layKhoa();
-    if (!khoa) throw new Error("Chưa có khoá FableAI");
+    const khoa = await dsKhoa(rpc, ai.url);
+    if (!khoa.length) throw new Error("Chưa có khoá AI");
     kq = await goiAI(ai, khoa, mo_hinh, sang ? DAN_SANG : DAN_GIO, goiNhan(bao), sang ? 3200 : 1200);
     await rpc("fn_ai_bd_token", { p_nguoi: NGUOI, p_mo_hinh: kq.mo_hinh, p_vao: kq.vao, p_ra: kq.ra }).catch(() => {});
     html = sachHtml(kq.text);
@@ -264,7 +250,7 @@ async function xuLy(id: number, khoaNoiBo: string) {
     if (!sang && !/^<b>⚡/.test(html)) html = `<b>⚡ CẢNH BÁO SALE CỬA HÀNG · ${d.gio || gioVN()}</b>\n` + html;
   } catch (er) {
     loiAi = String((er as Error)?.message || er).slice(0, 300);
-    if (/khoá|key|expired|401|403/i.test(loiAi)) loiAi = "Khoá FableAI hết hạn hoặc sai — cập nhật ở SIÊU TRÍ TUỆ › Cài đặt. " + loiAi;
+    if (/khoá|key|expired|credit|401|403/i.test(loiAi)) loiAi = "Khoá AI hết hạn hoặc sai — cập nhật ở SIÊU TRÍ TUỆ › Cài đặt. " + loiAi;
     html = banLuat(d, sang, loiAi);
     kq = { mo_hinh: "LUAT", vao: kq.vao || 0, ra: kq.ra || 0 };
   }

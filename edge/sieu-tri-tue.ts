@@ -6,7 +6,7 @@
 //   -> AI tổng hợp -> trả lời + thẻ kết quả. Việc GHI (xác nhận chia, đơn Odoo) chỉ tạo PHIẾU CHỜ DUYỆT — người bấm Duyệt mới chạy.
 // Tiến độ gửi dần theo dòng NDJSON: {t:'viec'|'tien_do'|'ke_hoach'|'buoc'|'client'|'xong'|'loi', ...}
 //
-// Bảo mật: khoá FableAI chỉ nằm trong Supabase Vault ('ai_fable_key', đọc qua fn_ai_khoa — chỉ service_role)
+// Bảo mật: khoá AI chỉ nằm trong Supabase Vault, đọc qua fn_ai_khoa_ds2 — chỉ service_role; khoá chính hãng chỉ gửi tới api.anthropic.com
 //          hoặc secret AI_FABLE_KEY. KHÔNG nằm trong app / repo / bảng thường. Không bao giờ in ra log.
 // Quyền: token đăng nhập app -> fn_ai_quyen (tham_so 'ai': bật, vai trò được dùng, dừng khẩn).
 //
@@ -24,7 +24,7 @@ const cors = {
 };
 const tra = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...cors, "Content-Type": "application/json" } });
 const enc = new TextEncoder();
-import { boKhoiNghi, duocEp, goiMessages, khoiTraLai, type LoiGoi, nghiCua } from "./ai-goi.ts";   // gọi AI có suy nghĩ, tự lùi khi cổng báo lỗi 400
+import { boKhoiNghi, dsKhoa, duocEp, goiMessages, type Khoa, khoiTraLai, LoiGoi, moHinhCua, nghiCua, quaKhoa } from "./ai-goi.ts";   // gọi AI có suy nghĩ, tự lùi khi cổng báo lỗi 400
 type J = Record<string, any>;   // eslint-disable-line @typescript-eslint/no-explicit-any
 
 const SB_URL = Deno.env.get("SUPABASE_URL") || Deno.env.get("SB_URL") || "";
@@ -39,12 +39,10 @@ async function rpc(fn: string, body: unknown): Promise<any> {   // eslint-disabl
 }
 
 // khoá: giữ trong bộ nhớ của phiên máy (5 phút) cho nhanh, không ghi đâu khác
-let khoaNho = { v: "", luc: 0 };
-async function layKhoa(): Promise<string> {
-  const env = Deno.env.get("AI_FABLE_KEY");
-  if (env) return env;
-  if (khoaNho.v && Date.now() - khoaNho.luc < 300000) return khoaNho.v;
-  try { const k = await rpc("fn_ai_khoa", {}); khoaNho = { v: typeof k === "string" ? k : "", luc: Date.now() }; } catch { khoaNho = { v: "", luc: 0 }; }
+let khoaNho: { v: Khoa[]; luc: number } = { v: [], luc: 0 };
+async function layKhoa(url: unknown): Promise<Khoa[]> {   // danh sách khoá, khoá tốt trước; mỗi khoá đi kèm địa chỉ của nó
+  if (khoaNho.v.length && Date.now() - khoaNho.luc < 300000) return khoaNho.v;
+  khoaNho = { v: await dsKhoa(rpc, url).catch(() => []), luc: Date.now() };
   return khoaNho.v;
 }
 
@@ -425,18 +423,18 @@ function nhoDem(sys: string, tools: J[], msgs: J[]): J {
 class LoiAI extends Error { constructor(msg: string, public http = 0, public thuLai = false) { super(msg); } }
 function loiHttp(s: number, t: string): LoiAI {
   const ngan = t.replace(/\s+/g, " ").slice(0, 200);
-  if (s === 403 && /rate.?limit/i.test(t)) return new LoiAI("FableAI đang giới hạn tốc độ (403) — thử lại sau ít giây", 429, true);   // cổng báo quá nhịp bằng 403, không phải khoá hỏng
-  if (s === 401 || s === 403) return new LoiAI("Khoá FableAI sai, hết hạn hoặc bị chặn (" + s + ")", s);
-  if (s === 402) return new LoiAI("Tài khoản FableAI hết số dư (402)", s);
-  if (s === 429) return new LoiAI("FableAI đang giới hạn tốc độ (429) — thử lại sau ít giây", s, true);
-  if (s >= 500) return new LoiAI("FableAI lỗi máy chủ (" + s + ")", s, true);
-  return new LoiAI("FableAI trả lỗi " + s + ": " + ngan, s);
+  if (s === 403 && /rate.?limit/i.test(t)) return new LoiAI("Cổng AI đang giới hạn tốc độ (403) — thử lại sau ít giây", 429, true);   // cổng báo quá nhịp bằng 403, không phải khoá hỏng
+  if (s === 401 || s === 403) return new LoiAI("Khoá AI sai, hết hạn hoặc bị chặn (" + s + ")" + (/not allowed/i.test(t) ? ": not allowed" : ""), s);
+  if (s === 402) return new LoiAI("Tài khoản AI hết số dư (402)", s);
+  if (s === 429) return new LoiAI("Cổng AI đang giới hạn tốc độ (429) — thử lại sau ít giây", s, true);
+  if (s >= 500) return new LoiAI("Cổng AI lỗi máy chủ (" + s + ")", s, true);
+  return new LoiAI("Cổng AI trả lỗi " + s + ": " + ngan, s);
 }
-async function goiMot(cfg: J, khoa: string, mo_hinh: string, sys: string, tools: J[], msgs: J[], maxTok: number, ep = false, phan = "tro_ly"): Promise<KqAI> {
-  const url = String(cfg.url || "https://api.fableaiapi.com").replace(/\/+$/, "");
+async function goiMot(cfg: J, k0: Khoa, mo_hinh: string, sys: string, tools: J[], msgs: J[], maxTok: number, ep = false, phan = "tro_ly"): Promise<KqAI> {
+  const url = k0.url.replace(/\/+$/, ""), khoa = k0.khoa;   // địa chỉ đi kèm từng khoá, không dùng địa chỉ chung
   let r: Response;
   try {
-    if (cfg.kieu === "openai") {
+    if (cfg.kieu === "openai" && !k0.chinh_hang) {   // khoá chính hãng luôn gọi kiểu Anthropic
       r = await fetch(url + "/v1/chat/completions", {
         method: "POST", signal: AbortSignal.timeout(90000),
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + khoa },
@@ -446,15 +444,12 @@ async function goiMot(cfg: J, khoa: string, mo_hinh: string, sys: string, tools:
     } else {
       const k = await goiMessages({ url, khoa, ms: 90000, nghi: nghiCua(cfg, phan, phan === "tu_hoc" ? { muc: "high", them: 16000 } : { muc: "medium", them: 6000 }),
         body: { model: mo_hinh, max_tokens: maxTok, ...(cfg.khong_nho_dem ? { system: sys, messages: msgs, ...(tools.length ? { tools } : {}) } : nhoDem(sys, tools, msgs)),
-          ...(tools.length && ep ? { tool_choice: { type: "any" } } : {}) } }).catch((e) => {
-        const x = e as LoiGoi, l = x.http === 429 || x.http >= 500 || x.http === 0 ? new LoiAI(x.message, x.http, !!x.thuLai) : loiHttp(x.http, x.message);
-        (l as J).cho = Math.min(Math.max(x.cho || 0, 1500), 26000); throw l;
-      });
+          ...(tools.length && ep ? { tool_choice: { type: "any" } } : {}) } });
       return { blocks: k.content, vao: k.vao, ra: k.ra, mo_hinh, u: { ...k.u, stop: k.cat ? "max_tokens" : k.dung } };
     }
   } catch (e) {
-    if (e instanceof LoiAI) throw e;
-    throw new LoiAI("Không kết nối được FableAI: " + String((e as Error)?.message || e).slice(0, 120), 0, true);
+    if (e instanceof LoiAI || e instanceof LoiGoi) throw e;
+    throw new LoiAI("Không kết nối được cổng AI: " + String((e as Error)?.message || e).slice(0, 120), 0, true);
   }
   const t = await r.text();
   if (!r.ok) {
@@ -463,7 +458,7 @@ async function goiMot(cfg: J, khoa: string, mo_hinh: string, sys: string, tools:
     (e as J).cho = ra > 0 ? Math.min(ra * 1000, 6000) : 1500;
     throw e;
   }
-  let j: J; try { j = JSON.parse(t); } catch { throw new LoiAI("FableAI trả về không phải JSON"); }
+  let j: J; try { j = JSON.parse(t); } catch { throw new LoiAI("Cổng AI trả về không phải JSON"); }
   const m = j?.choices?.[0]?.message || {};
   const blocks: J[] = [];
   if (m.content) blocks.push({ type: "text", text: String(m.content) });
@@ -473,17 +468,17 @@ async function goiMot(cfg: J, khoa: string, mo_hinh: string, sys: string, tools:
   });
   return { blocks, vao: j?.usage?.prompt_tokens || 0, ra: j?.usage?.completion_tokens || 0, mo_hinh, u: { ...(j?.usage || {}), stop: j?.choices?.[0]?.finish_reason ?? null } };
 }
-async function goiAI(cfg: J, khoa: string, sys: string, tools: J[], msgs: J[], maxTok = 1400, ep = false, phan = "tro_ly"): Promise<KqAI> {
-  const chinh = String(cfg.mo_hinh || "claude-opus-5-5");
-  try { return await goiMot(cfg, khoa, chinh, sys, tools, msgs, maxTok, ep, phan); } catch (e) {
-    if (!(e as LoiAI).thuLai) throw e;
-    await new Promise((r) => setTimeout(r, (e as J).cho || 1500));
-    try { return await goiMot(cfg, khoa, chinh, sys, tools, msgs, maxTok, ep, phan); } catch (e2) {
-      const phu = String(cfg.mo_hinh_du_phong || "");
-      if (!(e2 as LoiAI).thuLai || !phu || phu === chinh) throw e2;
-      return await goiMot(cfg, khoa, phu, sys, tools, boKhoiNghi(msgs), maxTok, ep, phan);   // mô hình khác: bỏ khối suy nghĩ của mô hình cũ
-    }
-  }
+// nho.dung: khoá + mô hình của lượt trước. Đổi khoá hoặc mô hình giữa chừng thì bỏ hẳn các khối suy nghĩ cũ (chữ ký chỉ dùng được với tài khoản và mô hình đã tạo ra nó)
+async function goiAI(cfg: J, ds: Khoa[], sys: string, tools: J[], msgs: J[], maxTok = 1400, ep = false, phan = "tro_ly", nho: J = {}): Promise<KqAI> {
+  return await quaKhoa(rpc, ds, cfg, String(cfg.mo_hinh || "claude-opus-5-5"), 100000, async (k, mh) => {
+    const dau = k.ten + "|" + mh, m = nho.dung && nho.dung !== dau ? boKhoiNghi(msgs) : msgs;
+    const kq = await goiMot(cfg, k, mh, sys, tools, m, maxTok, ep, phan);
+    if (m !== msgs) msgs.splice(0, msgs.length, ...m);
+    nho.dung = dau; return kq;
+  }).catch((e) => {
+    if (e instanceof LoiGoi) throw [401, 402, 403].includes(e.http) ? loiHttp(e.http, e.message) : new LoiAI(e.message, e.http, e.thuLai);
+    throw e;
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -612,7 +607,7 @@ function tomTatMan(goi: J[], kq: J): string | null {
 // ---------------------------------------------------------------------------
 // VÒNG LÀM VIỆC
 // ---------------------------------------------------------------------------
-type Ctx = { q: J; cfg: J; khoa: string; viec: string; tam: J; gui: (o: J) => void; ghi: (fn: string, b: J) => void; ghiXong: () => Promise<void>; token?: string };
+type Ctx = { q: J; cfg: J; khoa: Khoa[]; viec: string; tam: J; gui: (o: J) => void; ghi: (fn: string, b: J) => void; ghiXong: () => Promise<void>; token?: string };
 
 // NEW - 3.160.2: nhận ra câu trả lời bị cắt (chỉ khi KHÔNG gọi công cụ): đậm / ngoặc kép / hình chưa đóng, hoặc quá ngắn mà không có dấu kết câu
 function catDo(kq: KqAI): boolean {
@@ -652,11 +647,11 @@ async function chayVong(c: Ctx) {
     // câu hỏi số liệu: lượt đầu BẮT BUỘC gọi công cụ (không trả lời suông / không bịa); bị nhắc lại cũng ép
     const ep = (dau && !!tam.ep) || !!tam.nhac_ep;
     tam.nhac_ep = false;
-    if (ep && cfg.kieu !== "openai" && !duocEp(cfg.url || "https://api.fableaiapi.com")) {   // nơi không cho ép công cụ (API chính hãng): nhắc bằng lời, ghi luôn vào hội thoại để lượt sau không lệch
+    if (ep && (cfg.kieu !== "openai" || c.khoa[0]?.chinh_hang) && !duocEp(c.khoa[0]?.url)) {   // nơi không cho ép công cụ (API chính hãng): nhắc bằng lời, ghi luôn vào hội thoại để lượt sau không lệch
       const cu = tam.msgs[tam.msgs.length - 1], nhac = { type: "text", text: "(Gọi công cụ lấy số liệu / làm việc thật trước, chưa trả lời bằng lời.)" };
       if (cu?.role === "user") cu.content = [...(typeof cu.content === "string" ? [{ type: "text", text: cu.content }] : cu.content), nhac];
     }
-    let kq = await goiAI(cfg, c.khoa, tam.sys, boCC, tam.msgs, dau ? 900 : 2400, ep);   // NEW - 3.160.1: đủ chỗ cho danh sách hình sản phẩm
+    let kq = await goiAI(cfg, c.khoa, tam.sys, boCC, tam.msgs, dau ? 900 : 2400, ep, "tro_ly", tam);   // NEW - 3.160.1: đủ chỗ cho danh sách hình sản phẩm
     // NEW - 3.160.2 CỔNG AI TRẢ CÂU BỊ ĐỨT (26/11: "Xin", "**Kênh \"Vành", "Để lấy" — báo end_turn dù chưa xong) → gọi lại y hệt, tối đa 2 lần
     for (let thu = 1; thu <= 2 && catDo(kq); thu++) {
       ghi("fn_ai_bd_token", { p_nguoi: q.ma, p_mo_hinh: kq.mo_hinh, p_vao: kq.vao, p_ra: kq.ra });
@@ -664,7 +659,7 @@ async function chayVong(c: Ctx) {
       tam.stt = (tam.stt || 0) + 1;
       ghi("fn_ai_bd_buoc", { p_viec: c.viec, p: { stt: tam.stt, noi: "ai", ten: kq.mo_hinh, nhan: "Trả lời bị đứt giữa chừng — gọi lại lần " + thu, trang_thai: "loi", ms: Date.now() - t0,
         ket_qua: { vao: kq.vao, ra: kq.ra, u: kq.u ?? null, dut: kq.blocks.filter((b) => b.type === "text").map((b) => b.text).join("\n").slice(-160) } } });
-      const k2 = await goiAI(cfg, c.khoa, tam.sys, boCC, tam.msgs, dau ? 900 : 2400, ep);
+      const k2 = await goiAI(cfg, c.khoa, tam.sys, boCC, tam.msgs, dau ? 900 : 2400, ep, "tro_ly", tam);
       if (!catDo(k2) || doDai(k2) >= doDai(kq)) kq = k2;
     }
     const ms = Date.now() - t0;
@@ -852,8 +847,8 @@ async function hocNen(cfg: J, bd: J) {
   const lan = bd.lan;
   let vao = 0, ra = 0, mo_hinh = String(cfg.mo_hinh_hoc || cfg.mo_hinh || "claude-opus-5-5");
   try {
-    const khoa = await layKhoa();
-    if (!khoa) throw new Error("Chưa có khoá FableAI");
+    const khoa = await layKhoa(cfg.url);
+    if (!khoa.length) throw new Error("Chưa có khoá AI");
     const tl: J = await rpc("fn_ai_hoc_tu_lieu", { p_lan: lan });
     let cau: J[] = Array.isArray(tl?.cau_hoi) ? tl.cau_hoi : [];
     const coNoi = (x: J[]) => JSON.stringify(x).length;
@@ -912,22 +907,24 @@ Deno.serve(async (req: Request) => {
   // ---- Quản trị: thử kết nối 2 kiểu API
   if (hd === "thu") {
     if (!q.admin) return tra({ ok: false, loi: "Chỉ Quản trị thử kết nối" }, 403);
-    const khoa = await layKhoa();
-    if (!khoa) return tra({ ok: false, loi: "Chưa có khoá FableAI — dán khoá ở Cài đặt rồi thử lại" });
     const cfg = q.cfg || {};
-    const url = String(cfg.url || "https://api.fableaiapi.com").replace(/\/+$/, "");
+    khoaNho = { v: [], luc: 0 };   // vừa dán khoá mới: đọc lại
+    const k0 = (await layKhoa(cfg.url))[0];
+    if (!k0) return tra({ ok: false, loi: "Chưa có khoá AI — dán khoá ở Cài đặt rồi thử lại" });
+    const url = k0.url.replace(/\/+$/, ""), khoa = k0.khoa;
     const out: J = { ok: true, url, mo_hinh: cfg.mo_hinh };
     try {
-      const r = await fetch(url + "/v1/models", { headers: { "x-api-key": khoa, Authorization: "Bearer " + khoa }, signal: AbortSignal.timeout(20000) });
+      const r = await fetch(url + "/v1/models", { headers: { "x-api-key": khoa, "anthropic-version": "2023-06-01", ...(k0.chinh_hang ? {} : { Authorization: "Bearer " + khoa }) }, signal: AbortSignal.timeout(20000) });
       const t = await r.text(); let j: J = {}; try { j = JSON.parse(t); } catch { /* */ }
       out.models = r.ok ? (j.data || j.models || []).map((m: J) => m.id || m.name).filter(Boolean).slice(0, 60) : { loi: "HTTP " + r.status + ": " + t.slice(0, 160) };
     } catch (e) { out.models = { loi: String((e as Error)?.message || e).slice(0, 160) }; }
     const cong = [{ name: "cong", description: "Cộng hai số", input_schema: { type: "object", properties: { a: { type: "number" }, b: { type: "number" } }, required: ["a", "b"] } }];
-    const mo_hinh = String(body.mo_hinh || cfg.mo_hinh || "claude-sonnet-5-5");
+    const mo_hinh = moHinhCua(k0, String(body.mo_hinh || cfg.mo_hinh || "claude-opus-5-6"));
     for (const kieu of ["anthropic", "openai"]) {
+      if (kieu === "openai" && k0.chinh_hang) { out.openai = { ok: false, ms: 0, loi: "Khoá chính hãng chỉ dùng kiểu Anthropic" }; continue; }
       const t0 = Date.now();
       try {
-        const k = await goiMot({ ...cfg, kieu }, khoa, mo_hinh, "Trả lời ngắn.", cong, [{ role: "user", content: "Dùng công cụ cong để tính 2 + 3." }], 300);
+        const k = await goiMot({ ...cfg, kieu }, k0, mo_hinh, "Trả lời ngắn.", cong, [{ role: "user", content: "Dùng công cụ cong để tính 2 + 3." }], 300);
         const tu = k.blocks.find((b) => b.type === "tool_use");
         out[kieu] = { ok: !!tu && tu.name === "cong", ms: Date.now() - t0, goi_cong_cu: tu ? { ten: tu.name, tham_so: tu.input } : null, vao: k.vao, ra: k.ra };
         await rpc("fn_ai_bd_token", { p_nguoi: q.ma, p_mo_hinh: mo_hinh, p_vao: k.vao, p_ra: k.ra }).catch(() => {});
@@ -966,7 +963,7 @@ Deno.serve(async (req: Request) => {
   return luong(async (gui) => {
     const { ghi, ghiXong } = taoGhi();
     let viec = "", tam: J;
-    const khoaP = layKhoa();
+    const khoaP = layKhoa(cfg.url);
     let triP: Promise<J[]> = Promise.resolve([]);
     if (hd === "chay") {
       const yeuCau = String(body.yeu_cau || "").trim().slice(0, 2000);
@@ -1036,7 +1033,7 @@ Deno.serve(async (req: Request) => {
         ghi("fn_ai_bd_buoc", { p_viec: viec, p: { stt: tam.stt, noi: "may_chu", ten: "tu_tom_tat", nhan: "Tự tổng hợp từ kết quả màn hình (không tốn lượt AI)", trang_thai: "xong", ms: 0 } });
         gui({ t: "buoc", stt: tam.stt, noi: "may_chu", nhan: "Tự tổng hợp từ kết quả màn hình", trang_thai: "xong", ms: 0 });
         tam.msgs.push({ role: "assistant", content: tuTom });
-        await ketThuc({ q, cfg, khoa: "", viec, tam, gui, ghi, ghiXong }, tuTom);
+        await ketThuc({ q, cfg, khoa: [], viec, tam, gui, ghi, ghiXong }, tuTom);
         return;
       }
       gui({ t: "tien_do", pt: tam.pt, pt_toi: tam.pt + 1, buoc: "Nhận kết quả từ màn hình" });
@@ -1045,7 +1042,7 @@ Deno.serve(async (req: Request) => {
     const khoa = await khoaP;
     const ctx: Ctx = { q, cfg, khoa, viec, tam, gui, ghi, ghiXong, token: String(body.token || "") };
     try {
-      if (!khoa) throw new LoiAI("Chưa có khoá FableAI — Quản trị dán khoá ở Cài đặt SIÊU TRÍ TUỆ");
+      if (!khoa.length) throw new LoiAI("Chưa có khoá AI — Quản trị dán khoá ở Cài đặt SIÊU TRÍ TUỆ");
       await chayVong(ctx);
       await ghiXong();
     } catch (e) {

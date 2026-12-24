@@ -16,15 +16,15 @@ async function rpc(fn: string, a: unknown): Promise<any> {   // eslint-disable-l
   return t ? JSON.parse(t) : null;
 }
 const SINH = Date.now();
-let URL_AI = "https://api.fableaiapi.com", KHOA: J[] = [];
-async function napKhoa() { KHOA = (await rpc("fn_ai_khoa_ds", {})) || []; const c = (await rpc("_fn_bcai_ai", {})) || {}; URL_AI = String(c.url || URL_AI).replace(/\/+$/, ""); }
+let KHOA: J[] = [];   // mỗi khoá đi kèm đúng địa chỉ của nó; khoá chính hãng mà địa chỉ không phải anthropic.com thì bỏ
+async function napKhoa() { KHOA = ((await rpc("fn_ai_khoa_ds2", {})) || []).filter((k: J) => k.khoa && /^https:\/\//.test(k.url || "") && (!k.chinh_hang || new URL(k.url).hostname === "api.anthropic.com")); }
 
 // một lời gọi, đọc theo dòng để không bị cắt khi suy nghĩ lâu; đo lúc có chữ đầu tiên
 async function goi(tenKhoa: string, body: J, ms: number, beta = ""): Promise<J> {
-  const k = KHOA.find((x) => x.ten === tenKhoa) || KHOA[0], t0 = Date.now(), giay = () => +((Date.now() - t0) / 1000).toFixed(1);
-  if (!k) return { http: 0, loi: "chưa có khóa" };
+  const k = KHOA.find((x) => x.ten === tenKhoa), t0 = Date.now(), giay = () => +((Date.now() - t0) / 1000).toFixed(1);
+  if (!k) return { http: 0, loi: "chưa có khóa " + tenKhoa };
   try {
-    const r = await fetch(URL_AI + "/v1/messages", { method: "POST", signal: AbortSignal.timeout(ms),
+    const r = await fetch(String(k.url).replace(/\/+$/, "") + "/v1/messages", { method: "POST", signal: AbortSignal.timeout(ms),
       headers: { "Content-Type": "application/json", "x-api-key": k.khoa, "anthropic-version": "2023-06-01", ...(beta ? { "anthropic-beta": beta } : {}) }, body: JSON.stringify({ stream: true, ...body }) });
     const dau: J = {}; r.headers.forEach((v, n) => { if (/server|via|model|request-id|anthropic|x-powered|cf-ray|ratelimit/i.test(n)) dau[n] = v.slice(0, 60); });
     if (!r.ok) return { http: r.status, giay: giay(), loi: che(await r.text()).replace(/\s+/g, " ").slice(0, 400), dau };
@@ -78,7 +78,7 @@ Deno.serve(async (req: Request) => {
     const de: J[] = (await rpc("_fn_ai_do_de", { p_ds: b.ds || null })) || [];
     for (let l = 1; l <= (Number(b.lan) || 1); l++) for (const d of de) for (const c of (b.cau_hinh || []) as J[]) viec.push(async () => {
       const sys = [d.sys, c.them_sys].filter(Boolean).join("\n\n"), body = { ...c.body, ...(sys ? { system: sys } : {}), messages: [{ role: "user", content: d.de }] };
-      let k = await goi(c.khoa, body, hanGoi()); if (k.http === 429 || k.http >= 500 || k.http === 0) { await new Promise((r) => setTimeout(r, 6000)); k = await goi(c.khoa, body, hanGoi()); }
+      let k = await goi(c.khoa, body, hanGoi()); if (k.http === 429 || k.http >= 500 || k.http === 0 || (k.http === 403 && /rate.?limit/i.test(k.loi || ""))) { await new Promise((r) => setTimeout(r, k.http === 403 ? 25000 : 6000)); k = await goi(c.khoa, body, hanGoi()); }
       await luu(lo, c.ten, d.ma, (Number(b.lan_tu) || 0) + l, { khoa: c.khoa, ...c.body }, k);
     });
   }

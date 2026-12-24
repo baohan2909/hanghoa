@@ -9,6 +9,7 @@
 //
 // Tham số: tham_so key 'ai' → suy_nghi: { bat:true, muc:"high", <phần>:{ bat, muc, them } } ; phần: giam_sat · cau_hoi · tro_ly · tu_hoc
 //   muc = output_config.effort (low | medium | high | xhigh | max) · them = số token cộng thêm vào max_tokens cho phần suy nghĩ. Thiếu khóa nào thì dùng mặc định trong mã.
+declare const Deno: { env: { get(k: string): string | undefined } };
 type J = Record<string, any>;   // eslint-disable-line @typescript-eslint/no-explicit-any
 export type Nghi = { muc: string; them: number } | null;
 const MUC = ["low", "medium", "high", "xhigh", "max"];
@@ -20,9 +21,10 @@ export function nghiCua(cfg: J, phan: string, md: { muc: string; them: number })
 }
 // địa chỉ chính hãng không nhận ép công cụ ở Opus 5.5 / 5.6 ⇒ nơi gọi phải nhắc bằng lời thay cho ép
 export const chinhHang = (url: unknown) => /(^|\.)anthropic\.com$/i.test((() => { try { return new URL(String(url)).hostname; } catch { return ""; } })());
-const TAT = { ep: false, muc: false, nghi: false, dem: false };   // cổng không nhận tham số nào thì nhớ trong phiên máy
-export const duocEp = (url: unknown) => !TAT.ep && !chinhHang(url);
-export const demTat = () => TAT.dem;
+type Tat = { ep: boolean; muc: boolean; nghi: boolean; dem: boolean };
+const NHO: Record<string, Tat> = {};   // địa chỉ nào không nhận tham số nào thì nhớ trong phiên máy, riêng cho địa chỉ đó
+const tat = (url: unknown): Tat => (NHO[String(url)] ||= { ep: false, muc: false, nghi: false, dem: false });
+export const duocEp = (url: unknown) => !chinhHang(url) && !tat(String(url).replace(/\/+$/, "")).ep;
 
 export class LoiGoi extends Error { constructor(m: string, public http = 0, public thuLai = false, public cho = 0) { super(m); } }
 const laNghi = (b: J) => b?.type === "thinking" || b?.type === "redacted_thinking";
@@ -74,13 +76,13 @@ function loiCua(s: number, t: string, cho: number): LoiGoi {
   const g = t.replace(/sk-[A-Za-z0-9_-]{8,}/g, "sk-***").replace(/\s+/g, " ").slice(0, 200);
   const nhip = s === 429 || (s === 403 && /rate.?limit/i.test(t));   // FableAI báo quá nhịp bằng 403 kèm rate_limit_error: không phải khoá hỏng
   const giay = Number(/try again in (\d+)/i.exec(t)?.[1] || 0);
-  if (nhip) return new LoiGoi("FableAI đang giới hạn tốc độ, thử lại sau ít giây", 429, true, Math.min(30000, Math.max(cho, giay * 1000 + 1000, 1500)));
-  if (s >= 500) return new LoiGoi("FableAI lỗi máy chủ (" + s + ")", s, true, Math.max(cho, 1500));
-  return new LoiGoi("FableAI " + s + ": " + g, s);
+  if (nhip) return new LoiGoi("Cổng AI đang giới hạn tốc độ, thử lại sau ít giây", 429, true, Math.min(30000, Math.max(cho, giay * 1000 + 1000, 1500)));
+  if (s >= 500) return new LoiGoi("Cổng AI lỗi máy chủ (" + s + ")", s, true, Math.max(cho, 1500));
+  return new LoiGoi("Cổng AI " + s + ": " + g, s);
 }
 // body: { model, max_tokens (chưa cộng phần suy nghĩ), system, messages, tools?, tool_choice? }
 export async function goiMessages(o: { url: string; khoa: string; body: J; nghi: Nghi; ms: number }): Promise<KqGoi> {
-  const { nghi } = o; let b: J = { ...o.body };
+  const { nghi } = o, TAT = tat(o.url.replace(/\/+$/, "")); let b: J = { ...o.body };
   if (nghi) { b.max_tokens = b.max_tokens + nghi.them; if (!TAT.nghi) b.thinking = { type: "adaptive" }; if (!TAT.muc) b.output_config = { effort: nghi.muc }; }
   if (b.tool_choice && ["any", "tool"].includes(b.tool_choice.type) && !duocEp(o.url)) delete b.tool_choice;
   if (TAT.dem) b = thanBoDem(b);
@@ -100,11 +102,12 @@ export async function goiMessages(o: { url: string; khoa: string; body: J; nghi:
       }
     } catch (e) {
       if (e instanceof LoiGoi) throw e;
-      throw new LoiGoi("Không kết nối được FableAI: " + String((e as Error)?.message || e).slice(0, 120), 0, true, 1500);
+      throw new LoiGoi("Không kết nối được cổng AI: " + String((e as Error)?.message || e).slice(0, 120), 0, true, 1500);
     }
     const t = await r.text();
     if (r.status !== 400) throw loiCua(r.status, t, Math.min(30000, Number(r.headers.get("retry-after") || 0) * 1000));
     console.error("AI 400, lùi:", t.replace(/\s+/g, " ").slice(0, 200));
+    if (/credit balance|billing/i.test(t)) throw loiCua(400, t, 0);   // hết tiền: để nơi gọi sang khoá kế
     if (b.tool_choice && /tool_choice/i.test(t)) { TAT.ep = true; delete b.tool_choice; continue; }
     if (b.output_config && /output_config|effort/i.test(t) && !/thinking\.type/i.test(t)) { TAT.muc = true; delete b.output_config; continue; }
     if (b.thinking && /thinking\.type|adaptive|budget/i.test(t)) { TAT.nghi = true; delete b.thinking; b.messages = boKhoiNghi(b.messages); continue; }
@@ -114,4 +117,42 @@ export async function goiMessages(o: { url: string; khoa: string; body: J; nghi:
     throw loiCua(400, t, 0);
   }
   throw new LoiGoi("Cổng AI không nhận lời gọi", 400);
+}
+
+// ---------- khoá AI: mỗi khoá đi kèm ĐÚNG địa chỉ của nó (fn_ai_khoa_ds2); khoá chính hãng tuyệt đối không gửi tới cổng trung gian ----------
+export type Khoa = { ten: string; khoa: string; url: string; chinh_hang: boolean; dung_mh: string[] | null };
+type Rpc = (fn: string, b: unknown) => Promise<any>;   // eslint-disable-line @typescript-eslint/no-explicit-any
+const GOC = "https://api.fableaiapi.com";
+export async function dsKhoa(rpc: Rpc, urlChung: unknown): Promise<Khoa[]> {
+  try {
+    const d = await rpc("fn_ai_khoa_ds2", {});
+    if (Array.isArray(d)) {
+      const ds = d.map((k: J) => ({ ten: String(k.ten || ""), khoa: String(k.khoa || ""), url: String(k.url || urlChung || GOC), chinh_hang: !!k.chinh_hang, dung_mh: Array.isArray(k.dung_mh) && k.dung_mh.length ? k.dung_mh : null, tot: k.tot !== false }))
+        .filter((k) => k.khoa.length >= 20 && (!k.chinh_hang || chinhHang(k.url)));   // khoá chính hãng mà địa chỉ không phải anthropic.com thì bỏ, không gọi
+      const tot = ds.filter((k) => k.tot); if (ds.length) return tot.length ? tot : ds;
+    }
+  } catch { /* máy chủ chưa có fn_ai_khoa_ds2: dùng đường cũ */ }
+  const k = Deno.env.get("AI_FABLE_KEY") || await rpc("fn_ai_khoa", {}).catch(() => "");   // đường cũ chỉ trả khoá của cổng trung gian
+  return typeof k === "string" && k ? [{ ten: "", khoa: k, url: String(urlChung || GOC), chinh_hang: false, dung_mh: null }] : [];
+}
+const duocMh = (k: Khoa, mh: string) => !k.dung_mh || k.dung_mh.includes(mh);
+export const moHinhCua = (k: Khoa, mh: string) => (duocMh(k, mh) ? mh : k.dung_mh![0]);
+// gọi lần lượt từng khoá: lỗi tạm thì thử lại, rồi mô hình dự phòng (nếu khoá cho phép), rồi khoá kế; khoá hỏng hoặc hết tiền thì báo máy chủ và sang khoá kế
+export async function quaKhoa<T>(rpc: Rpc, ds: Khoa[], cfg: J, mo_hinh: string, han: number, goi: (k: Khoa, mh: string) => Promise<T>): Promise<T> {
+  const t0 = Date.now(), phu = String(cfg.mo_hinh_du_phong || ""); let loi: unknown = new LoiGoi("Chưa có khoá AI", 401);
+  for (const k of [...ds]) {
+    const mh = moHinhCua(k, mo_hinh), ke = [mh, mh, ...(phu && phu !== mh && duocMh(k, phu) ? [phu] : [])];
+    for (let i = 0; i < ke.length; i++) {
+      if (Date.now() - t0 > han) throw loi;
+      try { return await goi(k, ke[i]); } catch (e) {
+        loi = e; const x = e as LoiGoi, m = String(x?.message || "");
+        const hong = x.http === 401 || x.http === 402 || (x.http === 403 && !/not allowed/i.test(m)) || (x.http === 400 && /credit balance|billing/i.test(m));   // chính hãng báo hết tiền bằng lỗi 400
+        if (hong) { if (k.ten) await rpc("fn_ai_khoa_bao", { p_ten: k.ten, p_ok: false, p_loi: m.slice(0, 180) }).catch(() => {}); if (ds.length > 1) ds.splice(ds.indexOf(k), 1); break; }
+        if (x.http === 403 || x.http === 404) break;   // khoá này không mở mô hình đó
+        if (!x.thuLai) throw e;                        // lỗi do nội dung gửi đi: đổi khoá cũng vậy
+        if (i < ke.length - 1) await new Promise((r) => setTimeout(r, Math.max(1500, x.cho || 0)));
+      }
+    }
+  }
+  throw loi;
 }
