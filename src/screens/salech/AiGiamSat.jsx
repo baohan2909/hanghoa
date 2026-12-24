@@ -89,13 +89,16 @@ export default function AiGiamSat({ user, baoToast, lan }) {
     const truoc = bc?.id || 0;
     const { data, error } = await sb.rpc('fn_sgs_chay', { p_token: user.token, p_kieu: 'SANG', p_thu: true });
     if (error) { setDangChay(false); baoToast?.('Chưa chạy được: ' + thongBao(error)); return; }
-    baoToast?.(`Đang phân tích ${data?.tin_hieu ?? ''} tín hiệu — kết quả hiện trong 1–3 phút`);
-    for (let i = 0; i < 24; i++) {
+    void data;
+    baoToast?.('Đã gửi yêu cầu phân tích — kết quả hiện trong 1–3 phút');
+    let xong = false;
+    for (let i = 0; i < 24 && !xong; i++) {
       await new Promise((r) => setTimeout(r, 10000));
       const x = await tai();
-      if ((x?.bao_cao?.id || 0) > truoc && x?.bao_cao?.thu) break;
+      xong = (x?.bao_cao?.id || 0) > truoc && !!x?.bao_cao?.thu;
     }
     setDangChay(false);
+    baoToast?.(xong ? 'Đã có kết quả phân tích mới' : 'Chưa có kết quả sau 4 phút — bấm Làm mới để xem lại');
   };
 
   if (loi && !d) return <div className="odn-bao do"><IcAlert /> Không tải được: {loi} <button onClick={() => setLanTai((x) => x + 1)}>Thử lại</button></div>;

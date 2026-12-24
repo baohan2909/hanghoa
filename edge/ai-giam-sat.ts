@@ -328,6 +328,20 @@ async function xuLy(id: number, khoaNoiBo: string) {
   await rpc("_fn_sgs_bao_ket", { p_id: id, p_kq: { noi_dung: html, mo_hinh: kq.mo_hinh, vao: kq.vao, ra: kq.ra, ms: Date.now() - t0, gui_tg: gui, loi: loiAi, ...(sang ? { chuoi: bao.chuoi || [] } : {}) } });
 }
 
+// "Phân tích ngay" từ app: lệnh quét nặng (10–20 giây) vượt giới hạn thời gian của một lần gọi từ app,
+// nên app chỉ gửi yêu cầu; hàm này chạy quét bằng kết nối thẳng tới cơ sở dữ liệu (SUPABASE_DB_URL, không giới hạn 3–8 giây).
+async function chayQuet(kieu: string, thu: boolean, nguoi: string) {
+  const url = Deno.env.get("SUPABASE_DB_URL");
+  if (!url) throw new Error("Thiếu SUPABASE_DB_URL");
+  // index.ts triển khai nạp sẵn npm:postgres vào globalThis.__postgres (mô-đun từ xa không tự nạp npm)
+  const postgres = (globalThis as J).__postgres || (await import("npm:" + "postgres@3.4.4")).default;
+  const sql = postgres(url, { max: 1, prepare: false, idle_timeout: 5, connect_timeout: 20 });
+  try {
+    const r = await sql`select chiahang.fn_sgs_nhip(${kieu}, ${thu}, ${nguoi}) as kq`;
+    return r[0]?.kq;
+  } finally { await sql.end({ timeout: 5 }).catch(() => {}); }
+}
+
 // ---------------------------------------------------------------------------
 Deno.serve(async (req) => {
   if (req.method !== "POST") return tra({ ok: false }, 405);
@@ -344,6 +358,18 @@ Deno.serve(async (req) => {
       const png = await sangPng(svgCua(Number(body.ve), body.d || {}, body.chuoi || [], body.cfg || {}));
       return new Response(png as unknown as BodyInit, { headers: { "Content-Type": "image/png" } });
     } catch (e) { return tra({ ok: false, loi: String((e as Error)?.message || e).slice(0, 300) }, 500); }
+  }
+
+  // chạy quét theo yêu cầu (nút "Phân tích ngay")
+  if (body.chay) {
+    const kieu = body.chay === "GIO" ? "GIO" : "SANG";
+    const viecQ = chayQuet(kieu, body.thu !== false, String(body.nguoi || "app").slice(0, 80))
+      .then((kq) => console.log("sgs chay", kieu, JSON.stringify(kq)))
+      .catch((e) => console.error("sgs chay loi", String((e as Error)?.message || e).slice(0, 300)));
+    // deno-lint-ignore no-explicit-any
+    const er0 = (globalThis as any).EdgeRuntime;
+    if (er0?.waitUntil) er0.waitUntil(viecQ); else await viecQ;
+    return tra({ ok: true, chay: kieu }, 202);
   }
 
   const id = Number(body.bao_id);
