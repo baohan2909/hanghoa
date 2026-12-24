@@ -173,7 +173,7 @@ function NhanSu({ d, doiNgay }) {
   return (
     <section id="nchs-ns" className={it ? 'nchs-ns3' : 'nchs-2'}>
       <Khung ten="Ai làm trong ngày" y={y} giup="Doanh thu ước tính của một người là doanh thu từng khung giờ chia theo giờ có mặt, vì đơn hàng không ghi người bán. Số này chỉ để tham khảo, không dùng để đánh giá thành tích.">
-        {d.co_ns ? <BangNs d={d} gon={it} /> : <p className="nchs-khong">Đang chờ dữ liệu từng người. Tổng giờ công đã duyệt: {so1(t.gio)} giờ, {fmt(t.nv)} người.</p>}
+        {d.xem_ten === false && d.ns_cv?.length > 0 ? <BangCv d={d} /> : d.co_ns ? <BangNs d={d} gon={it} /> : <p className="nchs-khong">Đang chờ dữ liệu từng người. Tổng giờ công đã duyệt: {so1(t.gio)} giờ, {fmt(t.nv)} người.</p>}
       </Khung>
       <div className="nchs-cot">
         <Khung gap="hs-gio" ten="Doanh thu mỗi giờ công" y={hep && ty ? `${tienChu(t.dt_gio)}, ${ss(ty)} bình thường của chính cửa hàng (${tienChu(th.dt_gio)}).` : null} giup={"Lấy doanh thu của cửa hàng cộng đội sale đứng tại đó, chia cho tổng giờ công, vì người của đội cũng chấm công tại cửa hàng. Ngày có đội sale chỉ so với ngày có đội sale, ngày không có chỉ so với ngày không có." + ghiUoc(congNgay(d.ngay, -28))}>
@@ -185,6 +185,16 @@ function NhanSu({ d, doiNgay }) {
         <DoiChung d={d} dc={dc} doiNgay={doiNgay} />
       </div>
     </section>);
+}
+
+// tài khoản không được xem tên nhân viên: máy chủ chỉ trả số người theo chức vụ
+function BangCv({ d }) {
+  return (
+    <table className="nchs-bang">
+      <thead><tr><th className="trai">Chức vụ</th><th>Số người</th><th>Giờ công</th></tr></thead>
+      <tbody>{d.ns_cv.map((x) => <tr key={(x.d || '') + x.cv}><td className="trai">{chucVu(x.cv)}{x.d ? <small>{tenDoi(x.d)}</small> : null}</td><td>{fmt(x.so)}</td><td><b>{so1(x.g)}</b></td></tr>)}</tbody>
+      <tfoot><tr className="tong"><td className="trai">Tổng</td><td>{fmt(d.tong.nv)}</td><td>{so1(d.tong.gio)}</td></tr></tfoot>
+    </table>);
 }
 
 function BangNs({ d, gon }) {
