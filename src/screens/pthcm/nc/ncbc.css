@@ -22,7 +22,7 @@
 .ncbc-so { display: flex; flex-direction: column; min-width: 0; }
 .ncbc-so > span { font: 500 13px/1.35 var(--font-body); color: #4F5B6B; }
 .ncbc-so > b { font: 700 28px/1.2 var(--font-body); letter-spacing: -.6px; white-space: nowrap; } .ncbc-so > b i { font: 500 13px var(--font-body); color: #4F5B6B; letter-spacing: 0; margin-left: 4px; }
-.ncbc-so small { font: 400 12.5px/1.45 var(--font-body); color: #4F5B6B; }
+.ncbc-so small { font: 400 12.5px/1.45 var(--font-body); color: #4F5B6B; } .ncbc-so small .ncbc-ghi { display: block; margin-top: 3px; font: 400 12.5px/1.45 var(--font-body); }
 .ncbc-to em { font-style: normal; } .ncbc-to em.tang, .ncbc-to em.giam, .ncbc-to em.xam { font-weight: 700; } .ncbc .tang { color: #1B7A4B; } .ncbc .giam { color: #B4232A; } .ncbc .xam { color: #4F5B6B; }
 .ncbc-cotso { display: flex; flex-direction: column; gap: 14px; } .ncbc-cotso .ncbc-so { border-top: 1px solid #AEB7C1; padding-top: 7px; }
 .ncbc-dai { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); border-top: 1px solid #AEB7C1; border-bottom: 1px solid #AEB7C1; margin: 4px 0; overflow: hidden; }

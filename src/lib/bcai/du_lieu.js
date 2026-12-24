@@ -108,6 +108,13 @@ const TY_SO = /^(dt_gio|don_gio|gtd|spd|gia)|_pt$|ty_le/;   // tỷ số: không
 const TRUNG = /^(gio|nv)(_doi|_quay|_duyet|_moc)?$/;
 // khoá chỉ số trong mốc ứng với đường dẫn của kỳ ('tb.bh.dt' → 'bh_dt')
 const SANG_MOC = { 'bh.dt': 'bh_dt', 'nv_.dt': 'nv_dt', 'chinh.dt': 'chinh_dt', 'sale.dt': 'sale_dt', 'chinh.sl': 'chinh_sl', 'sale.sl': 'sale_sl' };
+// phần doanh thu bị loại khỏi 'mỗi giờ công' vì không có giờ công đi kèm → ghi ngay cạnh số để người đọc không cộng nhầm
+function ghiSo(dh, khoa) {
+  const t = dh.tong || {}, ky = n0(dh.n) > 1 ? ' trong cả kỳ' : '';
+  if (khoa === 'dt_gio_quay' && n0(t.dt_quay_bo) > 0) return `không gồm ${tien(t.dt_quay_bo)}${ky} ở ${n0(t.so_ch_quay_bo) ? so(t.so_ch_quay_bo) + ' ' : ''}cửa hàng không có nhân viên cửa hàng chấm công`;
+  if (khoa === 'dt_gio_doi' && n0(t.dt_doi_bo) > 0) return `không gồm ${tien(t.dt_doi_bo)}${ky} của đội sale chưa có giờ công`;
+  return '';
+}
 // Đọc 1 ô số cho thẻ số: { ten, so, dv, v, moc:{ten, v, pt, nguoc}, them? } — null nếu gói không có số đó
 export function oSo(goi, o) {
   const d = typeof o === 'string' ? { d: o } : o || {};
@@ -135,7 +142,7 @@ export function oSo(goi, o) {
     if (m && coSo(m[km])) { mocV = m[km]; mocTen = tenMoc(dh, d.moc || 'cung_thu', true); }
   }
   const ten = d.ten || (f.ten + (p[0] === 'tb' && nhieuNgay && !TY_SO.test(khoa) ? ' mỗi ngày' : ''));
-  return { ten, so: f.so, dv: f.dv, chu: f.chu, v: Number(v), khoa, moc: mocV != null ? { ten: mocTen, v: mocV, pt: ptLech(v, mocV), nguoc: f.nguoc, trung: TRUNG.test(khoa), chu: dinhDang(khoa, mocV).chu } : null };
+  return { ten, so: f.so, dv: f.dv, chu: f.chu, v: Number(v), khoa, ghi: p[0] === 'tb' || p[0] === 'tong' ? ghiSo(dh, khoa) : '', moc: mocV != null ? { ten: mocTen, v: mocV, pt: ptLech(v, mocV), nguoc: f.nguoc, trung: TRUNG.test(khoa), chu: dinhDang(khoa, mocV).chu } : null };
 }
 
 // 4–5 số trang đầu theo kiểu báo cáo: lấy số AI chọn (khối 'so' đầu tiên) rồi bù cho đủ từ bộ mặc định

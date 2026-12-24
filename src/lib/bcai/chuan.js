@@ -6,7 +6,7 @@ import { coDuLieu, LOAI_BD } from './ve.js';
 
 export const KIEU_BC = Object.keys(TEN_KIEU);
 const LOAI_BANG = ['ch', 'ch_xep', 'sp_chinh', 'sp_sale', 'ns'];
-export const COT_BANG = ['ten', 'xep', 'diem', 'dt', 'dt_doi', 'dt_diem', 'dt_onl', 'doi', 'dt_moc', 'lech', 'lech_pt', 'dt_truoc', 'dt_tb7', 'dt_t11', 'don', 'sl', 'gtd', 'spd', 'gio', 'gio_moc', 'gio_xua', 'gio_lech', 'nv', 'nv_moc', 'dt_gio', 'dt_gio_moc', 'bh_pt', 'sale_pt', 'sale_sl_pt', 'het', 'phien', 'mua', 'ly_do', 'sp14'];
+export const COT_BANG = ['ten', 'xep', 'dt', 'dt_doi', 'dt_diem', 'dt_onl', 'doi', 'dt_moc', 'lech', 'lech_pt', 'dt_truoc', 'dt_tb7', 'dt_t11', 'don', 'sl', 'gtd', 'spd', 'gio', 'gio_moc', 'gio_xua', 'gio_lech', 'nv', 'nv_moc', 'dt_gio', 'dt_gio_moc', 'bh_pt', 'sale_pt', 'sale_sl_pt', 'het', 'phien', 'mua', 'ly_do', 'sp14'];
 const COT_DOI = { cua_hang: 'ten', doanh_thu: 'dt', gio_cong: 'gio', nhan_su: 'nv', xep_loai: 'xep', hieu_suat: 'dt_gio', chenh_lech: 'lech', ma: 'ten' };
 
 // ký tự phông Be Vietnam Pro không có (mũi tên, dấu so sánh…) → chữ tương đương; bỏ thẻ HTML, tiêu đề markdown, emoji
@@ -51,6 +51,7 @@ function gomKhoa(b0, canh) {
 }
 // 'Doanh thu cửa hàng (triệu mỗi ngày)' → đơn vị đã in cạnh số, không nhắc lại trong tên
 const tenSo = (t, nhieu) => { const s = sach(t, { toi: 80, dam: false }), g = s.replace(/\s*\((?=[^()]*(?:triệu|nghìn|tỷ|đồng|giờ|đơn|%|lượt|người))[^()]*\)\s*$/i, ''); return (g && g !== s ? g + (nhieu && /mỗi ngày/i.test(s) && !/mỗi ngày/i.test(g) ? ' mỗi ngày' : '') : s) || undefined; };
+const DIEM = /\.diem$/;   // điểm chấm chỉ để xếp nhóm, không đưa ra báo cáo
 const kiemOk = (v, toi) => { const s = sach(v, { toi }); return s.replace(/\*/g, '').split(/\s+/).length >= 4 ? s : ''; };   // 'cao', 'vừa'… không phải cách kiểm chứng
 const boCham = (s) => s.replace(/[.\s]+$/, '');
 const loaiY = (v) => (/gia|thuyet|hypo|phong|doan/i.test(String(v || '')) ? 'gia_thuyet' : 'can_cu');
@@ -74,7 +75,7 @@ function khoi1(k, goi, canh) {
     case 'van': { const chu = sach(k.chu ?? k.noi_dung); return chu ? { k: 'van', chu } : null; }
     case 'y': { const ds = mang(k.ds ?? k.y).map(y1).filter(Boolean).slice(0, 8); return ds.length ? { k: 'y', ds } : null; }
     case 'so': {
-      const ds = mang(k.ds).map((o) => (typeof o === 'string' ? { d: o } : o)).filter((o) => o?.d);
+      const ds = mang(k.ds).map((o) => (typeof o === 'string' ? { d: o } : o)).filter((o) => o?.d && !DIEM.test(o.d));
       const co = ds.filter((o) => oSo(goi, o)).slice(0, 6);
       if (co.length < ds.length) canh.push('Thẻ số không có trong gói: ' + ds.filter((o) => !oSo(goi, o)).map((o) => o.d).join(', '));
       return co.length ? { k: 'so', ds: co.map((o) => ({ d: String(o.d), ten: tenSo(o.ten, n0(goiDh(goi).n) > 1), moc: o.moc })) } : null;
@@ -136,7 +137,7 @@ export function chuan(bao_cao, goi) {
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = { phan: [{ tieu_de: 'Nội dung', khoi: [b] }] }; } }
   const canh = [], dh = goiDh(goi), daVe = new Set(), nhieu = n0(dh.n) > 1;
   b = gomKhoa(Array.isArray(b) ? { phan: b } : b && typeof b === 'object' ? b : {}, canh);
-  const so_dau = mang(b.so_dau).map((o) => (typeof o === 'string' ? { d: o } : o)).filter((o) => o?.d && oSo(goi, o)).map((o) => ({ d: String(o.d), ten: tenSo(o.ten, nhieu), moc: o.moc })).slice(0, 5);
+  const so_dau = mang(b.so_dau).map((o) => (typeof o === 'string' ? { d: o } : o)).filter((o) => o?.d && !DIEM.test(o.d) && oSo(goi, o)).map((o) => ({ d: String(o.d), ten: tenSo(o.ten, nhieu), moc: o.moc })).slice(0, 5);
   const khoaSo = (o) => String(o.d).replace(/^dh\./, '').replace(/^tong\./, 'tb.'), daIn = new Set(so_dau.length >= 3 ? so_dau.map(khoaSo) : []);
   const phan = mang(b.phan).map((p, i) => {
     if (typeof p === 'string') p = { tieu_de: '', khoi: [p] };

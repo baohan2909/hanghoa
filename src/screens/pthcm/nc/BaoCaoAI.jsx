@@ -62,7 +62,7 @@ function So({ x }) {
     <div className="ncbc-so">
       <span>{x.ten}</span>
       <b>{x.so}<i>{x.dv === '%' ? '%' : DV[x.dv] || x.dv}</i></b>
-      {x.moc && <small><em className={mauLech(x.moc.pt, x.moc.nguoc, x.moc.trung)}>{chuPt(x.moc.pt)}</em> so với {x.moc.ten}, {x.moc.chu}</small>}
+      {x.moc && <small><em className={mauLech(x.moc.pt, x.moc.nguoc, x.moc.trung)}>{chuPt(x.moc.pt)}</em> so với {x.moc.ten}, {x.moc.chu}{x.ghi ? <span className="ncbc-ghi">{x.ghi}</span> : null}</small>}
     </div>);
 }
 const Nhan = ({ loai, tin }) => <span className={'ncbc-nhan ' + loai}><i aria-hidden="true" />{TEN_LOAI[loai]}{tin ? <small>{TEN_TIN[tin]}</small> : null}</span>;
@@ -70,7 +70,7 @@ const LOP_XEP = { tot: 'tang', bao_dong: 'giam', thuong: 'xam' };
 
 /* ---------- bảng ---------- */
 const COT = {
-  xep: ['Xếp loại', 't', (c) => <span className={'ncbc-xep ' + LOP_XEP[c.xep]}>{TEN_XEP[c.xep] || '—'}</span>], diem: ['Điểm', 'g', (c) => so(c.diem)], doi: ['Đội sale', 't', (c) => c.doi || '—'],
+  xep: ['Xếp loại', 't', (c) => <span className={'ncbc-xep ' + LOP_XEP[c.xep]}>{TEN_XEP[c.xep] || '—'}</span>], doi: ['Đội sale', 't', (c) => c.doi || '—'],
   dt: ['Doanh thu, triệu', 'p', (c) => soCd(n0(c.dt) / 1e6)], dt_doi: ['Đội sale, triệu', 'p', (c) => (n0(c.dt_doi) > 0 ? soCd(c.dt_doi / 1e6) : '—')], dt_onl: ['TikTok cửa hàng, triệu', 'p', (c) => (n0(c.dt_onl) > 0 ? soCd(c.dt_onl / 1e6) : '—')], dt_diem: ['Cửa hàng và đội sale, triệu', 'p', (c) => soCd((c.dt_diem ?? n0(c.dt) + n0(c.dt_doi)) / 1e6)],
   dt_moc: ['Trung bình cùng thứ, triệu', 'p', (c) => soCd(n0(c.dt_moc) / 1e6)], dt_truoc: ['Kỳ trước, triệu', 'p', (c) => soCd(n0(c.dt_truoc) / 1e6)], dt_tb7: ['Trung bình 7 ngày, triệu', 'p', (c) => soCd(n0(c.dt_tb7) / 1e6)], dt_t11: ['Trung bình tháng 11, triệu', 'p', (c) => soCd(n0(c.dt_t11) / 1e6)],
   lech: ['Chênh lệch, triệu', 'p', (c) => <em className={mauLech(c.dt - c.dt_moc)}>{dauSo(n0(c.dt) - n0(c.dt_moc), (v) => soCd(v / 1e6))}</em>], lech_pt: ['So với trung bình', 'g', (c) => { const v = ptLech(c.dt, c.dt_moc); return <em className={mauLech(v)}>{chuPt(v)}</em>; }],
