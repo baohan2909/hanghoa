@@ -122,11 +122,11 @@ function TangGiam({ d, mo, moCh }) {
   if (!mocT) return null;
   const mV = Math.max(1, ...vs.map((x) => Math.abs(x.chinh - x.chinh_moc))) * 1.05, giam = (b.giam || []).slice(0, 7), tang = (b.tang || []).slice(0, 7);
   const mM = Math.max(1, ...giam.map((x) => Math.abs(x.lech)), ...tang.map((x) => x.lech));
-  const nho = Math.abs(lt) < 0.03 * mocT, mn = d.n > 1 ? ' mỗi ngày' : '', cOn = on ? `${on.so_ch} cửa hàng chỉ bán hàng chính ${pOn >= 0 ? 'tăng' : 'giảm'} ${fmt(Math.abs(pOn), Math.abs(pOn) < 10 ? 1 : 0)}%` : '', cSa = sa && sa.chinh < sa.chinh_moc ? `${sa.so_ch} cửa hàng đã chuyển sang bán sale giảm ${tr(sa.chinh_moc - sa.chinh)} triệu` : '';
+  const nho = Math.abs(lt) < 0.03 * mocT, mn = d.n > 1 ? ' mỗi ngày' : '', cOn = on ? `${on.so_ch} cửa hàng chỉ bán hàng chính ${pOn >= 0 ? 'tăng' : 'giảm'} ${fmt(Math.abs(pOn), Math.abs(pOn) < 10 ? 1 : 0)}%` : '', cSa = sa && sa.chinh < sa.chinh_moc ? `${sa.so_ch} cửa hàng có bán sale giảm ${tr(sa.chinh_moc - sa.chinh)} triệu` : '';
   const y = `${nho ? 'Hàng chính gần như giữ nguyên' : `Hàng chính ${lt < 0 ? 'giảm' : 'tăng'} ${tr(Math.abs(lt))} triệu${mn}`}${!motCh && (cSa || cOn) ? ': ' + [cSa, cOn].filter(Boolean).join(', ') : ''}.`;
   return (
     <Khung ten={<>Hàng chính tăng giảm do đâu<Chac loai="chac" /></>} y={y}
-      giup={`So với ${d.moc.ten}. Cửa hàng chỉ bán hàng chính là cửa hàng không bán sale và không có đội sale trong suốt thời gian so sánh. Mã giảm ở nhóm này mới là mã bán chậm lại thật; còn ở cửa hàng đã chuyển sang bán sale, hàng chính giảm vì hàng sale đã thay chỗ.${UT(d.moc.uoc_tinh)}`}>
+      giup={`So với ${d.moc.ten}. Cửa hàng chỉ bán hàng chính là cửa hàng không bán sale và không có đội sale trong suốt thời gian so sánh. Mã giảm ở nhóm này mới là mã bán chậm lại thật; còn ở cửa hàng có bán sale, hàng chính giảm vì hàng sale đã thay chỗ.${UT(d.moc.uoc_tinh)}`}>
       <div className={'nchg-3c' + (motCh ? ' hai' : '')}>
         {!motCh && (
           <div><h3>Theo loại cửa hàng</h3>
@@ -178,24 +178,36 @@ function TheoGio({ b, n }) {
     </Khung>);
 }
 
-// ===== 2A. Chuyển sang bán sale: được gì, mất gì =====
+// ===== 2A. Bán sale: được gì, mất gì — tách cửa hàng chuyển hẳn và cửa hàng vừa bán hàng chính vừa bán sale =====
+const themBot = (s) => `${s.rong >= 0 ? 'thêm' : 'giảm'} ${tr(Math.abs(s.rong))} triệu mỗi ngày (${dau(s.rong_pt, fmt(Math.abs(s.rong_pt)))}%)`;
+const soNgayCo = (s) => (n0(s.ngay_nhieu) <= 10 ? `mới có ${s.ngay_it === s.ngay_nhieu ? s.ngay_it : s.ngay_it + '–' + s.ngay_nhieu} ngày số liệu` : '');
 function SaleTacDong({ c }) {
-  const s = c?.sale_tac_dong?.nhom?.sach; if (!s) return null;
-  const m = Math.max(s.ky_vong, s.sau), ho = (ten, ds, t) => (
-    <div className="nchg-chong lon"><span>{ten}</span><div><div style={{ width: (100 * t) / m + '%' }}>{ds.map(([tn, v, mau]) => (v / m > 0.004 ? <i key={tn} style={{ flexGrow: v, background: mau }} title={`${tn}: ${tr(v)} triệu mỗi ngày`}>{v / m > 0.16 ? `${tn} ${tr(v)}` : ''}</i> : null))}</div></div><b>{tr(t)} tr</b></div>);
-  return (
-    <Khung ten={<>Chuyển sang bán sale: được gì, mất gì<Chac loai="tuong_quan" /></>}
-      y={`${s.so_ch} cửa hàng bán ${s.rong >= 0 ? 'thêm' : 'ít đi'} ${tr(Math.abs(s.rong))} triệu mỗi ngày (${dau(s.rong_pt, fmt(Math.abs(s.rong_pt)))}%); hàng sale thay ${s.chinh_sau < 0.2 * s.chinh_ky_vong ? 'gần hết' : 'một phần'} hàng chính.`}
-      giup={`Chỉ tính cửa hàng chuyển sang bán sale mà không có đội sale đứng. Nếu không chuyển: lấy doanh thu 28 ngày trước đó, điều chỉnh theo mức tăng giảm của ${s.so_doi_chung} cửa hàng chỉ bán hàng chính trong cùng những ngày này. Chưa có số lãi nên chưa kết luận lời hay lỗ.${UT(s.uoc_tinh)}`}>
+  const N = c?.sale_tac_dong?.nhom || {}, H = N.han, V = N.ch_cs, s0 = H || V; if (!s0) return null;
+  const m = Math.max(...[H, V].filter(Boolean).flatMap((s) => [s.ky_vong, s.sau]));
+  const ho = (ten, ds, t) => (
+    <div className="nchg-chong lon gon"><span>{ten}</span><div><div style={{ width: (100 * t) / m + '%' }}>{ds.map(([tn, v, mau]) => (v / m > 0.006 ? <i key={tn} style={{ flexGrow: v, background: mau }} title={`${tn}: ${tr(v)} triệu mỗi ngày`}>{v / m > 0.3 ? `${tn} ${tr(v)}` : ''}</i> : null))}</div></div><b>{tr(t)} tr</b></div>);
+  const khoi = (s, ten, khong) => (
+    <div>
+      <h3>{ten}<small>{fmt(s.so_ch)} cửa hàng, {s.so_ch_tang === s.so_ch ? 'cả ' + s.so_ch + ' đều tăng' : `${fmt(s.so_ch_tang)} nơi tăng`}{soNgayCo(s) ? ' · ' + soNgayCo(s) : ''}</small></h3>
       <div className="nchg-chong-ds">
-        {ho('Nếu không chuyển (ước tính)', [['Hàng chính', s.chinh_ky_vong, MAU.tealDam], ['Hàng sale', Math.max(0, s.ky_vong - s.chinh_ky_vong), MAU.teal]], s.ky_vong)}
-        {ho('Thực tế đang bán', [['Hàng chính', s.chinh_sau, MAU.tealDam], ['Hàng sale', s.sale_sau, MAU.teal]], s.sau)}
+        {ho(khong, [['Hàng chính', s.chinh_ky_vong, MAU.tealDam], ['Hàng sale', Math.max(0, s.ky_vong - s.chinh_ky_vong), MAU.teal]], s.ky_vong)}
+        {ho('Đang bán', [['Hàng chính', s.chinh_sau, MAU.tealDam], ['Hàng sale', s.sale_sau, MAU.teal]], s.sau)}
       </div>
       <dl className="nchg-3so">
+        <div><dt>Doanh thu mỗi ngày</dt><dd className={s.rong >= 0 ? 'tang' : 'giam'}>{dau(s.rong_pt, fmt(Math.abs(s.rong_pt)))}%</dd></div>
         <div><dt>Số đơn mỗi ngày</dt><dd>{fmt(s.don_ky_vong)} <i>→</i> {fmt(s.don_sau)}</dd></div>
-        <div><dt>Giá trị mỗi đơn</dt><dd>{k1(s.gtd_truoc)} <i>→</i> {k1(s.gtd_sau)}</dd></div>
-        <div><dt>Cứ bán 100 nghìn hàng sale, hàng chính giảm</dt><dd>{fmt(s.mat_tren_dong_sale * 100)} nghìn</dd></div>
+        <div><dt>Hàng chính mỗi ngày</dt><dd>{tr(s.chinh_ky_vong)} <i>→</i> {tr(s.chinh_sau)} tr</dd></div>
       </dl>
+    </div>);
+  return (
+    <Khung ten={<>Bán sale: được gì, mất gì<Chac loai="tuong_quan" /></>}
+      y={[H && `${H.so_ch} cửa hàng chuyển hẳn sang bán sale ${themBot(H)}`, V && `${V.so_ch} cửa hàng vừa bán hàng chính vừa bán sale ${H && V.rong >= 0 && V.rong_pt < H.rong_pt / 2 ? 'chỉ ' : ''}${themBot(V)}${soNgayCo(V) ? ', ' + soNgayCo(V) : ''}`].filter(Boolean).join('; ') + '.'}
+      giup={`Chỉ tính cửa hàng không có đội sale đứng. Mức "nếu không bán sale" lấy doanh thu 28 ngày trước đó, điều chỉnh theo mức tăng giảm của ${s0.so_doi_chung} cửa hàng chỉ bán hàng chính trong cùng những ngày này. Chưa có số lãi nên chưa kết luận lời hay lỗ.${UT(s0.uoc_tinh)}`}>
+      <div className={H && V ? 'nchg-2c rong' : undefined}>
+        {H && khoi(H, 'Chuyển hẳn sang bán sale', 'Nếu không chuyển')}
+        {V && khoi(V, 'Vừa bán hàng chính vừa bán sale', 'Nếu không bán sale')}
+      </div>
+      <div className="nchg-cg"><span><i style={{ background: MAU.tealDam }} />Hàng chính</span><span><i style={{ background: MAU.teal }} />Hàng sale</span></div>
     </Khung>);
 }
 
@@ -207,12 +219,12 @@ function SaleCuaHang({ c, moCh, motCh }) {
   const Th = ({ k, lop, children }) => <th className={lop} aria-sort={sx[0] === k ? (sx[1] > 0 ? 'ascending' : 'descending') : undefined}><button type="button" onClick={() => setSx(sx[0] === k ? [k, -sx[1]] : [k, k === 'ten' || k === 'tu' ? 1 : -1])}>{children}{sx[0] === k ? (sx[1] > 0 ? ' ↑' : ' ↓') : ''}</button></th>;
   const dr = c.sale_tac_dong.nhom?.doi_roi, x1 = tat[0], ds = tat.filter((x) => !loc || (loc === 'd') === x.coDoi), hien = het ? ds : ds.slice(0, 8), max = Math.max(...tat.map((x) => Math.abs(x.l))) * 1.05, giam = tat.filter((x) => x.l < 0).length;
   return (
-    <Khung ten={<>{motCh ? 'Trước và sau khi chuyển sang bán sale' : 'Từng cửa hàng đã chuyển sang bán sale'}<Chac loai="chac" /></>} phai={!motCh && <Nhom nhan="Nhóm cửa hàng" v={loc} chon={(v) => { setLoc(v); setHet(false); }} ds={[['', 'Tất cả'], ['k', 'Không có đội sale'], ['d', 'Từng có hoặc đang có đội sale']]} />}
-      y={motCh ? `Cửa hàng bán ${x1.sau >= x1.ky_vong ? 'nhiều hơn' : 'ít hơn'} ${tr(Math.abs(x1.sau - x1.ky_vong))} triệu mỗi ngày so với mức ước tính nếu không chuyển${x1.coDoi ? `; tính cả đội sale thì ${x1.l < 0 ? 'giảm' : 'tăng'} ${tr(Math.abs(x1.l))} triệu` : ''}. Mới có số liệu ${x1.n} ngày.`
-        : dr && dr.diem_sau < dr.diem_truoc ? `${dr.so_ch} cửa hàng chuyển đúng lúc đội sale rời đi: tổng cửa hàng và đội sale từ ${tr(dr.diem_truoc)} còn ${tr(dr.diem_sau)} triệu mỗi ngày.` : `${giam} trong ${tat.length} cửa hàng bán được ít hơn trước khi chuyển.`}
-      giup="Trước là trung bình mỗi ngày của 28 ngày trước khi chuyển. Sau là từ ngày chuyển tới ngày cuối đang xem. Cửa hàng mới chuyển vài ngày thì số còn lên xuống nhiều.">
-      <table className="nchg-bang"><thead><tr><Th k="ten" lop="tr">Cửa hàng</Th><Th k="tu" lop="an-vua">Chuyển từ</Th><Th k="sau" lop="ph an-nho">Cửa hàng trước → sau</Th><Th k="doi_truoc" lop="ph an-nho">Đội sale trước → sau</Th><Th k="l" lop="rong">Tổng tăng giảm mỗi ngày</Th></tr></thead>
-        <tbody>{hien.map((x) => <tr key={x.ma}><td className="tr"><button type="button" className="nchg-ch" onClick={() => moCh(x.ma)}>{tenGon(x.ten)}</button></td><td className="an-vua">{ddmm(x.tu)} <i>({x.n} ngày)</i></td><td className="ph an-nho">{tr(x.truoc)} → <b>{tr(x.sau)}</b></td><td className="ph an-nho">{x.coDoi ? <>{tr(x.doi_truoc)} → <b>{n0(x.doi_sau) > 0 ? tr(x.doi_sau) : '0'}</b></> : '—'}</td><td className="rong"><Thanh v={x.l} max={max} chu={trNgay(x.l)} /></td></tr>)}</tbody></table>
+    <Khung ten={<>{motCh ? 'Trước và sau khi bán sale' : 'Từng cửa hàng có bán sale'}<Chac loai="chac" /></>} phai={!motCh && <Nhom nhan="Nhóm cửa hàng" v={loc} chon={(v) => { setLoc(v); setHet(false); }} ds={[['', 'Tất cả'], ['k', 'Không có đội sale'], ['d', 'Từng có hoặc đang có đội sale']]} />}
+      y={motCh ? `Cửa hàng bán ${x1.sau >= x1.ky_vong ? 'nhiều hơn' : 'ít hơn'} ${tr(Math.abs(x1.sau - x1.ky_vong))} triệu mỗi ngày so với mức ước tính nếu không bán sale${x1.coDoi ? `; tính cả đội sale thì ${x1.l < 0 ? 'giảm' : 'tăng'} ${tr(Math.abs(x1.l))} triệu` : ''}. Mới có số liệu ${x1.n} ngày.`
+        : dr && dr.diem_sau < dr.diem_truoc ? `${dr.so_ch} cửa hàng bắt đầu bán sale đúng lúc đội sale rời đi: tổng cửa hàng và đội sale từ ${tr(dr.diem_truoc)} còn ${tr(dr.diem_sau)} triệu mỗi ngày.` : `${giam} trong ${tat.length} cửa hàng bán được ít hơn trước khi có sale.`}
+      giup="Trước là trung bình mỗi ngày của 28 ngày trước khi bán sale. Sau là từ ngày bắt đầu bán sale tới ngày cuối đang xem. Cửa hàng mới bán sale vài ngày thì số còn lên xuống nhiều.">
+      <table className="nchg-bang"><thead><tr><Th k="ten" lop="tr">Cửa hàng</Th><Th k="tu" lop="an-vua">Bán sale từ</Th><Th k="sau" lop="ph an-nho">Cửa hàng trước → sau</Th><Th k="doi_truoc" lop="ph an-nho">Đội sale trước → sau</Th><Th k="l" lop="rong">Tổng tăng giảm mỗi ngày</Th></tr></thead>
+        <tbody>{hien.map((x) => <tr key={x.ma}><td className="tr"><button type="button" className="nchg-ch" onClick={() => moCh(x.ma)}>{tenGon(x.ten)}</button>{x.han === false ? <i> · Chính + Sale</i> : null}</td><td className="an-vua">{ddmm(x.tu)} <i>({x.n} ngày)</i></td><td className="ph an-nho">{tr(x.truoc)} → <b>{tr(x.sau)}</b></td><td className="ph an-nho">{x.coDoi ? <>{tr(x.doi_truoc)} → <b>{n0(x.doi_sau) > 0 ? tr(x.doi_sau) : '0'}</b></> : '—'}</td><td className="rong"><Thanh v={x.l} max={max} chu={trNgay(x.l)} /></td></tr>)}</tbody></table>
       {ds.length > 8 && <button type="button" className="nchg-them" onClick={() => setHet((x) => !x)}>{het ? 'Thu gọn' : `Xem đủ ${ds.length} cửa hàng`}</button>}
     </Khung>);
 }
@@ -241,11 +253,11 @@ function GioHang({ b, motCh }) {
   const TEN = { sale: 'Chỉ hàng sale', chinh: 'Chỉ hàng chính', ca_hai: 'Cả hai loại' };
   return (
     <Khung ten={<>Khách mua sale có mua thêm hàng chính không<Chac loai="chac" /></>} y={ca / t < 0.03 ? `Gần như không: chỉ ${fmt(ca)} trong ${fmt(t)} đơn hàng có cả hai loại, dù cửa hàng vẫn còn hàng chính.` : `${fmt((100 * ca) / t)}% đơn hàng có cả hai loại.`}
-      giup="Chỉ tính cửa hàng đã chuyển sang bán sale mà vẫn còn từ 20 sản phẩm hàng chính trở lên, tức là khách có cả hai để chọn.">
+      giup="Chỉ tính cửa hàng có bán sale mà vẫn còn từ 20 sản phẩm hàng chính trở lên, tức là khách có cả hai để chọn.">
       <div className="nchg-100" aria-hidden="true">{[['sale', MAU.teal], ['chinh', MAU.tealDam], ['ca_hai', MAU.hong]].map(([k, m]) => { const v = n0(a.find((y) => y.loai === k)?.don); return v > 0 ? <i key={k} style={{ flexGrow: v, background: m }} title={`${TEN[k]}: ${v} đơn`} /> : null; })}</div>
       <table className="nchg-bang"><thead><tr><th className="tr">Đơn hàng</th><th>Số đơn</th><th>Tỷ lệ</th><th className="ph">Giá trị mỗi đơn</th><th className="an-nho">Sản phẩm mỗi đơn</th></tr></thead>
         <tbody>{['sale', 'chinh', 'ca_hai'].map((k) => { const x = a.find((y) => y.loai === k); return <tr key={k}><td className="tr"><i className="nchg-o" style={{ background: { sale: MAU.teal, chinh: MAU.tealDam, ca_hai: MAU.hong }[k] }} />{TEN[k]}</td><td>{fmt(n0(x?.don))}</td><td>{fmt((100 * n0(x?.don)) / t, 1)}%</td><td className="ph">{x ? k1(x.gtd) : '—'}</td><td className="an-nho">{x ? fmt(x.spd, 2) : '—'}</td></tr>; })}
-          {th && <tr className="phu"><td className="tr">{motCh ? 'Trước khi chuyển sang bán sale' : 'Cửa hàng không bán sale'}</td><td>{fmt(th.don)}</td><td>—</td><td className="ph">{k1(th.gtd)}</td><td className="an-nho">{fmt(th.spd, 2)}</td></tr>}</tbody></table>
+          {th && <tr className="phu"><td className="tr">{motCh ? 'Trước khi bán sale' : 'Cửa hàng không bán sale'}</td><td>{fmt(th.don)}</td><td>—</td><td className="ph">{k1(th.gtd)}</td><td className="an-nho">{fmt(th.spd, 2)}</td></tr>}</tbody></table>
     </Khung>);
 }
 
@@ -281,8 +293,9 @@ function HetHang({ b, dtNgay, mo, moCh, motCh }) {
   return (
     <Khung ten={<>Hết hàng làm mất bao nhiêu doanh thu<Chac loai="uoc_tinh" /></>} phai={!motCh && <Nhom nhan="Xem theo" v={xem} chon={setXem} ds={[['ma', 'Theo mã'], ['ch', 'Theo cửa hàng']]} />}
       y={`Khoảng ${tienNgan(h.mat_ngay).replace(' tr', ' triệu').replace('k', ' nghìn')} mỗi ngày, bằng ${fmt((100 * h.mat_ngay) / Math.max(1, dtNgay), 1)}% doanh thu cửa hàng; ${fmt(h.dang_het)} mã, size vẫn đang hết.`}
-      giup="Chỉ tính mã đã bán ít nhất 2 cái trong 2 ngày khác nhau của 28 ngày qua tại đúng cửa hàng, đúng size. Doanh thu mất bằng số ngày hết hàng nhân sức bán những ngày còn hàng nhân giá bán trung bình. Khách có thể đã chọn mã khác nên số thật có thể thấp hơn. Chưa tính hàng chính bị hết ở cửa hàng có bán sale, từ ngày bắt đầu bán sale.">
+      giup="Chỉ tính mã đã bán ít nhất 2 cái trong 2 ngày khác nhau của 28 ngày qua tại đúng cửa hàng, đúng size. Doanh thu mất bằng số ngày hết hàng nhân sức bán những ngày còn hàng nhân giá bán trung bình. Khách có thể đã chọn mã khác nên số thật có thể thấp hơn.">
       <div className="nchg-tr-ds">{ds.map((x) => <button type="button" key={x.k} onClick={x.bam}><span className="nchg-ten"><b>{x.ten}</b><small>{x.phu}</small></span><span className="nchg-tr"><i style={{ width: (100 * x.v) / m + '%' }} /></span><b>{tienNgan(x.v)}</b></button>)}</div>
+      {!motCh && n0(b.chinh_ch_cs?.so_ch) > 0 && <p className="nchg-ghi">Đây là mức thận trọng: chưa tính hàng chính bị hết ở {fmt(b.chinh_ch_cs.so_ch)} cửa hàng vừa bán hàng chính vừa bán sale.</p>}
     </Khung>);
 }
 function NamLai({ b, moCh, motCh }) {
@@ -320,10 +333,10 @@ export default function HangHoaNc({ ctx }) {
   const dtNgay = a ? a.tong.dt / a.n : 0, sale = a ? tong(a.o.filter((o) => o.k.endsWith('_s')), (o) => o.dt) : 0;
   const on = a?.chinh_vi_sao?.find((x) => x.k === 'on'), pOn = on ? tyLe(on.chinh, on.chinh_moc) : null;
   const lDiem = a && n0(a.tong.dt_moc) > 0 ? dtNgay - a.tong.dt_moc + n0(a.doi?.dt) / a.n - n0(a.doi?.dt_moc) : null;
-  const sach = c?.sale_tac_dong?.nhom?.sach, roi = c?.sale_tac_dong?.nhom?.doi_roi, cua = c?.sale_tac_dong?.ch?.[0], dot = c?.doi_tac_dong?.dot?.[0];
+  const han = c?.sale_tac_dong?.nhom?.han, vua = c?.sale_tac_dong?.nhom?.ch_cs, roi = c?.sale_tac_dong?.nhom?.doi_roi, cua = c?.sale_tac_dong?.ch?.[0], dot = c?.doi_tac_dong?.dot?.[0];
   const cau2 = motCh
-    ? (cua ? `Bán sale từ ${ddmm(cua.tu)}: cửa hàng ${tr(cua.truoc)} → ${tr(cua.sau)} triệu mỗi ngày${n0(cua.doi_truoc) > 0 ? `; trước đó đội sale bán ${tr(cua.doi_truoc)} triệu` : ''}.` : dot ? `Đội sale tới từ ${ddmm(dot.tu)}, bán ${tr(dot.doi_ngay)} triệu mỗi ngày.` : 'Cửa hàng không chuyển sang bán sale và không có đội sale mới trong 60 ngày qua.')
-    : [sach && `${sach.so_ch} cửa hàng chuyển sang bán sale ${sach.rong >= 0 ? 'bán thêm' : 'bán ít đi'} ${tr(Math.abs(sach.rong))} triệu mỗi ngày.`, roi && roi.diem_sau < roi.diem_truoc && `${roi.so_ch} nơi đội sale rời đi giảm ${tr(roi.diem_truoc - roi.diem_sau)} triệu.`].filter(Boolean).join(' ') || 'Chưa có cửa hàng nào chuyển sang bán sale.';
+    ? (cua ? `Bán sale từ ${ddmm(cua.tu)}: cửa hàng ${tr(cua.truoc)} → ${tr(cua.sau)} triệu mỗi ngày${n0(cua.doi_truoc) > 0 ? `; trước đó đội sale bán ${tr(cua.doi_truoc)} triệu` : ''}.` : dot ? `Đội sale tới từ ${ddmm(dot.tu)}, bán ${tr(dot.doi_ngay)} triệu mỗi ngày.` : 'Cửa hàng không bán sale và không có đội sale mới trong 60 ngày qua.')
+    : [[han && `${han.so_ch} cửa hàng chuyển hẳn sang bán sale ${han.rong >= 0 ? 'thêm' : 'giảm'} ${tr(Math.abs(han.rong))} triệu mỗi ngày`, vua && `${vua.so_ch} cửa hàng Chính + Sale ${vua.rong >= 0 ? 'thêm' : 'giảm'} ${tr(Math.abs(vua.rong))} triệu`].filter(Boolean).join(', ') + (han || vua ? '.' : ''), roi && roi.diem_sau < roi.diem_truoc && `${roi.so_ch} nơi đội sale rời đi giảm ${tr(roi.diem_truoc - roi.diem_sau)} triệu.`].filter(Boolean).join(' ') || 'Chưa có cửa hàng nào bán sale.';
   const MUC = [
     ['ban', 'Đang bán gì', a && (sale > 0 ? fmt((100 * sale) / a.tong.dt) + '%' : tienNgan(a.tong.dt)), a && sale <= 0 ? 'doanh thu, toàn bộ là hàng chính' : 'doanh thu cửa hàng là hàng sale', a && (pOn != null && !motCh ? `${on.so_ch} cửa hàng chỉ bán hàng chính ${pOn >= 0 ? 'tăng' : 'giảm'} ${fmt(Math.abs(pOn), 1)}%.` : `Bán ra ${fmt(a.tong.so_ma)} mã, giá trung bình ${nghin(a.tong.gia)}.`), A],
     ['sale', 'Sale và đội sale', a && (lDiem != null ? trNgay(lDiem) : '—'), (ctx.motNgay ? '' : 'mỗi ngày, ') + 'tính chung cửa hàng và đội sale', c && cau2, C],
@@ -334,7 +347,7 @@ export default function HangHoaNc({ ctx }) {
     <div className="nc-trang nchg">
       <div className="nchg-dau">
         <Sel value={ma} onChange={setMa} timKiem options={[{ value: '', label: 'Cả khu vực ' + ctx.tenKv, sub: `${fmt(ctx.dsChTat.length)} cửa hàng` }, ...ctx.dsChTat.map((x) => ({ value: x.ma, label: x.ten, sub: x.ma }))]} />
-        <p>{ctx.motNgay ? ngayVN(ctx.den) : `${ddmm(ctx.tu)} – ${ngayVN(ctx.den)}, ${ctx.n} ngày`}{a ? ` · so với ${a.moc.ten}${a.moc.uoc_tinh ? ' (ước tính)' : ''}` : ''}{a?.che_do === 'sale' ? ' · cửa hàng đã chuyển sang bán sale' : a?.che_do === 'doi' ? ' · có đội sale đứng trong thời gian so sánh' : ''}</p>
+        <p>{ctx.motNgay ? ngayVN(ctx.den) : `${ddmm(ctx.tu)} – ${ngayVN(ctx.den)}, ${ctx.n} ngày`}{a ? ` · so với ${a.moc.ten}${a.moc.uoc_tinh ? ' (ước tính)' : ''}` : ''}{a?.che_do === 'sale' ? ' · cửa hàng có bán sale' : a?.che_do === 'doi' ? ' · có đội sale đứng trong thời gian so sánh' : ''}</p>
         {ma && <button type="button" className="nchg-them" onClick={() => moCh(ma)}>Mở hồ sơ cửa hàng</button>}
       </div>
       <nav className="nchg-muc" aria-label="Mục phân tích hàng hóa">
