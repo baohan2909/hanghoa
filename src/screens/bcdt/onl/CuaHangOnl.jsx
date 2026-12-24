@@ -5,7 +5,7 @@ import { tr, nghin, ptSo, tyPt, conSo, cong, SO0 } from './chung.js';
 import { Seg, ThSx, Pt, ChamMau, useSx, sapXep } from './ui.jsx';
 
 // --- xếp hạng tài khoản: d.bang (tt_ch) + LIVE / Video từ h.nd
-export function XepHangTk({ d, h, n }) {
+export function XepHangTk({ d, h, n, moHoSo }) {   // NEW - 3.242.1: bấm tên cửa hàng → hồ sơ cửa hàng
   const [sx, doiSx] = useSx({ k: 'dt', tang: false });
   const [du, setDu] = useState(false);
   const ds = useMemo(() => {
@@ -52,7 +52,9 @@ export function XepHangTk({ d, h, n }) {
               <tr key={r.ct + r.ch}>
                 <td className="giua hang">{i + 1}</td>
                 <td className="trai ten"><div className="bconl-ten"><span className="bconl-ten-chu"><b title={r.ten}>{r.ten}</b>{r.ten !== '@' + r.ct && <small>@{r.ct}</small>}</span></div></td>
-                <td className="trai ch"><span className="bconl-cat" title={r.ten_ch}>{r.ten_ch || r.ch}</span></td>
+                <td className="trai ch">{moHoSo && r.ch
+                  ? <button type="button" className="bconl-cat bconl-lk" title={`Mở hồ sơ ${r.ten_ch || r.ch}`} onClick={() => moHoSo(r.ch)}>{r.ten_ch || r.ch}</button>
+                  : <span className="bconl-cat" title={r.ten_ch}>{r.ten_ch || r.ch}</span>}</td>
                 <td className="trai"><span className="bconl-kv"><ChamMau mau={KV_MAU[r.kv] || '#A9B4BF'} />{KV_TEN[r.kv] || '—'}</span></td>
                 <td className="phai so-chinh">{tr(n0(r.dt) / n)}</td>
                 <td className="giua"><Pt v={ptSo(r.dt, r.dt0)} /></td>

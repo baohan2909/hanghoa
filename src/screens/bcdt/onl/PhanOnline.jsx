@@ -17,6 +17,7 @@ import NoiDung from './NoiDung.jsx';
 import SanPham from './SanPham.jsx';
 import { HuyNguon, VanChuyen, NhanVien } from './VanHanh.jsx';
 import { XepHangTk, CuaHangThieu } from './CuaHangOnl.jsx';
+const HoSoCuaHang = lazy(() => import('../hoso/HoSoCuaHang.jsx'));   // NEW - 3.242.1: quyền Online cửa hàng xem đủ hồ sơ cửa hàng
 
 const GanTaiKhoan = lazy(() => import('../gtk/GanTaiKhoan.jsx'));
 const LS = 'ns_bconl';
@@ -112,6 +113,7 @@ export default function PhanOnline({ ctx }) {
   const p = theCon.some(([k]) => k === phan) ? phan : theCon[0]?.[0];
   useEffect(() => { try { if (p) localStorage.setItem(LS, p); } catch { /* bỏ qua */ } }, [p]);
   const [gtk, setGtk] = useState(false);
+  const [hs, setHs] = useState(null);
   const [lanRieng, setLanRieng] = useState(0);
   const pkv = p === 'ch' ? (kv || '') : '';
   const args = { p_token: user.token, p_tu: tu, p_den: den, p_phan: p, p_kv: pkv };
@@ -197,7 +199,8 @@ function NoiDungPhan({ d, h, hLoi, n, p }) {
       </Khoi>
       {p === 'ch' && (
         <Khoi ten="Xếp hạng tài khoản TikTok cửa hàng" phu="Ngày có đơn: số ngày tài khoản phát sinh đơn trong kỳ. LIVE / Video: tỷ trọng doanh thu theo nội dung bán.">
-          <XepHangTk d={d} h={h} n={n} />
+          <XepHangTk d={d} h={h} n={n} moHoSo={setHs} />
+          {hs && <Suspense fallback={null}><HoSoCuaHang ma={hs} ctx={ctx} dong={() => setHs(null)} /></Suspense>}
         </Khoi>)}
       <Khoi ten="TikTok theo nội dung bán" phu="LIVE · Video · Trưng bày · Khác — doanh thu TB/ngày và tỷ trọng">
         <NoiDung h={h} d={d} n={n} phan={p} />
