@@ -24,6 +24,7 @@ const cors = {
 };
 const tra = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...cors, "Content-Type": "application/json" } });
 const enc = new TextEncoder();
+import { boKhoiNghi, duocEp, goiMessages, khoiTraLai, type LoiGoi, nghiCua } from "./ai-goi.ts";   // gọi AI có suy nghĩ, tự lùi khi cổng báo lỗi 400
 type J = Record<string, any>;   // eslint-disable-line @typescript-eslint/no-explicit-any
 
 const SB_URL = Deno.env.get("SUPABASE_URL") || Deno.env.get("SB_URL") || "";
@@ -407,7 +408,6 @@ function sangOpenAI(sys: string, msgs: J[]) {
 }
 // NEW - 3.159.5: NHỚ ĐỆM (prompt caching) — phần cố định (công cụ + lời dặn) và phần đầu cuộc hỏi đáp được máy AI nhớ 5 phút:
 //   lượt sau đọc lại với giá 1/10 thay vì đọc mới. Tối đa 4 điểm nhớ: cuối danh sách công cụ · cuối lời dặn cố định · cuối lời dặn · cuối tin nhắn.
-let nhoDemTat = false;   // cổng AI không nhận nhớ đệm (lỗi 400) → tắt trong phiên máy này, gọi kiểu thường
 function nhoDem(sys: string, tools: J[], msgs: J[]): J {
   const dau = sys.startsWith(LOI_DAN) ? LOI_DAN : "";
   const system: J[] = dau
@@ -415,8 +415,8 @@ function nhoDem(sys: string, tools: J[], msgs: J[]): J {
     : [{ type: "text", text: sys, cache_control: { type: "ephemeral" } }];
   const t2 = tools.length ? tools.map((t, i) => (i === tools.length - 1 ? { ...t, cache_control: { type: "ephemeral" } } : t)) : [];
   const m2 = msgs.map((m, i) => {
-    if (i !== msgs.length - 1) return m;
     const c = typeof m.content === "string" ? [{ type: "text", text: m.content }] : Array.isArray(m.content) ? m.content.map((b: J) => ({ ...b })) : m.content;
+    if (i !== msgs.length - 1) return { ...m, content: c };   // mọi lượt cùng một dạng khối: đầu cuộc hỏi đáp không đổi giữa các lượt
     if (Array.isArray(c) && c.length) c[c.length - 1] = { ...c[c.length - 1], cache_control: { type: "ephemeral" } };
     return { ...m, content: c };
   });
@@ -425,13 +425,14 @@ function nhoDem(sys: string, tools: J[], msgs: J[]): J {
 class LoiAI extends Error { constructor(msg: string, public http = 0, public thuLai = false) { super(msg); } }
 function loiHttp(s: number, t: string): LoiAI {
   const ngan = t.replace(/\s+/g, " ").slice(0, 200);
+  if (s === 403 && /rate.?limit/i.test(t)) return new LoiAI("FableAI đang giới hạn tốc độ (403) — thử lại sau ít giây", 429, true);   // cổng báo quá nhịp bằng 403, không phải khoá hỏng
   if (s === 401 || s === 403) return new LoiAI("Khoá FableAI sai, hết hạn hoặc bị chặn (" + s + ")", s);
   if (s === 402) return new LoiAI("Tài khoản FableAI hết số dư (402)", s);
   if (s === 429) return new LoiAI("FableAI đang giới hạn tốc độ (429) — thử lại sau ít giây", s, true);
   if (s >= 500) return new LoiAI("FableAI lỗi máy chủ (" + s + ")", s, true);
   return new LoiAI("FableAI trả lỗi " + s + ": " + ngan, s);
 }
-async function goiMot(cfg: J, khoa: string, mo_hinh: string, sys: string, tools: J[], msgs: J[], maxTok: number, ep = false): Promise<KqAI> {
+async function goiMot(cfg: J, khoa: string, mo_hinh: string, sys: string, tools: J[], msgs: J[], maxTok: number, ep = false, phan = "tro_ly"): Promise<KqAI> {
   const url = String(cfg.url || "https://api.fableaiapi.com").replace(/\/+$/, "");
   let r: Response;
   try {
@@ -443,22 +444,16 @@ async function goiMot(cfg: J, khoa: string, mo_hinh: string, sys: string, tools:
           ...(tools.length ? { tools: tools.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.input_schema } })), ...(ep ? { tool_choice: "required" } : {}) } : {}) }),
       });
     } else {
-      const goi = (nho: boolean) => fetch(url + "/v1/messages", {
-        method: "POST", signal: AbortSignal.timeout(90000),
-        headers: { "Content-Type": "application/json", "x-api-key": khoa, "anthropic-version": "2023-06-01" },
-        body: JSON.stringify({ model: mo_hinh, max_tokens: maxTok, ...(nho ? nhoDem(sys, tools, msgs) : { system: sys, messages: msgs, ...(tools.length ? { tools } : {}) }),
-          ...(tools.length && ep ? { tool_choice: { type: "any" } } : {}) }),
+      const k = await goiMessages({ url, khoa, ms: 90000, nghi: nghiCua(cfg, phan, phan === "tu_hoc" ? { muc: "high", them: 16000 } : { muc: "medium", them: 6000 }),
+        body: { model: mo_hinh, max_tokens: maxTok, ...(cfg.khong_nho_dem ? { system: sys, messages: msgs, ...(tools.length ? { tools } : {}) } : nhoDem(sys, tools, msgs)),
+          ...(tools.length && ep ? { tool_choice: { type: "any" } } : {}) } }).catch((e) => {
+        const x = e as LoiGoi, l = x.http === 429 || x.http >= 500 || x.http === 0 ? new LoiAI(x.message, x.http, !!x.thuLai) : loiHttp(x.http, x.message);
+        (l as J).cho = Math.min(Math.max(x.cho || 0, 1500), 26000); throw l;
       });
-      const nho = !cfg.khong_nho_dem && !nhoDemTat;
-      r = await goi(nho);
-      if (nho && r.status === 400) {   // NEW - 3.159.5: cổng không nhận nhớ đệm → gọi lại kiểu thường, nhớ để lần sau khỏi thử
-        const t0 = await r.text();
-        if (/cache|system|content|block|extra/i.test(t0)) nhoDemTat = true;   // lỗi do nhớ đệm → tắt hẳn trong phiên máy
-        console.error("nho_dem 400 -> goi thuong:", t0.slice(0, 200));
-        r = await goi(false);   // mọi lỗi 400 khi có nhớ đệm: thử lại 1 lần kiểu thường cho chắc
-      }
+      return { blocks: k.content, vao: k.vao, ra: k.ra, mo_hinh, u: { ...k.u, stop: k.cat ? "max_tokens" : k.dung } };
     }
   } catch (e) {
+    if (e instanceof LoiAI) throw e;
     throw new LoiAI("Không kết nối được FableAI: " + String((e as Error)?.message || e).slice(0, 120), 0, true);
   }
   const t = await r.text();
@@ -469,29 +464,24 @@ async function goiMot(cfg: J, khoa: string, mo_hinh: string, sys: string, tools:
     throw e;
   }
   let j: J; try { j = JSON.parse(t); } catch { throw new LoiAI("FableAI trả về không phải JSON"); }
-  if (cfg.kieu === "openai") {
-    const m = j?.choices?.[0]?.message || {};
-    const blocks: J[] = [];
-    if (m.content) blocks.push({ type: "text", text: String(m.content) });
-    (m.tool_calls || []).forEach((c: J) => {
-      let input: J = {}; try { input = JSON.parse(c.function?.arguments || "{}"); } catch { /* */ }
-      blocks.push({ type: "tool_use", id: c.id, name: c.function?.name, input });
-    });
-    return { blocks, vao: j?.usage?.prompt_tokens || 0, ra: j?.usage?.completion_tokens || 0, mo_hinh, u: { ...(j?.usage || {}), stop: j?.choices?.[0]?.finish_reason ?? null } };
-  }
-  const blocks = (j?.content || []).filter((b: J) => b.type === "text" || b.type === "tool_use").map((b: J) => (b.type === "text" ? { type: "text", text: b.text } : { type: "tool_use", id: b.id, name: b.name, input: b.input ?? {} }));
-  const u = j?.usage || {};
-  return { blocks, vao: (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0), ra: u.output_tokens || 0, mo_hinh, u: { ...u, stop: j?.stop_reason ?? null } };   // NEW - 3.160.1: lý do dừng
+  const m = j?.choices?.[0]?.message || {};
+  const blocks: J[] = [];
+  if (m.content) blocks.push({ type: "text", text: String(m.content) });
+  (m.tool_calls || []).forEach((c: J) => {
+    let input: J = {}; try { input = JSON.parse(c.function?.arguments || "{}"); } catch { /* */ }
+    blocks.push({ type: "tool_use", id: c.id, name: c.function?.name, input });
+  });
+  return { blocks, vao: j?.usage?.prompt_tokens || 0, ra: j?.usage?.completion_tokens || 0, mo_hinh, u: { ...(j?.usage || {}), stop: j?.choices?.[0]?.finish_reason ?? null } };
 }
-async function goiAI(cfg: J, khoa: string, sys: string, tools: J[], msgs: J[], maxTok = 1400, ep = false): Promise<KqAI> {
+async function goiAI(cfg: J, khoa: string, sys: string, tools: J[], msgs: J[], maxTok = 1400, ep = false, phan = "tro_ly"): Promise<KqAI> {
   const chinh = String(cfg.mo_hinh || "claude-opus-5-5");
-  try { return await goiMot(cfg, khoa, chinh, sys, tools, msgs, maxTok, ep); } catch (e) {
+  try { return await goiMot(cfg, khoa, chinh, sys, tools, msgs, maxTok, ep, phan); } catch (e) {
     if (!(e as LoiAI).thuLai) throw e;
     await new Promise((r) => setTimeout(r, (e as J).cho || 1500));
-    try { return await goiMot(cfg, khoa, chinh, sys, tools, msgs, maxTok, ep); } catch (e2) {
+    try { return await goiMot(cfg, khoa, chinh, sys, tools, msgs, maxTok, ep, phan); } catch (e2) {
       const phu = String(cfg.mo_hinh_du_phong || "");
       if (!(e2 as LoiAI).thuLai || !phu || phu === chinh) throw e2;
-      return await goiMot(cfg, khoa, phu, sys, tools, msgs, maxTok, ep);
+      return await goiMot(cfg, khoa, phu, sys, tools, boKhoiNghi(msgs), maxTok, ep, phan);   // mô hình khác: bỏ khối suy nghĩ của mô hình cũ
     }
   }
 }
@@ -633,7 +623,8 @@ function catDo(kq: KqAI): boolean {
   if (((t.match(/\*\*/g) || []).length % 2) === 1) return true;
   if (((t.match(/"/g) || []).length % 2) === 1) return true;
   if (/!\[[^\]\n]*$|\]\([^)\n]*$/.test(t)) return true;
-  return kq.ra < 40 && !/[.!?…:)\]»"”*]\s*$/.test(t);
+  const raChu = kq.blocks.some((b) => /thinking/.test(String(b.type))) ? Math.ceil(t.length / 3) : kq.ra;   // có suy nghĩ thì số token ra gồm cả phần suy nghĩ
+  return raChu < 40 && !/[.!?…:)\]»"”*]\s*$/.test(t);
 }
 const doDai = (kq: KqAI) => kq.blocks.filter((b) => b.type === "text").map((b) => b.text).join("").length;
 async function chayVong(c: Ctx) {
@@ -661,6 +652,10 @@ async function chayVong(c: Ctx) {
     // câu hỏi số liệu: lượt đầu BẮT BUỘC gọi công cụ (không trả lời suông / không bịa); bị nhắc lại cũng ép
     const ep = (dau && !!tam.ep) || !!tam.nhac_ep;
     tam.nhac_ep = false;
+    if (ep && cfg.kieu !== "openai" && !duocEp(cfg.url || "https://api.fableaiapi.com")) {   // nơi không cho ép công cụ (API chính hãng): nhắc bằng lời, ghi luôn vào hội thoại để lượt sau không lệch
+      const cu = tam.msgs[tam.msgs.length - 1], nhac = { type: "text", text: "(Gọi công cụ lấy số liệu / làm việc thật trước, chưa trả lời bằng lời.)" };
+      if (cu?.role === "user") cu.content = [...(typeof cu.content === "string" ? [{ type: "text", text: cu.content }] : cu.content), nhac];
+    }
     let kq = await goiAI(cfg, c.khoa, tam.sys, boCC, tam.msgs, dau ? 900 : 2400, ep);   // NEW - 3.160.1: đủ chỗ cho danh sách hình sản phẩm
     // NEW - 3.160.2 CỔNG AI TRẢ CÂU BỊ ĐỨT (26/11: "Xin", "**Kênh \"Vành", "Để lấy" — báo end_turn dù chưa xong) → gọi lại y hệt, tối đa 2 lần
     for (let thu = 1; thu <= 2 && catDo(kq); thu++) {
@@ -683,7 +678,7 @@ async function chayVong(c: Ctx) {
     ghi("fn_ai_bd_luu", { p_viec: c.viec, p: { them_vao: kq.vao, them_ra: kq.ra, them_luot: 1, mo_hinh: kq.mo_hinh } });
     ghi("fn_ai_bd_token", { p_nguoi: q.ma, p_mo_hinh: kq.mo_hinh, p_vao: kq.vao, p_ra: kq.ra });
     tam.vao = (tam.vao || 0) + kq.vao; tam.ra = (tam.ra || 0) + kq.ra;
-    tam.msgs.push({ role: "assistant", content: kq.blocks.length ? kq.blocks : [{ type: "text", text: "(trống)" }] });
+    tam.msgs.push({ role: "assistant", content: khoiTraLai(kq.blocks) });   // giữ nguyên khối suy nghĩ (kèm chữ ký nếu có) cho lượt gọi công cụ kế tiếp
 
     // trả lời suông kiểu "dạ em tra luôn" mà không gọi công cụ -> nhắc 1 lần, ép gọi công cụ
     if (!goi.length && !tam.da_nhac && text.length < 160 && /\b(em (se|xin|dang|tra|xem|kiem|doc|lay|tinh)|de em|ke hoach|tra giup|xem giup)\b/.test(boDauJs(text))) {
@@ -865,7 +860,7 @@ async function hocNen(cfg: J, bd: J) {
     // NEW - 3.159.6 GỌN: không gửi lại cả lời dặn, công cụ chỉ tên + 1 câu, tri thức đang có rút gọn (máy chủ tự lọc trùng)
     const congCu = CONG_CU.map((t) => `- ${t.name}: ${String(t.description || "").split(/(?<=[.!?])\s/)[0].slice(0, 140)}`).join("\n");
     const coDinh = (HOC_DAN.length + congCu.length + JSON.stringify(tl?.tri_thuc_dang_co || []).length + JSON.stringify(tl?.van_de_app || []).length) / 3;
-    const conLai = Math.max(0, Number(bd.con_token || 0) - 8000);
+    const conLai = Math.max(0, Number(bd.con_token || 0) - 14000);
     while (cau.length > 3 && coDinh + coNoi(cau) / 3 > conLai) cau = cau.slice(Math.ceil(cau.length / 5));
     if (coDinh + coNoi(cau) / 3 > conLai) throw new Error("Không đủ trần token còn lại hôm nay");
     const ids = new Set(cau.map((x) => String(x.viec)));
@@ -875,7 +870,7 @@ async function hocNen(cfg: J, bd: J) {
       "=== APP ISSUES NOW (context only) ===\n" + JSON.stringify(tl?.van_de_app || []),
       `=== QUESTIONS ${tl?.tu || ""} → ${tl?.den || ""} (${cau.length}) ===\n` + cau.map((x) => JSON.stringify(x)).join("\n"),
     ].join("\n\n");
-    const kq = await goiAI({ ...cfg, khong_nho_dem: true }, khoa, HOC_DAN, [CC_HOC], [{ role: "user", content: nd }], 6000, true);
+    const kq = await goiAI({ ...cfg, khong_nho_dem: true }, khoa, HOC_DAN, [CC_HOC], [{ role: "user", content: nd }], 6000, true, "tu_hoc");
     vao = kq.vao; ra = kq.ra; mo_hinh = kq.mo_hinh;
     await rpc("fn_ai_bd_token", { p_nguoi: "AI_TU_HOC", p_mo_hinh: mo_hinh, p_vao: vao, p_ra: ra }).catch(() => {});
     const tu = kq.blocks.find((b) => b.type === "tool_use" && b.name === "ghi_bai_hoc");
@@ -903,7 +898,7 @@ function taoGhi() {
 }
 
 // ---------------------------------------------------------------------------
-Deno.serve(async (req) => {
+Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return tra({ ok: false, loi: "Chỉ nhận POST" }, 405);
   if (!SB_URL || !SB_KEY) return tra({ ok: false, loi: "Thiếu SUPABASE_URL / SERVICE_ROLE_KEY" }, 500);
@@ -932,7 +927,7 @@ Deno.serve(async (req) => {
     for (const kieu of ["anthropic", "openai"]) {
       const t0 = Date.now();
       try {
-        const k = await goiMot({ ...cfg, kieu }, khoa, mo_hinh, "Trả lời ngắn.", cong, [{ role: "user", content: "Dùng công cụ cong để tính 2 + 3." }], 120);
+        const k = await goiMot({ ...cfg, kieu }, khoa, mo_hinh, "Trả lời ngắn.", cong, [{ role: "user", content: "Dùng công cụ cong để tính 2 + 3." }], 300);
         const tu = k.blocks.find((b) => b.type === "tool_use");
         out[kieu] = { ok: !!tu && tu.name === "cong", ms: Date.now() - t0, goi_cong_cu: tu ? { ten: tu.name, tham_so: tu.input } : null, vao: k.vao, ra: k.ra };
         await rpc("fn_ai_bd_token", { p_nguoi: q.ma, p_mo_hinh: mo_hinh, p_vao: k.vao, p_ra: k.ra }).catch(() => {});

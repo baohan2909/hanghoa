@@ -10,6 +10,7 @@
 // Chế độ thử (bao.thu = true): chạy đủ AI + vẽ ảnh nhưng KHÔNG gửi Telegram.
 
 import { so } from "./sgs-bieu-do.ts";
+import { goiMessages, type Nghi, nghiCua } from "./ai-goi.ts";   // gọi AI có suy nghĩ, tự lùi khi cổng báo lỗi 400
 
 type J = Record<string, any>;   // eslint-disable-line @typescript-eslint/no-explicit-any
 const tra = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
@@ -58,44 +59,37 @@ async function veAnh(khoa: string, ve: number, d: J, chuoi: J[], cfg: J): Promis
 // ---------------------------------------------------------------------------
 // AI (FableAI, kiểu Anthropic Messages)
 // ---------------------------------------------------------------------------
-async function goiMot(cfg: J, khoa: string, mo_hinh: string, sys: string, user: string, maxTok: number) {
+async function goiMot(cfg: J, khoa: string, mo_hinh: string, sys: string, user: string, maxTok: number, nghi: Nghi) {
   const url = String(cfg.url || "https://api.fableaiapi.com").replace(/\/+$/, "");
+  if (cfg.kieu !== "openai") {
+    const k = await goiMessages({ url, khoa, nghi, ms: 170000, body: { model: mo_hinh, max_tokens: maxTok, system: sys, messages: [{ role: "user", content: user }] } });
+    if (k.cat) throw Object.assign(new Error("AI trả lời bị cắt giữa chừng"), { thuLai: false });
+    return { text: k.content.filter((b: J) => b.type === "text").map((b: J) => b.text).join("\n"), vao: k.vao, ra: k.ra, mo_hinh };
+  }
   let r: Response;
   try {
-    if (cfg.kieu === "openai") {
-      r = await fetch(url + "/v1/chat/completions", {
-        method: "POST", signal: AbortSignal.timeout(170000),
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + khoa },
-        body: JSON.stringify({ model: mo_hinh, max_tokens: maxTok, messages: [{ role: "system", content: sys }, { role: "user", content: user }] }),
-      });
-    } else {
-      r = await fetch(url + "/v1/messages", {
-        method: "POST", signal: AbortSignal.timeout(170000),
-        headers: { "Content-Type": "application/json", "x-api-key": khoa, "anthropic-version": "2023-06-01" },
-        body: JSON.stringify({ model: mo_hinh, max_tokens: maxTok, system: sys, messages: [{ role: "user", content: user }] }),
-      });
-    }
+    r = await fetch(url + "/v1/chat/completions", {
+      method: "POST", signal: AbortSignal.timeout(170000),
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + khoa },
+      body: JSON.stringify({ model: mo_hinh, max_tokens: maxTok, messages: [{ role: "system", content: sys }, { role: "user", content: user }] }),
+    });
   } catch (e) {
     throw Object.assign(new Error("Không kết nối được FableAI: " + String((e as Error)?.message || e).slice(0, 120)), { thuLai: true });
   }
   const t = await r.text();
   if (!r.ok) throw Object.assign(new Error("FableAI " + r.status + ": " + t.replace(/\s+/g, " ").slice(0, 200)), { thuLai: r.status === 429 || r.status >= 500 });
   const j = JSON.parse(t);
-  if (cfg.kieu === "openai") return { text: String(j?.choices?.[0]?.message?.content || ""), vao: j?.usage?.prompt_tokens || 0, ra: j?.usage?.completion_tokens || 0, mo_hinh };
-  const u = j?.usage || {};
-  return {
-    text: (j?.content || []).filter((b: J) => b.type === "text").map((b: J) => b.text).join("\n"),
-    vao: (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0), ra: u.output_tokens || 0, mo_hinh,
-  };
+  return { text: String(j?.choices?.[0]?.message?.content || ""), vao: j?.usage?.prompt_tokens || 0, ra: j?.usage?.completion_tokens || 0, mo_hinh };
 }
 async function goiAI(cfg: J, khoa: string, chinh: string, sys: string, user: string, maxTok: number) {
-  try { return await goiMot(cfg, khoa, chinh, sys, user, maxTok); } catch (e) {
+  const nghi = nghiCua(cfg, "giam_sat", { muc: "high", them: 24000 });
+  try { return await goiMot(cfg, khoa, chinh, sys, user, maxTok, nghi); } catch (e) {
     if (!(e as J).thuLai) throw e;
-    await new Promise((r) => setTimeout(r, 3000));
-    try { return await goiMot(cfg, khoa, chinh, sys, user, maxTok); } catch (e2) {
+    await new Promise((r) => setTimeout(r, Math.max(3000, (e as J).cho || 0)));
+    try { return await goiMot(cfg, khoa, chinh, sys, user, maxTok, nghi); } catch (e2) {
       const phu = String(cfg.mo_hinh_du_phong || "");
       if (!(e2 as J).thuLai || !phu || phu === chinh) throw e2;
-      return await goiMot(cfg, khoa, phu, sys, user, maxTok);
+      return await goiMot(cfg, khoa, phu, sys, user, maxTok, nghi);
     }
   }
 }
@@ -347,7 +341,7 @@ async function chayQuet(kieu: string, thu: boolean, nguoi: string) {
 }
 
 // ---------------------------------------------------------------------------
-Deno.serve(async (req) => {
+Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return tra({ ok: false }, 405);
   if (!SB_URL || !SB_KEY) return tra({ ok: false, loi: "Thiếu cấu hình máy chủ" }, 500);
   const khoa = req.headers.get("x-sgs-khoa") || "";
