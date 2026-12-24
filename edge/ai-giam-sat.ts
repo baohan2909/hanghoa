@@ -240,17 +240,27 @@ export function chiaDoan(s: string, toiDa = 3800): string[] {
   if (cur.trim()) kq.push(cur.trim());
   return kq;
 }
+// che khoá bot trong mọi thông báo lỗi (lỗi kết nối của fetch có chứa nguyên địa chỉ gọi)
+export const anKhoa = (s: string) => String(s || "").replace(/bot\d+:[A-Za-z0-9_-]+/g, "bot***");
 async function tg(token: string, method: string, body: FormData | J): Promise<J> {
-  for (let lan = 1; lan <= 3; lan++) {
-    const r = await fetch(`https://api.telegram.org/bot${token}/${method}`, body instanceof FormData
-      ? { method: "POST", body, signal: AbortSignal.timeout(60000) }
-      : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(30000) });
+  let loi = "";
+  for (let lan = 1; lan <= 4; lan++) {
+    let r: Response;
+    try {
+      r = await fetch(`https://api.telegram.org/bot${token}/${method}`, body instanceof FormData
+        ? { method: "POST", body, signal: AbortSignal.timeout(90000) }
+        : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(30000) });
+    } catch (e) {   // NEW - 381f: lỗi kết nối (reset/timeout) -> thử lại, không ném ra ngoài
+      loi = `${method} lỗi kết nối: ${anKhoa(String((e as Error)?.message || e)).slice(0, 120)}`;
+      if (lan < 4) { await new Promise((x) => setTimeout(x, 2500 * lan)); continue; }
+      return { ok: false, loi };
+    }
     const j = await r.json().catch(() => ({}));
     if (j.ok) return j;
-    if (r.status === 429 && lan < 3) { await new Promise((x) => setTimeout(x, Math.min(30, Number(j?.parameters?.retry_after) || 3) * 1000)); continue; }
-    return { ok: false, loi: `${method} ${r.status} ${String(j?.description || "").slice(0, 160)}` };
+    if ((r.status === 429 || r.status >= 500) && lan < 4) { await new Promise((x) => setTimeout(x, Math.min(30, Number(j?.parameters?.retry_after) || 3) * 1000)); continue; }
+    return { ok: false, loi: anKhoa(`${method} ${r.status} ${String(j?.description || "").slice(0, 160)}`) };
   }
-  return { ok: false, loi: method + " thất bại" };
+  return { ok: false, loi: loi || method + " thất bại" };
 }
 async function guiChu(token: string, chat: string, html: string): Promise<string[]> {
   const loi: string[] = [];
@@ -319,8 +329,18 @@ async function xuLy(id: number, khoaNoiBo: string) {
       const tieuDe = `📊 <b>BÁO CÁO SÁNG · SALE CỬA HÀNG</b>\n${homNay().split("-").reverse().join("/")} · số liệu ngày ${String(d.ngay).split("-").reverse().join("/")}`;
       fd.append("media", JSON.stringify(anh.map((_, i) => ({ type: "photo", media: `attach://a${i + 1}`, ...(i === 0 ? { caption: tieuDe, parse_mode: "HTML" } : {}) }))));
       anh.forEach((p, i) => fd.append(`a${i + 1}`, new Blob([p as unknown as BlobPart], { type: "image/png" }), `bao-cao-${i + 1}.png`));
-      const r = await tg(String(dich.token), anh.length > 1 ? "sendMediaGroup" : "sendPhoto", fd);
-      if (!r.ok) loi.push(r.loi);
+      const r = await tg(String(dich.token), "sendMediaGroup", fd);
+      if (!r.ok) {   // album lỗi -> gửi từng ảnh
+        loi.push(r.loi);
+        for (let i = 0; i < anh.length; i++) {
+          const f1 = new FormData();
+          f1.append("chat_id", String(dich.chat));
+          if (i === 0) { f1.append("caption", tieuDe); f1.append("parse_mode", "HTML"); }
+          f1.append("photo", new Blob([anh[i] as unknown as BlobPart], { type: "image/png" }), `bao-cao-${i + 1}.png`);
+          const r1 = await tg(String(dich.token), "sendPhoto", f1);
+          if (!r1.ok) loi.push(r1.loi);
+        }
+      }
     }
     loi.push(...await guiChu(String(dich.token), String(dich.chat), html));
     gui = `${dich.ten || dich.chat} · ${anh.length} ảnh` + (loi.length ? " · lỗi: " + loi.join(" | ").slice(0, 400) : " · OK");
@@ -365,7 +385,7 @@ Deno.serve(async (req) => {
     const kieu = body.chay === "GIO" ? "GIO" : "SANG";
     const viecQ = chayQuet(kieu, body.thu !== false, String(body.nguoi || "app").slice(0, 80))
       .then((kq) => console.log("sgs chay", kieu, JSON.stringify(kq)))
-      .catch((e) => console.error("sgs chay loi", String((e as Error)?.message || e).slice(0, 300)));
+      .catch((e) => console.error("sgs chay loi", anKhoa(String((e as Error)?.message || e)).slice(0, 300)));
     // deno-lint-ignore no-explicit-any
     const er0 = (globalThis as any).EdgeRuntime;
     if (er0?.waitUntil) er0.waitUntil(viecQ); else await viecQ;
@@ -375,8 +395,9 @@ Deno.serve(async (req) => {
   const id = Number(body.bao_id);
   if (!id) return tra({ ok: false, loi: "Thiếu bao_id" }, 400);
   const viec = xuLy(id, khoa).catch(async (e) => {
-    console.error("ai-giam-sat", id, String((e as Error)?.message || e).slice(0, 300));
-    await rpc("_fn_sgs_bao_loi", { p_id: id, p_loi: String((e as Error)?.message || e).slice(0, 480) }).catch(() => {});
+    const m = anKhoa(String((e as Error)?.message || e));
+    console.error("ai-giam-sat", id, m.slice(0, 300));
+    await rpc("_fn_sgs_bao_loi", { p_id: id, p_loi: m.slice(0, 480) }).catch(() => {});
   });
   // deno-lint-ignore no-explicit-any
   const er = (globalThis as any).EdgeRuntime;
