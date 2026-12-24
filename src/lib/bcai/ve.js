@@ -9,7 +9,7 @@ const nghin = (v) => so(v / 1e3, 0);
 const trongKy = (dh, ngay) => ngay >= (dh.tu || dh.den) && ngay <= dh.den;
 const coDoi = (ds) => ds.some((x) => n0(x.dt_doi) > 0);
 // TikTok của tài khoản cửa hàng: kênh riêng, luôn là đường thứ ba, không cộng vào cột hay tổng
-const TIM = '#7A3E9D', DUT_TT = '1.8 2.6', coOnl = (ds) => ds.filter((x) => n0(x.dt_onl) > 0).length * 2 >= Math.max(2, ds.length);
+const CAM = '#C8642B', DUT_TT = '1.8 2.6', coOnl = (ds) => ds.filter((x) => n0(x.dt_onl) > 0).length * 2 >= Math.max(2, ds.length);
 // vùng bắt chuột / chạm mang chú thích (chỉ khi vẽ cho màn hình: man = true) — dòng đầu là tiêu đề, các dòng cách nhau bằng |
 const bat = (man, x, y, w, h, tt) => (man ? `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(0, w).toFixed(1)}" height="${Math.max(0, h).toFixed(1)}" fill="transparent" data-tt="${esc(tt)}"/>` : '');
 const ngayTt = (iso) => `${thuCua(iso)}, ${ddmm(iso)}`;
@@ -34,7 +34,7 @@ function dtNgay(goi, { rong: W, co: c, ts, cao, man }) {
   const m = dh.moc?.[ts.moc || 'cung_thu'];
   const mk = tach === 'doi' ? 'dt_diem' : cs;
   const mocV = m && (coSo(m[mk]) ? Number(m[mk]) : mk === 'dt_diem' && coSo(m.dt_doi) ? n0(m.dt) + n0(m.dt_doi) : null);
-  const cg = chuGiai([...(lop.length > 1 ? lop.map((l) => ({ ten: l[0], mau: l[2] })) : []), onl && { ten: 'TikTok cửa hàng', mau: TIM, kieu: 'duong', dut: DUT_TT }, mocV && { ten: `${tenMoc(dh, ts.moc || 'cung_thu')}: ${so(mocV / chia)}`, mau: M.chu, kieu: 'duong', dut: '3.5 2' }], 0, c, W, c);
+  const cg = chuGiai([...(lop.length > 1 ? lop.map((l) => ({ ten: l[0], mau: l[2] })) : []), onl && { ten: 'TikTok cửa hàng', mau: CAM, kieu: 'duong', dut: DUT_TT }, mocV && { ten: `${tenMoc(dh, ts.moc || 'cung_thu')}: ${so(mocV / chia)}`, mau: M.chu, kieu: 'duong', dut: '3.5 2' }], 0, c, W, c);
   const H = cao || Math.max(150, Math.min(230, W * 0.36)) + Math.max(0, cg.cao - c * 1.6);   // chú giải hai hàng thì hình cao thêm
   const tren = cg.cao + c * 2.9, duoi = H - c * 1.9, trai = c * 3, phai = W;
   const max = Math.max(...tong, mocV || 0, ...(onl || [])), b = buocDep(max, H > 190 ? 5 : 3), tran = Math.ceil((max * 1.02) / b) * b;
@@ -53,7 +53,7 @@ function dtNgay(goi, { rong: W, co: c, ts, cao, man }) {
     if (cuoi || (i === iMax && n - 1 - i > 3)) nhan += T(Math.min(phai - rongChu(so(tong[i] / chia), c * 1.05, true) / 2, X + w / 2), y - c * 0.45, so(tong[i] / chia), { c: c * (cuoi ? 1.1 : 0.95), b: cuoi, f: cuoi ? M.hong : M.chu2, a: 'middle' });
   });
   if (mocV) s += L(trai, Y(mocV), phai, Y(mocV), M.chu, 1.1, '5 3');
-  if (onl) { const pt = onl.map((v, i) => [trai + o * i + o / 2, Y(v)]); s += duong(pt, '#FFFFFF', 4) + duong(pt, TIM, 2, DUT_TT) + cham(pt[n - 1][0], pt[n - 1][1], 2.8, TIM); }
+  if (onl) { const pt = onl.map((v, i) => [trai + o * i + o / 2, Y(v)]); s += duong(pt, '#FFFFFF', 4) + duong(pt, CAM, 2, DUT_TT) + cham(pt[n - 1][0], pt[n - 1][1], 2.8, CAM); }
   return svg(W, H, s + nhan, `${ten} theo ngày, ${n} ngày gần nhất`);
 }
 
@@ -62,11 +62,11 @@ function quayDoi(goi, { rong: W, co: c, ts, cao, man }) {
   const dh = goiDh(goi), ds = catNgay(dh, ts.n), n = ds.length;
   const tb = ts.tb7 === false ? null : 7;
   // đường mảnh = từng ngày, đường đậm = trung bình trượt 7 ngày (khử nhịp cuối tuần)
-  const chuoi = [['Cửa hàng', ds.map((x) => n0(x.dt)), M.teal, undefined, M.tealNhat], ['Đội sale tại cửa hàng', ds.map((x) => n0(x.dt_doi)), M.vangDam, '6 3', '#D3C196']];
-  if (ts.onl !== false && coOnl(ds)) chuoi.push(['TikTok cửa hàng', ds.map((x) => n0(x.dt_onl)), TIM, DUT_TT, '#CDB6DC']);
+  const chuoi = [['Cửa hàng', ds.map((x) => n0(x.dt)), M.teal, undefined, M.tealNhat], ['Đội sale tại cửa hàng', ds.map((x) => n0(x.dt_doi)), M.vangDam, '9 5', '#D3C196']];
+  if (ts.onl !== false && coOnl(ds)) chuoi.push(['TikTok cửa hàng', ds.map((x) => n0(x.dt_onl)), CAM, DUT_TT, '#EBC3A8']);
   const tr = (a) => a.map((_, i) => (i < tb - 1 ? null : a.slice(i - tb + 1, i + 1).reduce((s, v) => s + v, 0) / tb));
   const cN = c * 1.02, wP = Math.max(...chuoi.map((k) => rongChu(k[0], cN, true))), phaiCh = W > 380 ? wP + 12 : 0;
-  const cg = phaiCh ? { s: T(0, c, 'Đường đậm: trung bình 7 ngày. Đường nhạt: từng ngày. Đơn vị: triệu đồng', { c: c * 0.95, f: M.chu3 }), cao: c * 1.4 } : chuGiai(chuoi.map((k) => ({ ten: k[0], mau: k[2], kieu: 'duong', dut: k[3] })), 0, c, W, c);
+  const cg = phaiCh ? { s: T(0, c, 'Đường đậm: trung bình 7 ngày. Đường nhạt: từng ngày. Đơn vị: triệu đồng', { c: c * 0.95, f: M.chu3 }), cao: c * 1.4 } : chuGiai(chuoi.map((k) => ({ ten: k[0], mau: k[2], kieu: 'duong', dut: k[3] === '9 5' ? '4 2' : k[3] })), 0, c, W, c);
   const H = cao || Math.max(150, Math.min(220, W * 0.38)) + Math.max(0, cg.cao - c * 1.6);
   const tren = cg.cao + c * 1.9, duoi = H - c * 1.9, trai = c * 3, phai = W - phaiCh - c;
   const max = Math.max(...chuoi.flatMap((k) => k[1])), b = buocDep(max, 5), tran = Math.ceil(max / b) * b;
