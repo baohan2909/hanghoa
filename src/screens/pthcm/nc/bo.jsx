@@ -107,14 +107,15 @@ export function SoLon({ ten, so, donVi, lech = [], phu, spark, giup, chinh }) {
     </div>);
 }
 
-// Thanh lệch hai phía: dương sang PHẢI (xanh), âm sang TRÁI (đỏ) — v là %, max là % lớn nhất của danh sách
+// Thanh lệch hai phía: dương sang PHẢI (xanh), âm sang TRÁI (đỏ) — v là %, max là % lớn nhất của danh sách.
+// Mốc 0 nằm ở 58% bề ngang: chữ của số dương đứng bên trái mốc và có thể dài ("gấp 9,6 lần"), đặt giữa ô thì đè sang cột trước.
 export function DaiLech({ v, max = 100, nguoc, chu }) {
   if (v == null || !isFinite(v)) return <span className="nc-dl"><em className="k">—</em></span>;
-  const w = Math.min(50, (Math.abs(v) / Math.max(1, max)) * 50), tot = nguoc ? v < 0 : v > 0;
+  const w = Math.min(42, (Math.abs(v) / Math.max(1, max)) * 42), tot = nguoc ? v < 0 : v > 0;
   return (
     <span className="nc-dl" title={chu}>
       <i className="nc-dl-tam" />
-      <i className={'nc-dl-th ' + (Math.abs(v) < 0.5 ? 'xam' : tot ? 'tang' : 'giam')} style={v >= 0 ? { left: '50%', width: w + '%' } : { right: '50%', width: w + '%' }} />
+      <i className={'nc-dl-th ' + (Math.abs(v) < 0.5 ? 'xam' : tot ? 'tang' : 'giam')} style={v >= 0 ? { left: '58%', width: w + '%' } : { right: '42%', width: w + '%' }} />
       <em className={v >= 0 ? 'p' : 't'}>{chuLech(v)}</em>
     </span>);
 }

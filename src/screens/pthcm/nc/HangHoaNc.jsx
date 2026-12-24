@@ -187,7 +187,7 @@ function SaleTacDong({ c }) {
         <div><dt>Số đơn mỗi ngày</dt><dd>{fmt(s.don_ky_vong)} <i>→</i> {fmt(s.don_sau)}</dd></div>
         <div><dt>Hàng chính mỗi ngày</dt><dd>{tr(s.chinh_ky_vong)} <i>→</i> {tr(s.chinh_sau)} tr</dd></div>
       </dl>
-      {n0(s.gio_ky_vong) > 0 && <p className="nchg-ghi" style={{ marginTop: 8 }}>Giờ công {s.gio_sau >= s.gio_ky_vong ? 'tăng' : 'giảm'} từ {fmt(s.gio_ky_vong)} đến {fmt(s.gio_sau)} giờ mỗi ngày ({dau(s.gio_pt, fmt(Math.abs(s.gio_pt)))}%), nên mỗi giờ công bán được {fmt(s.ky_vong / s.gio_ky_vong / 1000)} <i>→</i> {fmt(s.sau / s.gio_sau / 1000)} nghìn đồng.</p>}
+      {n0(s.gio_ky_vong) > 0 && <p className="nchg-ghi" style={{ marginTop: 8 }}>Giờ công {s.gio_sau >= s.gio_ky_vong ? 'tăng' : 'giảm'} từ {fmt(s.gio_ky_vong)} {s.gio_sau >= s.gio_ky_vong ? 'lên' : 'xuống'} {fmt(s.gio_sau)} giờ mỗi ngày ({dau(s.gio_pt, fmt(Math.abs(s.gio_pt)))}%). Mỗi giờ công bán được {fmt(s.ky_vong / s.gio_ky_vong / 1000)} <i>→</i> {fmt(s.sau / s.gio_sau / 1000)} nghìn đồng.</p>}
     </div>);
   return (
     <Khung ten={<>Bán sale: được gì, mất gì<Chac loai="tuong_quan" /></>}
@@ -331,8 +331,8 @@ export default function HangHoaNc({ ctx }) {
   const coHet = n0(b?.het_hang?.mat_ngay) > 0;
   const MUC = [
     ['ban', 'Đang bán gì', a && (sale > 0 ? fmt((100 * sale) / a.tong.dt) + '%' : tienNgan(a.tong.dt)), a && sale <= 0 ? 'doanh thu, toàn bộ là hàng chính' : 'doanh thu cửa hàng là hàng sale', a && (pOn != null && !motCh ? `${on.so_ch} cửa hàng chỉ bán hàng chính ${pOn >= 0 ? 'tăng' : 'giảm'} ${fmt(Math.abs(pOn), 1)}%.` : `Bán ra ${fmt(a.tong.so_ma)} mã, giá trung bình ${nghin(a.tong.gia)}.`), A],
-    ['sale', 'Sale và đội sale', a && (lDiem != null ? trNgay(lDiem) : '—'), (ctx.motNgay ? '' : 'mỗi ngày, ') + 'tính chung cửa hàng và đội sale', c && cau2, C],
-    ['ton', 'Thiếu và thừa hàng', b && (coHet ? tienNgan(b.het_hang.mat_ngay) : `${fmt(b.luan_chuyen?.length)} lượt`), coHet ? 'doanh thu' + (ctx.motNgay ? '' : ' mỗi ngày') + ' mất do hết hàng (ước tính)' : 'nên chuyển hàng giữa các cửa hàng', b && (n0(b.chinh_nam_lai?.sl) >= 20 ? motCh ? `Còn tồn ${fmt(b.chinh_nam_lai.sl)} sản phẩm hàng chính, giá niêm yết ${fmt(b.chinh_nam_lai.gt / 1e9, 2)} tỷ.` : `Còn ${fmt(b.chinh_nam_lai.sl)} sản phẩm hàng chính tồn ở cửa hàng đã chuyển hẳn sang bán sale.` : n0(b.het_hang?.dang_het) > 0 ? `${fmt(b.het_hang.dang_het)} mã đang hết tại cửa hàng.` : 'Chưa có số liệu hết hàng của kỳ này.'), B]];
+    ['sale', 'Sale và đội sale', a && (lDiem != null ? trNgay(lDiem) : '—'), (ctx.motNgay ? '' : 'mỗi ngày, ') + 'gồm cả đội sale', c && cau2, C],
+    ['ton', 'Thiếu và thừa hàng', b && (coHet ? tienNgan(b.het_hang.mat_ngay) : `${fmt(b.luan_chuyen?.length)} lượt`), coHet ? 'mất' + (ctx.motNgay ? '' : ' mỗi ngày') + ' do hết hàng, ước tính' : 'nên chuyển hàng giữa các cửa hàng', b && (n0(b.chinh_nam_lai?.sl) >= 20 ? motCh ? `Còn tồn ${fmt(b.chinh_nam_lai.sl)} sản phẩm hàng chính, giá niêm yết ${fmt(b.chinh_nam_lai.gt / 1e9, 2)} tỷ.` : `Còn ${fmt(b.chinh_nam_lai.sl)} sản phẩm hàng chính tồn ở cửa hàng đã chuyển hẳn sang bán sale.` : n0(b.het_hang?.dang_het) > 0 ? `${fmt(b.het_hang.dang_het)} mã đang hết tại cửa hàng.` : 'Chưa có số liệu hết hàng của kỳ này.'), B]];
   const mo = setSp, moCh = (m) => ctx.moCh(m);
   const trong = (r, f) => (r.loi ? <Loi chu={r.loi} thuLai={() => setThu((x) => x + 1)} /> : !r.d ? <KhungCho ten="Đang tải hàng hóa" so={2} /> : <div className={'nc-trang' + (r.dang ? ' nchg-mo' : '')}>{f(r.d)}</div>);
   return (

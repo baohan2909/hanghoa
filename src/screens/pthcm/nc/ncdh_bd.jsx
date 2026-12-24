@@ -117,7 +117,7 @@ export function CauLech({ tu, den, buoc, tenTu, tenDen }) {
                 {s.phu && <text x={hep ? W : 0} y={hep ? y - 8 : y + 26} textAnchor={hep ? 'end' : 'start'} className="ncdh-tk vien">{s.phu}</text>}
                 {k + 1 < cac.length && <line x1={b} x2={b} y1={y + H} y2={y + R} className="ncdh-noi" />}
                 <rect x={Math.min(a, b)} y={y} width={w} height={H} rx="4" fill={nhoQua ? '#B9C1C9' : p ? '#2FB36B' : '#E5484D'} />
-                <text x={tx} y={y + 17} textAnchor={neo} className={'ncdh-cau-v' + (trong ? (p ? '' : ' trang') : ' vien')}>{chu}</text>
+                <text x={tx} y={y + 17} textAnchor={neo} className={'ncdh-cau-v' + (trong ? '' : ' vien')}>{chu}</text>
               </g>);
           })}
         </svg>)}
@@ -175,7 +175,7 @@ export function MaTran({ ds, tb, moc, vung, datVung, moCh }) {
           {O(vung).width > 0 && <rect {...O(vung)} className="ncdh-mt-vung" rx="8" />}
           {ys.map((v) => <g key={v}><line x1={trai} x2={phai} y1={Y(v)} y2={Y(v)} className="ncdh-luoi" /><text x={trai - 7} y={Y(v) + 4} textAnchor="end" className="ncdh-tk">{nghin(v)}</text></g>)}
           <line x1={trai} x2={phai} y1={duoi} y2={duoi} className="ncdh-truc" />
-          {xs.map((v) => <text key={v} x={X(v)} y={duoi + 17} textAnchor="middle" className="ncdh-tk">{v === 0 ? '0%' : chuPt(v)}</text>)}
+          {xs.map((v) => <text key={v} x={X(v) > W - 26 ? W : X(v)} y={duoi + 17} textAnchor={X(v) > W - 26 ? 'end' : 'middle'} className="ncdh-tk">{v === 0 ? '0%' : chuPt(v)}</text>)}
           <line x1={X0} x2={X0} y1={tren - 4} y2={duoi} className="ncdh-truc dam" />
           <line x1={trai} x2={phai} y1={Yb} y2={Yb} className="ncdh-moc" /><text x={trai - 7} y={Yb + 4} textAnchor="end" className="ncdh-tk dam">{nghin(tb)}</text>
           <text x={trai} y="13" className="ncdh-tk">Doanh thu mỗi giờ công</text>

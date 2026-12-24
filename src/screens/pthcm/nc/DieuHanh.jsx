@@ -57,7 +57,7 @@ function DauTrang({ d, ctx, cg }) {
           {!d.mot_ngay && <b>Trung bình {fmt(d.n)} ngày</b>}
           {(bc.su_kien || []).slice(0, 2).map((s) => <span key={s.ten}>{s.ten}{s.den && s.den !== s.tu ? ` (đến ${ddmm(s.den)})` : ''}</span>)}
           {tt?.mo_ta && <span>{tt.mo_ta}</span>}
-          {n0(sale?.so_ch) > 0 && <span>{fmt(sale.so_ch)} trong {fmt(sale.so_ch_kv)} cửa hàng đang chạy sale</span>}
+          {n0(sale?.so_ch) > 0 && <span>{fmt(sale.so_ch)} trong {fmt(sale.so_ch_kv)} cửa hàng đang bán sale</span>}
         </div>
         {kl && <h2 className={'ncdh-ketluan' + (kl.length > 150 ? ' dai' : '')}>{kl}</h2>}
         {d.tam_tinh && <TamTinh d={d} cg={cg} />}
@@ -97,7 +97,7 @@ function Can({ d, cg }) {
   return (
     <div className="ncdh-canb">
       {ds.map((x, i) => { const nho = Math.abs(x.pt ?? 0) < 2; return (
-        <div key={x.ten} className={x.onl ? 'onl' : i === 2 ? 'tong' : ''}><span className={x.onl ? 'nonl' : 'n' + i}>{x.onl ? <u>{x.ten}</u> : x.ten}{x.onl && <small>không cộng vào tổng</small>}</span><b>{trieu(x.a)}</b>
+        <div key={x.ten} className={x.onl ? 'onl' : i === 2 ? 'tong' : ''}><span className={x.onl ? 'nonl' : 'n' + i}>{x.onl ? <><i className="cham" />{x.ten}</> : x.ten}{x.onl && <small>không cộng vào tổng</small>}</span><b>{trieu(x.a)}</b>
           {x.v == null ? <span /> : <i className="ncdh-tv"><i className={'th ' + (nho ? 'xam' : x.v >= 0 ? 'tang' : 'giam')} style={{ [x.v >= 0 ? 'left' : 'right']: '50%', width: Math.max(1, (Math.abs(x.v) / mx) * 50) + '%' }} /><em className={x.v >= 0 ? 'p' : 't'}>{dau(x.v, trieu)}</em></i>}</div>); })}
       {!cg?.mot && n0(t.gio) > 0 && <div className="gio"><span>Giờ công</span><b>{fmt(t.gio)}</b><span className="l"><Lech a={t.gio} b={m.gio} nguoc /><em>{n0(m.gio) > 0 ? `trung bình ${fmt(m.gio)}` : ''}</em></span></div>}
     </div>);
@@ -321,7 +321,7 @@ function HangKhach({ d, ctx }) {
       </Khung>
       {coK && (
         <Khung gap="dh-khach" ten="Lý do khách không mua" y={k.ly_do?.[0] ? `Lý do nhiều nhất: ${thuong(k.ly_do[0].ten)}.` : ''} giup={`Tính trên ${fmt(k.phien)} lượt khách tại ${fmt(k.so_ch)} cửa hàng có ghi nhận, không đại diện cho cả khu vực.`}>
-          <p className="nc-chot"><b>{fmt(k.ty_le, 0)}%</b><span>khách vào có mua, theo {fmt(k.so_ch)} cửa hàng có ghi nhận{n0(d.tong.don) > 0 && k.mua < 0.75 * d.tong.don ? `; chỉ ghi được ${fmt((k.mua / d.tong.don) * 100)}% số đơn nên tỷ lệ này có thể cao hơn thực tế` : ''}</span></p>
+          <p className="ncdh-chot"><b>{fmt(k.ty_le, 0)}%</b><span>khách vào có mua, theo {fmt(k.so_ch)} cửa hàng có ghi nhận{n0(d.tong.don) > 0 && k.mua < 0.75 * d.tong.don ? `; chỉ ghi được ${fmt((k.mua / d.tong.don) * 100)}% số đơn nên tỷ lệ này có thể cao hơn thực tế` : ''}</span></p>
           <div className="ncdh-du ly">{(k.ly_do || []).slice(0, 5).map((x) => <div key={x.ten}><span>{x.ten}</span><i><i style={{ width: (x.so / mx) * 100 + '%' }} /></i><b>{fmt(x.so)}</b></div>)}</div>
         </Khung>)}
     </div>);

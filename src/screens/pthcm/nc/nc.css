@@ -28,11 +28,11 @@
 .nc-so-sp { margin-top: 4px; }
 .nc-spark { display: block; }
 .nc-dl { position: relative; display: block; height: 20px; min-width: 110px; }
-.nc-dl-tam { position: absolute; left: 50%; top: 1px; bottom: 1px; width: 1px; background: #C9D0D8; }
+.nc-dl-tam { position: absolute; left: 58%; top: 1px; bottom: 1px; width: 1px; background: #C9D0D8; }
 .nc-dl-th { position: absolute; top: 4px; height: 12px; border-radius: 3px; }
 .nc-dl-th.tang { background: #2FB36B; } .nc-dl-th.giam { background: #E5484D; } .nc-dl-th.xam { background: #B9C1C9; }
 .nc-dl em { position: absolute; top: 1px; white-space: nowrap; font: 700 12px/18px var(--font-body); color: var(--ink); }
-.nc-dl em.p { right: calc(50% + 5px); } .nc-dl em.t { left: calc(50% + 5px); } .nc-dl em.k { left: 0; right: 0; text-align: center; color: #646E79; font-weight: 500; }
+.nc-dl em.p { right: calc(42% + 5px); } .nc-dl em.t { left: calc(58% + 5px); } .nc-dl em.k { left: 0; right: 0; text-align: center; color: #646E79; font-weight: 500; }
 .nc-anh { position: relative; flex: none; border: 2px solid #fff; border-radius: 50%; padding: 0; overflow: visible; color: #fff; font-family: var(--font-body); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; cursor: zoom-in; box-shadow: 0 0 0 1px #E1E5E9; }
 .nc-anh img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
 .nc-anh-cho { position: absolute; right: -1px; bottom: -1px; width: 9px; height: 9px; border-radius: 50%; background: #F2A01E; border: 1.5px solid #fff; }
