@@ -7,10 +7,13 @@ import { Sel, DateBox } from '../../../lib/ui.jsx';
 import { NHOM_CH, congNgay, ddmm, donChu, fmt, n0, ngayVN, thuCua, tienChu, useHep, useLui, useTaiPt } from '../chung.js';
 import { AnhNv, CoCau4, DaiLech, Dang, Khung, Lech, Loi, Nhom, O4, XEP, XepChip, chucVu } from './bo.jsx';
 import { NGAY_THAT, buocDep, coDau, ghiUoc, lechPt, so1, tenDoi, tenGon, thuDai, tr, useRong, useSap } from './hs_chung.jsx';
+import { CHU_TT, DauTT, coHai, gioCa, laTT } from './ncdh_chung.jsx';
 import DongNgay from './hs_dong.jsx';
 import { HetHang, LuoiSp, NganSp } from './hs_sp.jsx';
 import './nchs.css';
 
+// cửa hàng có TikTok đáng kể: máy chủ xét trên 28 ngày (tong.co_tt), chưa có khóa thì xét trong ngày
+const phatTT = (d) => laTT({ ...d.tong, co_tt: d.tong?.co_tt ?? d.co_tt });
 const MUC = [['tq', 'Tổng quan'], ['dong', 'Một ngày'], ['ns', 'Nhân sự'], ['hang', 'Hàng hóa'], ['ss', 'So sánh'], ['khac', 'Ghi nhận khác']];
 
 export default function HoSoNgay({ ma: ma0, ngay: ngay0, ctx, dong }) {
@@ -60,7 +63,7 @@ export default function HoSoNgay({ ma: ma0, ngay: ngay0, ctx, dong }) {
         <div className="nchs-dau-1">
           <div className="nchs-ten">
             {cuoi && <button type="button" className="nchs-lui" onClick={lui1}><svg viewBox="0 0 16 16"><path d="M10 3L5 8l5 5" /></svg>{tenGon(tenCh(cuoi.ma))}</button>}
-            <div className="nchs-ten-h"><h1>{tenGon(tenCh(ma))}</h1>{khop && d.xep && <XepChip xep={d.xep} />}</div>
+            <div className="nchs-ten-h"><h1>{tenGon(tenCh(ma))}</h1>{khop && phatTT(d) && <DauTT />}{khop && d.xep && <XepChip xep={d.xep} />}</div>
             <span>{ma}{khop ? ` · ${NHOM_CH[d.nhom] || d.nhom || ''}${d.dia_chi ? ' · ' + d.dia_chi : ''}` : ''}</span>
           </div>
           <div className="nchs-dk">
@@ -85,11 +88,12 @@ export default function HoSoNgay({ ma: ma0, ngay: ngay0, ctx, dong }) {
     </div>, document.body);
 }
 
-function NoiDung({ d, ctx, toi, doiNgay, moSp }) {
+function NoiDung({ d: d0, ctx, toi, doiNgay, moSp }) {
+  const d = d0.ns ? d0 : { ...d0, ns: [] };      // máy chủ không gửi tên người cho tài khoản không được xem
   return (
     <>
       <TongQuan d={d} />
-      <section id="nchs-dong"><Khung ten={d.hom_nay && d.tam_tinh ? 'Hôm nay, từ lúc mở cửa' : 'Một ngày ở cửa hàng'} y={cauNgay(d)} giup="Mỗi bậc của đường hồng là một đơn hàng đúng giờ phút bán. Đoạn nằm ngang là lúc không có đơn nào. Đường vàng đứt là doanh thu cộng dồn trung bình của 28 ngày trước. Thanh ngang bên dưới là ca làm của từng người trên cùng trục giờ.">
+      <section id="nchs-dong"><Khung ten={d.hom_nay && d.tam_tinh ? 'Hôm nay, từ lúc mở cửa' : 'Một ngày ở cửa hàng'} y={cauNgay(d)} giup="Mỗi bậc của đường hồng là một đơn hàng đúng giờ phút bán. Đoạn nằm ngang là lúc không có đơn nào. Đường vàng đứt là doanh thu cộng dồn trung bình của 28 ngày trước. Thanh ngang bên dưới là ca làm của từng người trên cùng trục giờ. Hàng Phát trực tiếp (nếu có) lấy từ giờ bắt đầu và kết thúc từng phiên trên TikTok của cửa hàng.">
         <DongNgay d={d} chonSp={moSp} /></Khung></section>
       <NhanSu d={d} doiNgay={doiNgay} />
       <HangHoa d={d} moSp={moSp} />
@@ -130,11 +134,10 @@ function TongQuan({ d }) {
           <span><em>{tenDoi(t.doi)} đứng tại đây</em><b>{tr(t.dt_doi)}</b></span>
           <span><em>Tổng cửa hàng và đội sale</em><b>{tr(t.dt_diem)}</b></span>
         </div>}
-        {n0(t.dt_onl) > 0 && <div className="nchs-diem onl"><span><em>TikTok cửa hàng, tính riêng</em><b>{tr(t.dt_onl)}</b></span></div>}
         <dl className="nchs-chiso">
           <div><dt>Số đơn</dt><dd>{fmt(t.don)}</dd></div><div><dt>Giá trị mỗi đơn</dt><dd>{tr(t.gtd)}</dd></div>
           <div><dt>Số sản phẩm</dt><dd>{fmt(t.sl)}</dd></div><div><dt>Giá mỗi sản phẩm</dt><dd>{tr(t.gia)}</dd></div>
-          <div><dt>Giờ công của {fmt(t.nv)} người</dt><dd>{so1(t.gio)}</dd>{n0(t.gio_cho) > 0 && <small>{so1(t.gio_cho)} giờ chờ duyệt</small>}</div><div><dt>Doanh thu mỗi giờ công</dt><dd>{n0(t.dt_diem) > 0 ? tr(t.dt_gio) : '—'}</dd>{doi && <small>tính cả đội sale</small>}</div>
+          <div><dt>Giờ công của {fmt(t.nv)} người</dt><dd>{so1(t.gio)}</dd>{n0(t.gio_cho) > 0 && <small>{so1(t.gio_cho)} giờ chờ duyệt</small>}</div><div><dt>Doanh thu mỗi giờ công</dt><dd>{n0(t.dt_diem) > 0 ? tr(t.dt_gio) : '—'}</dd>{doi && <small>tính cả đội sale</small>}{coHai(t) && <small className="onl" title={CHU_TT}>cả TikTok {tr(gioCa(t))}</small>}</div>
         </dl>
         {x.h ? <p className="nchs-hang">Đứng thứ <b>{x.h}</b> trong {x.so} cửa hàng khu vực, thứ <b>{x.hn}</b> trong {x.sn} cửa hàng {d.la_sale ? 'trong' : 'ngoài'} chiến dịch sale.</p> : null}
       </div>
@@ -157,28 +160,36 @@ function TongQuan({ d }) {
 
 // ===== 2. Nhân sự và hiệu quả giờ công =====
 function NhanSu({ d, doiNgay }) {
-  const t = d.tong, doi = n0(t.dt_doi) > 0, th = d.thuong || {}, ng = d.nhom_gio || {}, dc = d.gio_cung_dt;
+  const t = d.tong, doi = n0(t.dt_doi) > 0, th = d.thuong || {}, ng = d.nhom_gio || {}, dc = d.gio_cung_dt, hai = coHai(t);
+  const nhomTT = ng.loai === 'tt';      // cửa hàng có phát trực tiếp chỉ so với nhóm có phát trực tiếp (máy chủ trả mức ở giữa của nhóm, đủ hai cách tính)
+  // ca = doanh thu mỗi giờ công tính cả TikTok (vẽ nối tiếp trên cùng một thanh)
   const thanh = [
-    { ten: 'Ngày này', v: t.dt_gio, chinh: true, phu: doi ? 'cửa hàng và đội sale' : null },
-    { ten: 'Chính cửa hàng, trước đây', v: n0(th.n) >= 3 ? th.dt_gio : null, phu: `trung bình ${fmt(th.n)} ngày ${doi ? 'có' : 'không có'} đội sale` },
-    { ten: 'Cửa hàng cùng cỡ', v: ng.canh, phu: `${fmt(ng.so_canh)} cửa hàng, cùng ngày` },
-    { ten: d.la_sale ? 'Cửa hàng trong chiến dịch sale' : 'Cửa hàng ngoài chiến dịch sale', v: ng.nhom, phu: `${fmt(ng.so_nhom)} cửa hàng ${doi ? 'có đội sale' : 'không có đội sale'}, cùng ngày` },
+    { ten: 'Ngày này', v: t.dt_gio, ca: hai ? gioCa(t) : null, chinh: true, phu: doi ? 'cửa hàng và đội sale' : null },
+    { ten: 'Chính cửa hàng, trước đây', v: n0(th.n) >= 3 ? th.dt_gio : null, ca: th.dt_gio_ca, phu: `trung bình ${fmt(th.n)} ngày ${doi ? 'có' : 'không có'} đội sale` },
+    { ten: 'Cửa hàng cùng cỡ', v: ng.canh, ca: ng.canh_ca, phu: `${fmt(ng.so_canh)} cửa hàng, cùng ngày` },
+    nhomTT ? { ten: 'Cửa hàng có phát trực tiếp', v: ng.nhom, ca: ng.nhom_ca, phu: `mức ở giữa của ${fmt(ng.so_nhom)} cửa hàng ${doi ? 'có' : 'không có'} đội sale, cùng ngày` }
+      : { ten: d.la_sale ? 'Cửa hàng trong chiến dịch sale' : 'Cửa hàng ngoài chiến dịch sale', v: ng.nhom, phu: `${fmt(ng.so_nhom)} cửa hàng ${doi ? 'có đội sale' : 'không có đội sale'}, cùng ngày` },
   ].filter((x) => x.v != null);
-  const maxT = Math.max(1, ...thanh.map((x) => n0(x.v)));
-  const ty = n0(th.n) >= 3 && th.dt_gio ? n0(t.dt_gio) / n0(th.dt_gio) : null, tyN = ng.nhom ? n0(t.dt_gio) / n0(ng.nhom) : null;
+  thanh.forEach((x) => { if (!(n0(x.ca) > n0(x.v) * 1.02)) x.ca = null; });
+  const maxT = Math.max(1, ...thanh.map((x) => Math.max(n0(x.v), n0(x.ca))));
+  const ty = n0(th.n) >= 3 && th.dt_gio ? n0(t.dt_gio) / n0(th.dt_gio) : null, tyN = nhomTT ? (ng.nhom_ca ? n0(gioCa(t)) / n0(ng.nhom_ca) : null) : ng.nhom ? n0(t.dt_gio) / n0(ng.nhom) : null;
   const hep = useHep(), it = d.ns.length <= 3;      // ít người: ba khối cùng hàng, giờ vào ra nằm dưới tên
   const ss = (v) => (v >= 1.08 ? 'cao hơn' : v <= 0.92 ? 'thấp hơn' : 'ngang');
+  // cửa hàng có TikTok: chỉ nói thấp hơn khi cả hai cách tính đều thấp hơn
+  const tyCa = n0(th.n) >= 3 && th.dt_gio_ca ? gioCa(t) / th.dt_gio_ca : null, soNhom = nhomTT && tyN ? `, ${ss(tyN)} các cửa hàng có phát trực tiếp khác` : '';
+  const cauHai = !(ty != null && ty <= 0.92) ? '' : tyCa != null && tyCa <= 0.92 ? ' So với chính cửa hàng trước đây, cả hai cách tính đều thấp hơn.' : ' Chưa tính TikTok thì thấp hơn trước đây, nhưng một phần giờ công dùng cho phát trực tiếp nên chưa thể nói là kém hiệu quả.';
   const y = !(n0(t.gio) > 0) ? 'Chưa có giờ công được ghi nhận trong ngày.'
-    : `${so1(t.gio)} giờ công của ${fmt(t.nv)} người${n0(t.gio_cho) > 0 ? `, trong đó ${so1(t.gio_cho)} giờ chờ duyệt` : ''}. ${n0(t.dt_diem) > 0 ? `Mỗi giờ công bán được ${tienChu(t.dt_gio)}${ty ? `, ${ss(ty)} bình thường` : ''}${tyN ? `${ty ? ' và ' : ', '}${ss(tyN)} các cửa hàng cùng nhóm` : ''}.` : 'Chưa có đơn nào trong số giờ này.'}`;
+    : `${so1(t.gio)} giờ công của ${fmt(t.nv)} người${n0(t.gio_cho) > 0 ? `, trong đó ${so1(t.gio_cho)} giờ chờ duyệt` : ''}. ${hai && phatTT(d) ? `Mỗi giờ công bán được ${tienChu(t.dt_gio)}, tính cả TikTok là ${tienChu(gioCa(t))}${soNhom}.${cauHai}` : n0(t.dt_diem) > 0 ? `Mỗi giờ công bán được ${tienChu(t.dt_gio)}${ty ? `, ${ss(ty)} bình thường` : ''}${tyN ? `${ty ? ' và ' : ', '}${ss(tyN)} các cửa hàng cùng nhóm` : ''}.` : 'Chưa có đơn nào trong số giờ này.'}`;
   return (
     <section id="nchs-ns" className={it ? 'nchs-ns3' : 'nchs-2'}>
       <Khung ten="Ai làm trong ngày" y={y} giup="Doanh thu ước tính của một người là doanh thu từng khung giờ chia theo giờ có mặt, vì đơn hàng không ghi người bán. Số này chỉ để tham khảo, không dùng để đánh giá thành tích.">
         {d.co_ns ? <BangNs d={d} gon={it} /> : <p className="nchs-khong">Đang chờ dữ liệu từng người. Tổng giờ công đã duyệt: {so1(t.gio)} giờ, {fmt(t.nv)} người.</p>}
       </Khung>
       <div className="nchs-cot">
-        <Khung gap="hs-gio" ten="Doanh thu mỗi giờ công" y={hep && ty ? `${tienChu(t.dt_gio)}, ${ss(ty)} bình thường của chính cửa hàng (${tienChu(th.dt_gio)}).` : null} giup={"Lấy doanh thu của cửa hàng cộng đội sale đứng tại đó, chia cho tổng giờ công, vì người của đội cũng chấm công tại cửa hàng. Ngày có đội sale chỉ so với ngày có đội sale, ngày không có chỉ so với ngày không có." + ghiUoc(congNgay(d.ngay, -28))}>
+        <Khung gap="hs-gio" ten="Doanh thu mỗi giờ công" y={hep && hai ? `${tienChu(t.dt_gio)}, tính cả TikTok là ${tienChu(gioCa(t))}.` : hep && ty ? `${tienChu(t.dt_gio)}, ${ss(ty)} bình thường của chính cửa hàng (${tienChu(th.dt_gio)}).` : null} giup={"Lấy doanh thu của cửa hàng cộng đội sale đứng tại đó, chia cho tổng giờ công, vì người của đội cũng chấm công tại cửa hàng. Ngày có đội sale chỉ so với ngày có đội sale, ngày không có chỉ so với ngày không có." + (hai ? ' Nhân viên phát trực tiếp cũng chấm công tại cửa hàng, nên có thêm cách tính cả TikTok; chỉ khi cả hai cách đều thấp mới nói là kém hiệu quả.' : '') + ghiUoc(congNgay(d.ngay, -28))}>
           {n0(t.gio) > 0 && thanh.length > 0 ? <div className="nchs-thanh">
-            {thanh.map((x) => <div key={x.ten} className={x.chinh ? 'chinh' : ''}><span>{x.ten}{x.phu ? <small>{x.phu}</small> : null}</span><i><u style={{ width: n0(x.v) > 0 ? Math.max(1.5, (n0(x.v) / maxT) * 100) + '%' : 2 }} /></i><b>{tr(x.v)}</b></div>)}
+            {thanh.map((x) => <div key={x.ten} className={x.chinh ? 'chinh' : ''}><span>{x.ten}{x.phu ? <small>{x.phu}</small> : null}</span><i className={x.ca != null ? 'hai' : ''}><u style={{ width: n0(x.v) > 0 ? Math.max(1.5, (n0(x.v) / maxT) * 100) + '%' : 2 }} />{x.ca != null && <u className="onl" style={{ width: ((n0(x.ca) - n0(x.v)) / maxT) * 100 + '%' }} />}</i><b>{tr(x.v)}{x.ca != null && <small>cả TikTok {tr(x.ca)}</small>}</b></div>)}
+            {hai && <p><DauTT /> TikTok của cửa hàng bán <b>{tienChu(t.dt_onl)}</b> trong ngày. Nhân viên phát trực tiếp chấm công tại cửa hàng nên giờ của họ nằm trong {so1(t.gio)} giờ công này.</p>}
             {doi && t.dt_gio_quay != null && t.dt_gio_doi != null && <p>Tính riêng: nhân viên cửa hàng bán <b>{tienChu(t.dt_gio_quay)}</b> mỗi giờ công ({so1(t.gio_quay)} giờ), {tenDoi(t.doi).toLowerCase()} bán <b>{tienChu(t.dt_gio_doi)}</b> ({so1(t.gio_doi)} giờ).</p>}
           </div> : <p className="nchs-khong">Chưa đủ số liệu để tính.</p>}
         </Khung>
@@ -231,7 +242,7 @@ function DoiChung({ d, dc, doiNgay }) {
   }
   const du = dc.gio_xua != null, ds = du ? dc.ngay || [] : dc.gan || dc.ngay || [];
   const lech = n0(dc.lech_gio), nho = Math.abs(lech) < Math.max(1.5, 0.08 * n0(dc.gio_xua));
-  const y = du ? `Khi bán tương tự, cửa hàng thường dùng ${so1(dc.gio_xua)} giờ công với ${fmt(dc.nv_xua)} người. Ngày này ${nho ? 'dùng tương đương' : `${lech > 0 ? 'nhiều hơn' : 'ít hơn'} ${so1(Math.abs(lech))} giờ`}.`
+  const y = du ? `Khi bán tương tự, cửa hàng thường dùng ${so1(dc.gio_xua)} giờ công với ${fmt(dc.nv_xua)} người. Ngày này ${nho ? 'dùng tương đương' : `${lech > 0 ? 'nhiều hơn' : 'ít hơn'} ${so1(Math.abs(lech))} giờ`}.${!nho && lech > 0 && phatTT(d) ? (dc.kl === 'kem' || (dc.kl === undefined && n0(dc.lech_gio_ca) >= 1.5) ? ` Tính cả TikTok cũng nhiều hơn ${so1(dc.lech_gio_ca)} giờ.` : ' Cửa hàng có phát trực tiếp nên một phần giờ thêm có thể dùng cho việc này.') : ''}`
     : `60 ngày trước chưa có đủ ngày${doi ? ' có đội sale' : ''} bán ngang mức này; dưới đây là những ngày có doanh thu gần nhất.`;
   const maxG = Math.max(1, n0(dc.gio), ...ds.map((x) => n0(x.gio)));
   return (
@@ -309,7 +320,7 @@ function SoSanh({ d, toi, doiNgay }) {
   const [cd, setCd] = useState('dt');
   const x = d.xh || {}, tb = d.tb28 || {}, dct = d.doi_ct || {};
   const y35 = `28 ngày trước, cửa hàng bán trung bình ${tienChu(tb.dt)} mỗi ngày${n0(tb.khong_ban) ? `, có ${fmt(tb.khong_ban)} ngày không bán được` : ''}.`;
-  const dong = [{ ma: d.ma, ten: d.ten, tb28: tb.dt, dt: d.tong.dt, dt_doi: d.tong.dt_doi, doi: d.tong.doi, don: d.tong.don, gio: d.tong.gio, nv: d.tong.nv, dt_gio: d.tong.dt_gio, minh: true }, ...(d.canh || [])];
+  const dong = [{ ma: d.ma, ten: d.ten, tb28: tb.dt, dt: d.tong.dt, dt_doi: d.tong.dt_doi, doi: d.tong.doi, dt_onl: d.tong.dt_onl, dt_gio_ca: d.tong.dt_gio_ca, don: d.tong.don, gio: d.tong.gio, nv: d.tong.nv, dt_gio: d.tong.dt_gio, minh: true }, ...(d.canh || [])];
   const [ds, th] = useSap(dong, { k: 'dt', g: -1 });
   const hon = (d.canh || []).filter((c) => n0(c.dt) > n0(d.tong.dt)).length, nc = (d.canh || []).length;
   return (
@@ -319,12 +330,12 @@ function SoSanh({ d, toi, doiNgay }) {
         {Array.isArray(d.vi_sao?.he_so) && n0(dct.n_co) >= 5 && n0(dct.n_khong) >= 5 && <p className="nchs-ghi">Trong 60 ngày trước, cửa hàng bán trung bình {tienChu(dct.quay_co)} mỗi ngày trong {fmt(dct.n_co)} ngày có đội sale và {tienChu(dct.quay_khong)} trong {fmt(dct.n_khong)} ngày không có đội sale. Chênh lệch có thể còn do ngày lễ hoặc cách bán thay đổi cùng lúc.{ghiUoc(congNgay(d.ngay, -60))}</p>}
       </Khung>
       <Khung gap="hs-canh" ten="Cửa hàng cùng cỡ" giup={`Năm cửa hàng cùng nhóm (${d.la_sale ? 'trong' : 'ngoài'} chiến dịch sale) có doanh thu trung bình 28 ngày gần với cửa hàng này nhất.`}
-        y={nc ? `${hon === 0 ? 'Bán cao nhất' : hon === nc ? 'Bán thấp nhất' : `Đứng thứ ${hon + 1}`} trong ${nc + 1} cửa hàng cùng cỡ${x.hg ? `; doanh thu mỗi giờ công đứng thứ ${x.hg} trong ${x.so} cửa hàng khu vực` : ''}.` : null}>
+        y={nc ? `${hon === 0 ? 'Bán cao nhất' : hon === nc ? 'Bán thấp nhất' : `Đứng thứ ${hon + 1}`} trong ${nc + 1} cửa hàng cùng cỡ${x.hg ? `; doanh thu mỗi giờ công đứng thứ ${x.hg} trong ${x.so_hg != null ? `${x.so_hg} cửa hàng không phát trực tiếp` : `${x.so} cửa hàng khu vực`}` : ''}.` : null}>
         <table className="nchs-bang nchs-bang-canh">
           <thead><tr>{th('ten', 'Cửa hàng', { lop: 'trai', tang: true })}{th('dt', 'Doanh thu', { lop: 'phai' })}{th('lech', 'So với trung bình 28 ngày', { f: (c) => lechPt(c.dt, c.tb28), lop: 'an-nho' })}{th('don', 'Số đơn')}{th('nv', 'Người', { lop: 'an-nho' })}{th('gio', 'Giờ công', { lop: 'an-nho' })}{th('dt_gio', 'Doanh thu mỗi giờ công', { lop: 'phai' })}</tr></thead>
           <tbody>{ds.map((c) => { const v = lechPt(c.dt, c.tb28); return (
-            <tr key={c.ma} className={c.minh ? 'minh' : ''}><td className="trai">{c.minh ? <b>{tenGon(c.ten)}</b> : <button type="button" className="nchs-lk" onClick={() => toi(c.ma, d.ngay)}>{tenGon(c.ten)}</button>}{n0(c.dt_doi) > 0 && <small>{tenDoi(c.doi)}: {tr(c.dt_doi)}</small>}</td>
-              <td className="phai"><b>{n0(c.dt) ? tr(c.dt) : '0'}</b><small className="chi-nho"><Lech a={c.dt} b={c.tb28} /></small></td><td className="an-nho">{d.tam_tinh ? '—' : <DaiLech v={v} max={150} />}</td><td>{fmt(c.don)}</td><td className="an-nho">{fmt(c.nv)}</td><td className="an-nho">{so1(c.gio)}</td><td className="phai">{c.dt_gio != null ? tr(c.dt_gio) : '—'}</td></tr>); })}</tbody>
+            <tr key={c.ma} className={c.minh ? 'minh' : ''}><td className="trai">{c.minh ? <b>{tenGon(c.ten)}</b> : <button type="button" className="nchs-lk" onClick={() => toi(c.ma, d.ngay)}>{tenGon(c.ten)}</button>}{(c.minh ? phatTT(d) : c.co_tt) && <DauTT />}{n0(c.dt_doi) > 0 && <small>{tenDoi(c.doi)}: {tr(c.dt_doi)}</small>}</td>
+              <td className="phai"><b>{n0(c.dt) ? tr(c.dt) : '0'}</b><small className="chi-nho"><Lech a={c.dt} b={c.tb28} /></small></td><td className="an-nho">{d.tam_tinh ? '—' : <DaiLech v={v} max={150} />}</td><td>{fmt(c.don)}</td><td className="an-nho">{fmt(c.nv)}</td><td className="an-nho">{so1(c.gio)}</td><td className="phai">{c.dt_gio != null ? tr(c.dt_gio) : '—'}{coHai(c) && <small className="onl">cả TikTok {tr(gioCa(c))}</small>}</td></tr>); })}</tbody>
         </table>
       </Khung>
     </section>);
