@@ -123,6 +123,7 @@ function khoiBang(goi, k, rong = R, tran = 74) {   // tran = bề rộng tối �
     // mỗi cột đủ chỗ cho nội dung dài nhất, phần còn dư chia đều; thiếu chỗ thì cột đầu xuống dòng, tổng không bao giờ vượt lề
     const can = k.cot.map((t, i) => Math.max(...String(t).split(' ').map((z) => rongChu(z, NHO, true)), Math.min(rongChu(t, NHO, true), tran), ...k.dong.flatMap((r) => (typeof r[i] === 'number' ? [so(r[i], 1)] : tachTruoc(r[i]) || [String(r[i])]).map((z) => rongChu(z.replace(/\*\*/g, ''), 9.7, /\*\*/.test(z))))) * 1.02 + 3);
     const cho = rong - 8 * (k.cot.length - 1), tong = can.reduce((s, x) => s + x, 0), du = cho - tong;
+    if (du < 0 && tran > 58) return khoiBang(goi, k, rong, 58);   // nhiều cột: cho tiêu đề cột xuống dòng trước, giữ chỗ cho cột tên
     if (laSo.every((x, i) => i === 0 || x)) {
       if (du >= 0) b.table.widths = can.map((x) => x + du / k.cot.length);
       else { const c0 = Math.max(84, Math.min(can[0], cho - (tong - can[0]))), k1 = Math.min(1, (cho - c0) / (tong - can[0])); b.table.widths = can.map((x, i) => (i === 0 ? c0 : x * k1)); }
@@ -199,11 +200,11 @@ function khoiGia(k) {
 function khoiHoSo(k, goi, st) {
   const c = timCh(goi, k.ma); const p = ptLech(c.dt, c.dt_moc);
   const pg = coSo(c.dt_gio_moc) ? ptLech(c.dt_gio, c.dt_gio_moc) : null, coTt = n0(c.dt_onl) >= 1e6 && coSo(c.dt_gio_ca), pc = coTt && coSo(c.dt_gio_ca_moc) ? ptLech(c.dt_gio_ca, c.dt_gio_ca_moc) : null;
-  const dong = [['Doanh thu cửa hàng', tien(c.dt), p == null ? '' : chuPt(p), mauLech(p)], n0(c.dt_doi) > 0 ? ['Đội sale tại cửa hàng', tien(c.dt_doi), '', M.chu2] : null, ['Giờ công', soCd(c.gio) + ' giờ', coSo(c.gio_lech) && Math.abs(c.gio_lech) >= 1 ? dauSo(c.gio_lech, (v) => so(v)) + ' giờ' : '', mauLech(c.gio_lech, true)], ['Mỗi giờ công', tien(c.dt_gio), pg == null ? '' : chuPt(pg), mauLech(pg)], coTt ? ['Tính cả TikTok', tien(c.dt_gio_ca), pc == null ? '' : chuPt(pc), mauLech(pc)] : null].filter(Boolean);
+  const dong = [['Doanh thu cửa hàng', tien(c.dt), p == null ? '' : chuPt(p), mauLech(p)], n0(c.dt_doi) > 0 ? [coTt ? 'Đội sale' : 'Đội sale tại cửa hàng', tien(c.dt_doi), '', M.chu2] : null, ['Giờ công', soCd(c.gio) + ' giờ', coSo(c.gio_lech) && Math.abs(c.gio_lech) >= 1 ? dauSo(c.gio_lech, (v) => so(v)) + ' giờ' : '', mauLech(c.gio_lech, true)], ['Mỗi giờ công', tien(c.dt_gio), pg == null ? '' : chuPt(pg), mauLech(pg)], coTt ? ['Tính cả TikTok', tien(c.dt_gio_ca), pc == null ? '' : chuPt(pc), mauLech(pc)] : null].filter(Boolean);
   // tên + dải số một hàng, bên dưới là lời đánh giá cạnh hình 14 ngày: thấp hơn cách xếp cột lề nên ít để trống giấy
   const rH = 300, rL = R - rH - 18, hL = k.chu ? caoChu(k.chu, rL) : 0, s = veH(st, 'ns_ch', goi, { rong: k.chu ? rH : R, co: CO, ts: { ma_ch: k.ma }, cao: Array.isArray(c.gio14) ? Math.max(172, Math.min(215, hL)) : 128 }, 1.2, 148);
   const mx = c.xep === 'tot' ? M.xanhDam : c.xep === 'bao_dong' ? M.doDam : M.chu2;
-  const o = ([a, b, l, m]) => ({ stack: [{ text: a, fontSize: NHO, color: M.chu2, lineHeight: 1 }, { text: [{ text: b, bold: true, fontSize: 11.6 }, l ? { text: '  ' + l, fontSize: 9.4, bold: true, color: m } : ''], lineHeight: 1.05, margin: [0, 1, 0, 0] }] });
+  const o = ([a, b, l, m]) => ({ stack: [{ text: a, fontSize: NHO, color: M.chu2, lineHeight: 1 }, { text: [{ text: b, bold: true, fontSize: dong.length > 4 ? 10.6 : 11.6 }, l ? { text: '  ' + l, fontSize: dong.length > 4 ? 9 : 9.4, bold: true, color: m } : ''], lineHeight: 1.05, margin: [0, 1, 0, 0] }] });
   return { unbreakable: true, margin: [0, 2, 0, KC], stack: [ke(R, 0.9, '#AEB7C1', [0, 0, 0, 6]), { text: [{ text: tenGon(c.ten), fontSize: 12.5, bold: true }, c.xep ? { text: '    Xếp loại: ' + TEN_XEP[c.xep].toLowerCase(), fontSize: 9.6, bold: true, color: mx } : ''], lineHeight: 1.02, margin: [0, 0, 0, 5] },
     { table: { widths: dong.map(() => '*'), body: [dong.map(o)] }, layout: { hLineWidth: () => 0, vLineWidth: (i, n) => (i === 0 || i === n.table.widths.length ? 0 : 0.6), vLineColor: () => '#CBD2D9', paddingLeft: (i) => (i ? 9 : 0), paddingRight: () => 5, paddingTop: () => 1, paddingBottom: () => 1 }, margin: [0, 0, 0, 9] },
     k.chu && s ? { columnGap: 18, columns: [{ width: rL, ...vanBan(k.chu) }, { width: rH, ...hinh(s) }] } : k.chu ? vanBan(k.chu) : s ? hinh(s) : null].filter(Boolean), _loi: k.chu ? hL + 58 : null };
@@ -216,7 +217,8 @@ function hangCuaPhan(ds, goi, st) {
     const k = ds[i], iB = k.k === 'bang_rieng' ? i : k.k === 'van' && ds[i + 1]?.k === 'bang_rieng' ? i + 1 : -1;
     if (iB >= 0) {
       const sau = []; for (let j = iB + 1; j < ds.length && sau.length < 2 && ds[j].k === 'van'; j++) sau.push(ds[j]);
-      const c = bangLoi(goi, ds[iB], iB > i ? [k] : [], sau); if (c) { ra.push(c.hang); i = iB + c.sau; continue; }
+      const c = bangLoi(goi, ds[iB], iB > i ? [k] : [], sau);
+      if (c) { const so = st.doi++; if (!st.tach.has(so)) { c.hang._doi = so; ra.push(c.hang); i = iB + c.sau; continue; } }
     }
     if (k.k === 'bd' && hepDuoc(k.loai)) {
       // hình hẹp + 1–2 đoạn lời kế tiếp đủ ngắn → đặt cạnh nhau, đổi bên cho mỗi lần
@@ -229,7 +231,7 @@ function hangCuaPhan(ds, goi, st) {
       case 'van': k.chu.split(/\n{1,}/).filter((x) => x.trim()).forEach((d) => ra.push({ stack: [vanBan(d)], margin: [0, 0, 4, 7], unbreakable: caoChu(d, R - 4) < 90 })); if (ra.length) ra[ra.length - 1].margin = [0, 0, 4, KC - 2]; break;
       case 'y': ra.push(...khoiY(k.ds)); break;
       case 'so': { const o = k.ds.map((x) => oSo(goi, x)).filter(Boolean); if (o.length) ra.push(daiSo(o, { co: 17, margin: [0, 0, 0, KC] })); break; }
-      case 'bd': { const h = khoiHinh(k, goi, st); if (h) ra.push(h); break; }
+      case 'bd': { const h = khoiHinh(k, goi, st); if (h) { if (k.tu_chen) h._chen = 1; ra.push(h); } break; }
       case 'bang': case 'bang_rieng': {
         const { tieu, b, phu } = khoiBang(goi, k), n = b.table.body.length;
         ra.push({ stack: [tieu, b, phu].filter(Boolean), margin: [0, 0, 0, KC], unbreakable: n < 18 });
@@ -244,7 +246,7 @@ function hangCuaPhan(ds, goi, st) {
   return ra;
 }
 const tieuPhan = (t, mau) => ({ stack: [{ canvas: [{ type: 'rect', x: 0, y: 0, w: R, h: 0.8, color: M.chu }, { type: 'rect', x: 0, y: 0, w: LE, h: 3, color: mau }] }, { text: t, fontSize: 15.5, bold: true, lineHeight: 1.02, color: M.chu, margin: [0, 8, R - canDong(t, R - 30, 15.5), 9] }], margin: [0, 9, 0, 0] });
-const phan = (t, hang, mau) => (hang.length ? [{ unbreakable: true, stack: [tieuPhan(t, mau), hang[0]] }, ...hang.slice(1)] : []);
+const phan = (t, hang, mau) => (hang.length ? [{ unbreakable: true, stack: [tieuPhan(t, mau), hang[0]], ...(hang[0]._doi != null ? { _doi: hang[0]._doi } : {}) }, ...hang.slice(1)] : []);
 
 /* ---------- trang đầu ---------- */
 // hình chủ đạo: AI chỉ định (hinh_chinh) hoặc hình hợp với kiểu báo cáo mà phần thân chưa dùng
@@ -294,7 +296,8 @@ function trangDau(bc, goi, tt, st, gon = 0) {
   return [...dau, soD.length ? luoiSo(soD, dh, { margin: [0, 0, 0, 12], gon }) : null, ...giua, viecDau(bc.viec, goi, mau, cT)];
 }
 // 'Số liệu tính đến 23:31 ngày 25/12/2026' — lấy từ gói (lần đồng bộ bán hàng gần nhất); gói chưa có thì không in
-export const chuGioSo = (goi) => { const v = goi?.so_lieu_den || goiDh(goi).so_lieu_den, g = v ? gioVN(v) : ''; return g ? `Số liệu tính đến ${g}` : ''; };
+// giờ máy chủ chốt số (chot_luc); bản tạm chưa chốt thì ghi giờ đồng bộ bán hàng gần nhất
+export const chuGioSo = (goi) => { const c = goi?.chot_luc ? gioVN(goi.chot_luc) : '', v = goi?.so_lieu_den || goiDh(goi).so_lieu_den, g = v ? gioVN(v) : ''; return c ? `Số liệu chốt lúc ${c}` : g ? `Số liệu tính đến ${g}` : ''; };
 const canhTieu = (h, goi, r) => ngat(tieuBd(h, goi), r, 11, true, 9).length * 14.6 + 5;
 
 /* ---------- việc, nhìn lại, giới hạn ---------- */
@@ -307,7 +310,7 @@ function khoiViec(ds, goi, mau) {
   const hang = ds.map((v, i) => ({ unbreakable: true, margin: [0, 0, 0, 9], stack: [i ? ke(R, 0.5, '#CBD2D9', [0, 0, 0, 8]) : null, { columnGap: 12, columns: [
     { width: 20, text: String(i + 1), fontSize: 19, bold: true, color: mau, lineHeight: 0.9 },
     { width: '*', stack: [{ text: chay(v.viec), fontSize: 10.8, bold: true, lineHeight: 1.08, margin: [0, 0, 325 - canDong(v.viec.replace(/\*\*/g, ''), 322, 10.8), 0] }, v.vi_sao ? { text: chay(v.vi_sao), fontSize: 10, color: M.chu2, lineHeight: 1.1, margin: [0, 3, 0, 0] } : null].filter(Boolean) },
-    { width: 138, stack: [['Phụ trách', v.ai], ['Hạn', v.han ? ngayVN(v.han) : ''], ['Nơi thực hiện', v.ma_ch ? tenGon(timCh(goi, v.ma_ch)?.ten) : ''], ['Đo bằng', dichViec(v, goi)]].filter((x) => x[1]).map(([a, b]) => ({ text: [{ text: a + ': ', color: M.chu3 }, { text: b, bold: true }], fontSize: 9, lineHeight: 1.08, margin: [0, 0, 0, 2] })) }] }].filter(Boolean) }));
+    { width: 138, stack: [['Phụ trách', v.ai], ['Hạn', v.han ? ngayVN(v.han) : ''], ['Nơi thực hiện', v.ma_ch ? String(tenGon(timCh(goi, v.ma_ch)?.ten) || '').replace(/ (\d+)$/, '\u00a0$1') : ''], ['Đo bằng', dichViec(v, goi)]].filter((x) => x[1]).map(([a, b]) => ({ text: [{ text: a + ': ', color: M.chu3 }, { text: b, bold: true }], fontSize: 9, lineHeight: 1.08, margin: [0, 0, 0, 2] })) }] }].filter(Boolean) }));
   return phan(ds.length > 1 ? 'Việc đề xuất: lý do và cách đo' : 'Việc đề xuất', hang, mau);
 }
 const KQ = { dat: [M.xanhDam, 'M0 4.5 L3 7.5 L8.5 1'], chua: [M.doDam, 'M1 1 L8 8 M8 1 L1 8'], khong_do: [M.chu3, 'M1 4.5 L8 4.5'] };
@@ -320,20 +323,22 @@ function khoiNhinLai(ds, mau, tuan) {
 const coIh = (n, ds = []) => { if (!n || typeof n !== 'object') return ds; if (Array.isArray(n)) n.forEach((x) => coIh(x, ds)); else { if (n._ih != null) ds.push(n._ih); for (const k of ['stack', 'columns']) if (n[k]) coIh(n[k], ds); if (n.table) coIh(n.table.body, ds); } return ds; };
 const loiCua = (n) => (n?._loi != null ? n._loi : (n?.stack || []).reduce((s, x) => s ?? loiCua(x), null));
 
-function cacHang(bc, goi, tt, cao, gon = 0, dem = 0, boY = false, chiDau = false) {   // toàn bộ hàng của tài liệu, dựng lại được y hệt với chiều cao hình khác; dem = khoảng thêm giữa các hàng trang đầu
-  const dh = goiDh(goi), mau = MAU_KIEU[bc.kieu_bc], tuan = laTuan(dh), st = { trai: true, h: [], cao: cao || [], nho: tt.nho };
+function cacHang(bc, goi, tt, cao, gon = 0, dem = 0, boY = false, chiDau = false, tach = new Set()) {   // toàn bộ hàng của tài liệu, dựng lại được y hệt với chiều cao hình khác; dem = khoảng thêm giữa các hàng trang đầu
+  const dh = goiDh(goi), mau = MAU_KIEU[bc.kieu_bc], tuan = laTuan(dh), st = { trai: true, h: [], cao: cao || [], nho: tt.nho, doi: 0, tach };
   const dau = trangDau(bc, goi, tt, st, gon).filter(Boolean);
   if (dem > 0) dau.slice(3, -1).forEach((x) => { x.margin = [x.margin[0], x.margin[1], x.margin[2], x.margin[3] + dem]; });
   if (chiDau) return { rows: dau, soDau: dau.length, h: st.h };
   const nl = bc.nhin_lai.length ? khoiNhinLai(bc.nhin_lai, mau, tuan) : [];
   const du = bc.tom_tat.slice(SO_Y[gon]), yDu = du.length ? [tomTat(du, TH, 'Kết luận khác')] : [];
-  const than = [...yDu, ...(st.chuyen ? [khoiHinh(st.chuyen, goi, st)].filter(Boolean) : []), ...(tuan ? nl : []), ...bc.phan.flatMap((p) => phan(p.tieu_de, hangCuaPhan(p.khoi, goi, st), mau)), ...(tuan ? [] : nl), ...(bc.viec.length ? khoiViec(bc.viec, goi, mau) : [])];
+  const than = [...yDu, ...(st.chuyen ? [khoiHinh(st.chuyen, goi, st)].filter(Boolean) : []), ...(tuan ? nl : [])], choGio = [];
+  bc.phan.forEach((p) => { than.push(...phan(p.tieu_de, hangCuaPhan(p.khoi, goi, st), mau)); if (p.cho_gio) choGio.push([dau.length + than.length, p.cho_gio]); });
+  than.push(...(tuan ? [] : nl), ...(bc.viec.length ? khoiViec(bc.viec, goi, mau) : []));
   const gh = [...bc.gioi_han]; if (dh.tam_tinh) gh.unshift('Số liệu tạm tính vì kỳ báo cáo có ngày chưa kết thúc.');
   const nguonChu = `${tenNguon(tt.nguon)}${tt.xong_luc ? `, hoàn thành lúc ${gioVN(tt.xong_luc)}` : ''}. Doanh thu là thành tiền của mũ bảo hiểm và nón vải do cửa hàng bán, không tính túi và phụ kiện.${n0(dh.tb?.dt_doi) > 0 ? ' Doanh thu mỗi giờ công tính cả phần bán và giờ công của đội sale đứng tại cửa hàng.' : ''}${gioSoBo(goi) ? CHU_SO_BO : ''}${n0(dh.tb?.dt_onl) > 0 ? ' Nhân viên phát trực tiếp TikTok chấm công tại cửa hàng, nên giờ công được xét thêm cách tính cả TikTok; doanh thu TikTok không nằm trong doanh thu cửa hàng và có báo cáo riêng.' : ''}`;
   const cuoi = { unbreakable: true, margin: [0, 12, 0, 0], stack: [ke(R, 0.8, '#AEB7C1', [0, 0, 0, 7]), hai({ text: 'Giới hạn số liệu', fontSize: 9.6, bold: true, color: M.chu2 }, [...gh.map((x) => ({ columnGap: 0, columns: [{ width: 9, text: '–' }, { width: '*', text: chay(x) }], fontSize: 9.4, color: M.chu2, lineHeight: 1.08, margin: [0, 0, 0, 2] })), { text: nguonChu, fontSize: 9.4, color: M.chu2, lineHeight: 1.08, margin: [0, gh.length ? 4 : 0, 0, 0] }], { lien: false })] };
   const yKien = bc.viec.length && bc.kieu_bc !== 'diem_tin' ? { unbreakable: true, margin: [0, 18, 0, 0], stack: [{ text: 'Ý kiến chỉ đạo', fontSize: 9.6, bold: true, color: M.chu2, margin: [0, 0, 0, 4] }, { canvas: [1, 2, 3].map((i) => ({ type: 'line', x1: 0, x2: R, y1: i * 23, y2: i * 23, lineWidth: 0.6, lineColor: '#AEB7C1', dash: { length: 1, space: 2.5 } })) }] } : null;
   if (than.length) than[0].pageBreak = 'before';   // trang đầu đứng riêng, phần dẫn chứng sang trang mới
-  return { rows: [...dau, ...than, cuoi, boY ? null : yKien].filter(Boolean), coY: !!yKien && !boY, soDau: dau.length, rieng: than.length > 0, h: st.h };
+  return { rows: [...dau, ...than, cuoi, boY ? null : yKien].filter(Boolean), coY: !!yKien && !boY, soDau: dau.length, rieng: than.length > 0, h: st.h, choGio };
 }
 
 // chọn chiều cao từng hình để trang đầy: cao[] = chiều cao từng hàng (đo thật), trả { cao: [chiều cao hình], trang, dayCuoi }
@@ -343,7 +348,7 @@ function xepTrang(kh, hr, tyLe = 1) {
   // chiều cao hàng khi hình đổi: phần lời đứng cạnh dài hơn hình thì hàng không thấp hơn được nữa
   const canhNhau = (n) => !!n && (n._hai || (n.stack || []).some(canhNhau)), hai2 = kh.rows.map(canhNhau);   // hai hình cạnh nhau: hàng cao theo hình cao hơn
   const caoH = (r) => { const d = hai2[r] ? Math.max(...ih[r].map((i) => moi[i])) - Math.max(...ih[r].map((i) => kh.h[i].cao)) : ih[r].reduce((s, i) => s + moi[i] - kh.h[i].cao, 0); return loi[r] != null ? Math.max(hr[r] + d, Math.min(hr[r], loi[r] + 14)) : hr[r] + d; };
-  let r = 0, trang = 0, day = 0, du1 = 0, trong = 0;
+  let r = 0, trang = 0, day = 0, du1 = 0, trong = 0; const ho = [];   // ho = các trang trống quá một phần tư: [hàng kế tiếp, phần trống vượt mức]
   while (r < n) {
     trang++; const ds = []; let t = 0;
     const het = trang === 1 && kh.rieng ? kh.soDau : n;
@@ -360,17 +365,20 @@ function xepTrang(kh, hr, tyLe = 1) {
     const conHang = r < n, tang = () => ds.reduce((s, x) => s + caoH(x), 0);
     if (conHang && cap - t > 14) { const cac = ds.flatMap((x) => (loi[x] != null ? [] : ih[x])); if (cac.length) doi(cac, cap - t - 8); const con = cap - tang(); if (con > 14) doi(ds.flatMap((x) => (loi[x] != null ? ih[x] : [])), con - 8); }
     t = tang(); if (r < n && r !== kh.soDau && t + caoH(r) < cap + 12) ep.push(r);   // hàng kế tiếp chỉ thiếu vài điểm: ép sang trang để bản in đúng như dự tính
-    if (trang === 1) du1 = cap - t; day = t / cap; if (r < n) trong += Math.max(0, cap - t - 20);
+    if (trang === 1) du1 = cap - t; day = t / cap; if (r < n) { trong += Math.max(0, cap - t - 20); if (trang > 1 && cap - t > cap * 0.25) ho.push([r, cap - t - cap * 0.25]); }
   }
-  return { cao: moi, trang, day, du1, trong, ep };
+  return { cao: moi, trang, day, du1, trong, ep, ho };
 }
 
 function docTu(rows, bc, goi, them = {}) {
-  const dh = goiDh(goi), d1 = ngat(bc.tieu_de, R - 176, NHO, false, 99), tieuNgan = d1.length > 1 ? d1[0].replace(/[\s,.:;–-]+$/, '') + '…' : d1[0] || '';   // cắt ở ranh giới chữ
+  // tiêu đề chạy ở đầu trang luôn trọn ý: rút gọn bên phải, rồi xuống hai dòng; dài hơn nữa mới cắt ở dấu câu
+  const dh = goiDh(goi), ky = `${dh.tu && dh.tu !== dh.den ? ddmm(dh.tu) + ' – ' : ''}${ngayVN(dh.den)}`, cho = (p) => R - rongChu(p, NHO) - 20, dai = rongChu(bc.tieu_de, NHO);
+  const phai = [`Khu vực ${dh.ten_kv || ''}, ${ky}`, `${dh.ten_kv || ''}, ${ky}`].find((p, i) => i || dai <= cho(p)), rT = cho(phai), dT = ngat(bc.tieu_de, rT * 0.98, NHO, false, 99);
+  const cat = dT.length > 2 ? dT.slice(0, 2).join(' ') : '', tieuNgan = cat ? (/^(.{30,})[,;:.–]/.exec(cat)?.[1] || cat.replace(/\s+\S+$/, '')).trim() + '…' : bc.tieu_de, haiD = ngat(tieuNgan, rT * 0.98, NHO, false, 99).length > 1;
   return {
     pageSize: 'A4', pageMargins: [KHO.le, KHO.tren, KHO.le, KHO.duoi], compress: true,
     info: { title: bc.tieu_de, author: 'Nón Sơn', subject: `Phân tích khu vực ${dh.ten_kv || ''} ${kyChu(dh.tu, dh.den)}`, creator: 'Điều phối hàng hóa Nón Sơn' },
-    header: (t) => (t === 1 ? null : { margin: [KHO.le, 24, KHO.le, 0], stack: [{ columns: [{ width: '*', text: tieuNgan, fontSize: NHO, color: M.chu2 }, { width: 'auto', text: `Khu vực ${dh.ten_kv || ''}, ${dh.tu && dh.tu !== dh.den ? ddmm(dh.tu) + ' – ' : ''}${ngayVN(dh.den)}`, fontSize: NHO, color: M.chu2 }] }, ke(R, 0.5, '#CBD2D9', [0, 5, 0, 0])] }),
+    header: (t) => (t === 1 ? null : { margin: [KHO.le, haiD ? 13 : 24, KHO.le, 0], stack: [{ columns: [{ width: rT, text: tieuNgan, fontSize: NHO, color: M.chu2, lineHeight: haiD ? 1 : 1.1, margin: [0, 0, haiD ? Math.max(0, rT - canDong(tieuNgan, rT, NHO, false)) : 0, 0] }, { width: '*', text: phai, alignment: 'right', fontSize: NHO, color: M.chu2, margin: [0, haiD ? 11.4 : 0, 0, 0], lineHeight: haiD ? 1 : 1.1 }] }, ke(R, 0.5, '#CBD2D9', [0, 5, 0, 0])] }),
     footer: (t, n) => ({ margin: [KHO.le, 18, KHO.le, 0], columns: [{ width: '*', text: [{ text: 'Nón Sơn', bold: true, color: M.hong }, { text: '   Tài liệu nội bộ', color: M.chu3 }], fontSize: NHO }, { width: 'auto', text: `Trang ${t} / ${n}`, fontSize: NHO, color: M.chu2 }] }),
     content: rows, defaultStyle: { font: PHONG, fontSize: TH, color: M.chu, lineHeight: 1.1 }, ...them,
   };
@@ -403,12 +411,30 @@ export function lapTaiLieu({ goi: goiTho, bao_cao, thong_tin = {} } = {}, dan) {
         if (gon < 5 && uocDau(bc, goi, tt, gon) > CAO_TRANG + 45) continue;            // ước lượng đã vượt xa thì khỏi đo
         hD = doH(d.rows); const h = hD.reduce((a, b) => a + b, 0) - d.rows.flatMap((r) => coIh(r)).reduce((a, k) => a + d.h[k].cao - d.h[k].min, 0); if (h <= CAO_TRANG - 7) break;
       }
-      kh = cacHang(bc, goi, tt, undefined, gon); const hr = gon < 5 && hD ? [...hD, ...doH(kh.rows.slice(kh.soDau))] : doH(kh.rows);
-      // thử vài cỡ hình chung cho toàn bài, chọn cách ít trang nhất, ít khoảng trống nhất, trang cuối không lẻ vài dòng
-      const chon = (k0, h0) => [1, 1.12, 0.94, 0.88, 0.82, 0.76].map((k) => xepTrang(k0, h0, k)).map((z, i) => [z.trang * 170 + z.trong + (z.trang > 2 && z.day < 0.3 ? 160 : 0) + i * 6, z]).sort((a, b) => a[0] - b[0])[0][1];
-      let x = chon(kh, hr), boY = false;
-      if (kh.coY) { const x2 = chon({ ...kh, rows: kh.rows.slice(0, -1) }, hr.slice(0, -1)); if (x2.trang < x.trang) { x = x2; boY = true; } }   // dòng 'Ý kiến chỉ đạo' chỉ in khi còn chỗ, không mở thêm trang
-      kh = cacHang(bc, goi, tt, x.cao.map((v) => Math.round(v * 10) / 10), gon, Math.min(9, Math.max(0, x.du1 - 6) / Math.max(1, kh.soDau - 4)), boY);
+      // thử vài cỡ hình chung cho toàn bài và vài chỗ đứng của hình giờ công tự thêm; chọn cách ít trang, ít khoảng trống nhất, trang cuối không lẻ vài dòng
+      const diem = (z, i, them) => z.trang * 170 + z.trong + z.ho.reduce((s, h) => s + 60 + h[1] * 1.5, 0) + (z.trang > 2 && z.day < 0.3 ? 160 : 0) + i * 6 + them;
+      const chon = (k0, h0) => {
+        const n = k0.rows.length, goc = Array.from({ length: n }, (_, i) => i), c = k0.rows.findIndex((r) => r._chen), cach = [[goc, 0]];
+        if (c > 0) for (const [v, muc] of k0.choGio) if (v !== c + 1) { const t = goc.filter((i) => i !== c); t.splice(v > c ? v - 1 : v, 0, c); cach.push([t, muc === 2 ? 24 : 8]); }
+        let tot = null;
+        for (const [thu, them] of cach) { const k1 = { ...k0, rows: thu.map((i) => k0.rows[i]) }, h1 = thu.map((i) => h0[i]); [1, 1.12, 0.94, 0.88, 0.82, 0.76].forEach((t, i) => { const z = xepTrang(k1, h1, t), d = diem(z, i, them); if (!tot || d < tot.d) tot = { ...z, d, thu }; }); }
+        return tot;
+      };
+      const thuCach = (tach) => {
+        const k0 = cacHang(bc, goi, tt, undefined, gon, 0, false, false, tach), h0 = gon < 5 && hD ? [...hD, ...doH(k0.rows.slice(k0.soDau))] : doH(k0.rows);
+        let x = chon(k0, h0), boY = false;
+        if (k0.coY) { const x2 = chon({ ...k0, rows: k0.rows.slice(0, -1) }, h0.slice(0, -1)); if (x2.trang < x.trang) { x = x2; boY = true; } }   // dòng 'Ý kiến chỉ đạo' chỉ in khi còn chỗ, không mở thêm trang
+        return { k0, x, boY, tach };
+      };
+      let b = thuCach(new Set());
+      // một trang trống nhiều vì khối bảng + lời kế tiếp không vừa: thử tách khối đó ra. Mỗi lần thử phải đo lại nên thử nhiều nhất ba lần
+      for (let l = 0, qua = -1; l < 3; l++) {
+        const ke1 = b.x.ho.map(([r]) => b.k0.rows[b.x.thu[r]]?._doi).find((v) => v != null && v > qua); if (ke1 == null) break;
+        const b2 = thuCach(new Set([...b.tach, ke1])); if (b2.x.d < b.x.d) b = b2; qua = ke1;
+      }
+      const { x, boY } = b;
+      kh = cacHang(bc, goi, tt, x.cao.map((v) => Math.round(v * 10) / 10), gon, Math.min(9, Math.max(0, x.du1 - 6) / Math.max(1, b.k0.soDau - 4)), boY, false, b.tach);
+      kh.rows = x.thu.map((i) => kh.rows[i]);
       x.ep.forEach((i) => { if (kh.rows[i]) kh.rows[i].pageBreak = 'before'; });
     } catch (e) { if (tt.gio_loi) throw e; kh = null; }
   }

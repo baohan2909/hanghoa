@@ -195,8 +195,10 @@ export function chuan(bao_cao, goi) {
 
   // phần nói về giờ công luôn kèm hình hai cách tính (có và không có TikTok), để không kết luận vội về cửa hàng đang phát trực tiếp
   if (canh.kv && n0(dh.tb?.dt_onl) > 0 && coDuLieu('gio_hai_cach', goi, {}) && hinh_chinh?.loai !== 'gio_hai_cach' && !phan.some((p) => p.khoi.some((k) => k.loai === 'gio_hai_cach'))) {
-    const p = phan.find((x) => x.khoi.some((k) => k.loai === 'dt_gio_ngay')) || phan.find((x) => /giờ công/i.test(x.tieu_de) && !x.khoi.some((k) => k.k === 'bang_rieng')) || phan.find((x) => /giờ công/i.test(x.tieu_de));
-    if (p) { p.khoi.push({ k: 'bd', loai: 'gio_hai_cach', tieu: '', chu: '', ts: { n: 8 } }); canh.push('Thêm hình giờ công theo hai cách tính vào phần: ' + p.tieu_de); }
+    const coBd = (x, ...l) => x.khoi.some((k) => l.includes(k.loai)), noi = phan.filter((x) => /giờ công|giờ vào ca|đổi ca|xếp ca/i.test(x.tieu_de) || coBd(x, 'dt_gio_ngay', 'nguoi_theo_gio'));
+    const p = noi.find((x) => coBd(x, 'dt_gio_ngay')) || noi.find((x) => coBd(x, 'nguoi_theo_gio')) || [...noi].reverse().find((x) => !x.khoi.some((k) => k.k === 'bang_rieng')) || noi[noi.length - 1];
+    // chỉ đứng cuối một phần nói về giờ công hoặc cuối phần thân; bản in chọn trong các chỗ này chỗ để trống ít giấy nhất
+    if (p) { noi.forEach((x) => { x.cho_gio = 1; }); if (!phan[phan.length - 1].cho_gio) phan[phan.length - 1].cho_gio = 2; p.khoi.push({ k: 'bd', loai: 'gio_hai_cach', tieu: '', chu: '', ts: { n: 8 }, tu_chen: true }); canh.push('Thêm hình giờ công theo hai cách tính vào phần: ' + p.tieu_de); }
   }
   if (tuan) { if (!hinh_chinh && !phan.some((p) => p.khoi.some((k) => k.loai === 'tuan_ngay')) && coDuLieu('tuan_ngay', goi, {})) hinh_chinh = { loai: 'tuan_ngay', tieu: '', chu: '', ts: {} }; phan = phanTuan(phan, goi, hinh_chinh); }
 
