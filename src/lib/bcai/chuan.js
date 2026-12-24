@@ -1,12 +1,12 @@
 // NEW - 3.243.0: BÁO CÁO AI — phần lõi 2/4: chuẩn hóa bản `bao_cao` do AI viết trước khi vẽ.
 // Trang đọc và PDF chỉ nhận bản đã qua đây, nên AI trả thiếu khóa, sai kiểu, thừa khối lạ vẫn không vỡ trang.
 // chuan(bao_cao, goi) → { v, kieu_bc, tieu_de, mot_cau, tom_tat, phan, viec, nhin_lai, gioi_han, canh: [điều đã sửa / bỏ] }
-import { goiDh, n0, coSo, oSo, timCh, TEN_KIEU, CHI_SO, thuCua, ngayVN } from './du_lieu.js';
-import { coDuLieu, LOAI_BD } from './ve.js';
+import { goiDh, n0, coSo, so, oSo, timCh, TEN_KIEU, CHI_SO, thuCua, ngayVN, laTuan, trieu, ddmm } from './du_lieu.js';
+import { coDuLieu, LOAI_BD, dsTuan, dsDoiNhom } from './ve.js';
 
 export const KIEU_BC = Object.keys(TEN_KIEU);
-const LOAI_BANG = ['ch', 'ch_xep', 'sp_chinh', 'sp_sale', 'ns'];
-export const COT_BANG = ['ten', 'xep', 'dt', 'dt_doi', 'dt_diem', 'dt_onl', 'doi', 'dt_moc', 'lech', 'lech_pt', 'dt_truoc', 'dt_tb7', 'dt_t11', 'don', 'sl', 'gtd', 'spd', 'gio', 'gio_moc', 'gio_xua', 'gio_lech', 'nv', 'nv_moc', 'dt_gio', 'dt_gio_moc', 'bh_pt', 'sale_pt', 'sale_sl_pt', 'het', 'phien', 'mua', 'ly_do', 'sp14'];
+const LOAI_BANG = ['ch', 'ch_xep', 'sp_chinh', 'sp_sale', 'ns', 'ngay'];
+export const COT_BANG = ['ten', 'xep', 'dt', 'dt_doi', 'dt_diem', 'dt_onl', 'doi', 'dt_moc', 'lech', 'lech_pt', 'dt_truoc', 'dt_tb7', 'dt_t11', 'don', 'sl', 'gtd', 'spd', 'gio', 'gio_moc', 'gio_xua', 'gio_lech', 'nv', 'nv_moc', 'dt_gio', 'dt_gio_moc', 'dt_gio_ca', 'dt_gio_ca_moc', 'bh_pt', 'sale_pt', 'sale_sl_pt', 'het', 'phien', 'mua', 'ly_do', 'sp14'];
 const COT_DOI = { cua_hang: 'ten', doanh_thu: 'dt', gio_cong: 'gio', nhan_su: 'nv', xep_loai: 'xep', hieu_suat: 'dt_gio', chenh_lech: 'lech', ma: 'ten' };
 
 // ký tự phông Be Vietnam Pro không có (mũi tên, dấu so sánh…) → chữ tương đương; bỏ thẻ HTML, tiêu đề markdown, emoji
@@ -65,6 +65,10 @@ const y1 = (x) => {
   return { chu, loai: loaiY(o.loai), tin: tinY(o.tin) || (kiemOk(o.kiem, 400) ? null : tinY(o.kiem)), kiem: kiemOk(o.kiem, 400).replace(/\*\*/g, '') || null };
 };
 
+// Báo cáo khu vực tập trung cửa hàng và đội sale; TikTok có báo cáo riêng, ở đây chỉ dùng để xét giờ công (người phát trực tiếp chấm công tại cửa hàng)
+const TT_SO = /(^|\.)(dt|don)_onl(_moc)?$/;
+const phanTiktok = (t) => /tik\s*tok|bán online|phát trực tiếp/i.test(t) && !/giờ công|giờ làm|nhân sự/i.test(t);
+
 function khoi1(k, goi, canh) {
   if (typeof k === 'string') k = { k: 'van', chu: k };
   if (!k || typeof k !== 'object') return null;
@@ -75,7 +79,7 @@ function khoi1(k, goi, canh) {
     case 'van': { const chu = sach(k.chu ?? k.noi_dung); return chu ? { k: 'van', chu } : null; }
     case 'y': { const ds = mang(k.ds ?? k.y).map(y1).filter(Boolean).slice(0, 8); return ds.length ? { k: 'y', ds } : null; }
     case 'so': {
-      const ds = mang(k.ds).map((o) => (typeof o === 'string' ? { d: o } : o)).filter((o) => o?.d && !DIEM.test(o.d));
+      const ds = mang(k.ds).map((o) => (typeof o === 'string' ? { d: o } : o)).filter((o) => o?.d && !DIEM.test(o.d) && !(canh.kv && TT_SO.test(o.d)));
       const co = ds.filter((o) => oSo(goi, o)).slice(0, 6);
       if (co.length < ds.length) canh.push('Thẻ số không có trong gói: ' + ds.filter((o) => !oSo(goi, o)).map((o) => o.d).join(', '));
       return co.length ? { k: 'so', ds: co.map((o) => ({ d: String(o.d), ten: tenSo(o.ten, n0(goiDh(goi).n) > 1), moc: o.moc })) } : null;
@@ -83,6 +87,8 @@ function khoi1(k, goi, canh) {
     case 'bd': {
       const l = String(k.loai || ''), t0 = moJson(k.ts), ts = { ...(t0 && typeof t0 === 'object' && !Array.isArray(t0) ? t0 : {}) };
       if (!LOAI_BD.includes(l)) return bo('không có mã biểu đồ ' + l);
+      if (canh.kv && TT_SO.test(ts.chi_so || '')) return bo(`biểu đồ ${l} về TikTok, ngoài phạm vi báo cáo khu vực`);
+      if (canh.kv) delete ts.onl;
       if (!coDuLieu(l, goi, ts)) return bo(`biểu đồ ${l} thiếu dữ liệu`);
       return { k: 'bd', loai: l, tieu, chu: sach(k.chu, { toi: 600 }), ts };
     }
@@ -92,6 +98,7 @@ function khoi1(k, goi, canh) {
       const cot = [...new Set(mang(k.cot).map((c) => COT_DOI[c] || c))].filter((c) => COT_BANG.includes(c) && c !== 'ten').slice(0, 7);
       const laCh = l === 'ch' || l === 'ch_xep';
       const o = { k: 'bang', loai: l, tieu, ds: mang(k.ds).map(String), cot, n: Math.min(30, Math.max(1, Number(k.n) || (laCh ? 10 : 8))) };
+      if (l === 'ngay') return dsTuan(goi) ? { ...o, ds: [], n: 8 } : bo('không đủ ngày để lập bảng ngày');
       if (laCh) { const c = goiDh(goi).ch || []; if (!c.length || (o.ds.length && !o.ds.some((m) => timCh(goi, m)))) return bo('bảng cửa hàng không có dòng nào'); }
       else if (!coDuLieu(l === 'sp_chinh' ? 'top_chinh' : l === 'sp_sale' ? 'top_sale' : 'ns_bang', goi, { ds: o.ds })) return bo(`bảng ${l} thiếu dữ liệu`);
       return o;
@@ -127,19 +134,44 @@ function khoi1(k, goi, canh) {
 
 // gói số liệu: bảo đảm các danh sách đúng là danh sách, bỏ phần tử rỗng (gói cũ hoặc thiếu phần vẫn đọc được)
 const dsOk = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
+// tổng cửa hàng, đội sale và TikTok; mỗi giờ công tính cả TikTok — máy chủ có sẵn thì giữ, chưa có thì tính từ các phần
+const cong = (...ds) => (ds.some(coSo) ? ds.reduce((s, v) => s + n0(v), 0) : null);
+function themCa(x) {
+  if (!x || typeof x !== 'object' || !coSo(x.dt) || !coSo(x.dt_onl) || ('dt_ca' in x && x.dt_ca == null)) return x;   // trước 01/10/2026 TikTok chưa đủ số: máy chủ để trống
+  const dt_ca = coSo(x.dt_ca) ? Number(x.dt_ca) : cong(coSo(x.dt_diem) ? x.dt_diem : cong(x.dt, x.dt_doi), x.dt_onl);
+  return { ...x, dt_ca, dt_gio_ca: coSo(x.dt_gio_ca) ? Number(x.dt_gio_ca) : n0(x.gio) > 0 ? Math.round(dt_ca / x.gio) : null };
+}
+function themCaCh(c) {
+  const x = themCa(c); if (!coSo(x.dt_ca) || !coSo(c.dt_moc)) return x;
+  const m = coSo(c.dt_ca_moc) ? Number(c.dt_ca_moc) : cong(coSo(c.dt_diem_moc) ? c.dt_diem_moc : cong(c.dt_moc, c.dt_doi_moc), c.dt_onl_moc);
+  return { ...x, dt_ca_moc: m, dt_gio_ca_moc: coSo(c.dt_gio_ca_moc) ? Number(c.dt_gio_ca_moc) : n0(c.gio_moc) > 0 ? Math.round(m / c.gio_moc) : null, co_tt: typeof c.co_tt === 'boolean' ? c.co_tt : m > 0 && n0(c.dt_onl_moc) / m >= 0.15 };
+}
 export function chuanGoi(goi) {
   const g = goi && typeof goi === 'object' && !Array.isArray(goi) ? goi : {}, dh = goiDh(g), h = g.hg && typeof g.hg === 'object' ? g.hg : {};
-  return { ...g, dh: { ...dh, ch: dsOk(dh.ch).filter((c) => c.ma), ngay: dsOk(dh.ngay), gio: dsOk(dh.gio) }, hg: { ...h, top_chinh: dsOk(h.top_chinh ?? h.top?.chinh), top_sale: dsOk(h.top_sale ?? h.top?.sale) } };
+  const moc = dh.moc && typeof dh.moc === 'object' ? Object.fromEntries(Object.entries(dh.moc).map(([k, v]) => [k, themCa(v)])) : dh.moc;
+  return { ...g, dh: { ...dh, tb: themCa(dh.tb), tong: themCa(dh.tong), moc, ch: dsOk(dh.ch).filter((c) => c.ma).map(themCaCh), ngay: dsOk(dh.ngay).map(themCa), gio: dsOk(dh.gio) }, hg: { ...h, top_chinh: dsOk(h.top_chinh ?? h.top?.chinh), top_sale: dsOk(h.top_sale ?? h.top?.sale) } };
+}
+
+// Báo cáo tuần luôn có đủ bảy ngày và danh sách cửa hàng đổi nhóm, dù bài viết không nhắc tới (số do máy lấy từ gói, câu tiêu đề tính từ số)
+function phanTuan(phan, goi, hinh_chinh) {
+  const co = (f) => phan.some((p) => p.khoi.some(f)), dau = [], cuoi = [], t = dsTuan(goi), dn = dsDoiNhom(goi);
+  if (t && !co((k) => k.k === 'bang' && k.loai === 'ngay')) {
+    const x = [...t.ngay].sort((a, b) => b.tong - a.tong), a = x[0], b = x[x.length - 1], hinh = hinh_chinh?.loai !== 'tuan_ngay' && !co((k) => k.loai === 'tuan_ngay');
+    dau.push({ tieu_de: `${thuCua(a.ngay)} bán cao nhất ${trieu(a.tong, 0)} triệu, ${thuCua(b.ngay)} thấp nhất ${trieu(b.tong, 0)} triệu`, may: true, khoi: [hinh && { k: 'bd', loai: 'tuan_ngay', tieu: '', chu: '', ts: {} }, { k: 'bang', loai: 'ngay', tieu: 'Từng ngày trong tuần', ds: [], cot: [], n: 8 }].filter(Boolean) });
+  }
+  if (dn && !co((k) => k.loai === 'doi_nhom')) cuoi.push({ tieu_de: dn.xuong.length && dn.len.length ? `${so(dn.xuong.length)} cửa hàng xuống nhóm, ${so(dn.len.length)} cửa hàng lên nhóm so với ngày ${ddmm(dn.tu)}` : `${so(dn.xuong.length || dn.len.length)} cửa hàng ${dn.xuong.length ? 'xuống' : 'lên'} nhóm so với ngày ${ddmm(dn.tu)}`, may: true, khoi: [{ k: 'bd', loai: 'doi_nhom', tieu: 'Cửa hàng đổi nhóm xếp loại trong tuần', chu: '', ts: {} }] });
+  return [...dau, ...phan, ...cuoi];
 }
 
 export function chuan(bao_cao, goi) {
   let b = bao_cao;
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = { phan: [{ tieu_de: 'Nội dung', khoi: [b] }] }; } }
-  const canh = [], dh = goiDh(goi), daVe = new Set(), nhieu = n0(dh.n) > 1;
+  const canh = [], dh = goiDh(goi), daVe = new Set(), nhieu = n0(dh.n) > 1, tuan = laTuan(dh);
   b = gomKhoa(Array.isArray(b) ? { phan: b } : b && typeof b === 'object' ? b : {}, canh);
-  const so_dau = mang(b.so_dau).map((o) => (typeof o === 'string' ? { d: o } : o)).filter((o) => o?.d && !DIEM.test(o.d) && oSo(goi, o)).map((o) => ({ d: String(o.d), ten: tenSo(o.ten, nhieu), moc: o.moc })).slice(0, 5);
+  Object.defineProperty(canh, 'kv', { value: b.pham_vi !== 'tiktok', enumerable: false });   // báo cáo khu vực: áp giới hạn phạm vi TikTok
+  const so_dau = mang(b.so_dau).map((o) => (typeof o === 'string' ? { d: o } : o)).filter((o) => o?.d && !DIEM.test(o.d) && !(canh.kv && TT_SO.test(o.d)) && oSo(goi, o)).map((o) => ({ d: String(o.d), ten: tenSo(o.ten, nhieu), moc: o.moc })).slice(0, 6);
   const khoaSo = (o) => String(o.d).replace(/^dh\./, '').replace(/^tong\./, 'tb.'), daIn = new Set(so_dau.length >= 3 ? so_dau.map(khoaSo) : []);
-  const phan = mang(b.phan).map((p, i) => {
+  let phan = mang(b.phan).filter((p) => { const t = sach(p?.tieu_de ?? p?.tieu, { toi: 220, dam: false }); if (!canh.kv || !phanTiktok(t)) return true; canh.push('Bỏ phần riêng về TikTok (có báo cáo riêng): ' + t); return false; }).map((p, i) => {
     if (typeof p === 'string') p = { tieu_de: '', khoi: [p] };
     const khoi = mang(p?.khoi ?? p?.noi_dung).map((k) => khoi1(moJson(k), goi, canh)).filter(Boolean).filter((k) => {
       if (k.k === 'so' && k.ds.every((o) => daIn.has(khoaSo(o)))) { canh.push('Bỏ dải số trùng với số đầu báo cáo'); return false; }
@@ -152,12 +184,20 @@ export function chuan(bao_cao, goi) {
   // hình chủ đạo: sai mã biểu đồ thì đoán theo tiêu đề AI đặt, khi đó dùng tiêu đề chung của hình (không gán lời AI cho hình khác)
   const hc = moJson(b.hinh_chinh), hO = typeof hc === 'string' ? { loai: hc } : hc && typeof hc === 'object' && !Array.isArray(hc) ? hc : {}, hTs = moJson(hO.ts), hT = hTs && typeof hTs === 'object' && !Array.isArray(hTs) ? hTs : {};
   let hinh_chinh = null; const hL = [hO.loai, hO.bd, hO.ma, hT.loai].find((x) => LOAI_BD.includes(x)), hTieu = sach(hO.tieu ?? hO.tieu_de, { toi: 160, dam: false });
-  if (hL && coDuLieu(hL, goi, hT)) hinh_chinh = { loai: hL, tieu: hTieu, chu: sach(hO.chu, { toi: 500 }), ts: hT };
+  if (canh.kv) delete hT.onl;
+  if (hL && coDuLieu(hL, goi, hT) && !(canh.kv && TT_SO.test(hT.chi_so || ''))) hinh_chinh = { loai: hL, tieu: hTieu, chu: sach(hO.chu, { toi: 500 }), ts: hT };
   else if (!trong(hO)) {
-    const doan = [[/đội sale|tiktok/i, 'quay_doi'], [/mỗi giờ công/i, 'dt_gio_ngay'], [/theo giờ|khung giờ/i, 'gio_trong_ngay'], [/do đâu|vì sao|nguyên nhân/i, 'vi_sao_cau'], [/cửa hàng/i, 'lech_ch']].find(([m, l]) => m.test(hTieu) && coDuLieu(l, goi, {}))?.[1];
+    const doan = [[/đội sale/i, 'quay_doi'], [/bảy ngày|7 ngày trong tuần/i, 'tuan_ngay'], [/mỗi giờ công/i, 'dt_gio_ngay'], [/theo giờ|khung giờ/i, 'gio_trong_ngay'], [/do đâu|vì sao|nguyên nhân/i, 'vi_sao_cau'], [/cửa hàng/i, 'lech_ch']].find(([m, l]) => m.test(hTieu) && coDuLieu(l, goi, {}))?.[1];
     if (doan) hinh_chinh = { loai: doan, tieu: '', chu: '', ts: {} };
     canh.push(`Hình chủ đạo không vẽ được (${hO.loai || 'thiếu mã'}), ${doan ? 'thay bằng ' + doan : 'tự chọn theo kiểu báo cáo'}`);
   }
+
+  // phần nói về giờ công luôn kèm hình hai cách tính (có và không có TikTok), để không kết luận vội về cửa hàng đang phát trực tiếp
+  if (canh.kv && n0(dh.tb?.dt_onl) > 0 && coDuLieu('gio_hai_cach', goi, {}) && hinh_chinh?.loai !== 'gio_hai_cach' && !phan.some((p) => p.khoi.some((k) => k.loai === 'gio_hai_cach'))) {
+    const p = phan.find((x) => x.khoi.some((k) => k.loai === 'dt_gio_ngay')) || phan.find((x) => /giờ công/i.test(x.tieu_de));
+    if (p) { p.khoi.push({ k: 'bd', loai: 'gio_hai_cach', tieu: '', chu: '', ts: { n: 8 } }); canh.push('Thêm hình giờ công theo hai cách tính vào phần: ' + p.tieu_de); }
+  }
+  if (tuan) { if (!hinh_chinh && !phan.some((p) => p.khoi.some((k) => k.loai === 'tuan_ngay')) && coDuLieu('tuan_ngay', goi, {})) hinh_chinh = { loai: 'tuan_ngay', tieu: '', chu: '', ts: {} }; phan = phanTuan(phan, goi, hinh_chinh); }
 
   const viec = mang(b.viec).map((v) => {
     v = moJson(v);
@@ -175,8 +215,8 @@ export function chuan(bao_cao, goi) {
   if (!b.tieu_de) canh.push('Thiếu tiêu đề, lấy câu kết luận của hệ thống');
   if (!viec.length) canh.push('Không có việc cần làm');
   return {
-    v: 1, kieu_bc: KIEU_BC.includes(b.kieu_bc) ? b.kieu_bc : phan.length > 3 ? 'chuyen_de' : 'diem_tin', tieu_de, mot_cau,
-    tom_tat: mang(b.tom_tat).map(y1).filter(Boolean).slice(0, 6), phan, viec, nhin_lai,
+    v: 1, kieu_bc: tuan ? 'tuan' : KIEU_BC.includes(b.kieu_bc) ? b.kieu_bc : phan.length > 3 ? 'chuyen_de' : 'diem_tin', tieu_de, mot_cau,
+    tom_tat: mang(b.tom_tat).map(y1).filter(Boolean).filter((y) => { if (!canh.kv || !/^\W*tik\s*tok/i.test(y.chu) || !phanTiktok(y.chu)) return true; canh.push('Bỏ ý tóm tắt riêng về TikTok'); return false; }).slice(0, 6), phan, viec, nhin_lai,
     gioi_han: [...new Set(mang(b.gioi_han).map((x) => sach(x, { toi: 500 })).filter(Boolean))].slice(0, 8),
     so_dau: so_dau.length ? so_dau : undefined, hinh_chinh, canh,
   };

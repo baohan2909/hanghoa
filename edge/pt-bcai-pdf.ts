@@ -1,16 +1,16 @@
-// NS FLOW — Edge Function: pt-bcai-pdf (NEW - 3.243.0, SQL 407)
+// NS FLOW — Edge Function: pt-bcai-pdf (NEW - 3.243.0, SQL 407; 25/12: trang đầu một phút, báo cáo tuần, giờ công hai cách tính, không in tên nhân viên — SQL 414)
 // Dựng bản PDF A4 của BÁO CÁO AI (Phân tích khu vực) từ pt_bcai.goi + pt_bcai.bao_cao, lưu kho riêng tư `pt-bao-cao-ai`.
 //   · Máy chủ gọi:  POST {id} + đầu x-bcai-khoa (khóa nội bộ, kiểm bằng _fn_bcai_khoa_dung) → dựng, lưu, ghi pt_bcai.pdf_duong / pdf_byte → {ok, duong, byte, trang, ms}; thêm link:true thì kèm url ký 10 phút
 //   · App gọi:      POST {token, id} → kiểm quyền xem + khu vực bằng _fn_bcai_pdf_quyen; đã có bản thì trả link ký 10 phút, chưa có thì dựng ngay → {ok, url, ten}
-// Tắt kiểm JWT ở cổng (tự xác thực như trên). KHÔNG phụ thuộc GitHub: lõi dựng tài liệu (src/lib/bcai/*) được đóng gói nằm ngay trong hàm.
+// Tắt kiểm JWT ở cổng (tự xác thực như trên). Lõi dựng tài liệu (src/lib/bcai/*) nạp theo đúng một commit của repo công khai và được gói vào hàm LÚC TRIỂN KHAI: khi chạy không gọi GitHub, mã máy chủ luôn giống repo.
 //
-// ĐÓNG GÓI: node edge/dong-goi-bcai.mjs <thư mục ra> → index.ts + 5 tệp lõi đã rút gọn, triển khai với verify_jwt = false.
+// TRIỂN KHAI: đẩy commit lên GitHub → node edge/dong-goi-bcai.mjs <thư mục ra> <mã commit đầy đủ> → triển khai tệp index.ts vừa tạo, verify_jwt = false. Sửa src/lib/bcai/* thì phải làm lại, nếu không PDF khác trang đọc.
 // deno-lint-ignore-file no-explicit-any
 import PdfPrinter from "npm:pdfmake@0.2.23";
 import PDFDocument from "npm:@foliojs-fork/pdfkit@0.15.3";
 import { Buffer } from "node:buffer";
-// @ts-ignore: lõi JS thuần chép từ src/lib/bcai khi đóng gói
-import * as loi from "./pdf.js";
+// @ts-ignore: lõi JS thuần, không có khai báo kiểu
+import * as loi from "https://cdn.jsdelivr.net/gh/baohan2909/hanghoa@__COMMIT__/src/lib/bcai/pdf.js";
 const { lapTaiLieu, PHONG_TEP, tenTepBcai } = loi as any;
 const BAN = '__BAN__';
 
@@ -61,7 +61,7 @@ async function dung(id: number) {
   if (!d?.bao_cao) throw new Error("Báo cáo chưa có nội dung");
   const t1 = performance.now();
   const may = () => new (PdfPrinter as any)({ "Be Vietnam Pro": F });
-  const doc = lapTaiLieu({ goi: d.goi, bao_cao: d.bao_cao, thong_tin: { nguon: d.nguon, mo_hinh: d.mo_hinh, xong_luc: d.xong_luc, ten_kv: d.ten_kv } }, (x: unknown) => may().createPdfKitDocument(x, { bufferPages: true }));
+  const doc = lapTaiLieu({ goi: d.goi, bao_cao: d.bao_cao, thong_tin: { nguon: d.nguon, mo_hinh: d.mo_hinh, xong_luc: d.xong_luc, ten_kv: d.ten_kv, ten_nguoi: d.ten_nguoi } }, (x: unknown) => may().createPdfKitDocument(x, { bufferPages: true }));
   const pdf = may().createPdfKitDocument(doc, { bufferPages: true });
   const trang = pdf.bufferedPageRange?.().count ?? null;
   const manh: Uint8Array[] = [];
@@ -72,7 +72,8 @@ async function dung(id: number) {
   const r = await fetch(`${SB_URL}/storage/v1/object/${KHO_TEP}/${duong}`, { method: "POST", headers: { ...AUTH, "Content-Type": "application/pdf", "x-upsert": "true" }, body: tep as unknown as BodyInit });
   if (!r.ok) throw new Error("Không lưu được tệp PDF: " + (await r.text()).slice(0, 200));
   await rpc("_fn_bcai_pdf_xong", { p_id: id, p_duong: duong, p_byte: tep.length });
-  return { duong, byte: tep.length, trang, ms: { lay: Math.round(t1 - t0), dung: Math.round(t2 - t1), luu: Math.round(performance.now() - t2) } };
+  if (d.ten_nguoi?.length) console.warn("pt-bcai-pdf", id, "lời văn có", d.ten_nguoi.length, "tên nhân viên, đã thay trong PDF");
+  return { duong, ten: tenTepBcai(d), byte: tep.length, trang, ms: { lay: Math.round(t1 - t0), dung: Math.round(t2 - t1), luu: Math.round(performance.now() - t2) } };
 }
 async function linkKy(duong: string, ten: string) {
   const r = await fetch(`${SB_URL}/storage/v1/object/sign/${KHO_TEP}/${duong}`, { method: "POST", headers: { ...AUTH, "Content-Type": "application/json" }, body: JSON.stringify({ expiresIn: 600 }) });
@@ -92,7 +93,7 @@ Deno.serve(async (req: Request) => {
     if (khoa) {
       if ((await rpc("_fn_bcai_khoa_dung", { p_khoa: khoa }).catch(() => false)) !== true) return tra({ ok: false }, 401);
       const x = await dung(id);
-      return tra({ ok: true, id, ban: BAN, ...x, ...(b.link ? { url: await linkKy(x.duong, `Bao cao AI ${id}.pdf`) } : {}) });
+      return tra({ ok: true, id, ban: BAN, ...x, ...(b.link ? { url: await linkKy(x.duong, x.ten) } : {}) });
     }
     if (!/^[0-9a-f-]{36}$/i.test(String(b.token || ""))) return tra({ ok: false, loi: "Phiên đăng nhập không hợp lệ" }, 401);
     let q: any;

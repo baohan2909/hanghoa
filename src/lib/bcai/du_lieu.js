@@ -46,6 +46,8 @@ export const CHI_SO = {
   dt_diem: ['Tổng cửa hàng và đội sale', 'tien'], dt_doi: ['Đội sale tại cửa hàng', 'tien'], don_diem: ['Số đơn cửa hàng và đội sale', 'so', 'đơn'], don_doi: ['Đơn của đội sale', 'so', 'đơn'],
   // TikTok của tài khoản cửa hàng: kênh riêng, không nằm trong dt / dt_diem / dt_gio
   dt_onl: ['TikTok cửa hàng', 'tien'], don_onl: ['Đơn TikTok cửa hàng', 'so', 'đơn'], dt_onl_moc: ['TikTok cửa hàng, trung bình cùng thứ', 'tien'],
+  // người phát trực tiếp chấm công tại cửa hàng → giờ công phải xét hai cách: riêng cửa hàng và đội sale (dt_gio), và tính cả TikTok (dt_gio_ca)
+  dt_ca: ['Cửa hàng, đội sale và TikTok', 'tien'], dt_ca_moc: ['Cửa hàng, đội sale và TikTok, trung bình cùng thứ', 'tien'], dt_gio_ca: ['Mỗi giờ công, tính cả TikTok', 'nghin'], dt_gio_ca_moc: ['Mỗi giờ công, tính cả TikTok, trung bình cùng thứ', 'nghin'],
   so_ngay_doi: ['Ngày có đội sale', 'so', 'ngày'],
   dt_gio_doi: ['Đội sale bán mỗi giờ công', 'nghin'], dt_gio_quay: ['Nhân viên cửa hàng bán mỗi giờ công', 'nghin'], gio_doi: ['Giờ công đội sale', 'so', 'giờ'], gio_quay: ['Giờ công nhân viên cửa hàng', 'so', 'giờ'], nv_doi: ['Người của đội sale', 'so', 'lượt người'], nv_quay: ['Nhân viên cửa hàng', 'so', 'lượt người'],
   gtd_diem: ['Giá trị mỗi đơn, gồm đội sale', 'nghin'], so_ch_doi: ['Cửa hàng có đội sale', 'so', 'cửa hàng'], dt_diem_moc: ['Cửa hàng và đội sale, trung bình cùng thứ', 'tien'], dt_doi_moc: ['Đội sale, trung bình cùng thứ', 'tien'],
@@ -68,6 +70,8 @@ export const CHI_SO = {
 export const TEN_MOC = { cung_thu: 'Trung bình 4 tuần cùng thứ', truoc: 'Hôm trước', tb7: 'Trung bình 7 ngày trước', t11: 'Trung bình tháng 11', tu_sale: 'Trung bình từ 08/12' };
 const MOC_GON = { cung_thu: 'trung bình cùng thứ', truoc: 'hôm trước', tb7: 'trung bình 7 ngày trước', t11: 'trung bình tháng 11', tu_sale: 'trung bình từ 08/12' };
 export function tenMoc(dh, m = 'cung_thu', gon = false) {
+  if (Number(dh?.n) === 7 && m === 'truoc') return gon ? 'tuần trước' : 'Tuần trước';
+  if (Number(dh?.n) === 7 && m === 'cung_thu') return gon ? 'trung bình 4 tuần trước' : 'Trung bình 4 tuần trước';
   if (Number(dh?.n) > 1 && m === 'truoc') return gon ? 'kỳ liền trước' : 'Kỳ liền trước';
   if (Number(dh?.n) > 1 && m === 'cung_thu') return gon ? 'trung bình cùng kỳ' : 'Trung bình 4 kỳ trước, cùng các thứ';
   return (gon ? MOC_GON : TEN_MOC)[m] || '';
@@ -115,7 +119,17 @@ function ghiSo(dh, khoa) {
   if (khoa === 'dt_gio_doi' && n0(t.dt_doi_bo) > 0) return `không gồm ${tien(t.dt_doi_bo)}${ky} của đội sale chưa có giờ công`;
   return '';
 }
-// Đọc 1 ô số cho thẻ số: { ten, so, dv, v, moc:{ten, v, pt, nguoc}, them? } — null nếu gói không có số đó
+export const laTuan = (dh) => n0(dh?.n) >= 6 && n0(dh?.n) <= 8;
+// khoảng so sánh chính của kỳ: một ngày so với trung bình cùng thứ, một tuần so với tuần trước
+export const mocChinh = (dh) => (laTuan(dh) && dh.moc?.truoc ? 'truoc' : 'cung_thu');
+// dòng thứ hai dưới số lớn, để số nào cũng có trung bình mỗi ngày: báo cáo ngày → trung bình 7 ngày trước; báo cáo tuần → cộng cả tuần (tỷ số thì trung bình 4 tuần trước)
+function themSo(dh, khoa, km) {
+  const tuan = n0(dh.n) > 1, tong = lay({ dh }, 'tong.' + khoa), m = dh.moc?.[tuan ? 'cung_thu' : 'tb7'];
+  if (tuan && !TY_SO.test(khoa) && coSo(tong) && !/^nv/.test(khoa)) return `Cả ${laTuan(dh) ? 'tuần' : 'kỳ'}: ${dinhDang(khoa, tong).chu}`;
+  if (!m || !coSo(m[km])) return '';
+  return tuan ? `${tenMoc(dh, 'cung_thu')}: ${dinhDang(khoa, m[km]).chu}` : `7 ngày trước: ${dinhDang(khoa, m[km]).chu}${TY_SO.test(khoa) ? '' : ' / ngày'}`;
+}
+// Đọc 1 ô số cho thẻ số: { ten, so, dv, v, moc:{ten, v, pt, nguoc}, them:'7 ngày trước: 188 triệu / ngày' } — null nếu gói không có số đó
 export function oSo(goi, o) {
   const d = typeof o === 'string' ? { d: o } : o || {};
   let duong = String(d.d || '').replace(/^dh\./, '');
@@ -124,11 +138,11 @@ export function oSo(goi, o) {
   if (v && typeof v === 'object') return null;
   if (!coSo(v)) return null;
   const p = duong.split('.');
-  let khoa, mocV = null, mocTen = '';
+  let khoa, mocV = null, mocTen = '', them = '';
   if (p[0] === 'ch') {                                   // 1 cửa hàng: mốc nằm ngay trong phần tử
     khoa = p.slice(2).join('.');
     const c = lay(goi, 'ch.' + p[1]) || {};
-    const km = { dt: { cung_thu: 'dt_moc', truoc: 'dt_truoc', tb7: 'dt_tb7', t11: 'dt_t11' }[d.moc || 'cung_thu'], dt_doi: 'dt_doi_moc', dt_diem: 'dt_diem_moc', dt_onl: 'dt_onl_moc', gio: 'gio_moc', dt_gio: 'dt_gio_moc', don: 'don_moc', gtd: 'gtd_moc', nv: 'nv_moc' }[khoa];
+    const km = { dt: { cung_thu: 'dt_moc', truoc: 'dt_truoc', tb7: 'dt_tb7', t11: 'dt_t11' }[d.moc || 'cung_thu'], dt_doi: 'dt_doi_moc', dt_diem: 'dt_diem_moc', dt_onl: 'dt_onl_moc', gio: 'gio_moc', dt_gio: 'dt_gio_moc', dt_gio_ca: 'dt_gio_ca_moc', dt_ca: 'dt_ca_moc', don: 'don_moc', gtd: 'gtd_moc', nv: 'nv_moc' }[khoa];
     if (km && coSo(c[km])) { mocV = c[km]; mocTen = tenMoc(goiDh(goi), khoa === 'dt' ? d.moc || 'cung_thu' : 'cung_thu', true); }
     const f = dinhDang(khoa, v);
     return { ten: d.ten || `${f.ten}, ${tenGon(c.ten || p[1])}`, so: f.so, dv: f.dv, chu: f.chu, v: Number(v), khoa, moc: mocV != null ? { ten: mocTen, v: mocV, pt: ptLech(v, mocV), nguoc: f.nguoc, trung: TRUNG.test(khoa), chu: dinhDang(khoa, mocV).chu } : null };
@@ -137,25 +151,36 @@ export function oSo(goi, o) {
   const nhieuNgay = n0(dh.n) > 1;
   const f = dinhDang(khoa, v);
   if (p[0] === 'tb' || (p[0] === 'tong' && !nhieuNgay)) {
-    const m = d.moc === null || d.moc === '' ? null : dh.moc?.[d.moc || 'cung_thu'];
+    const kM = d.moc || mocChinh(dh), m = d.moc === null || d.moc === '' ? null : dh.moc?.[kM];
     const km = SANG_MOC[khoa] || khoa;
-    if (m && coSo(m[km])) { mocV = m[km]; mocTen = tenMoc(dh, d.moc || 'cung_thu', true); }
+    if (m && coSo(m[km])) { mocV = m[km]; mocTen = tenMoc(dh, kM, true); }
+    them = themSo(dh, khoa, km);
   }
   const ten = d.ten || (f.ten + (p[0] === 'tb' && nhieuNgay && !TY_SO.test(khoa) ? ' mỗi ngày' : ''));
-  return { ten, so: f.so, dv: f.dv, chu: f.chu, v: Number(v), khoa, ghi: p[0] === 'tb' || p[0] === 'tong' ? ghiSo(dh, khoa) : '', moc: mocV != null ? { ten: mocTen, v: mocV, pt: ptLech(v, mocV), nguoc: f.nguoc, trung: TRUNG.test(khoa), chu: dinhDang(khoa, mocV).chu } : null };
+  return { ten, so: f.so, dv: f.dv, chu: f.chu, v: Number(v), khoa, them, ghi: p[0] === 'tb' || p[0] === 'tong' ? ghiSo(dh, khoa) : '', moc: mocV != null ? { ten: mocTen, v: mocV, pt: ptLech(v, mocV), nguoc: f.nguoc, trung: TRUNG.test(khoa), chu: dinhDang(khoa, mocV).chu } : null };
 }
 
-// 4–5 số trang đầu theo kiểu báo cáo: lấy số AI chọn (khối 'so' đầu tiên) rồi bù cho đủ từ bộ mặc định
-const SO_MAC_DINH = ['tb.dt', 'tb.dt_diem', 'tb.dt_onl', 'tb.dt_gio', 'tb.gio', 'tb.don', 'tb.gtd', 'tb.sale.dt'];
-export function soTrangDau(goi, bc, toi = 5) {
-  const ds = [], co = new Set();
-  const them = (o) => { const x = oSo(goi, o); const k = (typeof o === 'string' ? o : o.d).replace(/^dh\./, '').replace(/^tong\./, 'tb.'); if (x && !co.has(k) && ds.length < toi) { co.add(k); ds.push(x); } };
-  const khoi = (bc?.phan || []).flatMap((p) => p.khoi || []).find((k) => k.k === 'so');
-  if (Array.isArray(bc?.so_dau)) bc.so_dau.forEach(them);
-  if (ds.length >= 3) return ds;                        // AI đã chọn đủ số cho trang đầu
-  them('tb.dt');
-  khoi?.ds?.forEach(them);
+// 6 số trang đầu: số AI chọn trước, còn thiếu thì bù từ bộ mặc định. TikTok không có thẻ riêng (báo cáo khu vực), chỉ nằm ở dòng phụ của doanh thu mỗi giờ công.
+const SO_MAC_DINH = ['tb.dt', 'tb.dt_doi', 'tb.dt_diem', 'tb.don_diem', 'tb.gio', 'tb.dt_gio', 'tb.gtd', 'tb.sale.dt', 'tb.don', 'tb.sl'];
+const BO_BA = ['tb.dt', 'tb.dt_doi', 'tb.dt_diem'];                       // cửa hàng + đội sale = tổng: luôn đứng liền nhau, đúng thứ tự
+// lúc chốt số còn nhân viên chưa kết ca nên giờ công chưa đủ (máy chủ đặt tong.gio_so_bo)
+export const gioSoBo = (goi) => goiDh(goi).tong?.gio_so_bo === true;
+export const CHU_SO_BO = ' Giờ công là số sơ bộ lúc chốt, doanh thu mỗi giờ công tính theo số này.';
+const khoaD = (o) => String(typeof o === 'string' ? o : o.d).replace(/^dh\./, '').replace(/^tong\./, 'tb.');
+export function soTrangDau(goi, bc, toi = 6) {
+  const ds = [], dh = goiDh(goi), coDoi = n0(dh.tb?.dt_doi) > 0 || n0(dh.moc?.[mocChinh(dh)]?.dt_doi) > 0;
+  const them = (o) => { const k = khoaD(o); if (ds.length >= toi || ds.some((x) => x.k === k) || (!coDoi && /_doi$|_diem$/.test(k))) return; const x = oSo(goi, typeof o === 'string' ? o : { ...o, d: o.d }); if (x) ds.push({ ...x, k }); };
+  const chon = Array.isArray(bc?.so_dau) && bc.so_dau.length ? bc.so_dau : (bc?.phan || []).flatMap((p) => p.khoi || []).find((k) => k.k === 'so')?.ds || [];
+  if (coDoi && chon.some((o) => khoaD(o) === 'tb.dt') && chon.filter((o) => BO_BA.includes(khoaD(o))).length >= 2) BO_BA.forEach((k) => them(chon.find((o) => khoaD(o) === k) || k));
+  chon.forEach(them);
+  if (!ds.some((x) => x.k === 'tb.dt') && ds.length < toi) { const c = ds.splice(0); them('tb.dt'); c.forEach((x) => ds.length < toi && ds.push(x)); }
   SO_MAC_DINH.forEach(them);
+  // ba số đầu cố định rồi tới đơn → giờ công → mỗi giờ công, đọc xuôi theo cách tính
+  const bac = (x) => ({ 'tb.dt': 0, 'tb.dt_doi': 0, 'tb.dt_diem': 0, 'tb.don_diem': 2, 'tb.don': 2, 'tb.gio': 3, 'tb.dt_gio': 4 }[x.k] ?? 1); const thu = ds.map((x, i) => [bac(x), i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]); ds.splice(0, ds.length, ...thu);
+  const g = ds.find((x) => x.k === 'tb.dt_gio'), gc = oSo(goi, 'tb.dt_gio_ca');
+  if (g && gc && n0(dh.tb?.dt_onl) > 0) g.phu = `Tính cả TikTok: ${gc.chu}${gc.moc ? ` (${chuPt(gc.moc.pt)})` : ''}`;
+  const gi = ds.find((x) => x.k === 'tb.gio'); if (gi && gioSoBo(goi)) gi.ten = gi.ten.replace(/^Giờ công/, 'Giờ công, sơ bộ');
+  const ba = BO_BA.map((k) => ds.findIndex((x) => x.k === k)); if (ba[0] >= 0 && ba[1] === ba[0] + 1 && ba[2] === ba[1] + 1 && ba[0] % 3 === 0) { ds[ba[0]].dau = '+'; ds[ba[1]].dau = '='; }   // dấu cộng, dấu bằng giữa ba số
   return ds;
 }
 
