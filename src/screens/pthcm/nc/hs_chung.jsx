@@ -15,6 +15,9 @@ export const phutChu = (p) => (p >= 60 ? Math.floor(p / 60) + ' giờ' + (p % 60
 export const THU_DAI = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 export const thuGiua = (iso) => { const t = thuDai(iso); return t.startsWith('Chủ') ? t : t.charAt(0).toLowerCase() + t.slice(1); };   // giữa câu: 'thứ Hai', 'Chủ nhật'
 export const thuDai = (iso) => THU_DAI[new Date(iso + 'T12:00:00Z').getUTCDay()];
+// trước 01/11/2026 nguồn chưa có thành tiền: máy chủ quy hàng chính về thực thu ước tính -> phần nào có dùng ngày cũ thì ghi rõ
+export const NGAY_THAT = '2026-11-01';
+export const ghiUoc = (tu) => (tu && tu < NGAY_THAT ? ' Doanh thu trước 01/11/2026 là số ước tính, vì khi đó hệ thống chưa lưu số tiền thực thu.' : '');
 export const lechPt = (a, b) => (n0(b) > 0 && a != null ? (n0(a) / n0(b) - 1) * 100 : null);
 
 // bề rộng thật của phần tử: SVG vẽ đúng tỷ lệ 1:1 nên chữ không bị phóng to / thu nhỏ

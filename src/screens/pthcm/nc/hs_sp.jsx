@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ddmm, fmt, n0, ngayVN, useTaiPt } from '../chung.js';
 import { Dang, Loi, Nhom } from './bo.jsx';
-import { AnhSp, tenDoi, tenGon, tenLoai, tenSp, tr } from './hs_chung.jsx';
+import { AnhSp, NGAY_THAT, tenDoi, tenGon, tenLoai, tenSp, tr } from './hs_chung.jsx';
 
 const LOC = [['', 'Tất cả'], ['C', 'Hàng chính'], ['S', 'Hàng sale'], ['BH', 'Mũ bảo hiểm'], ['NV', 'Nón vải']];
 
@@ -90,7 +90,7 @@ export function NganSp({ d, g, token, dong, moCh }) {
         <p className="nchs-ngan-phu">{[tenLoai(v?.nganh2 || cu.nganh2, sp.ng), g].join(' · ')}</p>
         <dl className="nchs-ngan-so">
           <div><dt>Giá niêm yết</dt><dd>{v || cu.gia_ny ? fmt(v?.gia_ny ?? cu.gia_ny) + ' đ' : '—'}</dd></div>
-          <div><dt>Giá bán trong ngày</dt><dd>{giaBan ? fmt(giaBan) + ' đ' : '—'}</dd></div>
+          <div><dt>{d.ngay < NGAY_THAT ? 'Giá bán ước tính' : 'Giá bán trong ngày'}</dt><dd>{giaBan ? fmt(giaBan) + ' đ' : '—'}</dd></div>
           <div><dt>Bán trong ngày</dt><dd>{fmt(ban.reduce((t, x) => t + n0(x.sl), 0))}</dd></div>
         </dl>
         {s.loi && <Loi chu={s.loi} />}
