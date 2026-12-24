@@ -190,3 +190,16 @@ export function dsVua(g, ds, r, c = 8.6, n = 2, tong = 0, dv = 'nơi') {
 // dòng có sao = true: mốc tháng 11 của nơi đó tính khác (mở giữa tháng, bỏ ngày có đội sale…) → dấu * sau tên, lời giải thích dưới bảng
 export const tenS = (c) => ten(c?.ten) + (c?.sao ? ' *' : '');
 export const ghiSao = (g, ds) => { const a = mang(ds).filter((c) => c?.sao && c.chu_thich); if (a.length) { g.y -= 1; ghi(g, a.map((c) => `* ${ten(c.ten)}: ${c.chu_thich.charAt(0).toLowerCase()}${c.chu_thich.slice(1).replace(/\.?$/, '.')}`).join(' ')); } };
+
+/* ---------- báo cáo tuần: g.tuan = goi.bk.tuan (chỉ bản tuần có). Số của "ngày báo cáo" là riêng Chủ nhật nên phải ghi rõ ---------- */
+export const nhNgay = (g, d, thuong) => (g.tuan ? 'Chủ nhật ' : thuong ? 'ngày ' : 'Ngày ') + ddmm(d);
+export const chuTuan = (g) => { const n = g.tuan?.nhan || {}; return { nay: n.nay || '', truoc: n.truoc || '' }; };
+export const tuanCua = (g, nhom, k) => mang(g.tuan?.[nhom]).find((x) => x.k === k || x.ma === k);
+const soTuan = (x, v) => (!coSo(v) ? '—' : /^ty_|_pt$/.test(x.k || '') ? phan(v, 1) : Math.abs(v) >= 1e6 ? `${tr(v)} triệu` : Math.abs(v) >= 1e4 ? `${ng(v)} nghìn` : so(v, Math.abs(v) < 100 && !Number.isInteger(Number(v)) ? 1 : 0));
+const TRUNG = /^(live_)?(gio|nv|so_ch|phien|gio_nguoi|gio_phien)$/, BO_TUAN = new Set(['live_dt', 'live_so_ch_ky']);   // số không tốt không xấu: không tô màu; khóa trùng nghĩa: không in
+export function bangTuan(g, nhom, t) {
+  const ds = mang(g.tuan?.[nhom]).filter((x) => coSo(x.nay) && !BO_TUAN.has(x.k)); if (!ds.length) return; const n = chuTuan(g), hai = ds.length > 5, m = hai ? Math.ceil(ds.length / 2) : ds.length;
+  tieu(g, t, `Trung bình mỗi ngày. Tuần này ${n.nay}, tuần trước ${n.truoc}.`, { can: m * 13 + 66 }); const rC = hai ? (R - 18) / 2 : R, y0 = g.y; let y1 = y0;
+  const cot = [{ t: 'Số chính', w: '*', nhieu: true, v: (x) => ({ s: x.ten.replace(/ \((cửa hàng và đội sale|trang sản phẩm.*|TikTok)\)/, '').replace('Doanh thu mỗi giờ công (gồm online)', 'Mỗi giờ công, gồm online').replace(/^Cửa hàng có (đơn online|livestream) .*/, 'Nơi có $1'), k: 'S', c: 8.8 }) }, { t: 'Tuần này', w: 54, a: 'r', v: (x) => ({ s: soTuan(x, x.nay), k: 'B' }) }, { t: 'Tuần trước', w: 54, a: 'r', v: (x) => soTuan(x, x.truoc) }, { t: 'Tăng giảm', w: 42, a: 'r', v: (x) => (coSo(x.pt) ? { s: pt(x.pt), m: TRUNG.test(x.k || '') ? M.chu2 : mauPt(x.pt), k: 'S' } : 'mới') }];
+  (hai ? [ds.slice(0, m), ds.slice(m)] : [ds]).forEach((a, i) => { g.y = y0; bang(g, cot, a, { x: KHO.le + i * (rC + 18), r: rC, cao: 13, lap: false, canDau: 0 }); y1 = Math.max(y1, g.y); }); g.y = y1 + 2;
+}

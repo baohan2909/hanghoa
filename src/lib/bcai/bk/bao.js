@@ -33,10 +33,10 @@ const boMui = (o) => (typeof o === 'string' ? (o.includes('→') ? o.replace(/(t
 export function dungBk({ goi, bao_cao, ten_kv }, PDFDocument, phong, { anh, baoLoi } = {}) {
   const bk = boMui(goi.bk || {}), bc = { nhan: {}, ket: {}, ...boMui(bao_cao || {}) }, ngay = bk.tong?.ngay || goi.dh?.den, tk = ten_kv || bk.tong?.ten_kv || '';
   const g = new Giay(PDFDocument, phong, { anh, tieu: bc.tieu_de || `Báo cáo khu vực ${tk}`, nho: `Báo cáo khu vực ${tk} ngày ${ngay}` });
-  g.ngayBc = String(ngay || '').slice(8, 10); dauBao(g, { ten_kv: tk, ngay, chot: goi.chot_luc ? gioVN(goi.chot_luc) : '', tieu_de: bc.tieu_de || `Tình hình khu vực ${tk}`, mot_cau: bc.mot_cau });
+  g.ngayBc = String(ngay || '').slice(8, 10); g.tuan = bk.tuan || null; const tuan = g.tuan ? g.tuan.nhan?.nay || 'này' : ''; dauBao(g, { ten_kv: tk, ngay, chot: goi.chot_luc ? gioVN(goi.chot_luc) : '', tieu_de: bc.tieu_de || `Tình hình khu vực ${tk}`, mot_cau: bc.mot_cau, tuan });
   const thieu = (p) => (p.co || []).some((k) => bk._thieu && k in bk._thieu), khongCo = (p, i) => { chuong(g, i + 1, p.ten, { can: 90 }); ghi(g, 'Chưa lấy được số liệu của phần này.'); g.y += 6; };
   const co = THU_TU.filter((p) => (p.bao ? (bc.de_xuat || []).length || (bc.nhin_lai || []).length : p.co.some((k) => bk[k] && Object.keys(bk[k]).length) || thieu(p))), coSoLieu = (p) => p.bao || p.co.some((k) => bk[k] && Object.keys(bk[k]).length); let cho = null; g.soPhan = Object.fromEntries(co.map((p, i) => [p.k, i + 1]));
   co.forEach((p, i) => { if (!coSoLieu(p)) { khongCo(p, i); return; } for (const f of [p.ve, p.tiep]) if (f) { try { const r = f(g, bk, bc, i + 1, co.length); if (r?.o) cho = r; } catch (e) { baoLoi?.(p.k, e); } } });   // một phần hỏng không làm mất cả báo cáo
   if (cho) vietMuc(g, cho);
-  return { doc: g.ghi(chanTrang({ ten_kv: tk, ngay })), trang: g.tr.length, canh: g.canh };
+  return { doc: g.ghi(chanTrang({ ten_kv: tk, ngay, tuan })), trang: g.tr.length, canh: g.canh };
 }
