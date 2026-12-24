@@ -1,0 +1,127 @@
+// NEW - 3.242.x: Tổng quan hệ thống — So sánh 5 khu vực (+ "Không theo khu vực" để cột Tổng = toàn hệ thống)
+//   Bấm một khu vực → phần Hệ thống cửa hàng đã lọc khu vực đó (ctx.datKv + ctx.datPhan('ch')).
+//   Mỗi ô kênh: [tổng kỳ, TB/ngày, TB/ngày kỳ so sánh] (SQL 394)
+import { useState } from 'react';
+import { fmt, n0, KV_MAU } from '../chung.js';
+import { tr, tyTy, ptSo, ptChu, lopPt, sapXep, doiSx, ganSs } from './chung.js';
+import { Seg, ThSx, MuiTen } from './ui.jsx';
+
+const COT = [['ch', 'Cửa hàng'], ['ds', 'Đội sale'], ['ttch', 'TikTok cửa hàng'], ['cty', 'Online công ty']];
+
+export default function BangKv({ d, ctx, che, setChe }) {
+  const [sx, setSx] = useState({ k: null, tang: false });
+  const tb = che === 'tb';
+  const so = ganSs(d.ky);
+  const coSs = (d.ky?.ss_nd || 0) > 0;
+  const ds = d.kv || [];
+  const kv = ds.filter((x) => x.ma), ngoai = ds.find((x) => !x.ma);
+  const v = (a, i) => (a == null || a[i] == null ? null : n0(a[i]));
+  const cong = (k, i) => ds.reduce((s, x) => s + n0(x[k]?.[i]), 0);
+  const tongK = cong('tong', 0), tongTb = cong('tong', 1), tongSs = coSs ? cong('tong', 2) : null;
+  const gt = (x, k) => {
+    if (k === 'ten') return x.ten;
+    if (COT.some(([c]) => c === k) || k === 'tong') return v(x[k], tb ? 1 : 0);
+    if (k === 'ty') return tongK > 0 ? (n0(x.tong?.[0]) / tongK) * 100 : null;
+    if (k === 'pt') return coSs ? ptSo(v(x.tong, 1), v(x.tong, 2)) : null;
+    if (k === 'so_ch') return x.so_ch || null;
+    if (k === 'tbch') return x.tb_ch_ngay;
+    return null;
+  };
+  const hien = sapXep(kv, gt, sx);
+  const doi = (k, chu) => setSx((s) => doiSx(s, k, chu));
+  const mo = (ma) => { ctx.datKv(ma); ctx.datPhan('ch'); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch { /* bỏ qua */ } };
+  const tien = (x) => (x == null ? <span className="bctq-mo">—</span> : tb ? tr(x) : tyTy(x));
+  const soChTong = kv.reduce((s, x) => s + n0(x.so_ch), 0);
+  const soBanTong = kv.reduce((s, x) => s + n0(x.so_ban), 0);
+  const chTb = kv.reduce((s, x) => s + n0(x.ch?.[1]), 0);
+  const chSs = kv.reduce((s, x) => s + n0(x.ch?.[2]), 0);
+
+  const hang = (x, ngoaiKv) => {
+    const pt = gt(x, 'pt'), ty = gt(x, 'ty');
+    const ptCh = coSs ? ptSo(x.tb_ch_ngay, x.tb_ch_ngay_ss) : null;
+    return (
+      <tr key={x.ma || 'ngoai'} className={ngoaiKv ? 'ngoai' : 'bam'} onClick={ngoaiKv ? undefined : () => mo(x.ma)}
+        title={ngoaiKv ? 'Online công ty và đội sale chưa gắn cửa hàng — không chia theo khu vực' : `Mở Hệ thống cửa hàng — ${x.ten}`}>
+        <td className="trai ten">
+          {ngoaiKv ? <span className="bctq-kv-ten"><i className="bctq-cham" style={{ background: '#8C9BAB' }} /><span><b>{x.ten}</b><small>Online công ty, đội sale chưa gắn cửa hàng</small></span></span>
+            : <button type="button" className="bctq-kv-ten nut" aria-label={`Xem Hệ thống cửa hàng ${x.ten}`}><i className="bctq-cham" style={{ background: KV_MAU[x.ma] }} /><b>{x.ten}</b><MuiTen /></button>}
+        </td>
+        {COT.map(([c]) => <td key={c} className="phai so">{tien(v(x[c], tb ? 1 : 0))}</td>)}
+        <td className="phai so dam">{tien(v(x.tong, tb ? 1 : 0))}</td>
+        <td className="giua so"><span className="bctq-ty-o"><span className="tr"><i style={{ width: Math.min(100, n0(ty)) + '%', background: ngoaiKv ? '#8C9BAB' : KV_MAU[x.ma] }} /></span>{fmt(ty, 1)}%</span></td>
+        <td className="giua">{pt == null ? <span className="bctq-mo">—</span> : <span className={'bctq-pt ' + lopPt(pt)}>{ptChu(pt)}</span>}</td>
+        <td className="giua so">{ngoaiKv ? <span className="bctq-mo">—</span>
+          : <span className="bctq-hai giua" title={`${fmt(x.so_ban)} / ${fmt(x.so_ch)} điểm bán có doanh thu bán tại cửa hàng trong kỳ`}>{fmt(x.so_ch)}<small>{fmt(x.so_ban)} có bán</small></span>}</td>
+        <td className="phai so">{ngoaiKv || x.tb_ch_ngay == null ? <span className="bctq-mo">—</span>
+          : <span className="bctq-hai">{tr(x.tb_ch_ngay, 2)}{ptCh != null && <small className={'bctq-pt ' + lopPt(ptCh)}>{ptChu(ptCh)}</small>}</span>}</td>
+      </tr>);
+  };
+
+  return (
+    <section className="bctq-khoi">
+      <div className="bctq-khoi-dau">
+        <div><h2>So sánh 5 khu vực</h2><span>Đội sale tính vào khu vực của cửa hàng nơi đứng bán · bấm một khu vực để mở Hệ thống cửa hàng của khu vực đó</span></div>
+        <div className="bctq-khoi-nut"><Seg ds={[['tb', 'TB/ngày'], ['tong', 'Tổng kỳ']]} v={che} doi={setChe} nhan="Cách hiện số" nho /></div>
+      </div>
+      <div className="bctq-thanh-kv" aria-label="Tỷ trọng doanh thu theo khu vực">
+        {[...kv, ...(ngoai ? [ngoai] : [])].map((x) => {
+          const ty = tongK > 0 ? (n0(x.tong?.[0]) / tongK) * 100 : 0;
+          return ty > 0 && <i key={x.ma || 'ngoai'} style={{ width: ty + '%', background: x.ma ? KV_MAU[x.ma] : '#C9CFD6', color: x.ma ? '#fff' : '#4A5670' }} title={`${x.ten}: ${fmt(ty, 1)}%`}>{ty >= 8 ? fmt(ty, 0) + '%' : ''}</i>;
+        })}
+      </div>
+      <div className="bctq-bang-o bctq-rong">
+        <table className="bctq-bang kv">
+          <thead><tr>
+            <ThSx k="ten" sx={sx} doi={doi} chu canh="trai">Khu vực</ThSx>
+            {COT.map(([c, t]) => <ThSx key={c} k={c} sx={sx} doi={doi} canh="phai" phu={tb ? 'TB/ngày' : 'cả kỳ'}>{t}</ThSx>)}
+            <ThSx k="tong" sx={sx} doi={doi} canh="phai" phu={tb ? 'TB/ngày' : 'cả kỳ'}>Tổng</ThSx>
+            <ThSx k="ty" sx={sx} doi={doi}>Tỷ trọng</ThSx>
+            <ThSx k="pt" sx={sx} doi={doi} phu={'so ' + so}>% thay đổi</ThSx>
+            <ThSx k="so_ch" sx={sx} doi={doi}>Số cửa hàng</ThSx>
+            <ThSx k="tbch" sx={sx} doi={doi} canh="phai" phu="bán tại cửa hàng">TB/cửa hàng/ngày</ThSx>
+          </tr></thead>
+          <tbody>
+            {hien.map((x) => hang(x, false))}
+            {ngoai && hang(ngoai, true)}
+            <tr className="tong">
+              <td className="trai ten"><span className="bctq-kv-ten"><b>Toàn hệ thống</b></span></td>
+              {COT.map(([c]) => <td key={c} className="phai so">{tien(cong(c, tb ? 1 : 0))}</td>)}
+              <td className="phai so dam">{tien(tb ? tongTb : tongK)}</td>
+              <td className="giua so">100%</td>
+              <td className="giua">{tongSs == null ? '—' : <span className={'bctq-pt ' + lopPt(ptSo(tongTb, tongSs))}>{ptChu(ptSo(tongTb, tongSs))}</span>}</td>
+              <td className="giua so"><span className="bctq-hai giua">{fmt(soChTong)}<small>{fmt(soBanTong)} có bán</small></span></td>
+              <td className="phai so">{soChTong > 0 ? <span className="bctq-hai">{tr(chTb / soChTong, 2)}{coSs && <small className={'bctq-pt ' + lopPt(ptSo(chTb, chSs))}>{ptChu(ptSo(chTb, chSs))}</small>}</span> : '—'}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div className="bctq-may" role="list">
+        {[...hien, ...(ngoai ? [ngoai] : [])].map((x) => {
+          const laNgoai = !x.ma, pt = gt(x, 'pt'), ty = gt(x, 'ty');
+          const ptCh = coSs ? ptSo(x.tb_ch_ngay, x.tb_ch_ngay_ss) : null;
+          const El = laNgoai ? 'div' : 'button';
+          return (
+            <El key={x.ma || 'ngoai'} type={laNgoai ? undefined : 'button'} className={'bctq-mk' + (laNgoai ? ' ngoai' : '')} role="listitem" onClick={laNgoai ? undefined : () => mo(x.ma)}>
+              <span className="bctq-mk-dau">
+                <i className="bctq-cham" style={{ background: laNgoai ? '#8C9BAB' : KV_MAU[x.ma] }} /><b className="ten">{x.ten}</b>
+                <span className="so"><b>{tien(v(x.tong, tb ? 1 : 0))}</b>{pt != null && <small className={'bctq-pt ' + lopPt(pt)}>{ptChu(pt)}</small>}</span>{!laNgoai && <MuiTen />}
+              </span>
+              <span className="bctq-mk-ty"><span className="tr"><i style={{ width: Math.min(100, n0(ty)) + '%', background: laNgoai ? '#8C9BAB' : KV_MAU[x.ma] }} /></span><small>{fmt(ty, 1)}% hệ thống</small></span>
+              <span className="bctq-mk-luoi">
+                {(laNgoai ? COT.filter(([c]) => v(x[c], 0) != null) : COT.filter(([c]) => c !== 'cty')).map(([c, t]) => <span key={c}><small>{t}</small><b>{tien(v(x[c], tb ? 1 : 0))}</b></span>)}
+              </span>
+              {!laNgoai && <span className="bctq-mk-phu">{fmt(x.so_ch)} cửa hàng ({fmt(x.so_ban)} có bán) · <b>{tr(x.tb_ch_ngay, 2)}</b>/cửa hàng/ngày{ptCh != null && <> <small className={'bctq-pt ' + lopPt(ptCh)}>{ptChu(ptCh)}</small></>}</span>}
+              {laNgoai && <span className="bctq-mk-phu">Online công ty, đội sale chưa gắn cửa hàng — không chia theo khu vực</span>}
+            </El>);
+        })}
+        <div className="bctq-mk tong" role="listitem">
+          <span className="bctq-mk-dau"><b className="ten">Toàn hệ thống</b>
+            <span className="so"><b>{tien(tb ? tongTb : tongK)}</b>{tongSs != null && <small className={'bctq-pt ' + lopPt(ptSo(tongTb, tongSs))}>{ptChu(ptSo(tongTb, tongSs))}</small>}</span></span>
+          <span className="bctq-mk-luoi">{COT.map(([c, t]) => <span key={c}><small>{t}</small><b>{tien(cong(c, tb ? 1 : 0))}</b></span>)}</span>
+          <span className="bctq-mk-phu">{fmt(soChTong)} cửa hàng ({fmt(soBanTong)} có bán) · <b>{soChTong > 0 ? tr(chTb / soChTong, 2) : '—'}</b>/cửa hàng/ngày</span>
+        </div>
+      </div>
+      <p className="bctq-ghi">Cột Tổng của 5 khu vực cộng dòng "Không theo khu vực" bằng doanh thu toàn hệ thống. TB/cửa hàng/ngày = doanh thu bán tại cửa hàng ÷ số điểm bán đang hoạt động ÷ số ngày; số nhỏ bên cạnh là % so {so}.</p>
+    </section>
+  );
+}
