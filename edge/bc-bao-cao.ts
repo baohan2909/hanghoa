@@ -1,4 +1,4 @@
-// NS FLOW — Edge Function: bc-bao-cao (NEW - 3.243.0, SQL 398) — CHƯA TRIỂN KHAI (deploy khi anh duyệt; tắt kiểm JWT ở cổng như pt-bao-cao)
+// NS FLOW — Edge Function: bc-bao-cao (NEW - 3.242.0, SQL 398) — tắt kiểm JWT ở cổng như pt-bao-cao (hàm tự kiểm token app)
 // Gửi BÁO CÁO DOANH THU & HÀNG HÓA (ngày / tuần / tháng, theo phạm vi quyền: Toàn hệ thống · khu vực · Online công ty · Online cửa hàng)
 // đã duyệt sang nhóm Telegram: tin nhắn nhận định + tệp PDF A4.
 //   App dựng PDF trên máy (pdfmake) rồi gửi lên đây cùng token đăng nhập app; hàm kiểm token + quyền phạm vi + quyền duyệt
