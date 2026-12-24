@@ -75,7 +75,7 @@ export const gonLy = (t) => String(t || '').replace(/, 7 ngày trước đó cũ
 
 // NEW - 3.244.0: GIỜ CÔNG TÍNH HAI CÁCH (quy định 25/12/2026). Nhân viên phát trực tiếp chấm công tại cửa hàng nên giờ công dùng cho cả bán tại chỗ lẫn TikTok.
 //   Cách 1 = (cửa hàng + đội sale) / giờ công · Cách 2 = cộng thêm TikTok. Chỉ nói "kém" khi CẢ HAI cách đều kém.
-//   Máy chủ trả dt_ca, dt_gio_ca, co_tt, gio_kl ('kem' | 'tt' | null); thiếu khóa nào thì tính tại đây từ dt, dt_doi, dt_onl, gio.
+//   Máy chủ trả dt_ca, dt_gio_ca, co_tt, gio_kl ('kem' | 'tt' = chỉ thấp khi chưa tính TikTok | 'giam' = giảm so với trước nhưng vẫn không thấp so với nơi có TikTok khác | null); thiếu khóa nào thì tính tại đây từ dt, dt_doi, dt_onl, gio.
 export const dtDiem = (x) => (x?.dt_diem != null ? x.dt_diem : n0(x?.dt) + n0(x?.dt_doi));
 export const dtCa = (x) => (x?.dt_ca != null ? x.dt_ca : dtDiem(x) + n0(x?.dt_onl));
 export const gioCa = (x) => (x?.dt_gio_ca != null ? x.dt_gio_ca : n0(x?.gio) > 0 ? dtCa(x) / x.gio : null);
@@ -83,8 +83,10 @@ export const gioCa = (x) => (x?.dt_gio_ca != null ? x.dt_gio_ca : n0(x?.gio) > 0
 export const laTT = (x) => (x?.co_tt != null ? !!x.co_tt : dtCa(x) > 0 && n0(x?.dt_onl) / dtCa(x) >= 0.15);
 // kỳ này có bán qua TikTok, đủ để hai cách tính ra hai số khác nhau rõ
 export const coHai = (x) => n0(x?.dt_onl) > 0 && n0(x?.gio) > 0 && n0(x.dt_onl) >= 0.05 * dtCa(x);
+// máy chủ đã xét và chưa coi là kém: không xếp vào nhóm giảm và tốn giờ công, không tô đỏ giờ dùng thêm
+export const chuaKem = (x) => x?.gio_kl === 'tt' || x?.gio_kl === 'giam';
 // giờ công dùng thêm so với trước: cửa hàng có TikTok chỉ tính là thừa khi cách tính cả TikTok cũng thừa
-export const gioThua = (x, tu = 2) => n0(x?.gio_lech) >= tu && (!laTT(x) || n0(x.gio_lech_ca) >= tu);
+export const gioThua = (x, tu = 2) => n0(x?.gio_lech) >= tu && !chuaKem(x) && (!laTT(x) || n0(x.gio_lech_ca) >= tu);
 export const CHU_TT = 'Có phát trực tiếp: nhân viên phát trực tiếp chấm công tại cửa hàng, nên một phần giờ công dùng cho việc này.';
 export const DauTT = () => <span className="ncdh-dtt" role="img" aria-label="Có phát trực tiếp" title={CHU_TT}><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true"><circle cx="8" cy="8" r="1.6" fill="currentColor" stroke="none" /><path d="M5.2 10.8a4 4 0 0 1 0-5.6M10.8 5.2a4 4 0 0 1 0 5.6M3.1 12.9a6.9 6.9 0 0 1 0-9.8M12.9 3.1a6.9 6.9 0 0 1 0 9.8" /></svg></span>;
 

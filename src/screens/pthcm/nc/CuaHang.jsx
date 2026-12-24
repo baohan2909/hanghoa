@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { Sel } from '../../../lib/ui.jsx';
 import { useTaiPt, useNho, useHep, fmt, n0, trieu, ddmm, thuCua } from '../chung.js';
 import { Khung, Nhom, Lech, DaiLech, Spark, XepChip, ChumAnh, TroGiup, Dang, Loi } from './bo.jsx';
-import { tenGon, tenDoi, nghin, nghinChu, tenSo, trTien, lechPt, cungGio, quyMoc, useRong, Mui, DauDoi, DauTT, CHU_TT, CHE_DO, cheDo, gonLy, dtCa, gioCa, laTT, coHai, gioThua } from './ncdh_chung.jsx';
+import { tenGon, tenDoi, nghin, nghinChu, tenSo, trTien, lechPt, cungGio, quyMoc, useRong, Mui, DauDoi, DauTT, CHU_TT, CHE_DO, cheDo, gonLy, dtCa, gioCa, laTT, coHai, gioThua, chuaKem } from './ncdh_chung.jsx';
 import './ncdh.css';
 import './ncch.css';
 
@@ -110,9 +110,9 @@ const HsO = ({ c }) => <span className="ncch-hai"><b>{nghin(c.dt_gio)}</b>{coHai
 // xau = false: có dùng thêm giờ nhưng cửa hàng đang phát trực tiếp và tính cả TikTok thì không thừa -> không tô đỏ
 const DuO = ({ v, xau = true }) => (v == null ? <span className="ncch-mo">—</span> : <span className={'ncch-du ' + (v >= 2 ? (xau ? 'xau' : 'phat') : v <= -2 ? 'tot' : '')} title={v >= 2 && !xau ? CHU_TT : undefined}>{Math.abs(v) < 0.05 ? '0' : (v > 0 ? '+' : '−') + fmt(Math.abs(v), Math.abs(v) >= 100 ? 0 : 1)}</span>);
 const DtO = ({ c, dv, sale }) => <span className="ncch-hai p"><b>{!n0(c.dt) ? '0' : dv ? trTien(c.dt) : trieu(c.dt)}</b>{n0(c.dt_doi) > 0 && <small title={`${tenDoi(c.doi)}: ${trTien(c.dt_doi)} bán tại cửa hàng, tính riêng`}>đội sale {trieu(c.dt_doi)}</small>}{sale && n0(c.sale_pt) >= 0.5 && <small>{fmt(c.sale_pt)}% hàng sale</small>}</span>;
-// lý do xếp loại và ghi chú TikTok đều lấy nguyên câu của máy chủ; ghi chú trùng ý với lý do thì không nhắc lại
+// lý do xếp loại và ghi chú TikTok đều lấy nguyên câu của máy chủ; ghi chú trùng ý với lý do thì không nhắc lại, trừ khi đó là kết luận "chưa coi là kém"
 const ghiChu = (c) => {
-  if (!c.ghi_chu || (c.ly_do || []).some((l) => /tiktok|phát trực tiếp/i.test(l.chu))) return '';
+  if (!c.ghi_chu || !chuaKem(c) && (c.ly_do || []).some((l) => /tiktok|phát trực tiếp/i.test(l.chu))) return '';
   return String(c.ghi_chu).replace(/\.?$/, '.') + (coHai(c) && !/giờ công/i.test(c.ghi_chu) ? ` Tính cả TikTok, mỗi giờ công bán ${nghinChu(gioCa(c))}.` : '');
 };
 const TenO = ({ c, ctx, chip }) => <span className="ncch-ten"><button type="button" onClick={(e) => { e.stopPropagation(); ctx.moCh(c.ma); }} title={c.ten}>{tenGon(c.ten)}</button>{c.doi ? <DauDoi doi={c.doi} chu=" " /> : null}{c.tt ? <DauTT /> : null}{chip && <XepChip xep={c.xep} gon />}</span>;
