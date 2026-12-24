@@ -9,7 +9,7 @@ import { Dang, Loi, Spark, XepChip } from './bo.jsx';
 import { chuan, chuanGoi } from '../../../lib/bcai/chuan.js';
 import { ve, tieuBd, hepDuoc, layTop } from '../../../lib/bcai/ve.js';
 import { hinhChinh, bangNs, bangNgay, dongBangCh, cotBangCh, dichViec, gioVN, chuGioSo, tenTepBcai } from '../../../lib/bcai/pdf.js';
-import { goiDh, n0, coSo, so, soCd, tien, ngayVN, ddmm, kyChu, chuPt, ptLech, dauSo, oSo, soTrangDau, tenGon, timCh, tachDam, tachCuaHang, tenNguon, thuCua, laTuan, mocChinh, tenMoc, TEN_KIEU, TEN_LOAI, TEN_TIN, TEN_KQ, TEN_XEP } from '../../../lib/bcai/du_lieu.js';
+import { goiDh, n0, coSo, so, soCd, tien, ngayVN, ddmm, kyChu, chuPt, ptLech, dauSo, oSo, soTrangDau, tenGon, timCh, tachDam, tachCuaHang, tenNguon, thuCua, laTuan, mocChinh, gioSoBo, CHU_SO_BO, tenMoc, TEN_KIEU, TEN_LOAI, TEN_TIN, TEN_KQ, TEN_XEP } from '../../../lib/bcai/du_lieu.js';
 import './ncbc.css';
 
 // các bước máy viết báo cáo (pt_bcai.buoc)
@@ -196,7 +196,7 @@ function ToBaoCao({ r, mo }) {
       </header>
       <div className="ncbc-mo">
         <div className="ncbc-luoi">{soD.map((x, i) => <So key={i} x={x} luoi />)}</div>
-        <p className="ncbc-nguon">{tuan ? `Mỗi số là trung bình một ngày. Tăng giảm so với tuần trước${mk?.tu ? ` (${ddmm(mk.tu)} – ${ddmm(mk.den)})` : ''}.` : `Tăng giảm so với ${tenMoc(dh, mocChinh(dh)).replace(/^T/, 't')}. 7 ngày trước là trung bình mỗi ngày.`}</p>
+        <p className="ncbc-nguon">{tuan ? `Mỗi số là trung bình một ngày. Tăng giảm so với tuần trước${mk?.tu ? ` (${ddmm(mk.tu)} – ${ddmm(mk.den)})` : ''}.` : `Tăng giảm so với ${tenMoc(dh, mocChinh(dh)).replace(/^T/, 't')}. 7 ngày trước là trung bình mỗi ngày.`}{gioSoBo(goi) ? CHU_SO_BO : ''}</p>
         {truoc ? tomTat : hinh}{truoc ? hinh : tomTat}{viec3}
       </div>
       {tuan ? nhinLai : null}

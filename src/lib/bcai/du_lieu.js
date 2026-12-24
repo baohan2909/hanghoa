@@ -163,6 +163,9 @@ export function oSo(goi, o) {
 // 6 số trang đầu: số AI chọn trước, còn thiếu thì bù từ bộ mặc định. TikTok không có thẻ riêng (báo cáo khu vực), chỉ nằm ở dòng phụ của doanh thu mỗi giờ công.
 const SO_MAC_DINH = ['tb.dt', 'tb.dt_doi', 'tb.dt_diem', 'tb.don_diem', 'tb.gio', 'tb.dt_gio', 'tb.gtd', 'tb.sale.dt', 'tb.don', 'tb.sl'];
 const BO_BA = ['tb.dt', 'tb.dt_doi', 'tb.dt_diem'];                       // cửa hàng + đội sale = tổng: luôn đứng liền nhau, đúng thứ tự
+// lúc chốt số còn nhân viên chưa kết ca nên giờ công chưa đủ (máy chủ đặt tong.gio_so_bo)
+export const gioSoBo = (goi) => goiDh(goi).tong?.gio_so_bo === true;
+export const CHU_SO_BO = ' Giờ công là số sơ bộ lúc chốt, doanh thu mỗi giờ công tính theo số này.';
 const khoaD = (o) => String(typeof o === 'string' ? o : o.d).replace(/^dh\./, '').replace(/^tong\./, 'tb.');
 export function soTrangDau(goi, bc, toi = 6) {
   const ds = [], dh = goiDh(goi), coDoi = n0(dh.tb?.dt_doi) > 0 || n0(dh.moc?.[mocChinh(dh)]?.dt_doi) > 0;
@@ -176,6 +179,7 @@ export function soTrangDau(goi, bc, toi = 6) {
   const bac = (x) => ({ 'tb.dt': 0, 'tb.dt_doi': 0, 'tb.dt_diem': 0, 'tb.don_diem': 2, 'tb.don': 2, 'tb.gio': 3, 'tb.dt_gio': 4 }[x.k] ?? 1); const thu = ds.map((x, i) => [bac(x), i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]); ds.splice(0, ds.length, ...thu);
   const g = ds.find((x) => x.k === 'tb.dt_gio'), gc = oSo(goi, 'tb.dt_gio_ca');
   if (g && gc && n0(dh.tb?.dt_onl) > 0) g.phu = `Tính cả TikTok: ${gc.chu}${gc.moc ? ` (${chuPt(gc.moc.pt)})` : ''}`;
+  const gi = ds.find((x) => x.k === 'tb.gio'); if (gi && gioSoBo(goi)) gi.ten = gi.ten.replace(/^Giờ công/, 'Giờ công, sơ bộ');
   const ba = BO_BA.map((k) => ds.findIndex((x) => x.k === k)); if (ba[0] >= 0 && ba[1] === ba[0] + 1 && ba[2] === ba[1] + 1 && ba[0] % 3 === 0) { ds[ba[0]].dau = '+'; ds[ba[1]].dau = '='; }   // dấu cộng, dấu bằng giữa ba số
   return ds;
 }

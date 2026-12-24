@@ -4,7 +4,7 @@
 //   lượt 2 co giãn các hình để mỗi trang đầy vừa phải, không để trống nửa trang. Không truyền dan thì dựng một lượt.
 // Trang đầu đọc xong trong một phút: kết luận, 4–6 con số có trung bình mỗi ngày, một hình, 3 việc ưu tiên. Các trang sau là dẫn chứng.
 // Bản này chủ yếu để IN RA GIẤY: một lề trái duy nhất, chữ nhỏ nhất 9pt, không mảng màu đậm tràn mép, hình phân biệt được khi in trắng đen.
-import { goiDh, n0, coSo, so, soCd, tien, ddmm, ngayVN, kyChu, chuPt, ptLech, dauSo, dinhDang, oSo, soTrangDau, tenGon, timCh, tachDam, tenNguon, laTuan, mocChinh, tenMoc, thuCua, TEN_KIEU, TEN_LOAI, TEN_TIN, TEN_KQ, TEN_XEP, CHI_SO } from './du_lieu.js';
+import { goiDh, n0, coSo, so, soCd, tien, ddmm, ngayVN, kyChu, chuPt, ptLech, dauSo, dinhDang, oSo, soTrangDau, tenGon, timCh, tachDam, tenNguon, laTuan, mocChinh, gioSoBo, CHU_SO_BO, tenMoc, thuCua, TEN_KIEU, TEN_LOAI, TEN_TIN, TEN_KQ, TEN_XEP, CHI_SO } from './du_lieu.js';
 import { M, PHONG, rongChu, ngat, coSvg } from './ve_goc.js';
 import { ve, tieuBd, hepDuoc, coDuLieu, layTop, dsTuan, SO_DONG } from './ve.js';
 import { chuan, chuanGoi } from './chuan.js';
@@ -251,10 +251,10 @@ function viecDau(ds, goi, mau, c) {
     ...x.map((v, i) => [{ text: String(i + 1), fontSize: 14, bold: true, color: mau, lineHeight: 0.95 }, { text: chay(v.viec), fontSize: c, bold: true, lineHeight: 1.1 }, { text: [{ text: v.ai, bold: true }, v.han ? { text: `\nHạn ${ddmm(v.han)}`, color: M.chu2 } : ''], fontSize: 9.4, lineHeight: 1.08, margin: [0, 0.6, 0, 0] }])] },
     layout: { fillColor: () => '#F3F6F7', hLineWidth: (i) => (i === 0 ? 1.6 : i === 1 || i === x.length + 1 ? 0 : 0.5), hLineColor: (i) => (i === 0 ? mau : '#CBD2D9'), vLineWidth: () => 0, paddingLeft: () => 9, paddingRight: () => 5, paddingTop: (i) => (i ? 5 : 7), paddingBottom: (i) => (i === x.length ? 8 : i ? 5 : 2) } };
 }
-// gon = mức rút gọn khi trang đầu quá đầy: 1 hình đứng cạnh kết luận, 2–3 bớt còn 4, 3 ý (ý dư chuyển sang đầu trang 2) và chữ nhỏ hơn một chút, 4 bỏ hình chủ đạo
-const SO_Y = [5, 5, 4, 3, 5];
+// gon = mức rút gọn khi trang đầu quá đầy: 1 hình đứng cạnh kết luận, 2–4 bớt còn 4, 3, 2 ý (ý dư chuyển sang đầu trang 2) và chữ nhỏ hơn một chút, 5 bỏ hình chủ đạo
+const SO_Y = [5, 5, 4, 3, 2, 5];
 function trangDau(bc, goi, tt, st, gon = 0) {
-  const dh = goiDh(goi), kieu = bc.kieu_bc, mau = MAU_KIEU[kieu], h0 = gon > 3 ? null : hinhChinh(bc, goi), h = gon && h0 && CAN_RONG.has(h0.loai) ? hinhChinh({ ...bc, hinh_chinh: null, phan: [...bc.phan, { khoi: [h0] }] }, goi) : h0, soD = soTrangDau(goi, bc, 6), c = coTieu(bc.tieu_de, R), cT = gon > 1 ? 10.1 : TH;
+  const dh = goiDh(goi), kieu = bc.kieu_bc, mau = MAU_KIEU[kieu], h0 = gon > 4 ? null : hinhChinh(bc, goi), h = gon && h0 && CAN_RONG.has(h0.loai) ? hinhChinh({ ...bc, hinh_chinh: null, phan: [...bc.phan, { khoi: [h0] }] }, goi) : h0, soD = soTrangDau(goi, bc, 6), c = coTieu(bc.tieu_de, R), cT = gon > 1 ? 10.1 : TH;
   const truoc = kieu === 'canh_bao' || kieu === 'co_hoi', y = bc.tom_tat.slice(0, SO_Y[gon]);   // cảnh báo, cơ hội: kết luận đứng trước hình
   if (h !== h0) st.chuyen = h0;   // hình AI chọn sang đầu trang 2, trang đầu dùng hình hợp khổ
   let giua;
@@ -306,7 +306,7 @@ function cacHang(bc, goi, tt, cao, gon = 0, dem = 0, boY = false) {   // toàn b
   const du = bc.tom_tat.slice(SO_Y[gon]), yDu = du.length ? [tomTat(du, TH, 'Kết luận khác')] : [];
   const than = [...yDu, ...(st.chuyen ? [khoiHinh(st.chuyen, goi, st)].filter(Boolean) : []), ...(tuan ? nl : []), ...bc.phan.flatMap((p) => phan(p.tieu_de, hangCuaPhan(p.khoi, goi, st), mau)), ...(tuan ? [] : nl), ...(bc.viec.length ? khoiViec(bc.viec, goi, mau) : [])];
   const gh = [...bc.gioi_han]; if (dh.tam_tinh) gh.unshift('Số liệu tạm tính vì kỳ báo cáo có ngày chưa kết thúc.');
-  const nguonChu = `${tenNguon(tt.nguon)}${tt.xong_luc ? `, hoàn thành lúc ${gioVN(tt.xong_luc)}` : ''}. Doanh thu là thành tiền của mũ bảo hiểm và nón vải do cửa hàng bán, không tính túi và phụ kiện.${n0(dh.tb?.dt_doi) > 0 ? ' Doanh thu mỗi giờ công tính cả phần bán và giờ công của đội sale đứng tại cửa hàng.' : ''}${n0(dh.tb?.dt_onl) > 0 ? ' Nhân viên phát trực tiếp TikTok chấm công tại cửa hàng, nên giờ công được xét thêm cách tính cả TikTok; doanh thu TikTok không nằm trong doanh thu cửa hàng và có báo cáo riêng.' : ''}`;
+  const nguonChu = `${tenNguon(tt.nguon)}${tt.xong_luc ? `, hoàn thành lúc ${gioVN(tt.xong_luc)}` : ''}. Doanh thu là thành tiền của mũ bảo hiểm và nón vải do cửa hàng bán, không tính túi và phụ kiện.${n0(dh.tb?.dt_doi) > 0 ? ' Doanh thu mỗi giờ công tính cả phần bán và giờ công của đội sale đứng tại cửa hàng.' : ''}${gioSoBo(goi) ? CHU_SO_BO : ''}${n0(dh.tb?.dt_onl) > 0 ? ' Nhân viên phát trực tiếp TikTok chấm công tại cửa hàng, nên giờ công được xét thêm cách tính cả TikTok; doanh thu TikTok không nằm trong doanh thu cửa hàng và có báo cáo riêng.' : ''}`;
   const cuoi = { unbreakable: true, margin: [0, 12, 0, 0], stack: [ke(R, 0.8, '#AEB7C1', [0, 0, 0, 7]), hai({ text: 'Giới hạn số liệu', fontSize: 9.6, bold: true, color: M.chu2 }, [...gh.map((x) => ({ columnGap: 0, columns: [{ width: 9, text: '–' }, { width: '*', text: chay(x) }], fontSize: 9.4, color: M.chu2, lineHeight: 1.08, margin: [0, 0, 0, 2] })), { text: nguonChu, fontSize: 9.4, color: M.chu2, lineHeight: 1.08, margin: [0, gh.length ? 4 : 0, 0, 0] }], { lien: false })] };
   const yKien = bc.viec.length && bc.kieu_bc !== 'diem_tin' ? { unbreakable: true, margin: [0, 18, 0, 0], stack: [{ text: 'Ý kiến chỉ đạo', fontSize: 9.6, bold: true, color: M.chu2, margin: [0, 0, 0, 4] }, { canvas: [1, 2, 3].map((i) => ({ type: 'line', x1: 0, x2: R, y1: i * 23, y2: i * 23, lineWidth: 0.6, lineColor: '#AEB7C1', dash: { length: 1, space: 2.5 } })) }] } : null;
   if (than.length) than[0].pageBreak = 'before';   // trang đầu đứng riêng, phần dẫn chứng sang trang mới
@@ -367,7 +367,7 @@ export function lapTaiLieu({ goi: goiTho, bao_cao, thong_tin = {} } = {}, dan) {
       };
       // trang đầu phải gọn trong một trang: đo, quá đầy thì rút gọn dần
       let gon = 0, hr = doH(kh.rows), cao1 = () => hr.slice(0, kh.soDau).reduce((a, b) => a + b, 0) - kh.rows.slice(0, kh.soDau).flatMap((r) => coIh(r)).reduce((a, i) => a + kh.h[i].cao - kh.h[i].min, 0);
-      while (gon < 4 && cao1() > CAO_TRANG - 7) { gon++; kh = cacHang(bc, goi, tt, undefined, gon); hr = doH(kh.rows.slice(0, kh.soDau)); }
+      while (gon < 5 && cao1() > CAO_TRANG - 7) { gon++; kh = cacHang(bc, goi, tt, undefined, gon); hr = doH(kh.rows.slice(0, kh.soDau)); }
       if (gon) { kh = cacHang(bc, goi, tt, undefined, gon); hr = doH(kh.rows); }   // ý dư, hình chuyển trang làm đổi số hàng của phần thân; dựng lại vì bộ dàn trang có sửa vào các phần tử đã đo
       // thử vài cỡ hình chung cho toàn bài, chọn cách ít trang nhất, ít khoảng trống nhất, trang cuối không lẻ vài dòng
       const chon = (k0, h0) => [1, 1.12, 0.94, 0.88, 0.82, 0.76].map((k) => xepTrang(k0, h0, k)).map((z, i) => [z.trang * 170 + z.trong + (z.trang > 2 && z.day < 0.3 ? 160 : 0) + i * 6, z]).sort((a, b) => a[0] - b[0])[0][1];
