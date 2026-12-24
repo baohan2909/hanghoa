@@ -12,6 +12,7 @@ export function dauBao(g, { ten_kv, ngay, chot, tieu_de, mot_cau, tuan }) {
 // ý chính bên trái, mục lục bên phải; mục lục ghi số trang nên vẽ ở bước cuối (trả về chỗ đứng)
 // chua: chiều cao phải chừa lại dưới ý chính (hình Vì sao) để cả hai nằm gọn trong trang 1; thiếu chỗ thì thu cỡ chữ từng nấc
 export function yMuc(g, ds, soMuc, chua = 0) {
+  if (g.web) { g.day({ k: 'y', ds: mang(ds).slice(0, 7) }); return null; }
   const wM = 212, k = 14, wY = R - wM - k, x2 = KHO.le + wY + k, y0 = g.y, a = mang(ds).slice(0, 7), cC = [9.6, 9.3, 9.1, 8.9].find((c) => a.reduce((h, s) => h + g.caoDoan(s, wY - 12, { c, lh: 1.33 }) + 3.2, 26) <= g.con() - chua) || 9.6; g.chu('Ý chính', KHO.le, y0 + 10, { c: 11, k: 'B' }); let y = y0 + 18;
   for (const s of a) { g.hop(KHO.le, y + 3.6, 5, 5, M.teal); y += g.doan(s, KHO.le + 12, y, wY - 12, { c: cC, lh: 1.33 }) + 3.2; }
   const hM = 18 + soMuc * 13.2 + 6; g.hop(x2, y0 - 2, wM, hM + 4, M.nen); g.chu('Nội dung', x2 + 9, y0 + 11, { c: 10, k: 'B' });

@@ -10,6 +10,8 @@ import { chuan, chuanGoi } from '../../../lib/bcai/chuan.js';
 import { ve, tieuBd, hepDuoc, layTop } from '../../../lib/bcai/ve.js';
 import { hinhChinh, bangNs, bangNgay, dongBangCh, cotBangCh, tachTruoc, dichViec, gioVN, chuGioSo, tenTepBcai } from '../../../lib/bcai/pdf.js';
 import { goiDh, n0, coSo, so, soCd, tien, ngayVN, ddmm, kyChu, chuPt, ptLech, dauSo, oSo, soTrangDau, tenGon, timCh, tachDam, tachCuaHang, tenNguon, thuCua, laTuan, mocChinh, gioSoBo, CHU_SO_BO, tenMoc, TEN_KIEU, TEN_LOAI, TEN_TIN, TEN_KQ, TEN_XEP } from '../../../lib/bcai/du_lieu.js';
+import BaoCaoBk, { laBanBk } from './BaoCaoBk.jsx';
+import GopY, { TheGopY } from './GopY.jsx';
 import './ncbc.css';
 
 // các bước máy viết báo cáo (pt_bcai.buoc)
@@ -242,6 +244,7 @@ export default function BaoCaoAI({ ctx }) {
   const [moDs, setMoDs] = useState(false);
   const [viecDang, setViecDang] = useState('');
   const [hoi, setHoi] = useState(false);
+  const [the, setThe] = useState('bc');               // bc = báo cáo | gy = góp ý | hieu = điều đã nhớ (chỉ Quản trị, Điều phối)
   const ds = useTaiPt(true, 'fn_bcai_ds', { p_token: user.token, p_kv: kv, p_gioi_han: 90 }, `${kv}|${ctx.lan}|${lan}`);
   const bc = useTaiPt(true, 'fn_bcai_xem', { p_token: user.token, p_id: id, p_kv: kv }, `${kv}|${id}|${ctx.lan}|${lan}`);
   const bd = useTaiPt(!!ql, 'fn_bcai_bao_dong', { p_token: user.token, p_kv: kv }, `${kv}|${ctx.lan}|${lan}`), dsBd = ql && Array.isArray(bd.d) ? bd.d : [];
@@ -251,7 +254,7 @@ export default function BaoCaoAI({ ctx }) {
   const lamId = lam?.id, truoc = useRef(null);
   useEffect(() => { if (truoc.current && !lamId) setId(null); truoc.current = lamId || null; if (!lamId) return undefined; const t = setInterval(() => { if (!document.hidden) setLan((x) => x + 1); }, 10000); return () => clearInterval(t); }, [lamId]);
   const mo = useCallback((ma) => ctx.moCh(ma, r?.ngay), [ctx, r?.ngay]);
-  const chon = (x) => { setId(x); setMoDs(false); cot.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+  const chon = (x) => { setId(x); setThe('bc'); setMoDs(false); cot.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
   const chay = async (k, f) => { if (viecDang) return; setViecDang(k); try { await f(); } catch (e) { baoToast(e?.message || String(e)); } finally { setViecDang(''); } };
   const taiPdf = () => chay('pdf', async () => {
     const x = await fetch(SUPABASE_URL + '/functions/v1/pt-bcai-pdf', { method: 'POST', headers: { apikey: SUPABASE_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ token: user.token, id: r.id }) });
@@ -274,8 +277,10 @@ export default function BaoCaoAI({ ctx }) {
   return (
     <div className="ncbc" ref={cot}>
       <main>
-        {bc.loi ? <Loi chu={bc.loi} thuLai={() => setLan((x) => x + 1)} />
-          : r?.bao_cao ? <div className={bc.dang && r.id !== id && id ? 'ncbc-mo-nhat' : ''}><ToBaoCao key={r.id} r={r} mo={mo} /></div>
+        {ql && <TheGopY the={the} setThe={setThe} />}
+        {ql && the !== 'bc' ? <GopY key={kv} ctx={ctx} the={the} bcId={r?.id} moBc={chon} />
+          : bc.loi ? <Loi chu={bc.loi} thuLai={() => setLan((x) => x + 1)} />
+          : r?.bao_cao ? <div className={bc.dang && r.id !== id && id ? 'ncbc-mo-nhat' : ''}>{laBanBk(r) ? <BaoCaoBk key={r.id} r={r} mo={mo} /> : <ToBaoCao key={r.id} r={r} mo={mo} />}</div>
             : bc.dang || !ds.d ? <Dang chu="Đang mở báo cáo…" />
               : <div className="ncbc-trong"><h2>{lam ? 'Báo cáo đầu tiên đang được viết' : `Khu vực ${tenKv} chưa có báo cáo AI`}</h2><p>{lam ? 'Trang sẽ tự hiện báo cáo khi AI viết xong.' : 'Báo cáo được viết tự động lúc nửa đêm mỗi ngày từ số liệu của ngày vừa kết thúc.'}{!lam && ql ? ` Có thể tạo ngay báo cáo ngày ${ngayVN(homQua)}.` : ''}</p>{!lam && ql ? <button type="button" className="btn btn-ai" disabled={!!viecDang} onClick={tao}>Tạo báo cáo ngày {ddmm(homQua)}</button> : null}</div>}
       </main>
@@ -292,7 +297,7 @@ export default function BaoCaoAI({ ctx }) {
         <div className={'ncbc-kho' + (moDs ? ' mo' : '')}>
           <Lich ds={dsXem} chon={r?.ngay} onChon={chon} homNay={homNay} />
           {ds.loi ? <p className="ncbc-khong">{ds.loi}</p> : dsXem.length > 0 && <ul className="ncbc-ds">{dsXem.slice(0, 40).map((b) => (
-            <li key={b.id}><button type="button" className={r?.id === b.id ? 'on' : ''} aria-current={r?.id === b.id ? 'true' : undefined} onClick={() => chon(b.id)}><span><b>{b.kieu === 'tuan' ? `Tuần đến ${ddmm(b.ngay)}` : `${thuCua(b.ngay)} ${ddmm(b.ngay)}`}</b><i>{(TEN_KIEU[b.kieu_bc] || '').replace('Báo cáo ', '').replace(/^./, (x) => x.toUpperCase())}{b.nguon === 'luat' ? ', tự động' : ''}{b.thu ? ', bản thử' : ''}</i></span><em>{b.tieu_de}</em></button></li>))}</ul>}
+            <li key={b.id}><button type="button" className={r?.id === b.id ? 'on' : ''} aria-current={r?.id === b.id ? 'true' : undefined} onClick={() => chon(b.id)}><span><b>{b.kieu === 'tuan' ? `Tuần đến ${ddmm(b.ngay)}` : `${thuCua(b.ngay)} ${ddmm(b.ngay)}`}</b><i>{(TEN_KIEU[b.kieu_bc] || 'Toàn diện khu vực').replace('Báo cáo ', '').replace(/^./, (x) => x.toUpperCase())}{b.nguon === 'luat' ? ', tự động' : ''}{b.thu ? ', bản thử' : ''}</i></span><em>{b.tieu_de}</em></button></li>))}</ul>}
         </div>
       </aside>
     </div>);

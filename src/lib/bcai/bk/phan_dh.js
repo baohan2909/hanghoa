@@ -11,7 +11,8 @@ export function phanCh(g, bk, bc, stt) {
     ve: () => {
       // bốn ô
       const O4 = [['cao_tang', 'Doanh thu cao, đang tăng', M.xanh], ['cao_giam', 'Doanh thu cao, thấp hơn tháng 11', M.do], ['thap_tang', 'Doanh thu thấp, đang tăng', M.xanh], ['thap_giam', 'Doanh thu thấp và đang giảm', M.do]].map(([k, t2, m]) => ({ ...(o[k] || {}), t2, m })), w = (R - 12) / 2;
-      if (O4.some((x) => mang(x.ten).length)) {
+      if (g.web && O4.some((x) => mang(x.ten).length)) { tieu(g, 'Bốn nhóm cửa hàng theo doanh thu và tăng trưởng', d.quy_tac); g.day({ k: 'o4', ds: O4.map((x) => ({ t: `${x.t2}: ${so(x.so)} cửa hàng`, phu: `${tr(x.b7)} triệu mỗi ngày, tháng 11 là ${tr(x.b_t11)} (${pt(ptTu(x.b7, x.b_t11))})`, ds: mang(x.ten).map((t, j) => ({ ten: ten(t), ma: mang(x.ma)[j] })), m: x.m })) }); }
+      else if (O4.some((x) => mang(x.ten).length)) {
         const h = O4.map((x) => 30 + g.caoDoan(mang(x.ten).map(ten).join(', '), w - 18, { c: 9, lh: 1.34 }) + 7), h1 = Math.max(h[0], h[1]), h2 = Math.max(h[2], h[3]); tieu(g, 'Bốn nhóm cửa hàng theo doanh thu và tăng trưởng', d.quy_tac, { can: h1 + h2 + 50 });
         O4.forEach((x, i) => { const a = KHO.le + (i % 2) * (w + 12), y = g.y + (i > 1 ? h1 + 8 : 0), hh = i > 1 ? h2 : h1; g.hop(a, y, w, hh, null, { vien: M.ke }); g.hop(a, y, w, 2.2, x.m); g.chu(`${x.t2}: ${so(x.so)} cửa hàng`, a + 9, y + 15, { c: 9.6, k: 'B' }); g.chu(`${tr(x.b7)} triệu mỗi ngày, tháng 11 là ${tr(x.b_t11)} (${pt(ptTu(x.b7, x.b_t11))})`, a + 9, y + 26.5, { c: 8.8, m: M.chu2 }); g.doan(mang(x.ten).map(ten).join(', '), a + 9, y + 31, w - 18, { c: 9, lh: 1.34 }); });
         g.y += h1 + h2 + 18;
@@ -25,7 +26,7 @@ export function phanCh(g, bk, bc, stt) {
       // xếp theo tốc độ tăng trưởng: hai cột
       const tt = d.ch.filter((c) => coSo(c.tt_xep)).sort((a, b) => b.tt_xep - a.tt_xep), nua = Math.ceil(tt.length / 3), rC = (R - 24) / 3;
       tieu(g, 'Xếp theo tốc độ tăng trưởng so với tháng 11', 'Trung bình 7 ngày gần nhất tại cửa hàng (cửa hàng cộng đội sale), triệu đồng mỗi ngày, và tăng giảm so với tháng 11.', { can: nua * 11.2 + 70 }); const y0 = g.y; let yc = y0;
-      [0, 1, 2].map((i) => tt.slice(i * nua, (i + 1) * nua)).forEach((a, i) => { g.y = y0; bang(g, [{ t: 'Hạng', w: 22, a: 'g', v: (c) => ({ s: c.hang_tt, m: M.chu3 }) }, { t: 'Cửa hàng', w: '*', v: (c) => ({ s: tenS(c), k: 'S' }) }, { t: '7 ngày', w: 27, a: 'r', v: (c) => tr(c.b7) }, { t: 'Tăng giảm', w: 40, a: 'r', v: (c) => ({ s: pt(c.tt_xep), m: mauPt(c.tt_xep), k: 'S' }) }], a, { x: KHO.le + i * (rC + 12), r: rC, cao: 10.8, c: 8.6, lap: false, canDau: 0 }); yc = Math.max(yc, g.y); }); g.y = yc + 3;
+      (g.web && g.rongMan < 760 ? [tt] : [0, 1, 2].map((i) => tt.slice(i * nua, (i + 1) * nua))).forEach((a, i) => { g.y = y0; bang(g, [{ t: 'Hạng', w: 22, a: 'g', v: (c) => ({ s: c.hang_tt, m: M.chu3 }) }, { t: 'Cửa hàng', w: '*', v: (c) => ({ s: tenS(c), k: 'S' }) }, { t: '7 ngày', w: 27, a: 'r', v: (c) => tr(c.b7) }, { t: 'Tăng giảm', w: 40, a: 'r', v: (c) => ({ s: pt(c.tt_xep), m: mauPt(c.tt_xep), k: 'S' }) }], a, { x: KHO.le + i * (rC + 12), r: rC, cao: 10.8, c: 8.6, lap: false, canDau: 0 }); yc = Math.max(yc, g.y); }); g.y = yc + 3;
     } });
 }
 

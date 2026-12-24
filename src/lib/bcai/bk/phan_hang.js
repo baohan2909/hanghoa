@@ -15,6 +15,7 @@ const mauDu = (v) => (!coSo(v) ? M.chu : v < 14 ? M.do : M.chu);
 // thẻ sản phẩm: ảnh, tên, mã, giá, 5 số chính, nơi bán mạnh. Hai cột
 function theSp(g, ds, { cao = 55.5 } = {}) {
   const w = (R - 16) / 2, A = 48; ds = mang(ds);
+  if (g.web) { g.day({ k: 'sp', ds: ds.map((p) => { const het = p.kho_het || n0(p.ton_kho) <= 0; return { mm: p.mm, ten: p.ten || p.mm, phu: [p.mm, mang(p.size).length && `size ${mang(p.size).slice(0, 2).map((z) => z.k).join(', ')}`].filter(Boolean).join(' · '), gia: `${ng(p.gia)} nghìn`, o: [[`${g.tuan ? 'CN' : 'Ngày'} ${g.ngayBc || ''}`.trim(), so(p.sl)], ['7 ngày', so(p.sl_7n), 1], ['Tồn CH', so(p.ton_ch)], ['Kho', het ? 'hết' : so(p.ton_kho), 0, het ? 1 : 0], ['Đủ bán', duNgay(p.ngay_du, ' ngày'), 1, coSo(p.ngay_du) && p.ngay_du < 14 ? 1 : 0]], noi: `${so(p.so_ch)} nơi bán`, ch: mang(p.ch_top).map((c) => `${ten(c.ten)} (${so(c.sl)})`).join(', ') }; }) }); return; }
   for (let i = 0; i < ds.length; i += 2) {
     g.can(cao); ds.slice(i, i + 2).forEach((p, j) => {
       const x = KHO.le + j * (w + 16), y = g.y, tx = x + A + 8, rT = w - A - 8; oAnh(g, p.mm, x, y + 2, A);
@@ -37,7 +38,7 @@ function bangDong(g, ds, t, x, r) {
 // bảng mã tăng / giảm mạnh, ảnh nhỏ
 const bangTang = (g, ds, t, x, r, goc) => bang(g, [{ t: '', w: 21, ve: (q, p, a, y, w, h) => oAnh(q, p.mm, a, y + 1, h - 2) }, { t, w: '*', ve: (q, p, a, y, w) => { q.chuVua(p.ten || p.mm, a, y + 9.4, w, { c: 8.8, k: 'S' }); q.chuVua(p.mm + (p.ch_het > 0 ? `, hết ở ${so(p.ch_het)} nơi` : p.moi ? ', mới bán' : ''), a, y + 18.6, w, { c: 8.4, m: M.chu2 }); } }, { t: goc, w: 34, a: 'r', nhom: 'Cái / ngày', v: (p) => sl1(p.sl_goc ?? p.sl_t11) }, { t: '7 ngày', w: 30, a: 'r', nhom: 'Cái / ngày', v: (p) => ({ s: sl1(p.sl_tb), k: 'B' }) }, { t: 'Triệu / ngày', w: 34, a: 'r', v: (p) => ({ s: (n0(p.lech_dt) > 0 ? '+' : '') + tr(p.lech_dt), m: mauPt(p.lech_dt), k: 'S' }) }], ds, { x, r, cao: 22, lap: false });
 // hai bảng cạnh nhau, trả về mép dưới của bảng dài hơn
-export function haiBang(g, ve1, ve2, k = 18) { const rC = (R - k) / 2, y0 = g.y; g.haiCot = 1; ve1(KHO.le, rC); const y1 = g.y; g.y = y0; ve2(KHO.le + rC + k, rC); g.y = Math.max(y1, g.y) + 2; g.haiCot = 0; }
+export function haiBang(g, ve1, ve2, k = 18) { if (g.web) { const a = g.gom(() => ve1(KHO.le, (R - k) / 2)), b = g.gom(() => ve2(KHO.le, (R - k) / 2)); g.day({ k: 'doi', ds: [a, b].filter((z) => z.length) }); return; } const rC = (R - k) / 2, y0 = g.y; g.haiCot = 1; ve1(KHO.le, rC); const y1 = g.y; g.y = y0; ve2(KHO.le + rC + k, rC); g.y = Math.max(y1, g.y) + 2; g.haiCot = 0; }
 
 export function phanHang(g, bk, bc, stt) {
   const d = bk.hang; if (!d) return; const c = Object.fromEntries(['bh_c', 'bh_s', 'nv_c', 'nv_s'].map((k) => { const x = mang(d.nhom).find((z) => z.k === k); return [k, coSo(x?.dt_n7) ? { dt: x.dt_n7, sl: x.sl_n7 } : n7Nhom(d, k)]; })), ng7 = d.nhan?.n7 ? `7 ngày ${d.nhan.n7}` : '7 ngày gần nhất', all = cong(c.bh_c, c.bh_s, c.nv_c, c.nv_s);
