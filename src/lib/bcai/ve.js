@@ -430,23 +430,23 @@ function gioHaiCachCh(goi, { rong: W, co: c, ts, man }) {
     ['Kém ở cả hai cách tính', d.kem, du1(d.kem, nK), 'Đã tính cả TikTok mà vẫn thấp: cần xem lại số giờ công'], ...(d.loc ? [['Chưa thấy thấp', d.on, d.on.length, '']] : [])].filter((x) => x[2] > 0);
   const ds = nhomD.flatMap((x) => x[1].slice(0, x[2])); if (!ds.length) return null;
   const cung = (x) => d.bay && /cùng loại/.test(x.c.gio_kl_ten || ''), tenO = (x) => tenGon(x.c.ten) + (cung(x) ? ' *' : '');   // cửa hàng chưa đủ ngày để so với chính nó
-  const mocT = d.bay ? 'mức so sánh' : tenMoc(dh, 'cung_thu', true), wT = Math.min(W * 0.27, Math.max(...ds.map((x) => rongChu(tenO(x), c))) + 8), wC = nho ? c * 5.4 : c * 8.8, x0 = wT, phai = W - wC * 2 - 8;
+  const mocT = d.bay ? 'mức so sánh' : tenMoc(dh, 'cung_thu', true), wT = Math.min(W * 0.27, Math.max(...ds.map((x) => rongChu(tenO(x), c))) + 8), wC = nho ? c * 5.4 : c * 8.8, x0 = nho ? 0 : wT, phai = W - wC * 2 - 8;
   // cửa hàng bán TikTok rất lớn làm các thanh khác bé tí → cắt trục ở mức cao thứ hai × 1,15, thanh vượt có dấu ngắt
   const lon = ds.map((x) => Math.max(x.b, x.bm)).sort((a, b) => b - a), mx = lon.length > 2 && lon[0] > lon[1] * 1.6 ? lon[1] * 1.15 : lon[0];
-  const X = (v) => x0 + (Math.min(v, mx) / mx) * (phai - x0 - 4), hang = nho ? c * 2.9 : c * 2, h = c * 1.15;
+  const X = (v) => x0 + (Math.min(v, mx) / mx) * (phai - x0 - 4), hang = nho ? c * 3.1 : c * 2, h = nho ? c * 0.95 : c * 1.15;   // màn hẹp: tên nằm trên thanh để không bị cắt
   const cg = chuGiai([{ ten: 'Cửa hàng và đội sale', mau: M.teal }, { ten: 'Phần TikTok thêm vào', kieu: 've', w: 13, ve: (x, y) => oTiktok(x, y - c * 0.76, 10, c * 0.76) }, { ten: `Vạch: ${mocT}, tính cả TikTok`, kieu: 've', w: 8, ve: (x, y) => L(x + 3, y - c * 0.95, x + 3, y + c * 0.12, M.chu, 1.8) }], 0, c, W, c);
   let y = cg.cao + c * 0.9, s = cg.s;
   const dauC = (x, t) => t.map((z, i, a) => T(x, y + c * 2.2 + (i - a.length + 1) * c * 1.15, z, { c: c * 0.95, b: true, f: M.chu2, a: 'end' })).join('');
-  s += T(0, y + c * 2.2, nho ? 'Nghìn đồng' : 'Nghìn đồng mỗi giờ công' + (d.bay ? ', 7 ngày gần nhất' : ''), { c: c * 0.95, f: M.chu3 }) + dauC(W - wC - 4, ['Cửa hàng', 'và đội sale']) + dauC(W, ['Tính cả', 'TikTok']); y += c * 2.9;
+  s += T(0, y + c * 2.2, (nho ? 'Nghìn đồng' : 'Nghìn đồng mỗi giờ công') + (d.bay ? ', 7 ngày gần nhất' : ''), { c: c * 0.95, f: M.chu3 }) + dauC(W - wC - 4, ['Cửa hàng', 'và đội sale']) + dauC(W, ['Tính cả', 'TikTok']); y += c * 2.9;
   const cot2 = (x, yc, v, p) => { const f = p <= -0.5 ? M.doDam : p >= 0.5 ? M.xanhDam : M.chu2, t = chuPt(p); return nho ? T(x, yc - c * 0.15, nghin(v), { c, b: true, a: 'end' }) + T(x, yc + c * 0.95, t, { c: c * 0.95, f, a: 'end' }) : T(x - c * 4.5, yc + c * 0.35, nghin(v), { c, b: true, a: 'end' }) + T(x, yc + c * 0.35, t, { c, f, b: p <= NGUONG_GIO, a: 'end' }); };
   nhomD.forEach(([ten, a, n, giai], i) => {
     y += i ? c * 1.1 : 0; s += L(0, y, W, y, M.truc, 0.8); ngat(`${ten}: ${so(a.length)}\u00a0cửa\u00a0hàng`, W, c * 1.04, true, 2).forEach((z, k) => { if (k) y += c * 1.3; s += T(0, y + c * 1.4, z, { c: c * 1.04, b: true }); });
-    y += c * 1.75; if (giai) ngat(giai, W, c * 0.95, false, 2).forEach((z) => { s += T(0, y + c * 0.9, z, { c: c * 0.95, f: M.chu2 }); y += c * 1.25; }); y += c * 0.4;
+    y += c * 1.75; if (giai) ngat(giai, W, c * 0.95, false, nho ? 4 : 2).forEach((z) => { s += T(0, y + c * 0.9, z, { c: c * 0.95, f: M.chu2 }); y += c * 1.25; }); y += c * 0.4;
     a.slice(0, n).forEach((x) => {
-      const yc = y + hang / 2, a1 = X(x.a), a2 = X(x.b), am = X(x.bm), vuot = x.b > mx;
-      s += nhom(x.c.ma, O(0, y, W, hang, '#FFFFFF') + T(0, yc + c * 0.35, vua(tenO(x), wT - 6, c), { c }) + O(x0, yc - h / 2, Math.max(1, a1 - x0), h, M.teal) + oTiktok(a1 + 1, yc - h / 2, a2 - a1 - 1, h) + (vuot ? `<path d="M${(a2 - 12).toFixed(1)} ${(yc + h / 2 + 1).toFixed(1)}l4 ${(-h - 2).toFixed(1)}" stroke="#FFFFFF" stroke-width="3.4" fill="none"/>` : '')
+      const yc = y + (nho ? c * 2.15 : hang / 2), ys = y + hang / 2, a1 = X(x.a), a2 = X(x.b), am = X(x.bm), vuot = x.b > mx;
+      s += nhom(x.c.ma, O(0, y, W, hang, '#FFFFFF') + T(0, nho ? y + c * 1.25 : yc + c * 0.35, vua(tenO(x), nho ? phai : wT - 6, c), { c }) + O(x0, yc - h / 2, Math.max(1, a1 - x0), h, M.teal) + oTiktok(a1 + 1, yc - h / 2, a2 - a1 - 1, h) + (vuot ? `<path d="M${(a2 - 12).toFixed(1)} ${(yc + h / 2 + 1).toFixed(1)}l4 ${(-h - 2).toFixed(1)}" stroke="#FFFFFF" stroke-width="3.4" fill="none"/>` : '')
         + (x.bm <= mx ? L(am, yc - h * 0.85, am, yc + h * 0.85, '#FFFFFF', 4) + L(am, yc - h * 0.85, am, yc + h * 0.85, M.chu, 1.8) : '')
-        + cot2(W - wC - 4, yc, x.a, x.p1) + cot2(W, yc, x.b, x.p2) + bat(man, 0, y, W, hang, `${x.c.ten}|Cửa hàng và đội sale: ${nghin(x.a)} nghìn, mức so sánh ${nghin(x.am)}|Tính cả TikTok: ${nghin(x.b)} nghìn, mức so sánh ${nghin(x.bm)}|${soCd(x.c.gio)} giờ công${n0(dh.n) > 1 ? ' mỗi ngày' : ''}`));
+        + cot2(W - wC - 4, ys, x.a, x.p1) + cot2(W, ys, x.b, x.p2) + bat(man, 0, y, W, hang, `${x.c.ten}|Cửa hàng và đội sale: ${nghin(x.a)} nghìn, mức so sánh ${nghin(x.am)}|Tính cả TikTok: ${nghin(x.b)} nghìn, mức so sánh ${nghin(x.bm)}|${soCd(x.c.gio)} giờ công${n0(dh.n) > 1 ? ' mỗi ngày' : ''}`));
       y += hang;
     });
     if (a.length > n) { s += T(0, y + c * 1.05, `Còn ${so(a.length - n)} cửa hàng khác trong nhóm này`, { c: c * 0.95, f: M.chu3 }); y += c * 1.5; }
