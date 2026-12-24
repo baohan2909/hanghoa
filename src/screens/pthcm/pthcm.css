@@ -1,0 +1,43 @@
+/* ===== NEW - 3.240.0: PHÂN TÍCH KHU VỰC — nền chung (.pt-*, .ptb-*) · mỗi thẻ có tệp css riêng tiền tố riêng ===== */
+.pt { display: flex; flex-direction: column; gap: 14px; }
+.pt-kv { min-width: 190px; }
+.pt-kv .sel-btn { background: rgba(255,255,255,.15); border-color: rgba(255,255,255,.34); color: #fff; }
+.pt-the-nav { flex-wrap: wrap; }
+.pt-pham { font-size: 12.5px; color: var(--ink-2); margin-left: auto; white-space: nowrap; }
+.pt-dang, .pt-trong { padding: 36px; text-align: center; color: var(--ink-2); font-size: 13.5px; background: #fff; border: 1px solid var(--sc5-vien); border-radius: 14px; }
+.pt-xd { display: flex; flex-direction: column; gap: 6px; align-items: center; padding: 48px 24px; background: #fff; border: 1px dashed #C9D6D8; border-radius: 14px; color: var(--ink-2); font-size: 13.5px; }
+.pt-xd b { font-size: 16px; color: var(--ink); }
+.pt-the { position: relative; overflow: hidden; background: #fff; border: 1px solid var(--sc5-vien); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.pt-the::after { content: ''; position: absolute; right: -30px; top: -30px; width: 110px; height: 110px; border-radius: 50%; background: rgba(63,182,168,.07); pointer-events: none; }
+.pt-the > * { position: relative; z-index: 1; }
+.pt-the-dau { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.pt-the-dau h2 { margin: 0; font: 700 15.5px var(--font-body); color: var(--ink); }
+.pt-the-dau span { font-size: 12.5px; color: var(--ink-2); }
+.pt-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.pt-k { position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: #fff; border: 1px solid var(--sc5-vien); border-radius: 14px; min-width: 0; }
+.pt-k::after { content: ''; position: absolute; right: -26px; top: -26px; width: 84px; height: 84px; border-radius: 50%; background: rgba(63,182,168,.07); pointer-events: none; }
+.pt-k > b { font: 700 26px var(--font-mono, inherit); color: var(--ink); letter-spacing: -.5px; white-space: nowrap; }
+.pt-k > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pt-k > div > span { font-size: 12px; font-weight: 600; color: var(--ink-2); text-transform: none; }
+.pt-k > div > small { font-size: 12px; color: var(--ink-2); }
+.pt-tang { color: #1B7A4B; font-weight: 700; } .pt-giam { color: #C23A3F; font-weight: 700; }
+.pt-chip { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 12px; font: 600 12px var(--font-body); white-space: nowrap; }
+.pt-chip.tang { background: #E7F6EE; color: #1B7A4B; } .pt-chip.giam { background: #FDECEC; color: #C23A3F; } .pt-chip.xam { background: #F1F0EC; color: var(--ink-2); } .pt-chip.teal { background: #E6F4F2; color: #1E5F63; }
+/* biểu đồ dùng chung */
+.ptb { display: flex; flex-direction: column; gap: 6px; }
+.ptb-khung { position: relative; }
+.ptb-khung svg { display: block; width: 100%; height: auto; }
+.ptb-tk { font-size: 11px; fill: #8A929C; }
+.ptb-cg { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--ink-2); }
+.ptb-cg span { display: inline-flex; align-items: center; gap: 6px; }
+.ptb-cg i { width: 14px; height: 8px; border-radius: 4px; display: inline-block; }
+.ptb-tt { position: absolute; top: 4px; transform: translateX(-50%); background: #fff; border: 1px solid var(--sc5-vien); border-radius: 10px; padding: 8px 10px; font-size: 12px; box-shadow: 0 8px 24px rgba(20,33,58,.12); pointer-events: none; display: flex; flex-direction: column; gap: 3px; min-width: 150px; z-index: 3; }
+.ptb-tt span { display: flex; align-items: center; gap: 6px; color: var(--ink-2); white-space: nowrap; }
+.ptb-tt i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.ptb-tt .tong { border-top: 1px solid #EEF0F2; padding-top: 3px; }
+.ptb-nhiet { overflow-x: auto; }
+.ptb-nhiet table { border-collapse: separate; border-spacing: 2px; font-size: 11.5px; min-width: 100%; }
+.ptb-nhiet th { font-weight: 600; color: var(--ink-2); padding: 4px 6px; text-align: center; white-space: nowrap; }
+.ptb-nhiet tbody th { text-align: left; position: sticky; left: 0; background: #fff; }
+.ptb-nhiet td { text-align: center; padding: 5px 4px; border-radius: 4px; min-width: 34px; color: var(--ink); }
+.ptb-ct { font-size: 11.5px; color: var(--ink-2); margin-top: 6px; }

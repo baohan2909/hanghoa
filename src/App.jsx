@@ -35,7 +35,9 @@ const BaoCaoHH = lazy(() => import('./screens/BaoCaoHH.jsx'));     // NEW - 3.17
 const InBaoCaoCH = lazy(() => import('./screens/InBaoCaoCH.jsx'));           // NEW - 3.191.0 In báo cáo hàng hóa cửa hàng (SQL 330)
 const DoiSoatKhoNhanh = lazy(() => import('./screens/DoiSoatKhoNhanh.jsx'));   // NEW - 3.183.0 Đối soát Kho - Nhanh (thay màn Phiếu nhập Nhanh 3.181)
 const DonTikTokLienHe = lazy(() => import('./screens/DonTikTokLienHe.jsx'));   // NEW - 3.184.0 Đơn TikTok · Liên hệ (SĐT khách)
-const SaleCuaHang = lazy(() => import('./screens/SaleCuaHang.jsx'));           // NEW - 3.185.0 Báo cáo Sale cửa hàng
+const SaleCuaHang = lazy(() => import('./screens/SaleCuaHang.jsx'));
+const PhanTichHCM = lazy(() => import('./screens/PhanTichHCM.jsx'));   // NEW - 3.240.0 Phân tích khu vực (SQL 383+)
+const TraLoiCH = lazy(() => import('./screens/pthcm/TraLoiCH.jsx'));     // NEW - 3.240.0 cửa hàng trả lời câu hỏi hằng ngày           // NEW - 3.185.0 Báo cáo Sale cửa hàng
 const QuanTri = lazy(() => import('./screens/QuanTri.jsx'));
 const QuanLyTaiKhoan = lazy(() => import('./screens/QuanLyTaiKhoan.jsx'));   // NEW - 3.198.0 Quản lý tài khoản (trợ lý khu vực · SQL 336)                   // NEW - 3.187.0 Quản Trị (mở bằng key, SQL 330)
 const ChiaHangMoi = lazy(() => import('./screens/ChiaHangMoi.jsx'));
@@ -87,6 +89,10 @@ export const MENU = [   // NEW - 3.187.0: export để Nhật ký Quản Trị �
   ]},
   { nhom: 'CHIẾN DỊCH', items: [   // NEW - 3.186.0: nhóm riêng theo dõi các chiến dịch kinh doanh
     { id: 'salech',   ten: 'Sale cửa hàng',  Ic: IcTem, roles: ['DIEU_PHOI', 'ADMIN'] },   // NEW - 3.185.0 · 3.186.0 (SQL 327 + 328)
+  ]},
+  { nhom: 'PHÂN TÍCH', items: [   // NEW - 3.240.0
+    { id: 'pthcm',    ten: 'Phân tích TP.HCM', Ic: IcPulse, roles: ['DIEU_PHOI', 'ADMIN'] },
+    { id: 'bcnhanh',  ten: 'Báo cáo nhanh',  Ic: IcCheck, roles: ['CH'] },
   ]},
   { nhom: 'THI ĐUA', items: [
     { id: 'dautruong', ten: 'Đấu trường',     Ic: IcTrophy, roles: ['CH', 'KHO', 'DIEU_PHOI', 'ADMIN'] },
@@ -348,7 +354,7 @@ export default function App() {
   if (baoTri?.khoa) return <ManBaoTri bt={baoTri} user={user} onKiem={hoiBaoTri} dangXuat={dangXuat} />;
 
   const Screen = { dashboard: Dashboard, xinhang: XinHang, duyet: Duyet, kho: Kho, lich: Lich, dautruong: DauTruong,
-    giamsat: GiamSat, chiamoi: ChiaHangMoi, doisale: DoiSale, chiasale: ChiaSale, chiahang: ChiaHangMoi, dacbiet: PhanNhomHang, nhomch: NhomCuaHangMan, online: TheoDoiOnline, vandon: VanDon, thamso: ThamSo, doisoat: DoiSoat, ycdp: YeuCauDieuPhoi, chatluong: ChatLuongDN, dieuhanh: PhongDieuHanh, baocaotg: BaoCaoTelegram, odoo: OdooDon, tiktok: TikTokShop, banonline: BanOnline, tonkd: TonKho, huongdan: HuongDan, chiaonline: ChiaOnline, baocaohh: BaoCaoHH, inbcch: InBaoCaoCH, phieunhap: DoiSoatKhoNhanh, ttlienhe: DonTikTokLienHe, salech: SaleCuaHang, quantri: QuanTri, taikhoan: QuanLyTaiKhoan, canhbao: TrungTamCanhBao, hotro247: HoTro247 }[tab]
+    giamsat: GiamSat, chiamoi: ChiaHangMoi, doisale: DoiSale, chiasale: ChiaSale, chiahang: ChiaHangMoi, dacbiet: PhanNhomHang, nhomch: NhomCuaHangMan, online: TheoDoiOnline, vandon: VanDon, thamso: ThamSo, doisoat: DoiSoat, ycdp: YeuCauDieuPhoi, chatluong: ChatLuongDN, dieuhanh: PhongDieuHanh, baocaotg: BaoCaoTelegram, odoo: OdooDon, tiktok: TikTokShop, banonline: BanOnline, tonkd: TonKho, huongdan: HuongDan, chiaonline: ChiaOnline, baocaohh: BaoCaoHH, inbcch: InBaoCaoCH, phieunhap: DoiSoatKhoNhanh, ttlienhe: DonTikTokLienHe, salech: SaleCuaHang, pthcm: PhanTichHCM, bcnhanh: TraLoiCH, quantri: QuanTri, taikhoan: QuanLyTaiKhoan, canhbao: TrungTamCanhBao, hotro247: HoTro247 }[tab]
     || (user.vai_tro === 'KHO' ? Kho : XinHang);
   const tabDem = user.vai_tro === 'KHO' ? 'kho' : 'duyet';
   const chonTab = (id) => { setTab(id); setMoMenu(false); };
