@@ -85,24 +85,26 @@ export function BdKy({ ds, tu, den, muc, chinh, phu, tamTinh, cao = 286, bam }) 
 
 /* ---------- 2. Cầu tăng giảm: đi từ mức thường lệ tới kỳ này; mỗi bước dương sang phải, âm sang trái ---------- */
 export function CauLech({ tu, den, buoc, tenTu, tenDen }) {
-  const [ref, W] = useRong();
-  const hep = W < 560, cotTen = hep ? 0 : 196, R = Math.max(50, Math.round(350 / Math.max(1, buoc.length))), H = 24, dauC = 46, cao = dauC + buoc.length * R;
+  const [ref, W, C] = useRong();
+  const hep = W < 560, cotTen = hep ? 0 : 196, H = 24, dauC = 46, n = Math.max(1, buoc.length);
+  // màn rộng: hình giãn theo chiều cao ô bên cạnh, mỗi bước tối đa 140px
+  const R = hep ? 66 : Math.max(50, Math.min(140, Math.floor((C - dauC) / n))), cao = dauC + n * R;
   let c = tu; const cac = buoc.map((b) => { const a = c; c += b.v; return { ...b, a, b: c }; });
   const gt = [tu, den, ...cac.flatMap((x) => [x.a, x.b])], mi = Math.min(...gt), ma = Math.max(...gt), rong = ma - mi || 1;
   const x0 = cotTen + 20, x1 = W - 14, X = (v) => x0 + ((v - mi) / rong) * (x1 - x0);
   const xT = X(tu), xD = X(den), chT = `${tenTu} ${trTien(tu)}`, chD = `${tenDen} ${trTien(den)}`;
-  const rT = rongChu(chT, 12.5, 600), rD = rongChu(chD, 12.5, 700);
+  const rT = rongChu(chT, 12.5, 600) + 4, rD = rongChu(chD, 12.5, 700) + 4;
   // hai nhãn đầu cầu: đặt về hai phía của nhau, không bao giờ chồng
   const phaiHon = den >= tu; const kT = phaiHon ? Math.max(rT, Math.min(xT + 4, W)) : Math.min(W - rT, xT - 4), kD = phaiHon ? Math.min(W - rD, xD - 4) : Math.max(rD, xD + 4);
   const chong = phaiHon ? kT + 14 > kD : kD + 14 > kT;
   return (
-    <div className="ncdh-cau" ref={ref}>
+    <div className={'ncdh-cau' + (hep ? ' hep' : '')} ref={ref} style={hep ? undefined : { minHeight: dauC + n * 58 }}>
       {W > 0 && (
         <svg width={W} height={cao} role="img" aria-label={`${chT}; ${cac.map((x) => `${x.ten} ${dau(x.v, trTien)}`).join('; ')}; ${chD}`}>
+          {/* màn hẹp: tên bước nằm trên thanh nên hai vạch chỉ vẽ ngang tầm từng thanh, không cắt qua chữ */}
+          {(hep ? cac.map((_, k) => { const y = dauC + k * R + Math.round((R - H) / 2) + 9; return [y - 3, y + H + 3]; }) : [[36, cao - 6]]).map(([p, q]) => <g key={p}><line x1={xT} x2={xT} y1={p} y2={q} className="ncdh-moc" /><line x1={xD} x2={xD} y1={p} y2={q} className="ncdh-cau-den" /></g>)}
           <text x={kT} y={chong ? 13 : 26} textAnchor={phaiHon ? 'end' : 'start'} className="ncdh-nh">{chT}</text>
           <text x={kD} y={chong ? 32 : 26} textAnchor={phaiHon ? 'start' : 'end'} className="ncdh-nh dam">{chD}</text>
-          <line x1={xT} x2={xT} y1={chong ? 18 : 34} y2={cao - 6} className="ncdh-moc" />
-          <line x1={xD} x2={xD} y1={36} y2={cao - 6} className="ncdh-cau-den" />
           {cac.map((s, k) => {
             const y = dauC + k * R + (hep ? Math.round((R - H) / 2) + 9 : Math.round((R - H) / 2)), a = X(s.a), b = X(s.b), w = Math.max(2, Math.abs(b - a)), nhoQua = Math.abs(s.v) < rong * 0.004;
             const chu = dau(s.v, trTien), rc = rongChu(chu, 13, 700) + 8, p = s.v >= 0;
@@ -130,8 +132,8 @@ export const VUNG = {
   dt: { ten: 'Giảm và tốn giờ công', viec: 'Nên xem lịch làm và hàng bán ở những cửa hàng này trước.' },
 };
 export const vungCua = (x, y, tb) => (y >= tb ? 't' : 'd') + (x >= 0 ? 'p' : 't');
-export function MaTran({ ds, tb, vung, datVung, moCh }) {
-  const [ref, W] = useRong();
+export function MaTran({ ds, tb, moc, vung, datVung, moCh }) {
+  const [ref, W, , chu] = useRong();
   const [o, setO] = useState(null);
   const svg = useRef(null);
   const hep = W < 560, cao = hep ? 400 : 440, trai = hep ? 38 : 48, phai = W - 10, tren = 28, duoi = cao - 44;
@@ -148,7 +150,7 @@ export function MaTran({ ds, tb, vung, datVung, moCh }) {
     // nhãn: báo động lớn trước, rồi doanh thu cao; thử 6 vị trí quanh bong bóng, không chỗ nào trống thì bỏ nhãn (tên vẫn có ở danh sách bên cạnh)
     const hop = nut.map((c) => [c.X - c.r, c.Y - c.r, c.X + c.r, c.Y + c.r]), dat = [[X(0) - 2, tren, X(0) + 2, duoi]];
     const cham = (a, k) => a[0] < k[2] && a[2] > k[0] && a[1] < k[3] && a[3] > k[1];
-    [...nut].sort((a, b) => (b.xep === 'bao_dong') - (a.xep === 'bao_dong') || b.dt - a.dt).slice(0, hep ? 14 : 34).forEach((c) => {
+    [...nut].sort((a, b) => (b.xep === 'bao_dong') - (a.xep === 'bao_dong') || b.dt - a.dt).slice(0, hep ? 53 : 34).forEach((c) => {
       const w = rongChu(tenGon(c.ten), 11.5, 500) + 4, h = 14, m = c.r + 3;
       const thu = [[c.X + m, c.Y - 7, 'start'], [c.X - m - w, c.Y - 7, 'end'], [c.X - w / 2, c.Y - m - h, 'middle'], [c.X - w / 2, c.Y + m, 'middle'], [c.X + m * 0.75, c.Y - m - 7, 'start'], [c.X + m * 0.75, c.Y + m - 6, 'start']];
       for (const [x, y] of thu) {
@@ -161,7 +163,7 @@ export function MaTran({ ds, tb, vung, datVung, moCh }) {
     const xs = []; const bx = buocDep(xb - xa, hep ? 4 : 6); for (let v = Math.ceil(xa / bx) * bx; v <= xb; v += bx) xs.push(v);
     const ys = [10e3, 20e3, 50e3, 100e3, 200e3, 500e3, 1e6].filter((v) => v > ya * 1.05 && v < yb && Math.abs(Y(v) - Y(tb)) > 13);
     return { nut, xs, ys, X, Y, X0: X(0), Yb: Y(tb) };
-  }, [ds, tb, W, hep, trai, phai, tren, duoi]);
+  }, [ds, tb, W, hep, trai, phai, tren, duoi, chu]);   // eslint-disable-line react-hooks/exhaustive-deps
   const gan = (e) => { const r = svg.current.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let t = null, kc = 1e9; nut.forEach((c) => { const d = Math.hypot(c.X - x, c.Y - y) - c.r; if (d < kc) { kc = d; t = c; } }); return kc < 14 ? t : null; };
   const vungXY = (e) => { const r = svg.current.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; return (y < Yb ? 't' : 'd') + (x >= X0 ? 'p' : 't'); };
   const O = (k) => { const l = k[1] === 'p', t = k[0] === 't'; return { x: l ? X0 : trai, y: t ? tren : Yb, width: l ? phai - X0 : X0 - trai, height: t ? Yb - tren : duoi - Yb }; };
@@ -177,7 +179,7 @@ export function MaTran({ ds, tb, vung, datVung, moCh }) {
           <line x1={X0} x2={X0} y1={tren - 4} y2={duoi} className="ncdh-truc dam" />
           <line x1={trai} x2={phai} y1={Yb} y2={Yb} className="ncdh-moc" /><text x={trai - 7} y={Yb + 4} textAnchor="end" className="ncdh-tk dam">{nghin(tb)}</text>
           <text x={trai} y="13" className="ncdh-tk">Doanh thu mỗi giờ công</text>
-          <text x={phai} y={cao - 8} textAnchor="end" className="ncdh-tk">Tổng cửa hàng và đội sale, so với trung bình cùng thứ</text>
+          <text x={phai} y={cao - 8} textAnchor="end" className="ncdh-tk">Tổng cửa hàng và đội sale, so với {moc}</text>
           {nut.map((c) => <g key={c.ma} opacity={o && o.ma !== c.ma ? 0.45 : 1}><path d={hinhXep(c.xep, c.X, c.Y, c.r)} fill={MAU_XEP[c.xep]} fillOpacity=".82" stroke="#fff" strokeWidth="1.5" />
             {c.ngoai !== 0 && <path d={c.ngoai > 0 ? `M${c.X - 2.5} ${c.Y - 4}l4 4-4 4` : `M${c.X + 2.5} ${c.Y - 4}l-4 4 4 4`} className="ncdh-mt-mui" />}</g>)}
           {nut.map((c) => c.nhan && (!o || o.ma === c.ma) && <text key={c.ma} x={c.nhan[0]} y={c.nhan[1]} className="ncdh-mt-nh">{tenGon(c.ten)}</text>)}
@@ -185,20 +187,21 @@ export function MaTran({ ds, tb, vung, datVung, moCh }) {
         </svg>)}
       {o && (
         <div className="ncdh-tt" style={{ top: Math.max(0, Math.min(cao - 120, o.Y - 40)), ...(o.X > W * 0.55 ? { right: W - o.X + o.r + 10 } : { left: o.X + o.r + 10 }) }}>
-          <b>{tenGon(o.ten)}</b><span>Cửa hàng và đội sale <em>{trTien(o.dt)}</em></span><span>So với trung bình cùng thứ <em>{chuPt(o.x)}</em></span><span>Mỗi giờ công <em>{nghin(o.y)}</em></span>{CHE_DO[o.che_do] && <span>{CHE_DO[o.che_do][0]}</span>}<small>Bấm để mở hồ sơ</small>
+          <b>{tenGon(o.ten)}</b><span>Cửa hàng và đội sale <em>{trTien(o.dt)}</em></span><span>So với {moc} <em>{chuPt(o.x)}</em></span><span>Mỗi giờ công <em>{nghin(o.y)}</em></span>{CHE_DO[o.che_do] && <span>{CHE_DO[o.che_do][0]}</span>}<small>Bấm để mở hồ sơ</small>
         </div>)}
     </div>);
 }
 
 /* ---------- 5. Người có mặt và nhịp bán: hai hình chung trục giờ, mỗi hình một thước đo ----------
-   g: [{h, ng, ngMoc, g, loai:'thua'|'thieu'|null, tuong_lai}] · tb: doanh thu mỗi giờ công cả ngày · doan: [{loai, a, b}] */
-export function NhipGio({ g, tb, doan }) {
+   g: [{h, ng, nen, ngMoc, g, loai:'thua'|'thieu'|null}] · nen: số người nên có (máy chủ tính, tổng giờ công giữ nguyên) · tb: doanh thu mỗi giờ công cả ngày · doan: [{loai, a, b}] */
+export function NhipGio({ g, tb, doan, moc }) {
   const [ref, W] = useRong();
   const [i, setI] = useState(null);
   if (!g.length) return null;
-  const hep = W < 560, trai = 40, phai = W - 4, o = (phai - trai) / g.length, bw = Math.min(26, o * 0.62), X = (k) => trai + o * (k + 0.5);
+  const chuVach = g.some((x) => x.nen > 0) ? 'Số người nên có' : moc[0].toUpperCase() + moc.slice(1);
+  const coNen = g.some((x) => x.nen > 0), hep = W < 560, trai = 40, phai = W - 4, o = (phai - trai) / g.length, bw = Math.min(26, o * 0.62), X = (k) => trai + o * (k + 0.5);
   const A = { t: 26, d: 124 }, B = { t: 172, d: 296 }, cao = doan.length ? 346 : 322;
-  const mA = Math.max(1, ...g.map((x) => Math.max(x.ng, x.ngMoc))), bA = buocDep(mA, 2), tA = Math.ceil(mA / bA) * bA, YA = (v) => A.d - (v / tA) * (A.d - A.t);
+  const mA = Math.max(1, ...g.map((x) => Math.max(x.ng, coNen ? n0(x.nen) : x.ngMoc))), bA = buocDep(mA, 2), tA = Math.ceil(mA / bA) * bA, YA = (v) => A.d - (v / tA) * (A.d - A.t);
   const mB = Math.max(1, tb, ...g.map((x) => x.g || 0)) / 1000, bB = buocDep(mB, 3), tB = Math.ceil(mB / bB) * bB, YB = (v) => B.d - (v / 1000 / tB) * (B.d - B.t);
   const cot = (x, y, d, w) => { const h = d - y, r = Math.min(4, h, w / 2); return h <= 0 ? '' : `M${x} ${d}V${y + r}q0 ${-r} ${r} ${-r}h${w - 2 * r}q${r} 0 ${r} ${r}V${d}Z`; };
   const bac = (v, b, t) => { const a = []; for (let k = 0; k <= t + 1e-9; k += b) a.push(k); return a; };
@@ -212,8 +215,9 @@ export function NhipGio({ g, tb, doan }) {
           onPointerDown={(e) => { const r = e.currentTarget.getBoundingClientRect(), k = Math.floor((e.clientX - r.left - trai) / o); setI(k >= 0 && k < g.length ? k : null); }}>
           {doan.map((d) => <rect key={d.a} x={X(d.a) - o / 2 + 1} width={o * (d.b - d.a + 1) - 2} y={A.t - 6} height={cao - A.t + 6} rx="8" className={'ncdh-nhip-doan ' + d.loai} />)}
           <text x="0" y="12" className="ncdh-nh">Người có mặt</text>
+          <g transform={`translate(${phai - rongChu(chuVach, 12, 500) - 26} 0)`}><line x1="0" x2="18" y1="8" y2="8" stroke={coNen ? '#14213A' : '#CBA45A'} strokeWidth="2" /><text x="24" y="12" className="ncdh-tk">{chuVach}</text></g>
           {bac(0, bA, tA).map((v) => <g key={v}><line x1={trai} x2={phai} y1={YA(v)} y2={YA(v)} className={v ? 'ncdh-luoi' : 'ncdh-truc'} /><text x={trai - 7} y={YA(v) + 4} textAnchor="end" className="ncdh-tk">{fmt(v)}</text></g>)}
-          {g.map((x, k) => <g key={x.h} opacity={i == null || i === k ? 1 : 0.5}><path d={cot(X(k) - bw / 2, YA(x.ng), A.d, bw)} fill="#3FB6A8" />{x.ngMoc > 0 && <line x1={X(k) - bw / 2 - 3} x2={X(k) + bw / 2 + 3} y1={YA(x.ngMoc)} y2={YA(x.ngMoc)} stroke="#CBA45A" strokeWidth="2" />}</g>)}
+          {g.map((x, k) => <g key={x.h} opacity={i == null || i === k ? 1 : 0.5}><path d={cot(X(k) - bw / 2, YA(x.ng), A.d, bw)} fill="#3FB6A8" />{(coNen ? x.nen : x.ngMoc) > 0 && <line x1={X(k) - bw / 2 - 3} x2={X(k) + bw / 2 + 3} y1={YA(coNen ? x.nen : x.ngMoc)} y2={YA(coNen ? x.nen : x.ngMoc)} stroke={coNen ? '#14213A' : '#CBA45A'} strokeWidth="2" />}</g>)}
           <text x="0" y={B.t - 18} className="ncdh-nh">Doanh thu mỗi giờ công</text>
           {bac(0, bB, tB).map((v) => <g key={v}><line x1={trai} x2={phai} y1={YB(v * 1000)} y2={YB(v * 1000)} className={v ? 'ncdh-luoi' : 'ncdh-truc'} /><text x={trai - 7} y={YB(v * 1000) + 4} textAnchor="end" className="ncdh-tk">{v ? fmt(v) + 'k' : '0'}</text></g>)}
           {g.map((x, k) => <path key={x.h} opacity={i == null || i === k ? 1 : 0.5} d={cot(X(k) - bw / 2, YB(x.g || 0), B.d, bw)} fill={x.loai === 'thua' ? '#E5484D' : x.loai === 'thieu' ? '#1E5F63' : '#A9B8BD'} />)}
@@ -224,7 +228,7 @@ export function NhipGio({ g, tb, doan }) {
         </svg>)}
       {i != null && g[i] && (
         <div className="ncdh-tt" style={X(i) > W * 0.6 ? { right: W - X(i) + 18 } : { left: X(i) + 18 }}>
-          <b>{g[i].h} – {g[i].h + 1} giờ</b><span>Người có mặt <em>{fmt(g[i].ng, 0)}</em></span><span>Trung bình cùng thứ <em>{fmt(g[i].ngMoc, 0)}</em></span><span>Doanh thu <em>{trTien(g[i].dt)}</em></span><span>Mỗi giờ công <em>{nghin(g[i].g)}</em></span>
+          <b>{g[i].h} – {g[i].h + 1} giờ</b><span>Người có mặt <em>{fmt(g[i].ng, 0)}</em></span>{g[i].nen > 0 && <span>Nên có <em>{fmt(g[i].nen, 0)}</em></span>}<span>{moc[0].toUpperCase() + moc.slice(1)} <em>{fmt(g[i].ngMoc, 0)}</em></span><span>Doanh thu <em>{trTien(g[i].dt)}</em></span><span>Mỗi giờ công <em>{nghin(g[i].g)}</em></span>
         </div>)}
     </div>);
 }

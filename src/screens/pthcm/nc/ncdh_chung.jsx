@@ -1,5 +1,5 @@
 // NEW - 3.243.0: hàm + hình dùng chung cho hai trang Điều hành và Cửa hàng (luồng dhu)
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { fmt, n0, trieu, tienNgan } from '../chung.js';
 
 // tên ngắn trong khu vực TP.HCM: tiền tố "HCM", "DB Hồ Chí Minh 06 - " lặp ở mọi dòng nên bỏ; khu vực khác giữ nguyên tên
@@ -12,21 +12,24 @@ export const trTien = (d) => (d == null ? '—' : Math.abs(n0(d)) >= 1e9 ? tienN
 // dùng trong câu: viết đủ chữ triệu / nghìn
 export const trChu = (d) => trTien(d).replace(/ tr$/, ' triệu');
 export const nghinChu = (d) => nghin(d).replace(/k$/, ' nghìn').replace(/ tr$/, ' triệu');
+// tên kỳ so sánh chính, dùng thống nhất với câu kết luận của máy chủ: 1 ngày = 4 tuần cùng thứ; nhiều ngày = 4 kỳ liền trước cùng độ dài
+export const tenSo = (d, ngan) => (d.mot_ngay ? (ngan ? 'trung bình cùng thứ' : 'trung bình 4 tuần cùng thứ') : 'trung bình 4 kỳ trước');
 export const lechPt = (a, b) => (n0(b) > 0 && a != null ? (a / b - 1) * 100 : null);
 export const chuPt = (v) => (v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '±') + fmt(Math.abs(v), Math.abs(v) < 10 ? 1 : 0) + '%');
 
-// bề rộng thật của phần tử (vẽ SVG đúng tỷ lệ 1:1, chữ không phóng to)
+// bề rộng, bề cao thật của phần tử (vẽ SVG đúng tỷ lệ 1:1, chữ không phóng to); chu đổi khi phông chữ nạp xong để đo lại nhãn
 export function useRong(dau0 = 0) {
-  const [w, setW] = useState(dau0);
+  const [k, setK] = useState([dau0, 0]), [chu, setChu] = useState(0);
   const ro = useRef(null);
   const ref = useCallback((el) => {
     ro.current?.disconnect(); ro.current = null;
     if (!el) return;
-    const do1 = () => { const x = Math.floor(el.clientWidth); if (x > 0) setW((c) => (c === x ? c : x)); };
+    const do1 = () => { const x = Math.floor(el.clientWidth), y = Math.floor(el.clientHeight); if (x > 0) setK((c) => (c[0] === x && c[1] === y ? c : [x, y])); };
     do1();
     if (typeof ResizeObserver !== 'undefined') { ro.current = new ResizeObserver(do1); ro.current.observe(el); }
   }, []);
-  return [ref, w];
+  useEffect(() => { let con = true; document.fonts?.ready?.then(() => { if (con) setChu(1); }); return () => { con = false; }; }, []);
+  return [ref, k[0], k[1], chu];
 }
 
 export const buocDep = (max, n = 4) => {
@@ -72,3 +75,5 @@ export const Mui = ({ xuong }) => <svg className="ncdh-mui" viewBox="0 0 16 16" 
 export const DauDoi = ({ doi, chu }) => (doi ? <span className="ncdh-doi" title={`${tenDoi(doi)} đang bán tại cửa hàng`}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.6 7.4a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4zM1.8 13c.2-2.4 1.8-3.9 3.8-3.9s3.6 1.5 3.8 3.9M10.7 7.6a1.9 1.9 0 1 0-.5-3.7M11.4 9.3c1.6.2 2.7 1.6 2.8 3.7" /></svg>{chu || 'Đội sale'}</span> : null);
 // đội sale vừa tới / vừa rời: hai chế độ vận hành khác nhau, không coi là hiệu suất thay đổi
 export const CHE_DO = { doi_toi: ['đội sale mới tới', 'Đội sale mới tới cửa hàng: số người và doanh thu khác hẳn ngày không có đội sale, nên không so doanh thu mỗi giờ công với trước.'], doi_roi: ['đội sale đã rời', 'Đội sale đã rời cửa hàng: số người và doanh thu khác hẳn ngày còn đội sale, nên không so doanh thu mỗi giờ công với trước.'] };
+// ngày đang chạy: đội chưa có đơn nào thì máy chủ thấy như "đã rời" — chưa hết ngày thì chưa kết luận
+export const cheDo = (c, cg) => (cg?.mot && c.che_do === 'doi_roi' ? null : c.che_do);
