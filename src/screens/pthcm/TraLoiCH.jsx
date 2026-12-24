@@ -95,7 +95,7 @@ export default function TraLoiCH() {
   useEffect(() => { tai(false); }, [tai]);
   useEffect(() => {
     if (!ql) return;
-    rpc('fn_pt_ch_ds', { p_token: user.token, p_kv: 'Hồ Chí Minh' }).then((r) => setDsCh(r?.ds || [])).catch(() => {});
+    rpc('fn_pt_ch_ds', { p_token: user.token, p_kv: 'HCM' }).then((r) => setDsCh(r?.ds || [])).catch(() => {});   // NEW - SQL 399: mã khu vực mới
   }, [ql, user.token]);
 
   // nháp trên máy

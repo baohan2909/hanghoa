@@ -4,6 +4,7 @@
 import {
   MAU, NUA, lech, muc, dauTrang, luoiKpi, diemChinh, thanhTyTrong, bieuDoCot, bang, thanhO, khoi, haiCot, taiLieu, chuGiai,
 } from '../../../lib/bao-cao/pdf.js';
+import { kvTen } from '../chung.js';   // NEW - SQL 399: tên khu vực (mã mới hoặc tên lưu cũ)
 
 const n0 = (v) => Number(v) || 0;
 const so = (v, le = 0) => (v == null || !isFinite(Number(v)) ? '—' : Number(v).toLocaleString('vi', { minimumFractionDigits: le, maximumFractionDigits: le }));
@@ -16,7 +17,6 @@ const thu = (s) => THU[new Date(String(s).slice(0, 10) + 'T12:00:00Z').getUTCDay
 const MAU_CC = { bhC: '#1E5F63', bhS: '#3FB6A8', nvC: '#B07D2B', nvS: '#CBA45A' };
 const NHOM = { SALE: 'Sale', CHINH: 'Chính', CH_CS: 'Chính + Sale' };
 const TRONG = { text: '' };
-const kvTen = (kv) => (kv === 'Hồ Chí Minh' ? 'TP.HCM' : kv || '');
 export const kyChu = (b) => (b.tu === b.den ? 'Ngày ' + ngayVN(b.den) + ' (' + thu(b.den) + ')' : ddmm(b.tu) + ' – ' + ngayVN(b.den) + ' · ' + (b.du_lieu?.so_ngay || 7) + ' ngày');
 export const tenTep = (b) => `Bao cao ${b.kieu === 'tuan' ? 'tuan' : 'ngay'} ${kvTen(b.kv)} ${String(b.den).slice(0, 10)}.pdf`;
 

@@ -98,7 +98,7 @@ function MauSac({ d, onTuDien }) {
     <section className="pt-the">
       <div className="pt-the-dau">
         <h2>Màu sắc</h2>
-        <span>{fmt(ds.length)} màu{cho ? <> · <button type="button" className="pthh-lien" onClick={onTuDien}>{fmt(cho)} màu chờ duyệt tên</button></> : null}</span>
+        <span>{fmt(ds.length)} màu{cho ? <> · {onTuDien ? <button type="button" className="pthh-lien" onClick={onTuDien}>{fmt(cho)} màu chờ duyệt tên</button> : <>{fmt(cho)} màu chờ duyệt tên</>}</> : null}</span>
       </div>
       <div className="pthh-dai" role="img" aria-label="Tỷ trọng màu">
         {dai.map((x) => <i key={x.ma || '-'} title={`${x.ten}: ${pt(x.sl, T.sl)}`} className="pthh-dai-o"

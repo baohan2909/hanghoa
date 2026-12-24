@@ -57,7 +57,7 @@ export default function HangHoa({ ctx }) {
         </div>
         <span className="pthh-dau-phai">
           {(r.dang || (cap !== 'dong' && rm.dang)) && d && <span className="pthh-cap-nhat">Đang cập nhật…</span>}
-          <button type="button" className="sc5-nut phu" onClick={() => setTdm(true)}>Từ điển màu{soCho ? <em className="pthh-dem-cho" title="Màu chờ duyệt tên">{soCho}</em> : null}</button>
+          {ctx.ql && <button type="button" className="sc5-nut phu" onClick={() => setTdm(true)}>Từ điển màu{soCho ? <em className="pthh-dem-cho" title="Màu chờ duyệt tên">{soCho}</em> : null}</button>}   {/* NEW - SQL 399: sửa từ điển màu: Điều phối / Quản trị */}
         </span>
       </div>
 
@@ -87,7 +87,7 @@ export default function HangHoa({ ctx }) {
 
           {n0(T.sl) !== 0 && cap === 'dong' && (
             <>
-              <DongSP d={d} onMo={setMo} xem={xem} onTuDien={() => setTdm(true)} />
+              <DongSP d={d} onMo={setMo} xem={xem} onTuDien={ctx.ql ? () => setTdm(true) : null} />
               <MaTran d={d} ctx={ctx} />
             </>)}
           {n0(T.sl) !== 0 && cap === 'mau' && (

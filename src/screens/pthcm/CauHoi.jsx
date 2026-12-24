@@ -18,6 +18,7 @@ const so1 = (v) => (v == null ? '—' : fmt(v, Number(v) % 1 ? 1 : 0));
 
 export default function CauHoi({ ctx }) {
   const { user, kv, homNay, baoToast } = ctx;
+  const tenKv = ctx.tenKv || kv;
   const [ngay, setNgay] = useState(homNay);
   const [lan, setLan] = useState(0);
   const [nhom, setNhom] = useState('');
@@ -76,6 +77,7 @@ export default function CauHoi({ ctx }) {
   };
 
   const y = d?.y || {};
+  const chuaBat = !!d && d.bat === false && !(d.ds || []).some((c) => c.bo_id);   // NEW - SQL 399
   const coY = (y.nhom?.length || 0) + (y.ho_tro?.length || 0) + (y.ho_tro_chu?.length || 0) > 0;
 
   return (
@@ -87,20 +89,26 @@ export default function CauHoi({ ctx }) {
         </div>
         <div className="ptch-loc">
           <DateBox label="Ngày" value={ngay} onChange={(v) => v && setNgay(v)} />
-          <Sel value={nhom} onChange={setNhom}
+          {!chuaBat && <Sel value={nhom} onChange={setNhom}
             options={[{ value: '', label: 'Tất cả nhóm cửa hàng', sub: `${(d?.ds || []).length} cửa hàng` },
-              ...nhomCo.map((k) => ({ value: k, label: NHOM_CH[k] || k, sub: `${(d?.ds || []).filter((c) => c.nhom === k).length} cửa hàng` }))]} />
-          <div className="sc5-tim"><input value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm cửa hàng (tên hoặc mã)" aria-label="Tìm cửa hàng" /></div>
+              ...nhomCo.map((k) => ({ value: k, label: NHOM_CH[k] || k, sub: `${(d?.ds || []).filter((c) => c.nhom === k).length} cửa hàng` }))]} />}
+          {!chuaBat && <div className="sc5-tim"><input value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm cửa hàng (tên hoặc mã)" aria-label="Tìm cửa hàng" /></div>}
           <div className="ptch-day">
             {ngay !== homNay && <button className="sc5-nut phu" onClick={() => setNgay(homNay)}>Hôm nay</button>}
-            {d?.admin && ngay === homNay && <button className="sc5-nut" onClick={taoLai} disabled={taoDang}>{taoDang ? 'Đang tạo…' : 'Tạo lại bộ câu hỏi hôm nay'}</button>}
+            {d?.admin && d?.bat !== false && ngay === homNay && <button className="sc5-nut" onClick={taoLai} disabled={taoDang}>{taoDang ? 'Đang tạo…' : 'Tạo lại bộ câu hỏi hôm nay'}</button>}
           </div>
         </div>
       </section>
 
       {s.loi && <div className="pt-trong">Không tải được: {s.loi}</div>}
       {!d && !s.loi && <div className="pt-dang">Đang tải…</div>}
-      {d && (
+      {/* NEW - SQL 399: khu vực chưa bật bộ câu hỏi hằng ngày (lịch pt_ch_tao hiện chạy cho TP.HCM) */}
+      {chuaBat && (
+        <div className="pt-chua" role="status">
+          <b>Chưa bật bộ câu hỏi hằng ngày cho khu vực {tenKv}.</b>
+          <span>Bộ câu hỏi hiện được tạo mỗi sáng cho các cửa hàng TP.HCM. Khi bật cho khu vực này, {fmt((d.ds || []).length)} cửa hàng sẽ nhận câu hỏi trong menu Báo cáo nhanh và kết quả hiện tại đây.</span>
+        </div>)}
+      {d && !chuaBat && (
         <>
           <div className="pt-kpi">
             <div className="pt-k"><b>{fmt(tong.xong)}/{fmt(tong.co_bo)}</b><div><span>Cửa hàng đã gửi</span>

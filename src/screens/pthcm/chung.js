@@ -30,6 +30,19 @@ export const MAU = {
 };
 export const NHOM_CH = { SALE: 'Cửa hàng Sale', CHINH: 'Cửa hàng chính', CH_CS: 'Cửa hàng: Chính + Sale' };
 
+// NEW - SQL 399: 5 khu vực mới (MB = Khu vực Hà Nội + Khu vực Bắc Trung Bộ) — app gửi mã mới cho p_kv
+// máy chủ vẫn nhận tên cũ; báo cáo / sự kiện cũ lưu theo tên ngắn cũ ('Hồ Chí Minh') hoặc 'Miền Bắc'
+export const KV_TEN = { MB: 'Miền Bắc', TTN: 'Trung Tây Nguyên', HCM: 'TP.HCM', DNB: 'Đông Nam Bộ', TNB: 'Tây Nam Bộ' };
+const KV_CU = {
+  'Hồ Chí Minh': 'HCM', 'Khu vực Hồ Chí Minh': 'HCM', 'TP.HCM': 'HCM', 'Hà Nội': 'MB', 'Bắc Trung Bộ': 'MB', 'Miền Bắc': 'MB',
+  'Khu vực Hà Nội': 'MB', 'Khu vực Bắc Trung Bộ': 'MB', 'Trung Tây Nguyên': 'TTN', 'Khu vực Trung Tây Nguyên': 'TTN',
+  'Đông Nam Bộ': 'DNB', 'Khu vực Đông Nam Bộ': 'DNB', 'Tây Nam Bộ': 'TNB', 'Khu vực Tây Nam Bộ': 'TNB',
+};
+// tên cũ / mã -> mã mới ('' nếu không nhận ra)
+export const kvMa = (v) => (KV_TEN[v] ? v : KV_CU[v] || '');
+// tên hiển thị: mã mới hoặc tên lưu cũ -> 'TP.HCM', 'Miền Bắc'…; tên gốc khác giữ nguyên ('Hà Nội' vẫn là 'Hà Nội')
+export const kvTen = (v) => (KV_TEN[v] || (v === 'Hồ Chí Minh' ? 'TP.HCM' : v || ''));
+
 export const thongBao = (e) => {
   const m = e?.message || String(e || '');
   if (/could not find|does not exist|PGRST202/i.test(m)) return 'Máy chủ chưa có phần này (chờ cập nhật SQL)';

@@ -2,6 +2,13 @@
 .pt { display: flex; flex-direction: column; gap: 14px; }
 .pt-kv { min-width: 190px; }
 .pt-kv .sel-btn { background: rgba(255,255,255,.15); border-color: rgba(255,255,255,.34); color: #fff; }
+/* NEW - SQL 399: chỉ được xem 1 khu vực -> ô khoá (không xổ danh sách) */
+.pt-kv-khoa { display: flex; align-items: baseline; gap: 8px; height: 40px; padding: 0 14px; border-radius: 10px; background: rgba(255,255,255,.15); box-shadow: inset 0 0 0 1px rgba(255,255,255,.34); color: #fff; cursor: default; }
+.pt-kv-khoa span { font-size: 13.5px; font-weight: 700; line-height: 40px; white-space: nowrap; }
+.pt-kv-khoa small { font-size: 12px; opacity: .8; white-space: nowrap; }
+/* NEW - SQL 399: thông báo khu vực chưa thu thập dữ liệu (thời tiết, câu hỏi cửa hàng) */
+.pt-chua { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 12px; background: #FBF6EA; border: 1px solid #EBDDB8; color: #5B4A1F; font-size: 13px; line-height: 1.5; }
+.pt-chua b { font-size: 13.5px; color: #3D3112; }
 .pt-the-nav { flex-wrap: wrap; }
 .pt-pham { font-size: 12.5px; color: var(--ink-2); margin-left: auto; white-space: nowrap; }
 .pt-dang, .pt-trong { padding: 36px; text-align: center; color: var(--ink-2); font-size: 13.5px; background: #fff; border: 1px solid var(--sc5-vien); border-radius: 14px; }
