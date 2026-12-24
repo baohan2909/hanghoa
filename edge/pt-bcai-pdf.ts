@@ -2,15 +2,15 @@
 // Dựng bản PDF A4 của BÁO CÁO AI (Phân tích khu vực) từ pt_bcai.goi + pt_bcai.bao_cao, lưu kho riêng tư `pt-bao-cao-ai`.
 //   · Máy chủ gọi:  POST {id} + đầu x-bcai-khoa (khóa nội bộ, kiểm bằng _fn_bcai_khoa_dung) → dựng, lưu, ghi pt_bcai.pdf_duong / pdf_byte → {ok, duong, byte, trang, ms}; thêm link:true thì kèm url ký 10 phút
 //   · App gọi:      POST {token, id} → kiểm quyền xem + khu vực bằng _fn_bcai_pdf_quyen; đã có bản thì trả link ký 10 phút, chưa có thì dựng ngay → {ok, url, ten}
-// Tắt kiểm JWT ở cổng (tự xác thực như trên). KHÔNG phụ thuộc GitHub: lõi dựng tài liệu (src/lib/bcai/*) được đóng gói nằm ngay trong hàm.
+// Tắt kiểm JWT ở cổng (tự xác thực như trên). Lõi dựng tài liệu (src/lib/bcai/*) nạp theo đúng một commit của repo công khai và được gói vào hàm LÚC TRIỂN KHAI: khi chạy không gọi GitHub, mã máy chủ luôn giống repo.
 //
-// ĐÓNG GÓI: node edge/dong-goi-bcai.mjs <thư mục ra> → index.ts + pdf.js (lõi gộp một tệp, đã rút gọn), triển khai với verify_jwt = false.
+// TRIỂN KHAI: đẩy commit lên GitHub → node edge/dong-goi-bcai.mjs <thư mục ra> <mã commit đầy đủ> → triển khai tệp index.ts vừa tạo, verify_jwt = false. Sửa src/lib/bcai/* thì phải làm lại, nếu không PDF khác trang đọc.
 // deno-lint-ignore-file no-explicit-any
 import PdfPrinter from "npm:pdfmake@0.2.23";
 import PDFDocument from "npm:@foliojs-fork/pdfkit@0.15.3";
 import { Buffer } from "node:buffer";
-// @ts-ignore: lõi JS thuần chép từ src/lib/bcai khi đóng gói
-import * as loi from "./pdf.js";
+// @ts-ignore: lõi JS thuần, không có khai báo kiểu
+import * as loi from "https://cdn.jsdelivr.net/gh/baohan2909/hanghoa@__COMMIT__/src/lib/bcai/pdf.js";
 const { lapTaiLieu, PHONG_TEP, tenTepBcai } = loi as any;
 const BAN = '__BAN__';
 
