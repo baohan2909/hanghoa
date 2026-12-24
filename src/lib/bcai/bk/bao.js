@@ -1,0 +1,35 @@
+// NEW - 3.246.0: BÁO CÁO TOÀN DIỆN KHU VỰC (bản 2) — ráp 12 phần thành tài liệu PDF.
+import { Giay } from './ve.js';
+import { dauBao, chanTrang, vietMuc } from './trang1.js';
+import { phanTong, phanTong2 } from './phan_tong.js';
+import { phanCh, phanSale, phanDoi } from './phan_dh.js';
+import { phanHang, phanTon } from './phan_hang.js';
+import { phanOnline, phanGu, phanLuan, phanCong, phanNgoai, phanDeXuat } from './phan_khac.js';
+export const PHONG_BK = { R: 'BeVietnamPro-Regular.ttf', M: 'BeVietnamPro-Medium.ttf', S: 'BeVietnamPro-SemiBold.ttf', B: 'BeVietnamPro-Bold.ttf' };
+// THỨ TỰ CÁC PHẦN: đổi chỗ, thêm, bớt ở đây; số phần và mục lục tự sinh. co = khóa trong gói bk phải có thì phần mới hiện
+export const THU_TU = [
+  { k: 'tong', co: ['tong'], ve: phanTong, tiep: phanTong2 },
+  { k: 'ch', co: ['ch'], ve: phanCh },
+  { k: 'sale', co: ['sale'], ve: phanSale },
+  { k: 'doi', co: ['doi'], ve: phanDoi },
+  { k: 'online', co: ['online'], ve: phanOnline },
+  { k: 'hang', co: ['hang'], ve: phanHang },
+  { k: 'gu', co: ['gu'], ve: phanGu },
+  { k: 'ton', co: ['ton'], ve: phanTon },
+  { k: 'luan', co: ['luan'], ve: phanLuan },
+  { k: 'cong', co: ['cong'], ve: phanCong },
+  { k: 'ngoai', co: ['ngoai'], ve: phanNgoai },
+  { k: 'de_xuat', bao: 1, ve: phanDeXuat },   // lấy từ lời người viết, không cần gói số
+];
+export const laBan2 = (goi, bc) => Number(bc?.v) === 2 && !!goi?.bk;
+const gioVN = (iso) => { const d = new Date(new Date(iso).getTime() + 7 * 3600e3); if (Number.isNaN(d.getTime())) return ''; const s = d.toISOString(); return `${s.slice(11, 16)} ngày ${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}`; };
+// { goi, bao_cao, ten_kv }, PDFDocument, phong: { R, M, S, B }, anh: Map → { doc (pdfkit, chưa end), trang }
+export function dungBk({ goi, bao_cao, ten_kv }, PDFDocument, phong, { anh, baoLoi } = {}) {
+  const bk = goi.bk || {}, bc = { nhan: {}, ket: {}, ...(bao_cao || {}) }, ngay = bk.tong?.ngay || goi.dh?.den, tk = ten_kv || bk.tong?.ten_kv || '';
+  const g = new Giay(PDFDocument, phong, { anh, tieu: bc.tieu_de || `Báo cáo khu vực ${tk}`, nho: `Báo cáo khu vực ${tk} ngày ${ngay}` });
+  g.ngayBc = String(ngay || '').slice(8, 10); dauBao(g, { ten_kv: tk, ngay, chot: goi.chot_luc ? gioVN(goi.chot_luc) : '', tieu_de: bc.tieu_de || `Tình hình khu vực ${tk}`, mot_cau: bc.mot_cau });
+  const co = THU_TU.filter((p) => (p.bao ? (bc.de_xuat || []).length || (bc.nhin_lai || []).length : p.co.some((k) => bk[k] && Object.keys(bk[k]).length))); let cho = null;
+  co.forEach((p, i) => { for (const f of [p.ve, p.tiep]) if (f) { try { const r = f(g, bk, bc, i + 1, co.length); if (r?.o) cho = r; } catch (e) { baoLoi?.(p.k, e); } } });   // một phần hỏng không làm mất cả báo cáo
+  if (cho) vietMuc(g, cho);
+  return { doc: g.ghi(chanTrang({ ten_kv: tk, ngay })), trang: g.tr.length };
+}
