@@ -34,9 +34,9 @@ const DEM = { type: "ephemeral" };
 const GIA = (m: string): number[] => (/fable/.test(m) ? [8, 10, 0.2, 40] : [4, 5, 0.2, 20]);
 // vai 'chinh' = NGƯỜI VIẾT: khóa chính hãng đứng đầu, rồi khóa mở mô hình viết, rồi khóa còn lại làm dự phòng · 'phu' = NHÁP PHỤ, PHẢN BIỆN: khóa cổng trung gian mở mô hình phản biện trước, khóa chính hãng đứng cuối · 'soat' = SO BẢN, PHẢN BIỆN: như 'phu', hoặc khóa chính hãng đứng đầu khi cfg.soat_chinh = true
 const mhCua = (c: Ctx, vai: string) => String((vai === "chinh" ? c.cfg.mh_viet : c.cfg.mh_phan) || c.ai.mo_hinh || "claude-opus-5-6");
-export async function goiAI(c: Ctx, viec: string, o: { sys: string; cc?: J[]; msgs: J[]; toi: number; ep?: string; muc?: string; vai?: Vai; mhCu?: string; gioi?: number }): Promise<Kq> {
+export async function goiAI(c: Ctx, viec: string, o: { sys: string; cc?: J[]; msgs: J[]; toi: number; ep?: string; muc?: string; vai?: Vai; mhCu?: string; gioi?: number; mh?: string }): Promise<Kq> {
   c.khoa ||= await dsKhoa(rpc, c.ai.url, "bao_cao"); if (!c.khoa.length) throw new LoiAI("Chưa có khóa AI");
-  const vai = o.vai || "chinh", mh = mhCua(c, vai), chinhTruoc = vai === "chinh" || (vai === "soat" && c.cfg.soat_chinh === true), diem = (k: Khoa) => (k.chinh_hang ? (chinhTruoc ? -4 : 4) : 0) + (moHinhCua(k, mh) === mh ? 0 : 1), hetTien = c.tien >= (Number(c.cfg.tran_tien_bao) || 8);   // vượt trần tiền của một báo cáo: phần còn lại chỉ dùng cổng trung gian
+  const vai = o.vai || "chinh", mh = o.mh || mhCua(c, vai), chinhTruoc = vai === "chinh" || (vai === "soat" && c.cfg.soat_chinh === true), diem = (k: Khoa) => (k.chinh_hang ? (chinhTruoc ? -4 : 4) : 0) + (moHinhCua(k, mh) === mh ? 0 : 1), hetTien = c.tien >= (Number(c.cfg.tran_tien_bao) || 8);   // vượt trần tiền của một báo cáo: phần còn lại chỉ dùng cổng trung gian
   const re = c.khoa.filter((k) => !(hetTien && k.chinh_hang)), ds = [...(re.length ? re : c.khoa)].sort((a, b) => diem(a) - diem(b)), dau = [...ds];
   const con = () => Math.min(385000 - (Date.now() - c.t0), c.b.han ? Date.parse(c.b.han) + 40000 - Date.now() : 1e9);   // không chạy lố hạn chốt, không để máy Edge bị tắt giữa chừng
   if (con() < 25000) throw new LoiAI("Hết giờ cho lượt gọi AI");
@@ -56,7 +56,7 @@ export async function goiAI(c: Ctx, viec: string, o: { sys: string; cc?: J[]; ms
         c.nhat.push({ luc: new Date().toISOString(), viec, mo_hinh: m, khoa: nhan, vao: r.vao, dem: doc, ra: r.ra, giay: Math.round((Date.now() - t1) / 1000), dung: r.dung, ...(tien ? { do_la: +tien.toFixed(3) } : {}), ...(r.cat ? { cat: true } : {}) });
         await rpc("fn_ai_bd_token", { p_nguoi: NGUOI, p_mo_hinh: m, p_vao: r.vao, p_ra: r.ra }).catch(() => {});
         return { khoi: r.content, dung: r.dung, cat: r.cat, vao: r.vao, ra: r.ra, mo_hinh: m, noi, ms: Date.now() - t1 };
-      } catch (e) { c.nhat.push({ luc: new Date().toISOString(), viec, mo_hinh: m, khoa: nhan, loi: che((e as Error)?.message).slice(0, 160), giay: Math.round((Date.now() - t1) / 1000) }); if (/timed out|timeout|aborted/i.test(String((e as Error)?.message))) { if (k.chinh_hang) { const t = (o.toi * GIA(m)[3]) / 1e6; c.tien += t; const s0 = (c.so[noi] ||= { lan: 0, vao: 0, ra: 0, tien: 0 }); s0.lan++; s0.tien += t; s0.uoc = true; } throw new LoiAI(`Quá giờ cho một lượt gọi AI (${Math.round((Date.now() - t1) / 1000)} giây)`); } throw e; }   // quá giờ: gọi lại cũng quá giờ, để bước tự quyết; tiền tính theo mức cao nhất vì không biết đã viết bao nhiêu chữ
+      } catch (e) { c.nhat.push({ luc: new Date().toISOString(), viec, mo_hinh: m, khoa: nhan, loi: che((e as Error)?.message).slice(0, 160), giay: Math.round((Date.now() - t1) / 1000) }); if (/timed out|timeout|aborted/i.test(String((e as Error)?.message))) { if (k.chinh_hang) { const t = (o.toi * GIA(m)[3]) / 1e6; c.tien += t; const s0 = (c.so[noi] ||= { lan: 0, vao: 0, ra: 0, tien: 0 }); s0.lan++; s0.tien += t; s0.qua_gio = (s0.qua_gio || 0) + 1; } throw new LoiAI(`Quá giờ cho một lượt gọi AI (${Math.round((Date.now() - t1) / 1000)} giây)`); } throw e; }   // quá giờ: gọi lại cũng quá giờ, để bước tự quyết; tiền tính theo mức cao nhất vì không biết đã viết bao nhiêu chữ
     });
   } catch (e) { throw e instanceof LoiAI ? e : new LoiAI(che((e as Error)?.message || e).slice(0, 300), (e as J)?.http || 0); } finally { c.khoa = c.khoa.filter((k) => !dau.includes(k) || ds.includes(k)); }   // khóa vừa bị báo hỏng thì thôi dùng trong máy này
 }
@@ -65,7 +65,7 @@ const chuCua = (kq: Kq) => kq.khoi.filter((x) => x.type === "text").map((x) => x
 function docJson(s: string): J | null { const i = s.indexOf("{"), j = s.lastIndexOf("}"); if (i < 0 || j <= i) return null; try { return JSON.parse(s.slice(i, j + 1)); } catch { return null; } }
 // gọi và bắt buộc nhận được kết quả có cấu trúc. kiem(r) trả danh sách lỗi dạng (rỗng = đạt): hỏng thì trả lại đúng lượt đó kèm lỗi, tối đa 3 lần.
 // Lần cuối vẫn còn lỗi: nhan(r) = true thì nhận (lỗi nhẹ, máy tự sửa được), không thì báo hỏng.
-export async function goiCoCauTruc(c: Ctx, viec: string, o: { sys: string; cc: J[]; msgs: J[]; toi: number; muc?: string; vai?: Vai; lan?: number; gioi?: number }, ten: string, kiem?: (r: J) => string[], nhan?: (r: J) => boolean): Promise<J> {
+export async function goiCoCauTruc(c: Ctx, viec: string, o: { sys: string; cc: J[]; msgs: J[]; toi: number; muc?: string; vai?: Vai; lan?: number; gioi?: number; mh?: string }, ten: string, kiem?: (r: J) => string[], nhan?: (r: J) => boolean): Promise<J> {
   let msgs = o.msgs, cuoi: J | null = null, mhCu: string | undefined, vi = ""; const lan = o.lan || 3;
   for (let i = 0; i < lan; i++) {
     const kq = await goiAI(c, i ? `${viec}#${i + 1}` : viec, { ...o, msgs, ep: ten, mhCu }); mhCu = kq.noi;
