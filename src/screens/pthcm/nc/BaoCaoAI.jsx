@@ -8,7 +8,7 @@ import { goiPt, useTaiPt, congNgay } from '../chung.js';
 import { Dang, Loi, Spark, XepChip } from './bo.jsx';
 import { chuan, chuanGoi } from '../../../lib/bcai/chuan.js';
 import { ve, tieuBd, hepDuoc, layTop } from '../../../lib/bcai/ve.js';
-import { hinhChinh, bangNs, bangNgay, dongBangCh, cotBangCh, dichViec, gioVN, chuGioSo, tenTepBcai } from '../../../lib/bcai/pdf.js';
+import { hinhChinh, bangNs, bangNgay, dongBangCh, cotBangCh, tachTruoc, dichViec, gioVN, chuGioSo, tenTepBcai } from '../../../lib/bcai/pdf.js';
 import { goiDh, n0, coSo, so, soCd, tien, ngayVN, ddmm, kyChu, chuPt, ptLech, dauSo, oSo, soTrangDau, tenGon, timCh, tachDam, tachCuaHang, tenNguon, thuCua, laTuan, mocChinh, gioSoBo, CHU_SO_BO, tenMoc, TEN_KIEU, TEN_LOAI, TEN_TIN, TEN_KQ, TEN_XEP } from '../../../lib/bcai/du_lieu.js';
 import './ncbc.css';
 
@@ -93,8 +93,8 @@ function Bang({ dau, dong, khoa, tong }) {   // dau = [[tên, 't'|'g'|'p']], don
 function KhoiBang({ k, goi, mo }) {
   let than = null, phu = null;
   if (k.k === 'bang_rieng') {
-    const laSo = k.cot.map((_, i) => k.dong.every((r) => typeof r[i] === 'number' || /^[−+-]?[\d.,]+\s*(%|triệu|tỷ|nghìn|giờ|đơn|tr)?$|^—$/.test(String(r[i]))));
-    than = <Bang dau={k.cot.map((t, i) => [t, i === 0 || !laSo[i] ? 't' : 'p'])} dong={k.dong.map((r) => r.map((v) => (typeof v === 'number' ? so(v, Number.isInteger(v) ? 0 : 1) : <Chu t={v} goi={goi} mo={mo} />)))} />;
+    const laSo = k.cot.map((_, i) => k.dong.every((r) => typeof r[i] === 'number' || /^(?:tăng |giảm |thêm |bớt )?[−+-]?[\d.,]+\s*(%|triệu|tỷ|nghìn|giờ|đơn|tr)?$|^—$/.test((tachTruoc(r[i])?.[0] || String(r[i])).replace(/\*\*/g, ''))));
+    than = <Bang dau={k.cot.map((t, i) => [t, i === 0 || !laSo[i] ? 't' : 'p'])} dong={k.dong.map((r) => r.map((v) => (typeof v === 'number' ? so(v, Number.isInteger(v) ? 0 : 1) : tachTruoc(v) ? <><Chu t={tachTruoc(v)[0]} goi={goi} mo={mo} /><small className="ncbc-truoc">{tachTruoc(v)[1]}</small></> : <Chu t={v} goi={goi} mo={mo} />)))} />;
     phu = k.nguon ? <p className="ncbc-nguon">Nguồn: {k.nguon}</p> : null;
   } else if (k.loai === 'ch' || k.loai === 'ch_xep') {
     const cot = cotBangCh(k).map((c) => COT[c]).filter(Boolean), ds = dongBangCh(goi, k);
@@ -225,6 +225,16 @@ function Lich({ ds, chon, onChon, homNay }) {
 }
 
 /* ---------- trang ---------- */
+// báo động máy chủ ghi trong 3 ngày gần nhất (chỉ Quản trị nhận được): chưa có bản để gửi, chưa gửi được, đứt kết nối lúc gửi…
+function BaoDong({ ds, coBc, chon }) {
+  const [het, setHet] = useState(false), hien = het ? ds : ds.slice(0, 2);
+  return (
+    <div className="ncbc-loi ncbc-bd" role="status">
+      <b>{ds.length} báo động trong 3 ngày qua</b>
+      <ul>{hien.map((x, i) => <li key={`${x.ma}|${x.luc}|${i}`}><p>{x.chu || 'Không rõ nội dung'}</p><small>{x.ngay ? `Báo cáo ngày ${ddmm(x.ngay)}. ` : ''}{x.luc ? `Ghi lúc ${gioVN(x.luc)}` : ''}</small>{coBc(x.bc_id) ? <button type="button" onClick={() => chon(x.bc_id)}>Mở báo cáo này</button> : null}</li>)}</ul>
+      {ds.length > 2 && <button type="button" aria-expanded={het} onClick={() => setHet((v) => !v)}>{het ? 'Thu gọn' : `Xem thêm ${ds.length - 2} báo động`}</button>}
+    </div>);
+}
 export default function BaoCaoAI({ ctx }) {
   const { user, kv, tenKv, ql, homNay, homQua, baoToast } = ctx;
   const [lan, setLan] = useState(0);
@@ -234,6 +244,7 @@ export default function BaoCaoAI({ ctx }) {
   const [hoi, setHoi] = useState(false);
   const ds = useTaiPt(true, 'fn_bcai_ds', { p_token: user.token, p_kv: kv, p_gioi_han: 90 }, `${kv}|${ctx.lan}|${lan}`);
   const bc = useTaiPt(true, 'fn_bcai_xem', { p_token: user.token, p_id: id, p_kv: kv }, `${kv}|${id}|${ctx.lan}|${lan}`);
+  const bd = useTaiPt(!!ql, 'fn_bcai_bao_dong', { p_token: user.token, p_kv: kv }, `${kv}|${ctx.lan}|${lan}`), dsBd = ql && Array.isArray(bd.d) ? bd.d : [];
   const tat = Array.isArray(ds.d) ? ds.d : [], r = bc.d, lam = tat.find(dangLam), cot = useRef(null);
   const dsXem = tat.filter((b) => b.tieu_de && b.buoc !== 'loi'), loiMoi = ql && tat[0]?.buoc === 'loi' ? tat[0] : null;
   // đang có bản được viết: hỏi lại mỗi 10 giây; viết xong thì tự mở bản mới
@@ -276,6 +287,7 @@ export default function BaoCaoAI({ ctx }) {
         </div>
         {hoi && <div className="ncbc-hoi"><p>AI sẽ viết lại báo cáo ngày {ngayVN(r.ngay)} từ số liệu mới nhất, mất vài phút. Bản đang xem vẫn mở được cho tới khi bản mới xong.</p><div><button type="button" className="ncbc-phu dam" onClick={tao}>Viết lại</button><button type="button" className="ncbc-phu" onClick={() => setHoi(false)}>Đóng</button></div></div>}
         {lam && <div className="ncbc-lam" role="status"><b>Đang viết báo cáo ngày {ddmm(lam.ngay)}</b><ol>{BUOC.map(([k, t], i) => <li key={k} className={i < buoc ? 'xong' : i === buoc ? 'nay' : ''}>{t}</li>)}</ol></div>}
+        {dsBd.length > 0 && <BaoDong ds={dsBd} coBc={(x) => !!x && dsXem.some((b) => b.id === x)} chon={chon} />}
         {loiMoi && <div className="ncbc-loi"><b>Lần viết ngày {ddmm(loiMoi.ngay)} không hoàn thành</b><p>{loiMoi.loi || 'Không rõ nguyên nhân'}</p></div>}
         <div className={'ncbc-kho' + (moDs ? ' mo' : '')}>
           <Lich ds={dsXem} chon={r?.ngay} onChon={chon} homNay={homNay} />
