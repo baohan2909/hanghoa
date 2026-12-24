@@ -6,7 +6,7 @@ import { coDuLieu, LOAI_BD } from './ve.js';
 
 export const KIEU_BC = Object.keys(TEN_KIEU);
 const LOAI_BANG = ['ch', 'ch_xep', 'sp_chinh', 'sp_sale', 'ns'];
-export const COT_BANG = ['ten', 'xep', 'diem', 'dt', 'dt_doi', 'dt_diem', 'doi', 'dt_moc', 'lech', 'lech_pt', 'dt_truoc', 'dt_tb7', 'dt_t11', 'don', 'sl', 'gtd', 'spd', 'gio', 'gio_moc', 'gio_xua', 'gio_lech', 'nv', 'nv_moc', 'dt_gio', 'dt_gio_moc', 'bh_pt', 'sale_pt', 'sale_sl_pt', 'het', 'phien', 'mua', 'ly_do', 'sp14'];
+export const COT_BANG = ['ten', 'xep', 'diem', 'dt', 'dt_doi', 'dt_diem', 'dt_onl', 'doi', 'dt_moc', 'lech', 'lech_pt', 'dt_truoc', 'dt_tb7', 'dt_t11', 'don', 'sl', 'gtd', 'spd', 'gio', 'gio_moc', 'gio_xua', 'gio_lech', 'nv', 'nv_moc', 'dt_gio', 'dt_gio_moc', 'bh_pt', 'sale_pt', 'sale_sl_pt', 'het', 'phien', 'mua', 'ly_do', 'sp14'];
 const COT_DOI = { cua_hang: 'ten', doanh_thu: 'dt', gio_cong: 'gio', nhan_su: 'nv', xep_loai: 'xep', hieu_suat: 'dt_gio', chenh_lech: 'lech', ma: 'ten' };
 
 // ký tự phông Be Vietnam Pro không có (mũi tên, dấu so sánh…) → chữ tương đương; bỏ thẻ HTML, tiêu đề markdown, emoji
@@ -153,7 +153,7 @@ export function chuan(bao_cao, goi) {
   let hinh_chinh = null; const hL = [hO.loai, hO.bd, hO.ma, hT.loai].find((x) => LOAI_BD.includes(x)), hTieu = sach(hO.tieu ?? hO.tieu_de, { toi: 160, dam: false });
   if (hL && coDuLieu(hL, goi, hT)) hinh_chinh = { loai: hL, tieu: hTieu, chu: sach(hO.chu, { toi: 500 }), ts: hT };
   else if (!trong(hO)) {
-    const doan = [[/đội sale/i, 'quay_doi'], [/mỗi giờ công/i, 'dt_gio_ngay'], [/theo giờ|khung giờ/i, 'gio_trong_ngay'], [/do đâu|vì sao|nguyên nhân/i, 'vi_sao_cau'], [/cửa hàng/i, 'lech_ch']].find(([m, l]) => m.test(hTieu) && coDuLieu(l, goi, {}))?.[1];
+    const doan = [[/đội sale|tiktok/i, 'quay_doi'], [/mỗi giờ công/i, 'dt_gio_ngay'], [/theo giờ|khung giờ/i, 'gio_trong_ngay'], [/do đâu|vì sao|nguyên nhân/i, 'vi_sao_cau'], [/cửa hàng/i, 'lech_ch']].find(([m, l]) => m.test(hTieu) && coDuLieu(l, goi, {}))?.[1];
     if (doan) hinh_chinh = { loai: doan, tieu: '', chu: '', ts: {} };
     canh.push(`Hình chủ đạo không vẽ được (${hO.loai || 'thiếu mã'}), ${doan ? 'thay bằng ' + doan : 'tự chọn theo kiểu báo cáo'}`);
   }

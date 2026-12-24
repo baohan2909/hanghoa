@@ -43,7 +43,10 @@ export const kyChu = (tu, den) => (!den ? '' : !tu || tu === den ? `${thuCua(den
 // nguoc = tăng là xấu
 export const CHI_SO = {
   // 3b: dt = cửa hàng; dt_doi = đội sale đứng tại cửa hàng; dt_diem = cửa hàng cộng đội sale (mọi phép tính có giờ công dùng số này)
-  dt_diem: ['Tổng cửa hàng và đội sale', 'tien'], dt_doi: ['Đội sale tại cửa hàng', 'tien'], don_diem: ['Số đơn cửa hàng và đội sale', 'so', 'đơn'], don_doi: ['Đơn của đội sale', 'so', 'đơn'], so_ngay_doi: ['Ngày có đội sale', 'so', 'ngày'],
+  dt_diem: ['Tổng cửa hàng và đội sale', 'tien'], dt_doi: ['Đội sale tại cửa hàng', 'tien'], don_diem: ['Số đơn cửa hàng và đội sale', 'so', 'đơn'], don_doi: ['Đơn của đội sale', 'so', 'đơn'],
+  // TikTok của tài khoản cửa hàng: kênh riêng, không nằm trong dt / dt_diem / dt_gio
+  dt_onl: ['TikTok cửa hàng', 'tien'], don_onl: ['Đơn TikTok cửa hàng', 'so', 'đơn'], dt_onl_moc: ['TikTok cửa hàng, trung bình cùng thứ', 'tien'],
+  so_ngay_doi: ['Ngày có đội sale', 'so', 'ngày'],
   dt_gio_doi: ['Đội sale bán mỗi giờ công', 'nghin'], dt_gio_quay: ['Nhân viên cửa hàng bán mỗi giờ công', 'nghin'], gio_doi: ['Giờ công đội sale', 'so', 'giờ'], gio_quay: ['Giờ công nhân viên cửa hàng', 'so', 'giờ'], nv_doi: ['Người của đội sale', 'so', 'lượt người'], nv_quay: ['Nhân viên cửa hàng', 'so', 'lượt người'],
   gtd_diem: ['Giá trị mỗi đơn, gồm đội sale', 'nghin'], so_ch_doi: ['Cửa hàng có đội sale', 'so', 'cửa hàng'], dt_diem_moc: ['Cửa hàng và đội sale, trung bình cùng thứ', 'tien'], dt_doi_moc: ['Đội sale, trung bình cùng thứ', 'tien'],
   dt: ['Doanh thu cửa hàng', 'tien'], don: ['Số đơn', 'so', 'đơn'], sl: ['Số sản phẩm', 'so', 'sản phẩm'], gtd: ['Giá trị mỗi đơn', 'nghin'],
@@ -118,7 +121,7 @@ export function oSo(goi, o) {
   if (p[0] === 'ch') {                                   // 1 cửa hàng: mốc nằm ngay trong phần tử
     khoa = p.slice(2).join('.');
     const c = lay(goi, 'ch.' + p[1]) || {};
-    const km = { dt: { cung_thu: 'dt_moc', truoc: 'dt_truoc', tb7: 'dt_tb7', t11: 'dt_t11' }[d.moc || 'cung_thu'], gio: 'gio_moc', dt_gio: 'dt_gio_moc', don: 'don_moc', gtd: 'gtd_moc', nv: 'nv_moc' }[khoa];
+    const km = { dt: { cung_thu: 'dt_moc', truoc: 'dt_truoc', tb7: 'dt_tb7', t11: 'dt_t11' }[d.moc || 'cung_thu'], dt_doi: 'dt_doi_moc', dt_diem: 'dt_diem_moc', dt_onl: 'dt_onl_moc', gio: 'gio_moc', dt_gio: 'dt_gio_moc', don: 'don_moc', gtd: 'gtd_moc', nv: 'nv_moc' }[khoa];
     if (km && coSo(c[km])) { mocV = c[km]; mocTen = tenMoc(goiDh(goi), khoa === 'dt' ? d.moc || 'cung_thu' : 'cung_thu', true); }
     const f = dinhDang(khoa, v);
     return { ten: d.ten || `${f.ten}, ${tenGon(c.ten || p[1])}`, so: f.so, dv: f.dv, chu: f.chu, v: Number(v), khoa, moc: mocV != null ? { ten: mocTen, v: mocV, pt: ptLech(v, mocV), nguoc: f.nguoc, trung: TRUNG.test(khoa), chu: dinhDang(khoa, mocV).chu } : null };
@@ -136,7 +139,7 @@ export function oSo(goi, o) {
 }
 
 // 4–5 số trang đầu theo kiểu báo cáo: lấy số AI chọn (khối 'so' đầu tiên) rồi bù cho đủ từ bộ mặc định
-const SO_MAC_DINH = ['tb.dt', 'tb.dt_diem', 'tb.dt_gio', 'tb.gio', 'tb.don', 'tb.gtd', 'tb.sale.dt'];
+const SO_MAC_DINH = ['tb.dt', 'tb.dt_diem', 'tb.dt_onl', 'tb.dt_gio', 'tb.gio', 'tb.don', 'tb.gtd', 'tb.sale.dt'];
 export function soTrangDau(goi, bc, toi = 5) {
   const ds = [], co = new Set();
   const them = (o) => { const x = oSo(goi, o); const k = (typeof o === 'string' ? o : o.d).replace(/^dh\./, '').replace(/^tong\./, 'tb.'); if (x && !co.has(k) && ds.length < toi) { co.add(k); ds.push(x); } };

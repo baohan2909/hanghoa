@@ -71,7 +71,7 @@ const LOP_XEP = { tot: 'tang', bao_dong: 'giam', thuong: 'xam' };
 /* ---------- bảng ---------- */
 const COT = {
   xep: ['Xếp loại', 't', (c) => <span className={'ncbc-xep ' + LOP_XEP[c.xep]}>{TEN_XEP[c.xep] || '—'}</span>], diem: ['Điểm', 'g', (c) => so(c.diem)], doi: ['Đội sale', 't', (c) => c.doi || '—'],
-  dt: ['Doanh thu, triệu', 'p', (c) => soCd(n0(c.dt) / 1e6)], dt_doi: ['Đội sale, triệu', 'p', (c) => (n0(c.dt_doi) > 0 ? soCd(c.dt_doi / 1e6) : '—')], dt_diem: ['Cửa hàng và đội sale, triệu', 'p', (c) => soCd((c.dt_diem ?? n0(c.dt) + n0(c.dt_doi)) / 1e6)],
+  dt: ['Doanh thu, triệu', 'p', (c) => soCd(n0(c.dt) / 1e6)], dt_doi: ['Đội sale, triệu', 'p', (c) => (n0(c.dt_doi) > 0 ? soCd(c.dt_doi / 1e6) : '—')], dt_onl: ['TikTok cửa hàng, triệu', 'p', (c) => (n0(c.dt_onl) > 0 ? soCd(c.dt_onl / 1e6) : '—')], dt_diem: ['Cửa hàng và đội sale, triệu', 'p', (c) => soCd((c.dt_diem ?? n0(c.dt) + n0(c.dt_doi)) / 1e6)],
   dt_moc: ['Trung bình cùng thứ, triệu', 'p', (c) => soCd(n0(c.dt_moc) / 1e6)], dt_truoc: ['Kỳ trước, triệu', 'p', (c) => soCd(n0(c.dt_truoc) / 1e6)], dt_tb7: ['Trung bình 7 ngày, triệu', 'p', (c) => soCd(n0(c.dt_tb7) / 1e6)], dt_t11: ['Trung bình tháng 11, triệu', 'p', (c) => soCd(n0(c.dt_t11) / 1e6)],
   lech: ['Chênh lệch, triệu', 'p', (c) => <em className={mauLech(c.dt - c.dt_moc)}>{dauSo(n0(c.dt) - n0(c.dt_moc), (v) => soCd(v / 1e6))}</em>], lech_pt: ['So với trung bình', 'g', (c) => { const v = ptLech(c.dt, c.dt_moc); return <em className={mauLech(v)}>{chuPt(v)}</em>; }],
   don: ['Đơn', 'g', (c) => so(c.don)], sl: ['Sản phẩm', 'g', (c) => so(c.sl)], gtd: ['Nghìn mỗi đơn', 'p', (c) => so(n0(c.gtd) / 1e3)], spd: ['Sản phẩm mỗi đơn', 'g', (c) => soCd(c.spd, 2)],
@@ -116,7 +116,7 @@ const HinhCo = ({ k, goi, mo, cao }) => <figure className="ncbc-fig"><figcaption
 
 function HoSo({ k, goi, mo }) {
   const c = timCh(goi, k.ma), p = ptLech(c.dt, c.dt_moc), pg = coSo(c.dt_gio_moc) ? ptLech(c.dt_gio, c.dt_gio_moc) : null;
-  const dong = [['Doanh thu cửa hàng', tien(c.dt), p == null ? '' : chuPt(p), mauLech(p)], n0(c.dt_doi) > 0 && ['Đội sale tại cửa hàng', tien(c.dt_doi)], ['Giờ công', soCd(c.gio) + ' giờ', coSo(c.gio_lech) && Math.abs(c.gio_lech) >= 1 ? dauSo(c.gio_lech, (v) => so(v)) + ' giờ' : '', mauLech(c.gio_lech, true)], ['Mỗi giờ công', tien(c.dt_gio), pg == null ? '' : chuPt(pg), mauLech(pg)]].filter(Boolean);
+  const dong = [['Doanh thu cửa hàng', tien(c.dt), p == null ? '' : chuPt(p), mauLech(p)], n0(c.dt_doi) > 0 && ['Đội sale tại cửa hàng', tien(c.dt_doi)], n0(c.dt_onl) >= 1e6 && ['TikTok cửa hàng, tính riêng', tien(c.dt_onl)], ['Giờ công', soCd(c.gio) + ' giờ', coSo(c.gio_lech) && Math.abs(c.gio_lech) >= 1 ? dauSo(c.gio_lech, (v) => so(v)) + ' giờ' : '', mauLech(c.gio_lech, true)], ['Mỗi giờ công', tien(c.dt_gio), pg == null ? '' : chuPt(pg), mauLech(pg)]].filter(Boolean);
   const hk = useMemo(() => ({ loai: 'ns_ch', ts: { ma_ch: k.ma } }), [k.ma]);
   return (
     <div className="ncbc-hang ncbc-hoso">
@@ -194,7 +194,7 @@ function ToBaoCao({ r, mo }) {
       {viec.length > 0 && <section><h2>Việc đề xuất</h2><ol className="ncbc-viec">{viec.map((v, i) => <li key={i}><b className="stt">{i + 1}</b><div><p className="ten"><Chu t={v.viec} goi={goi} mo={mo} /></p>{v.vi_sao ? <p className="ncbc-ghi"><Chu t={v.vi_sao} goi={goi} mo={mo} /></p> : null}</div>
         <dl>{[['Phụ trách', v.ai], ['Hạn', v.han ? ngayVN(v.han) : ''], ['Nơi thực hiện', v.ma_ch && <button type="button" className="ncbc-ten" onClick={() => mo(v.ma_ch)}>{tenGon(timCh(goi, v.ma_ch)?.ten)}</button>], ['Đo bằng', dichViec(v, goi)], ['Kết quả', v.ket_qua && <span className={'ncbc-kq ' + v.ket_qua}><i aria-hidden="true" />{TEN_KQ[v.ket_qua] || v.ket_qua}{v.ghi_chu ? `, ${v.ghi_chu}` : ''}</span>]].filter((x) => x[1]).map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl></li>)}</ol></section>}
       <footer><h3>Giới hạn số liệu</h3><div>{gh.length > 0 && <ul>{gh.map((x, i) => <li key={i}><Chu t={x} goi={goi} mo={mo} /></li>)}</ul>}
-        <p>{tenNguon(r.nguon)}{r.mo_hinh && r.nguon === 'ai' ? ` (mô hình ${r.mo_hinh})` : ''}{r.xong_luc ? `, hoàn thành lúc ${gioVN(r.xong_luc)}` : ''}. Doanh thu là thành tiền của mũ bảo hiểm và nón vải do cửa hàng bán, không tính túi và phụ kiện.{n0(dh.tb?.dt_doi) > 0 ? ' Doanh thu mỗi giờ công tính cả phần bán và giờ công của đội sale đứng tại cửa hàng.' : ''}</p></div></footer>
+        <p>{tenNguon(r.nguon)}{r.mo_hinh && r.nguon === 'ai' ? ` (mô hình ${r.mo_hinh})` : ''}{r.xong_luc ? `, hoàn thành lúc ${gioVN(r.xong_luc)}` : ''}. Doanh thu là thành tiền của mũ bảo hiểm và nón vải do cửa hàng bán, không tính túi và phụ kiện.{n0(dh.tb?.dt_doi) > 0 ? ' Doanh thu mỗi giờ công tính cả phần bán và giờ công của đội sale đứng tại cửa hàng.' : ''}{n0(dh.tb?.dt_onl) > 0 ? ' TikTok cửa hàng là khoản riêng, không nằm trong doanh thu cửa hàng và chưa tính vào doanh thu mỗi giờ công.' : ''}</p></div></footer>
     </article>);
 }
 
