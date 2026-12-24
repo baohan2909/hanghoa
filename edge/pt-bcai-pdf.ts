@@ -1,0 +1,107 @@
+// NS FLOW — Edge Function: pt-bcai-pdf (NEW - 3.243.0, SQL 407)
+// Dựng bản PDF A4 của BÁO CÁO AI (Phân tích khu vực) từ pt_bcai.goi + pt_bcai.bao_cao, lưu kho riêng tư `pt-bao-cao-ai`.
+//   · Máy chủ gọi:  POST {id} + đầu x-bcai-khoa (khóa nội bộ, kiểm bằng _fn_bcai_khoa_dung) → dựng, lưu, ghi pt_bcai.pdf_duong / pdf_byte → {ok, duong, byte, ms}
+//   · App gọi:      POST {token, id} → kiểm quyền xem + khu vực bằng _fn_bcai_pdf_quyen; đã có bản thì trả link ký 10 phút, chưa có thì dựng ngay → {ok, url, ten}
+// Tắt kiểm JWT ở cổng (tự xác thực như trên). KHÔNG phụ thuộc GitHub: lõi dựng tài liệu (src/lib/bcai/*) được đóng gói nằm ngay trong hàm.
+//
+// ĐÓNG GÓI: node edge/dong-goi-bcai.mjs <thư mục ra> → index.ts + 5 tệp lõi đã rút gọn, triển khai với verify_jwt = false.
+// deno-lint-ignore-file no-explicit-any
+import PdfPrinter from "npm:pdfmake@0.2.23";
+import PDFDocument from "npm:@foliojs-fork/pdfkit@0.15.3";
+import { Buffer } from "node:buffer";
+// @ts-ignore: lõi JS thuần chép từ src/lib/bcai khi đóng gói
+import * as loi from "./pdf.js";
+const { lapTaiLieu, PHONG_TEP, tenTepBcai } = loi as any;
+const BAN = '__BAN__';
+
+const SB_URL = Deno.env.get("SUPABASE_URL") || "";
+const SB_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+const KHO_TEP = "pt-bao-cao-ai";
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const tra = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...cors, "Content-Type": "application/json" } });
+const AUTH = { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` };
+async function rpc(fn: string, body: unknown): Promise<any> {
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, { method: "POST", headers: { ...AUTH, "Content-Type": "application/json", "Content-Profile": "chiahang", "Accept-Profile": "chiahang" }, body: JSON.stringify(body) });
+  const t = await r.text(); let j: any = null; try { j = t ? JSON.parse(t) : null; } catch { /* */ }
+  if (r.status >= 300) throw new Error(j?.message || t.slice(0, 300));
+  return j;
+}
+
+// pdfmake mở lại tệp phông ở MỖI đoạn chữ trong hình SVG khi phông là dữ liệu nhị phân (rất tốn CPU) → đăng ký một lần cho mỗi tài liệu
+const goc = (PDFDocument as any).prototype.font, daDk = new WeakMap<object, Map<unknown, string>>();
+(PDFDocument as any).prototype.font = function (src: any, fam: any, size: any) {
+  if (src && typeof src !== "string") {
+    let m = daDk.get(this); if (!m) daDk.set(this, m = new Map());
+    let t = m.get(src); if (!t) { t = "BVP" + m.size; m.set(src, t); this.registerFont(t, src); }
+    return goc.call(this, t, typeof fam === "number" ? fam : size);
+  }
+  return goc.call(this, src, fam, size);
+};
+let phong: Promise<Record<string, Buffer>> | null = null;
+const NGUON = ["https://dphh.nonson.vn/fonts/", "https://raw.githubusercontent.com/google/fonts/main/ofl/bevietnampro/"];
+function napPhong() {
+  if (!phong) {
+    phong = Promise.all(Object.entries(PHONG_TEP as Record<string, string>).map(async ([k, f]) => {
+      for (const g of NGUON) {
+        try {
+          const r = await fetch(g + f, { signal: AbortSignal.timeout(12000) }); const b = new Uint8Array(await r.arrayBuffer());
+          if (r.ok && b.length > 20000 && b[0] === 0 && b[1] === 1) return [k, Buffer.from(b)] as const;   // đúng tệp TrueType
+        } catch { /* thử nguồn sau */ }
+      }
+      throw new Error("Không tải được phông " + f);
+    })).then((x) => Object.fromEntries(x) as Record<string, Buffer>);
+    phong.catch(() => { phong = null; });
+  }
+  return phong;
+}
+
+async function dung(id: number) {
+  const t0 = performance.now();
+  const [d, F] = await Promise.all([rpc("_fn_bcai_pdf_lay", { p_id: id }), napPhong()]);
+  if (!d?.bao_cao) throw new Error("Báo cáo chưa có nội dung");
+  const t1 = performance.now();
+  const may = () => new (PdfPrinter as any)({ "Be Vietnam Pro": F });
+  const doc = lapTaiLieu({ goi: d.goi, bao_cao: d.bao_cao, thong_tin: { nguon: d.nguon, mo_hinh: d.mo_hinh, xong_luc: d.xong_luc, ten_kv: d.ten_kv } }, (x: unknown) => may().createPdfKitDocument(x, { bufferPages: true }));
+  const pdf = may().createPdfKitDocument(doc, { bufferPages: true });
+  const trang = pdf.bufferedPageRange?.().count ?? null;
+  const manh: Uint8Array[] = [];
+  await new Promise<void>((ok, loi) => { pdf.on("data", (c: Uint8Array) => manh.push(c)); pdf.on("end", () => ok()); pdf.on("error", loi); pdf.end(); });
+  const tep = Buffer.concat(manh as any);
+  const t2 = performance.now();
+  const duong = `${d.kv}/${String(d.ngay).slice(0, 7)}/${d.ngay}-${d.kieu}-${d.id}.pdf`;
+  const r = await fetch(`${SB_URL}/storage/v1/object/${KHO_TEP}/${duong}`, { method: "POST", headers: { ...AUTH, "Content-Type": "application/pdf", "x-upsert": "true" }, body: tep as unknown as BodyInit });
+  if (!r.ok) throw new Error("Không lưu được tệp PDF: " + (await r.text()).slice(0, 200));
+  await rpc("_fn_bcai_pdf_xong", { p_id: id, p_duong: duong, p_byte: tep.length });
+  return { duong, byte: tep.length, trang, ms: { lay: Math.round(t1 - t0), dung: Math.round(t2 - t1), luu: Math.round(performance.now() - t2) } };
+}
+async function linkKy(duong: string, ten: string) {
+  const r = await fetch(`${SB_URL}/storage/v1/object/sign/${KHO_TEP}/${duong}`, { method: "POST", headers: { ...AUTH, "Content-Type": "application/json" }, body: JSON.stringify({ expiresIn: 600 }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.signedURL) throw new Error("Không tạo được đường tải");
+  return `${SB_URL}/storage/v1${j.signedURL}&download=${encodeURIComponent(ten)}`;
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return tra({ ok: false }, 405);
+  let b: any = {}; try { b = await req.json(); } catch { /* */ }
+  const id = Number(b.id);
+  if (!id) return tra({ ok: false, loi: "Thiếu mã báo cáo" }, 400);
+  try {
+    const khoa = req.headers.get("x-bcai-khoa") || "";
+    if (khoa) {
+      if ((await rpc("_fn_bcai_khoa_dung", { p_khoa: khoa }).catch(() => false)) !== true) return tra({ ok: false }, 401);
+      const x = await dung(id);
+      return tra({ ok: true, id, ban: BAN, ...x });
+    }
+    if (!/^[0-9a-f-]{36}$/i.test(String(b.token || ""))) return tra({ ok: false, loi: "Phiên đăng nhập không hợp lệ" }, 401);
+    let q: any;
+    try { q = await rpc("_fn_bcai_pdf_quyen", { p_token: b.token, p_id: id }); } catch (e) { return tra({ ok: false, loi: String((e as Error).message).slice(0, 200) }, 403); }
+    const duong = q.pdf_duong || (await dung(id)).duong;
+    const ten = tenTepBcai(q);
+    return tra({ ok: true, url: await linkKy(duong, ten), ten });
+  } catch (e) {
+    console.error("pt-bcai-pdf", id, String((e as Error)?.message || e).slice(0, 300));
+    return tra({ ok: false, loi: String((e as Error)?.message || e).slice(0, 300) }, 500);
+  }
+});

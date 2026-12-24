@@ -1,0 +1,179 @@
+// NEW - 3.243.0: BÁO CÁO AI — phần lõi 1/4: lấy số theo đường dẫn trong gói, định dạng số tiếng Việt, nhãn chỉ số.
+// JS thuần (không React, không DOM, không npm): dùng chung cho trang đọc (trình duyệt) và máy dựng PDF (Edge Function / Deno).
+
+export const n0 = (v) => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
+export const coSo = (v) => v != null && v !== '' && typeof v !== 'boolean' && Number.isFinite(Number(v));
+
+/* ---------- số kiểu Việt Nam (không dùng toLocaleString để kết quả giống nhau ở mọi nơi) ---------- */
+export function so(v, le = 0) {
+  if (!coSo(v)) return '—';
+  const x = Number(v), [n, t] = Math.abs(x).toFixed(le).split('.');
+  const am = x < 0 && Number(Math.abs(x).toFixed(le)) !== 0;
+  return (am ? '−' : '') + n.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (t && Number(t) !== 0 ? ',' + t.replace(/0+$/, '') : '');
+}
+export const soCd = (v, le = 1) => { if (!coSo(v)) return '—'; const s = so(v, le); return s.includes(',') ? s + '0'.repeat(Math.max(0, le - s.split(',')[1].length)) : s + (le ? ',' + '0'.repeat(le) : ''); };   // cố định số lẻ (cột bảng)
+// tiền: { so, dv } để vẽ số lớn + đơn vị nhỏ; tien() trả một chuỗi
+export function tienTach(d) {
+  if (!coSo(d)) return { so: '—', dv: '' };
+  const a = Math.abs(Number(d));
+  if (a >= 1e9) return { so: so(d / 1e9, 2), dv: 'tỷ đồng' };
+  if (a >= 1e6) return { so: so(d / 1e6, a >= 1e9 ? 0 : 1), dv: 'triệu đồng' };
+  if (a >= 1e3) return { so: so(d / 1e3, 0), dv: 'nghìn đồng' };
+  return { so: so(d, 0), dv: 'đồng' };
+}
+const DV_NGAN = { 'tỷ đồng': 'tỷ', 'triệu đồng': 'triệu', 'nghìn đồng': 'nghìn', 'đồng': 'đồng' };
+export const tien = (d) => { const t = tienTach(d); return t.so + (t.dv ? ' ' + DV_NGAN[t.dv] : ''); };
+export const trieu = (d, le = 1) => so(n0(d) / 1e6, le);
+export const dauSo = (v, f = (x) => so(x)) => (!coSo(v) ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + f(Math.abs(v)));
+export const ptLech = (a, b) => (coSo(a) && Number(b) > 0 ? (Number(a) / Number(b) - 1) * 100 : null);
+export const chuPt = (v) => (!coSo(v) ? '—' : Math.abs(v) < 0.5 ? '±0%' : (v > 0 ? '+' : '−') + so(Math.abs(v), Math.abs(v) < 10 ? 1 : 0) + '%');
+
+/* ---------- ngày ---------- */
+export const ddmm = (iso) => (iso ? String(iso).slice(8, 10) + '/' + String(iso).slice(5, 7) : '');
+export const ngayVN = (iso) => (iso ? String(iso).slice(0, 10).split('-').reverse().join('/') : '');
+const THU = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+export const thuSo = (iso) => new Date(String(iso).slice(0, 10) + 'T12:00:00Z').getUTCDay();
+export const thuCua = (iso) => THU[thuSo(iso)] || '';
+export const thuNgan = (iso) => ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][thuSo(iso)] || '';
+export const kyChu = (tu, den) => (!den ? '' : !tu || tu === den ? `${thuCua(den)}, ${ngayVN(den)}` : `${ddmm(tu)} – ${ngayVN(den)}`);
+
+/* ---------- nhãn + kiểu số của từng chỉ số ---------- */
+// k: tien (tỷ / triệu) · nghin (nghìn đồng) · so (nguyên) · le (1 số lẻ) · gio · pt
+// nguoc = tăng là xấu
+export const CHI_SO = {
+  // 3b: dt = quầy cửa hàng; dt_doi = đội sale đứng tại cửa hàng; dt_diem = cả điểm bán (mọi phép tính có giờ công dùng số này)
+  dt_diem: ['Doanh thu điểm bán', 'tien'], dt_doi: ['Đội sale tại cửa hàng', 'tien'], don_diem: ['Số đơn điểm bán', 'so', 'đơn'], don_doi: ['Đơn của đội sale', 'so', 'đơn'], so_ngay_doi: ['Ngày có đội sale', 'so', 'ngày'],
+  dt_gio_doi: ['Đội sale, doanh thu mỗi giờ công', 'nghin'], dt_gio_quay: ['Quầy, doanh thu mỗi giờ công', 'nghin'], gio_doi: ['Giờ công đội sale', 'so', 'giờ'], gio_quay: ['Giờ công tại quầy', 'so', 'giờ'], nv_doi: ['Người của đội sale', 'so', 'lượt người'], nv_quay: ['Người tại quầy', 'so', 'lượt người'],
+  gtd_diem: ['Giá trị mỗi đơn, cả điểm bán', 'nghin'], so_ch_doi: ['Cửa hàng có đội sale', 'so', 'cửa hàng'], dt_diem_moc: ['Điểm bán, mốc', 'tien'], dt_doi_moc: ['Đội sale, mốc', 'tien'],
+  dt: ['Doanh thu', 'tien'], don: ['Số đơn', 'so', 'đơn'], sl: ['Số sản phẩm', 'so', 'sản phẩm'], gtd: ['Giá trị mỗi đơn', 'nghin'],
+  spd: ['Sản phẩm mỗi đơn', 'le2', 'sản phẩm'], gia: ['Giá bán bình quân', 'nghin'], gio: ['Giờ công', 'so', 'giờ'], gio_duyet: ['Giờ công đã duyệt', 'so', 'giờ'],
+  gio_cho: ['Giờ công chờ duyệt', 'so', 'giờ'], gio_chua: ['Giờ chưa giải trình', 'so', 'giờ'], nv: ['Nhân sự có mặt', 'so', 'lượt người'], dt_gio: ['Doanh thu mỗi giờ công', 'nghin'],
+  don_gio: ['Đơn mỗi giờ công', 'le2', 'đơn'], so_ch: ['Cửa hàng', 'so', 'cửa hàng'], so_ch_ban: ['Cửa hàng có bán', 'so', 'cửa hàng'], dt_pk: ['Doanh thu phụ kiện', 'tien'],
+  'bh.dt': ['Doanh thu mũ bảo hiểm', 'tien'], 'bh.sl': ['Mũ bảo hiểm bán ra', 'so', 'chiếc'], 'nv_.dt': ['Doanh thu nón vải', 'tien'], 'nv_.sl': ['Nón vải bán ra', 'so', 'chiếc'],
+  'chinh.dt': ['Doanh thu hàng chính', 'tien'], 'chinh.sl': ['Hàng chính bán ra', 'so', 'chiếc'], 'sale.dt': ['Doanh thu hàng sale', 'tien'], 'sale.sl': ['Hàng sale bán ra', 'so', 'chiếc'],
+  bh_dt: ['Doanh thu mũ bảo hiểm', 'tien'], nv_dt: ['Doanh thu nón vải', 'tien'], chinh_dt: ['Doanh thu hàng chính', 'tien'], sale_dt: ['Doanh thu hàng sale', 'tien'],
+  chinh_sl: ['Hàng chính bán ra', 'so', 'chiếc'], sale_sl: ['Hàng sale bán ra', 'so', 'chiếc'],
+  'khach.ty_le': ['Tỷ lệ khách mua hàng', 'pt'], 'khach.phien': ['Lượt khách ghi nhận', 'so', 'lượt'], 'khach.khong_mua': ['Khách không mua', 'so', 'lượt'],
+  lech_gio: ['Giờ công chênh lệch', 'so', 'giờ', 1], gio_xua: ['Giờ công trước đây', 'so', 'giờ'], gio_lech: ['Giờ công chênh lệch', 'so', 'giờ', 1],
+  lech_pt: ['Mức chênh lệch', 'pt'], lech: ['Chênh lệch doanh thu', 'tien'], diem: ['Điểm hoạt động', 'so', 'điểm'], sale_pt: ['Tỷ trọng doanh thu sale', 'pt'], sale_sl_pt: ['Tỷ trọng sản phẩm sale', 'pt'], bh_pt: ['Tỷ trọng mũ bảo hiểm', 'pt'],
+  het: ['Mã bán chạy đang hết', 'so', 'mã', 1], phien: ['Lượt khách ghi nhận', 'so', 'lượt'], mua: ['Khách mua', 'so', 'lượt'],
+  dt_moc: ['Doanh thu mốc', 'tien'], dt_truoc: ['Doanh thu kỳ trước', 'tien'], dt_tb7: ['Doanh thu TB 7 ngày', 'tien'], dt_t11: ['Doanh thu TB tháng 11', 'tien'], gio_moc: ['Giờ công mốc', 'so', 'giờ'],
+  dt_gio_moc: ['Doanh thu mỗi giờ công, mốc', 'nghin'], don_moc: ['Số đơn mốc', 'so', 'đơn'], gtd_moc: ['Giá trị mỗi đơn, mốc', 'nghin'], nv_moc: ['Nhân sự mốc', 'so', 'lượt người'],
+};
+export const TEN_MOC = { cung_thu: 'TB 4 tuần cùng thứ', truoc: 'kỳ liền trước', tb7: 'TB 7 ngày trước', t11: 'TB tháng 11', tu_sale: 'TB từ 08/12' };
+
+// định dạng 1 giá trị theo khoá chỉ số → { so, dv, chu }
+export function dinhDang(khoa, v) {
+  const c = CHI_SO[khoa] || CHI_SO[String(khoa).split('.').pop()] || ['', 'so', ''];
+  let s, dv = c[2] || '';
+  switch (c[1]) {
+    case 'tien': { const t = tienTach(v); s = t.so; dv = t.dv; break; }
+    case 'nghin': s = coSo(v) ? so(v / 1e3, 0) : '—'; dv = 'nghìn đồng'; break;
+    case 'le2': s = so(v, 2); break;
+    case 'pt': s = so(v, 1); dv = '%'; break;
+    default: s = so(v, 0);
+  }
+  if (!coSo(v)) dv = '';
+  const nhoDv = DV_NGAN[dv] || dv;
+  return { so: s, dv, chu: s + (dv === '%' ? '%' : nhoDv ? ' ' + nhoDv : ''), ten: c[0], nguoc: !!c[3] };
+}
+
+/* ---------- lấy số theo đường dẫn: 'tb.dt', 'dh.moc.t11.dt', 'ch.CH05049.dt_gio', 'hg.…' ---------- */
+export const goiDh = (goi) => goi?.dh || (goi?.tong ? goi : null) || {};
+export function lay(goi, duong) {
+  if (!duong) return undefined;
+  const p = String(duong).replace(/^goi\./, '').split('.').filter(Boolean);
+  let o = goi;
+  if (p[0] === 'dh') { o = goiDh(goi); p.shift(); } else if (!['hg', 'ns', 'tra_cuu'].includes(p[0])) o = goiDh(goi);
+  for (const k of p) {
+    if (o == null) return undefined;
+    if (Array.isArray(o)) o = /^-?\d+$/.test(k) ? o.at(Number(k)) : o.find((x) => x && (x.ma === k || x.k === k || x.ngay === k || String(x.h) === k));
+    else o = o[k];
+  }
+  return o;
+}
+// giờ công, số người tăng giảm không tự nó là tốt hay xấu → không tô xanh đỏ
+const TRUNG = /^(gio|nv)(_doi|_quay|_duyet|_moc)?$/;
+// khoá chỉ số trong mốc ứng với đường dẫn của kỳ ('tb.bh.dt' → 'bh_dt')
+const SANG_MOC = { 'bh.dt': 'bh_dt', 'nv_.dt': 'nv_dt', 'chinh.dt': 'chinh_dt', 'sale.dt': 'sale_dt', 'chinh.sl': 'chinh_sl', 'sale.sl': 'sale_sl' };
+// Đọc 1 ô số cho thẻ số: { ten, so, dv, v, moc:{ten, v, pt, nguoc}, them? } — null nếu gói không có số đó
+export function oSo(goi, o) {
+  const d = typeof o === 'string' ? { d: o } : o || {};
+  let duong = String(d.d || '').replace(/^dh\./, '');
+  const dh = goiDh(goi);
+  let v = lay(goi, duong);
+  if (v && typeof v === 'object') return null;
+  if (!coSo(v)) return null;
+  const p = duong.split('.');
+  let khoa, mocV = null, mocTen = '';
+  if (p[0] === 'ch') {                                   // 1 cửa hàng: mốc nằm ngay trong phần tử
+    khoa = p.slice(2).join('.');
+    const c = lay(goi, 'ch.' + p[1]) || {};
+    const km = { dt: { cung_thu: 'dt_moc', truoc: 'dt_truoc', tb7: 'dt_tb7', t11: 'dt_t11' }[d.moc || 'cung_thu'], gio: 'gio_moc', dt_gio: 'dt_gio_moc', don: 'don_moc', gtd: 'gtd_moc', nv: 'nv_moc' }[khoa];
+    if (km && coSo(c[km])) { mocV = c[km]; mocTen = khoa === 'dt' ? TEN_MOC[d.moc || 'cung_thu'] : TEN_MOC.cung_thu; }
+    const f = dinhDang(khoa, v);
+    return { ten: d.ten || `${f.ten}, ${tenGon(c.ten || p[1])}`, so: f.so, dv: f.dv, chu: f.chu, v: Number(v), khoa, moc: mocV != null ? { ten: mocTen, v: mocV, pt: ptLech(v, mocV), nguoc: f.nguoc, trung: TRUNG.test(khoa), chu: dinhDang(khoa, mocV).chu } : null };
+  }
+  khoa = ['tb', 'tong', 'moc', 'gio_cung_dt', 'vi_sao'].includes(p[0]) ? p.slice(p[0] === 'moc' ? 2 : 1).join('.') : p[p.length - 1];
+  const nhieuNgay = n0(dh.n) > 1;
+  const f = dinhDang(khoa, v);
+  if (p[0] === 'tb' || (p[0] === 'tong' && !nhieuNgay)) {
+    const m = d.moc === null || d.moc === '' ? null : dh.moc?.[d.moc || 'cung_thu'];
+    const km = SANG_MOC[khoa] || khoa;
+    if (m && coSo(m[km])) { mocV = m[km]; mocTen = m.ten || TEN_MOC[d.moc || 'cung_thu']; }
+  }
+  const ten = d.ten || (f.ten + (p[0] === 'tb' && nhieuNgay ? ' mỗi ngày' : ''));
+  return { ten, so: f.so, dv: f.dv, chu: f.chu, v: Number(v), khoa, moc: mocV != null ? { ten: thuong(mocTen), v: mocV, pt: ptLech(v, mocV), nguoc: f.nguoc, trung: TRUNG.test(khoa), chu: dinhDang(khoa, mocV).chu } : null };
+}
+const thuong = (s) => String(s || '').replace(/^(Hôm|Kỳ|Cùng)/, (x) => x.toLowerCase());
+
+// 4–5 số trang đầu theo kiểu báo cáo: lấy số AI chọn (khối 'so' đầu tiên) rồi bù cho đủ từ bộ mặc định
+const SO_MAC_DINH = ['tb.dt', 'tb.dt_diem', 'tb.dt_gio', 'tb.gio', 'tb.don', 'tb.gtd', 'tb.sale.dt'];
+export function soTrangDau(goi, bc, toi = 5) {
+  const ds = [], co = new Set();
+  const them = (o) => { const x = oSo(goi, o); const k = (typeof o === 'string' ? o : o.d).replace(/^dh\./, '').replace(/^tong\./, 'tb.'); if (x && !co.has(k) && ds.length < toi) { co.add(k); ds.push(x); } };
+  const khoi = (bc?.phan || []).flatMap((p) => p.khoi || []).find((k) => k.k === 'so');
+  if (Array.isArray(bc?.so_dau)) bc.so_dau.forEach(them);
+  if (ds.length >= 3) return ds;                        // AI đã chọn đủ số cho trang đầu
+  them('tb.dt');
+  khoi?.ds?.forEach(them);
+  SO_MAC_DINH.forEach(them);
+  return ds;
+}
+
+/* ---------- cửa hàng ---------- */
+// tên gọn trong hình / bảng hẹp: bỏ tiền tố 'HCM ' và phần mã đứng trước dấu gạch của điểm bán
+export function tenGon(ten) {
+  let s = String(ten || '').trim();
+  s = s.replace(/^DB\s+(Hồ Chí Minh|Hà Nội)\s+\d+\s*-\s*/i, 'DB ');
+  s = s.replace(/^HCM\s+/, '');
+  return s;
+}
+export const timCh = (goi, ma) => (goiDh(goi).ch || []).find((c) => c.ma === ma) || null;
+export const TEN_XEP = { tot: 'Phát triển tốt', thuong: 'Bình thường', bao_dong: 'Báo động' };
+// tách một câu thành các đoạn, đoạn nào là tên cửa hàng thì gắn mã (để trang đọc bấm được)
+export function tachCuaHang(chu, goi) {
+  const s = String(chu ?? '');
+  const ds = (goiDh(goi).ch || []).flatMap((c) => [[String(c.ten || ''), c.ma], [tenGon(c.ten), c.ma]]).filter(([t]) => t.length >= 6).sort((a, b) => b[0].length - a[0].length);
+  if (!ds.length) return [{ t: s }];
+  const ra = []; let i = 0, dau = 0;
+  while (i < s.length) {
+    const truoc = i === 0 || /[^\p{L}\p{N}]/u.test(s[i - 1]);
+    const m = truoc && ds.find(([t]) => s.startsWith(t, i) && !/[\p{L}\p{N}]/u.test(s[i + t.length] || ' '));
+    if (m) { if (i > dau) ra.push({ t: s.slice(dau, i) }); ra.push({ t: m[0], ma: m[1] }); i += m[0].length; dau = i; } else i++;
+  }
+  if (dau < s.length) ra.push({ t: s.slice(dau) });
+  return ra;
+}
+// **đậm** → [{ t, b }]
+export function tachDam(chu) {
+  return String(chu ?? '').split(/(\*\*[^*]+\*\*)/g).filter(Boolean).map((x) => (/^\*\*[^*]+\*\*$/.test(x) ? { t: x.slice(2, -2), b: true } : { t: x.replace(/\*\*/g, '') }));
+}
+
+/* ---------- tên gọi chung của báo cáo ---------- */
+export const TEN_KIEU = { diem_tin: 'Điểm tin trong ngày', chuyen_de: 'Báo cáo chuyên đề', canh_bao: 'Báo cáo cảnh báo', co_hoi: 'Báo cáo cơ hội', doi_chieu: 'Báo cáo đối chiếu', tuan: 'Báo cáo tuần' };
+export const TEN_NGUON = { ai: 'AI của hệ thống viết từ số liệu đã chốt', luat: 'Hệ thống tự lập theo quy tắc, không có AI tham gia', phien: 'Soạn trong phiên làm việc, số liệu lấy từ hệ thống' };
+export const tenNguon = (n) => TEN_NGUON[n] || (/luat|tu_dong/i.test(n || '') ? TEN_NGUON.luat : /phien|tay|soan/i.test(n || '') ? TEN_NGUON.phien : TEN_NGUON.ai);
+export const TEN_LOAI = { can_cu: 'Có căn cứ', gia_thuyet: 'Giả thuyết' };
+export const TEN_TIN = { cao: 'mức tin cậy cao', vua: 'mức tin cậy vừa', thap: 'mức tin cậy thấp' };
+export const TEN_KQ = { dat: 'Đạt', chua: 'Chưa đạt', khong_do: 'Không đo được' };
