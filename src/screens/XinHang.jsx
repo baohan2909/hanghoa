@@ -297,12 +297,13 @@ export default function XinHang() {
     setSaleCH(null);
     if (!maCH) return undefined;
     let huy = false;
-    sb.rpc('fn_sale_ch_cua_ch', { p_ma_ch: maCH }).then(({ data }) => { if (!huy) {
+    // NEW - 3.242.x (SQL 395): gọi bản có kiểm phiên (p_token) — bản cũ chỉ p_ma_ch sẽ bị thu quyền anon sau khi phát hành
+    sb.rpc('fn_sale_ch_cua_ch', { p_token: user.token, p_ma_ch: maCH }).then(({ data }) => { if (!huy) {
       setSaleCH(data || null);
       if (data?.so_ma > 0) setNhomXem((x) => (x === 'BH_C' ? 'BH_S' : x));   // NEW - 3.233.1: cửa hàng sale mở sẵn thẻ Bảo hiểm — sale
     } });
     return () => { huy = true; };
-  }, [maCH]);
+  }, [maCH, user.token]);
   useEffect(() => {
     if (!maCH) { setLichCH(null); setDckCH(null); return; }
     (async () => {
