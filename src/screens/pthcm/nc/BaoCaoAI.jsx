@@ -8,8 +8,8 @@ import { goiPt, useTaiPt, congNgay } from '../chung.js';
 import { Dang, Loi, Spark, XepChip } from './bo.jsx';
 import { chuan, chuanGoi } from '../../../lib/bcai/chuan.js';
 import { ve, tieuBd, hepDuoc, layTop } from '../../../lib/bcai/ve.js';
-import { hinhChinh, bangNs, dongBangCh, cotBangCh, dichViec, gioVN, tenTepBcai } from '../../../lib/bcai/pdf.js';
-import { goiDh, n0, coSo, so, soCd, tien, ngayVN, ddmm, kyChu, chuPt, ptLech, dauSo, oSo, soTrangDau, tenGon, timCh, tachDam, tachCuaHang, tenNguon, thuCua, TEN_KIEU, TEN_LOAI, TEN_TIN, TEN_KQ, TEN_XEP } from '../../../lib/bcai/du_lieu.js';
+import { hinhChinh, bangNs, bangNgay, dongBangCh, cotBangCh, dichViec, gioVN, chuGioSo, tenTepBcai } from '../../../lib/bcai/pdf.js';
+import { goiDh, n0, coSo, so, soCd, tien, ngayVN, ddmm, kyChu, chuPt, ptLech, dauSo, oSo, soTrangDau, tenGon, timCh, tachDam, tachCuaHang, tenNguon, thuCua, laTuan, mocChinh, tenMoc, TEN_KIEU, TEN_LOAI, TEN_TIN, TEN_KQ, TEN_XEP } from '../../../lib/bcai/du_lieu.js';
 import './ncbc.css';
 
 // các bước máy viết báo cáo (pt_bcai.buoc)
@@ -28,7 +28,7 @@ function Chu({ t, goi, mo }) {
   });
 }
 
-const CO_DINH = new Set(['lech_ch', 'co_cau', 'nhom_ch', 'top_chinh', 'top_sale', 'khach_ly_do']);   // hình cao theo số dòng
+const CO_DINH = new Set(['lech_ch', 'co_cau', 'nhom_ch', 'top_chinh', 'top_sale', 'khach_ly_do', 'gio_hai_cach', 'doi_nhom']);   // hình cao theo số dòng
 /* ---------- hình: vẽ theo bề rộng thật của khung, rê chuột / chạm xem số, bấm cửa hàng mở hồ sơ ---------- */
 function Hinh({ k, goi, mo, cao }) {
   const khung = useRef(null);
@@ -57,12 +57,14 @@ function Hinh({ k, goi, mo, cao }) {
 /* ---------- mảnh nhỏ ---------- */
 const mauLech = (v, nguoc, trung) => (trung || v == null || Math.abs(v) < 0.5 ? 'xam' : (nguoc ? v < 0 : v > 0) ? 'tang' : 'giam');
 const DV = { 'triệu đồng': 'triệu', 'nghìn đồng': 'nghìn', 'tỷ đồng': 'tỷ' };
-function So({ x }) {
+function So({ x, luoi }) {
   return (
     <div className="ncbc-so">
-      <span>{x.ten}</span>
+      <span>{luoi ? x.ten.replace(/ mỗi ngày$/, '') : x.ten}</span>
       <b>{x.so}<i>{x.dv === '%' ? '%' : DV[x.dv] || x.dv}</i></b>
-      {x.moc && <small><em className={mauLech(x.moc.pt, x.moc.nguoc, x.moc.trung)}>{chuPt(x.moc.pt)}</em> so với {x.moc.ten}, {x.moc.chu}{x.ghi ? <span className="ncbc-ghi">{x.ghi}</span> : null}</small>}
+      {x.moc && <small><em className={mauLech(x.moc.pt, x.moc.nguoc, x.moc.trung)}>{chuPt(x.moc.pt)}</em> so với {luoi ? '' : x.moc.ten + ', '}{x.moc.chu}</small>}
+      {(luoi ? [x.them, x.phu, x.ghi] : [x.ghi]).filter(Boolean).map((t) => <small key={t} className="phu">{t}</small>)}
+      {x.dau ? <u aria-hidden="true">{x.dau}</u> : null}
     </div>);
 }
 const Nhan = ({ loai, tin }) => <span className={'ncbc-nhan ' + loai}><i aria-hidden="true" />{TEN_LOAI[loai]}{tin ? <small>{TEN_TIN[tin]}</small> : null}</span>;
@@ -77,14 +79,15 @@ const COT = {
   don: ['Đơn', 'g', (c) => so(c.don)], sl: ['Sản phẩm', 'g', (c) => so(c.sl)], gtd: ['Nghìn mỗi đơn', 'p', (c) => so(n0(c.gtd) / 1e3)], spd: ['Sản phẩm mỗi đơn', 'g', (c) => soCd(c.spd, 2)],
   gio: ['Giờ công', 'g', (c) => soCd(c.gio)], gio_moc: ['Giờ công trung bình', 'g', (c) => soCd(c.gio_moc)], gio_xua: ['Giờ công trước đây', 'g', (c) => soCd(c.gio_xua)], gio_lech: ['Giờ công chênh lệch', 'g', (c) => <em className={mauLech(c.gio_lech, true)}>{dauSo(c.gio_lech, (v) => soCd(v))}</em>],
   nv: ['Người', 'g', (c) => so(c.nv)], nv_moc: ['Người, trung bình', 'g', (c) => so(c.nv_moc, 1)], dt_gio: ['Nghìn mỗi giờ công', 'p', (c) => so(n0(c.dt_gio) / 1e3)], dt_gio_moc: ['Nghìn mỗi giờ công, trung bình', 'p', (c) => so(n0(c.dt_gio_moc) / 1e3)],
+  dt_gio_ca: ['Tính cả TikTok, nghìn', 'p', (c) => so(n0(c.dt_gio_ca) / 1e3)], dt_gio_ca_moc: ['Tính cả TikTok, trung bình', 'p', (c) => so(n0(c.dt_gio_ca_moc) / 1e3)],
   bh_pt: ['Mũ bảo hiểm', 'g', (c) => so(c.bh_pt) + '%'], sale_pt: ['Doanh thu sale', 'g', (c) => so(c.sale_pt) + '%'], sale_sl_pt: ['Sản phẩm sale', 'g', (c) => so(c.sale_sl_pt) + '%'], het: ['Mã hết hàng', 'g', (c) => so(c.het)], phien: ['Lượt khách', 'g', (c) => so(c.phien)], mua: ['Khách mua', 'g', (c) => so(c.mua)],
   ly_do: ['Lý do chính', 't', (c) => <span className="ncbc-lydo">{(c.ly_do || []).map((x) => x?.chu).find(Boolean) || '—'}</span>], sp14: ['14 ngày', 't', (c) => <Spark ds={c.sp14} rong={84} cao={22} />],
 };
-function Bang({ dau, dong, khoa }) {   // dau = [[tên, 't'|'g'|'p']], dong = [[ô…]]; màn hẹp: mỗi dòng thành một khối nhãn – số
+function Bang({ dau, dong, khoa, tong }) {   // dau = [[tên, 't'|'g'|'p']], dong = [[ô…]]; màn hẹp: mỗi dòng thành một khối nhãn – số
   return (
     <table className={'ncbc-bang' + (dau.length <= 4 ? ' it' : '')}>
       <thead><tr>{dau.map(([t, a], i) => <th key={i} className={a}>{t}</th>)}</tr></thead>
-      <tbody>{dong.map((r, i) => <tr key={khoa ? khoa(i) : i}>{r.map((v, j) => <td key={j} className={dau[j][1]} data-ten={dau[j][0]}>{v}</td>)}</tr>)}</tbody>
+      <tbody>{dong.map((r, i) => <tr key={khoa ? khoa(i) : i} className={tong && i === dong.length - 1 ? 'tong' : undefined}>{r.map((v, j) => <td key={j} className={dau[j][1]} data-ten={dau[j][0]}>{v}</td>)}</tr>)}</tbody>
     </table>);
 }
 function KhoiBang({ k, goi, mo }) {
@@ -100,31 +103,34 @@ function KhoiBang({ k, goi, mo }) {
     const ds = layTop(goi, k.loai === 'sp_sale' ? 'sale' : 'chinh').slice(0, k.n), hinh = goi?.hinh || {};
     than = <Bang dau={[['Sản phẩm', 't'], ['Số lượng', 'g'], ['Doanh thu, triệu', 'p'], ['Giá bình quân, nghìn', 'p']]} khoa={(i) => ds[i].ma}
       dong={ds.map((x) => [<span key="s" className="ncbc-sp">{hinh[x.ma] ? <img src={hinh[x.ma]} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.display = 'none'; }} /> : null}<span>{x.ten && x.ten !== x.ma ? <>{x.ten}<small>{x.ma}</small></> : x.ma}</span></span>, so(x.sl), soCd(x.dt / 1e6), so(n0(x.gia) / 1e3)])} />;
+  } else if (k.loai === 'ngay') {
+    const x = bangNgay(goi), o = (v) => (v?.b ? <b>{v.b}</b> : v && typeof v === 'object' ? <em className={mauLech(v.pt)}>{chuPt(v.pt)}</em> : v);
+    than = <Bang dau={x.cot} dong={[...x.dong, x.cuoi].map((r) => r.map(o))} tong />;
   } else {
     const x = bangNs(goi, k);
-    than = <Bang dau={x.cot} dong={x.dong.map((r) => r.map((v, i) => (i === 1 ? <Chu key="c" t={v} goi={goi} mo={mo} /> : v)))} />;
+    than = <Bang dau={x.cot} dong={x.dong.map((r) => r.map((v, i) => (i === 0 ? <Chu key="c" t={v} goi={goi} mo={mo} /> : v)))} />;
   }
   return { than, phu };
 }
 
 /* ---------- khối nội dung ---------- */
 const MUC = { tot: 'Điểm sáng', xau: 'Điểm cần chú ý', thuong: 'Điểm chính' };
-const RONG_HET = new Set(['dt_ngay', 'quay_doi', 'ma_tran', 'nhom_ch', 'co_cau']);
 const Van = ({ t, goi, mo }) => t.split(/\n+/).filter((x) => x.trim()).map((d, i) => <p key={i} className="ncbc-van"><Chu t={d} goi={goi} mo={mo} /></p>);
 const NhanManh = ({ k, goi, mo }) => <blockquote className={'ncbc-nhanmanh ' + k.muc}><span>{MUC[k.muc] || MUC.thuong}</span><p><Chu t={k.chu} goi={goi} mo={mo} /></p></blockquote>;
 const HinhCo = ({ k, goi, mo, cao }) => <figure className="ncbc-fig"><figcaption>{tieuBd(k, goi)}</figcaption><Hinh k={k} goi={goi} mo={mo} cao={cao} />{k.chu ? <p className="ncbc-ghi"><Chu t={k.chu} goi={goi} mo={mo} /></p> : null}</figure>;
 
 function HoSo({ k, goi, mo }) {
   const c = timCh(goi, k.ma), p = ptLech(c.dt, c.dt_moc), pg = coSo(c.dt_gio_moc) ? ptLech(c.dt_gio, c.dt_gio_moc) : null;
-  const dong = [['Doanh thu cửa hàng', tien(c.dt), p == null ? '' : chuPt(p), mauLech(p)], n0(c.dt_doi) > 0 && ['Đội sale tại cửa hàng', tien(c.dt_doi)], n0(c.dt_onl) >= 1e6 && ['TikTok cửa hàng, tính riêng', tien(c.dt_onl)], ['Giờ công', soCd(c.gio) + ' giờ', coSo(c.gio_lech) && Math.abs(c.gio_lech) >= 1 ? dauSo(c.gio_lech, (v) => so(v)) + ' giờ' : '', mauLech(c.gio_lech, true)], ['Mỗi giờ công', tien(c.dt_gio), pg == null ? '' : chuPt(pg), mauLech(pg)]].filter(Boolean);
+  const coTt = n0(c.dt_onl) >= 1e6 && coSo(c.dt_gio_ca), pc = coTt && coSo(c.dt_gio_ca_moc) ? ptLech(c.dt_gio_ca, c.dt_gio_ca_moc) : null;
+  const dong = [['Doanh thu cửa hàng', tien(c.dt), p == null ? '' : chuPt(p), mauLech(p)], n0(c.dt_doi) > 0 && ['Đội sale tại cửa hàng', tien(c.dt_doi)], ['Giờ công', soCd(c.gio) + ' giờ', coSo(c.gio_lech) && Math.abs(c.gio_lech) >= 1 ? dauSo(c.gio_lech, (v) => so(v)) + ' giờ' : '', mauLech(c.gio_lech, true)], ['Mỗi giờ công', tien(c.dt_gio), pg == null ? '' : chuPt(pg), mauLech(pg)], coTt && ['Tính cả TikTok', tien(c.dt_gio_ca), pc == null ? '' : chuPt(pc), mauLech(pc)]].filter(Boolean);
   const hk = useMemo(() => ({ loai: 'ns_ch', ts: { ma_ch: k.ma } }), [k.ma]);
   return (
-    <div className="ncbc-hang ncbc-hoso">
-      <aside>
+    <div className="ncbc-hoso">
+      <header>
         <button type="button" className="ncbc-ten to" onClick={() => mo(k.ma)}>{tenGon(c.ten)}</button>
         {c.xep && <XepChip xep={c.xep} gon />}
         <dl>{dong.map(([a, b, l, m]) => <div key={a}><dt>{a}</dt><dd>{b}{l ? <em className={m}>{l}</em> : null}</dd></div>)}</dl>
-      </aside>
+      </header>
       <div>{k.chu ? <Van t={k.chu} goi={goi} mo={mo} /> : null}<Hinh k={hk} goi={goi} mo={mo} cao={250} /></div>
     </div>);
 }
@@ -155,12 +161,12 @@ function ghep(khoi, st) {
 function Khoi({ k, goi, mo }) {
   switch (k.k) {
     case 'cap': return <div className={'ncbc-cap' + (k.trai ? '' : ' phai')}><HinhCo k={k.hinh} goi={goi} mo={mo} /><div>{k.loi.map((l, i) => (l.k === 'van' ? <Van key={i} t={l.chu} goi={goi} mo={mo} /> : <NhanManh key={i} k={l} goi={goi} mo={mo} />))}</div></div>;
-    case 'van': return <div className="ncbc-hang"><span /><div><Van t={k.chu} goi={goi} mo={mo} /></div></div>;
+    case 'van': return <div><Van t={k.chu} goi={goi} mo={mo} /></div>;
     case 'nhan': return <NhanManh k={k} goi={goi} mo={mo} />;
     case 'y': return <div className="ncbc-ys">{k.ds.map((y, i) => <div className="ncbc-hang" key={i}><Nhan loai={y.loai} tin={y.tin} /><div className="ke"><p className="ncbc-van"><Chu t={y.chu} goi={goi} mo={mo} /></p>{y.kiem ? <p className="ncbc-kiem"><b>Cách kiểm chứng:</b> <Chu t={y.kiem} goi={goi} mo={mo} /></p> : null}</div></div>)}</div>;
     case 'so': return <div className="ncbc-dai">{k.ds.map((o) => oSo(goi, o)).filter(Boolean).map((x, i) => <So key={i} x={x} />)}</div>;
-    case 'bd': return RONG_HET.has(k.loai) ? <HinhCo k={k} goi={goi} mo={mo} /> : <div className="ncbc-hang"><div className="ncbc-le"><h3>{tieuBd(k, goi)}</h3>{k.chu ? <p><Chu t={k.chu} goi={goi} mo={mo} /></p> : null}</div><Hinh k={k} goi={goi} mo={mo} /></div>;
-    case 'bang': case 'bang_rieng': { const { than, phu } = KhoiBang({ k, goi, mo }); return k.k === 'bang_rieng' && k.cot.length <= 4 ? <div className="ncbc-hang"><div className="ncbc-le"><h3>{k.tieu}</h3>{phu}</div>{than}</div> : <figure className="ncbc-fig">{k.tieu ? <figcaption>{k.tieu}</figcaption> : null}{than}{phu}</figure>; }
+    case 'bd': return <HinhCo k={k} goi={goi} mo={mo} />;
+    case 'bang': case 'bang_rieng': { const { than, phu } = KhoiBang({ k, goi, mo }); return <figure className="ncbc-fig">{k.tieu ? <figcaption>{k.tieu}</figcaption> : null}{than}{phu}</figure>; }
     case 'ho_so': return <HoSo k={k} goi={goi} mo={mo} />;
     case 'gia_thuyet': return <GiaThuyet k={k} goi={goi} mo={mo} />;
     default: return null;
@@ -171,30 +177,35 @@ function Khoi({ k, goi, mo }) {
 function ToBaoCao({ r, mo }) {
   const goi = useMemo(() => ({ ...chuanGoi(r.goi), hinh: r.hinh || {} }), [r]);
   const bc = useMemo(() => chuan(r.bao_cao, goi), [r, goi]);
-  const dh = goiDh(goi), h = useMemo(() => hinhChinh(bc, goi), [bc, goi]), soD = useMemo(() => soTrangDau(goi, bc, 5), [goi, bc]);
+  const dh = goiDh(goi), h = useMemo(() => hinhChinh(bc, goi), [bc, goi]), soD = useMemo(() => soTrangDau(goi, bc, 6), [goi, bc]);
   const phan = useMemo(() => { const st = { trai: true }; return bc.phan.map((p) => ({ ...p, khoi: ghep(p.khoi, st) })); }, [bc]);
-  const bang = ['canh_bao', 'co_hoi'].includes(bc.kieu_bc), ngang = bang || ['tuan', 'diem_tin'].includes(bc.kieu_bc);
+  const truoc = ['canh_bao', 'co_hoi'].includes(bc.kieu_bc), tuan = laTuan(dh), gio = chuGioSo(goi), mk = dh.moc?.[mocChinh(dh)];
   // việc: lấy bản có kết quả đánh giá nếu máy chủ đã đối chiếu
   const viec = bc.viec.map((v, i) => { const d = (r.viec || []).find((x) => x.stt === i + 1) || (r.viec || [])[i]; return d?.viec && d.ket_qua ? { ...v, ket_qua: d.ket_qua, ghi_chu: d.ghi_chu } : v; });
-  const tomTat = bc.tom_tat.length > 0 && <div className="ncbc-tt-ds">{bc.tom_tat.map((y, i) => <div key={i}><Nhan loai={y.loai} /><p><Chu t={y.chu} goi={goi} mo={mo} /></p></div>)}</div>;
+  const tomTat = bc.tom_tat.length > 0 && <div className="ncbc-kl"><h3>Kết luận chính</h3><ul>{bc.tom_tat.map((y, i) => <li key={i} className={y.loai}><i aria-hidden="true" /><p><Chu t={y.chu} goi={goi} mo={mo} />{y.loai === 'gia_thuyet' ? <small>Giả thuyết, cần kiểm chứng</small> : null}</p></li>)}</ul></div>;
+  const nhinLai = bc.nhin_lai.length > 0 && <section><h2>{tuan ? 'Việc đã đề xuất trong tuần, tới đâu rồi' : 'Nhìn lại việc đã đề xuất kỳ trước'}</h2>{bc.nhin_lai.map((v, i) => <div className="ncbc-hang" key={i}><span className={'ncbc-kq ' + v.ket_qua}><i aria-hidden="true" />{TEN_KQ[v.ket_qua]}</span><div className="ke"><p className="ncbc-van"><strong><Chu t={v.viec} goi={goi} mo={mo} /></strong></p>{v.chu ? <p className="ncbc-ghi"><Chu t={v.chu} goi={goi} mo={mo} /></p> : null}</div></div>)}</section>;
+  const viec3 = viec.length > 0 && <div className="ncbc-v3"><h3>{viec.length === 1 ? 'Việc cần làm trước' : `${viec.length === 2 ? 'Hai' : 'Ba'} việc cần làm trước`}</h3><ol>{viec.slice(0, 3).map((v, i) => <li key={i}><b>{i + 1}</b><p><Chu t={v.viec} goi={goi} mo={mo} /></p><span><strong>{v.ai}</strong>{v.han ? `Hạn ${ddmm(v.han)}` : ''}</span></li>)}</ol></div>;
   const hinh = h && <HinhCo k={h} goi={goi} mo={mo} cao={CO_DINH.has(h.loai) ? undefined : 320} />;
   const gh = [...(dh.tam_tinh ? ['Số liệu tạm tính vì kỳ báo cáo có ngày chưa kết thúc.'] : []), ...bc.gioi_han];
   return (
     <article className={'ncbc-to k-' + bc.kieu_bc} lang="vi">
-      <header className={bang ? 'bang' : ''}>
-        <div className="ncbc-dau"><div><b>Nón Sơn</b><span>Phân tích khu vực {dh.ten_kv}</span></div><div><b>{TEN_KIEU[bc.kieu_bc]}</b><span>{kyChu(dh.tu, dh.den) || `${thuCua(r.ngay)}, ${ngayVN(r.ngay)}`}</span></div></div>
+      <header>
+        <div className="ncbc-dau"><div><b>Nón Sơn</b><span>Phân tích khu vực {dh.ten_kv}{gio ? <small>{gio}</small> : null}</span></div><div><b>{TEN_KIEU[bc.kieu_bc]}</b><span>{kyChu(dh.tu, dh.den) || `${thuCua(r.ngay)}, ${ngayVN(r.ngay)}`}</span></div></div>
         <h1>{bc.tieu_de}</h1>
         {bc.mot_cau ? <p className="ncbc-motcau"><Chu t={bc.mot_cau} goi={goi} mo={mo} /></p> : null}
       </header>
-      {ngang
-        ? <div className="ncbc-mo ngang"><div className="ncbc-dai">{soD.map((x, i) => <So key={i} x={x} />)}</div>{bang ? tomTat : hinh}{bang ? hinh : tomTat}</div>
-        : <div className="ncbc-mo"><div className="ncbc-cotso">{soD.map((x, i) => <So key={i} x={x} />)}</div><div>{hinh}{tomTat}</div></div>}
+      <div className="ncbc-mo">
+        <div className="ncbc-luoi">{soD.map((x, i) => <So key={i} x={x} luoi />)}</div>
+        <p className="ncbc-nguon">{tuan ? `Mỗi số là trung bình một ngày. Tăng giảm so với tuần trước${mk?.tu ? ` (${ddmm(mk.tu)} – ${ddmm(mk.den)})` : ''}.` : `Tăng giảm so với ${tenMoc(dh, mocChinh(dh)).replace(/^T/, 't')}. 7 ngày trước là trung bình mỗi ngày.`}</p>
+        {truoc ? tomTat : hinh}{truoc ? hinh : tomTat}{viec3}
+      </div>
+      {tuan ? nhinLai : null}
       {phan.map((p, i) => <section key={i}><h2>{p.tieu_de}</h2>{p.khoi.map((k, j) => <Khoi key={j} k={k} goi={goi} mo={mo} />)}</section>)}
-      {bc.nhin_lai.length > 0 && <section><h2>Nhìn lại việc đã đề xuất kỳ trước</h2>{bc.nhin_lai.map((v, i) => <div className="ncbc-hang" key={i}><span className={'ncbc-kq ' + v.ket_qua}><i aria-hidden="true" />{TEN_KQ[v.ket_qua]}</span><div className="ke"><p className="ncbc-van"><strong><Chu t={v.viec} goi={goi} mo={mo} /></strong></p>{v.chu ? <p className="ncbc-ghi"><Chu t={v.chu} goi={goi} mo={mo} /></p> : null}</div></div>)}</section>}
-      {viec.length > 0 && <section><h2>Việc đề xuất</h2><ol className="ncbc-viec">{viec.map((v, i) => <li key={i}><b className="stt">{i + 1}</b><div><p className="ten"><Chu t={v.viec} goi={goi} mo={mo} /></p>{v.vi_sao ? <p className="ncbc-ghi"><Chu t={v.vi_sao} goi={goi} mo={mo} /></p> : null}</div>
+      {tuan ? null : nhinLai}
+      {viec.length > 0 && <section><h2>{viec.length > 1 ? 'Việc đề xuất: lý do và cách đo' : 'Việc đề xuất'}</h2><ol className="ncbc-viec">{viec.map((v, i) => <li key={i}><b className="stt">{i + 1}</b><div><p className="ten"><Chu t={v.viec} goi={goi} mo={mo} /></p>{v.vi_sao ? <p className="ncbc-ghi"><Chu t={v.vi_sao} goi={goi} mo={mo} /></p> : null}</div>
         <dl>{[['Phụ trách', v.ai], ['Hạn', v.han ? ngayVN(v.han) : ''], ['Nơi thực hiện', v.ma_ch && <button type="button" className="ncbc-ten" onClick={() => mo(v.ma_ch)}>{tenGon(timCh(goi, v.ma_ch)?.ten)}</button>], ['Đo bằng', dichViec(v, goi)], ['Kết quả', v.ket_qua && <span className={'ncbc-kq ' + v.ket_qua}><i aria-hidden="true" />{TEN_KQ[v.ket_qua] || v.ket_qua}{v.ghi_chu ? `, ${v.ghi_chu}` : ''}</span>]].filter((x) => x[1]).map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl></li>)}</ol></section>}
       <footer><h3>Giới hạn số liệu</h3><div>{gh.length > 0 && <ul>{gh.map((x, i) => <li key={i}><Chu t={x} goi={goi} mo={mo} /></li>)}</ul>}
-        <p>{tenNguon(r.nguon)}{r.mo_hinh && r.nguon === 'ai' ? ` (mô hình ${r.mo_hinh})` : ''}{r.xong_luc ? `, hoàn thành lúc ${gioVN(r.xong_luc)}` : ''}. Doanh thu là thành tiền của mũ bảo hiểm và nón vải do cửa hàng bán, không tính túi và phụ kiện.{n0(dh.tb?.dt_doi) > 0 ? ' Doanh thu mỗi giờ công tính cả phần bán và giờ công của đội sale đứng tại cửa hàng.' : ''}{n0(dh.tb?.dt_onl) > 0 ? ' TikTok cửa hàng là khoản riêng, không nằm trong doanh thu cửa hàng và chưa tính vào doanh thu mỗi giờ công.' : ''}</p></div></footer>
+        <p>{tenNguon(r.nguon)}{r.mo_hinh && r.nguon === 'ai' ? ` (mô hình ${r.mo_hinh})` : ''}{r.xong_luc ? `, hoàn thành lúc ${gioVN(r.xong_luc)}` : ''}. Doanh thu là thành tiền của mũ bảo hiểm và nón vải do cửa hàng bán, không tính túi và phụ kiện.{n0(dh.tb?.dt_doi) > 0 ? ' Doanh thu mỗi giờ công tính cả phần bán và giờ công của đội sale đứng tại cửa hàng.' : ''}{n0(dh.tb?.dt_onl) > 0 ? ' Nhân viên phát trực tiếp TikTok chấm công tại cửa hàng, nên giờ công được xét thêm cách tính cả TikTok; doanh thu TikTok không nằm trong doanh thu cửa hàng và có báo cáo riêng.' : ''}</p></div></footer>
     </article>);
 }
 
@@ -255,7 +266,7 @@ export default function BaoCaoAI({ ctx }) {
         {bc.loi ? <Loi chu={bc.loi} thuLai={() => setLan((x) => x + 1)} />
           : r?.bao_cao ? <div className={bc.dang && r.id !== id && id ? 'ncbc-mo-nhat' : ''}><ToBaoCao key={r.id} r={r} mo={mo} /></div>
             : bc.dang || !ds.d ? <Dang chu="Đang mở báo cáo…" />
-              : <div className="ncbc-trong"><h2>{lam ? 'Báo cáo đầu tiên đang được viết' : `Khu vực ${tenKv} chưa có báo cáo AI`}</h2><p>{lam ? 'Trang sẽ tự hiện báo cáo khi AI viết xong.' : 'Báo cáo được viết tự động sau 00 giờ mỗi ngày từ số liệu của ngày vừa kết thúc.'}{!lam && ql ? ` Có thể tạo ngay báo cáo ngày ${ngayVN(homQua)}.` : ''}</p>{!lam && ql ? <button type="button" className="btn btn-ai" disabled={!!viecDang} onClick={tao}>Tạo báo cáo ngày {ddmm(homQua)}</button> : null}</div>}
+              : <div className="ncbc-trong"><h2>{lam ? 'Báo cáo đầu tiên đang được viết' : `Khu vực ${tenKv} chưa có báo cáo AI`}</h2><p>{lam ? 'Trang sẽ tự hiện báo cáo khi AI viết xong.' : 'Báo cáo được viết tự động lúc nửa đêm mỗi ngày từ số liệu của ngày vừa kết thúc.'}{!lam && ql ? ` Có thể tạo ngay báo cáo ngày ${ngayVN(homQua)}.` : ''}</p>{!lam && ql ? <button type="button" className="btn btn-ai" disabled={!!viecDang} onClick={tao}>Tạo báo cáo ngày {ddmm(homQua)}</button> : null}</div>}
       </main>
       <aside className="ncbc-ben">
         <div className="ncbc-nut">

@@ -81,8 +81,9 @@ export function buocDep(max, n = 4) {
 export function chuGiai(ds, x, y, r, c) {
   let cx = x, cy = y, s = '';
   for (const g of ds.filter(Boolean)) {
-    const w = 13 + rongChu(g.ten, c) + 14;
+    const w = (g.kieu === 've' ? g.w + 2 : 13) + rongChu(g.ten, c) + 14;
     if (cx > x && cx + w - 14 > x + r) { cx = x; cy += c * 1.55; }
+    if (g.kieu === 've') { s += g.ve(cx, cy) + T(cx + g.w + 2, cy, g.ten, { c, f: M.chu2 }); cx += w; continue; }
     if (g.kieu === 'chu') { s += T(cx, cy, g.ten, { c, f: M.chu2 }); cx += w - 13; continue; }
     if (g.kieu === 'duong') s += L(cx, cy - c * 0.32, cx + 10, cy - c * 0.32, g.mau, g.dut ? 1.3 : 2, g.dut);
     else if (g.kieu === 'vach') s += L(cx + 1, cy - c * 0.32, cx + 10, cy - c * 0.32, g.mau, 2.2);
