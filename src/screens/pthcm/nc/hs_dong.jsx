@@ -97,7 +97,6 @@ export default function DongNgay({ d, chonSp }) {
   const spCua = (o) => (d.sp || []).find((s) => s.g === o.g && s.cs === o.cs) || (d.sp || []).find((s) => s.g === o.g) || o;
   const nhanLon = xem && (n0(xem.dt) / Math.max(1, tongQ) >= 0.3 || chon != null);
   const buocGio = hep ? 3 : 1;
-  const thieu = d.gio_thieu?.h;
 
   return (
     <div className="nchs-dn">
@@ -150,10 +149,8 @@ export default function DongNgay({ d, chonSp }) {
             {gio.map((g) => { const dn = n0(g.don), k = dn / maxDon; return <g key={g.h}>
               <rect x={X(g.h) + 1} y={YG} width={rongO - 2} height={OG - 2} rx="3" fill={dn ? `rgba(30,95,99,${0.12 + 0.68 * k})` : daQua(g.h) ? '#F1F2F3' : 'none'} />
               {dn > 0 && <text x={X(g.h) + rongO / 2} y={YG + 16} textAnchor="middle" className="nchs-t o" style={{ fill: k > 0.45 ? '#fff' : '#14213A' }}>{dn}</text>}
-              {coNguoi && n0(g.ng_gio) >= 0.05 && <text x={X(g.h) + rongO / 2} y={YG + OG + 16} textAnchor="middle" className={'nchs-t o' + (thieu === g.h ? ' thieu' : '')}>{hep ? fmt(g.ng_gio) : so1(g.ng_gio)}</text>}
-              {thieu === g.h && <rect x={X(g.h) + 1} y={YG - 2} width={rongO - 2} height={OG * 2} rx="5" fill="none" stroke="#E5484D" strokeWidth="1.8" />}
+              {coNguoi && n0(g.ng_gio) >= 0.05 && <text x={X(g.h) + rongO / 2} y={YG + OG + 16} textAnchor="middle" className="nchs-t o">{hep ? fmt(g.ng_gio) : so1(g.ng_gio)}</text>}
             </g>; })}
-            {!hep && coNguoi && thieu != null && <text x={P + 9} y={YG + OG + 16} className="nchs-t thieu">thiếu người</text>}
             {hep && <text x={P + 6} y={YG + 16} className="nchs-t truc">đơn</text>}
             {hep && coNguoi && <text x={P + 6} y={YG + OG + 16} className="nchs-t truc">người</text>}
             {/* khung giờ phát trực tiếp: mỗi giờ một ô, phần tô đậm dài theo số phút phát trong giờ đó; dạng phiên thì vẽ đúng giờ phút như ca làm */}

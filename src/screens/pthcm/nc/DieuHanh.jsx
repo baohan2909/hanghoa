@@ -272,22 +272,16 @@ function TangHieuSuat({ d, ctx, cg }) {
 }
 
 /* ================= 5. NGƯỜI × NHỊP BÁN ================= */
-// Khung giờ nên bớt / nên thêm người và số giờ công nên dời: lấy nguyên của máy chủ (xep_gio, gio[].nen_co), cùng một cách tính với trang Nhân sự.
-const docKhung = (s) => [...String(s || '').matchAll(/(\d+)\s*[–-]\s*(\d+)/g)].map((m) => [+m[1], +m[2]]);   // "11–16 giờ" -> giờ 11 tới trước 16
+// Chỉ là thông tin: mỗi cửa hàng có 1–2 nhân viên làm suốt ngày nên KHÔNG nêu thừa / thiếu người, không đề nghị dời giờ.
 function docNhip(d) {
-  const x = d.xep_gio, dung = !!x && x.ngay_tu === d.tu && x.ngay_den === d.den && x.gio_doi >= 5, bot = dung ? docKhung(x.tu_khung) : [], them = dung ? docKhung(x.sang_khung) : [];
-  const trong = (ds, h) => ds.some(([a, b]) => h >= a && h < b), g0 = (d.gio || []).filter((k) => n0(k.ng_gio) > 0 || n0(k.dt) > 0);
-  const N = g0.reduce((s, k) => s + n0(k.ng_gio), 0), tb = N > 0 ? g0.reduce((s, k) => s + n0(k.dt), 0) / N : 0;
-  const g = g0.map((k) => ({ h: k.h, dt: n0(k.dt), ng: n0(k.ng_gio), nen: n0(k.nen_co), ngMoc: n0(k.ng_gio_moc), g: k.ng_gio > 0 ? k.dt / k.ng_gio : 0, loai: trong(bot, k.h) ? 'thua' : trong(them, k.h) ? 'thieu' : null }));
-  const doan = []; g.forEach((k, i) => { if (!k.loai) return; const c = doan[doan.length - 1]; if (c && c.loai === k.loai && c.b === i - 1) c.b = i; else doan.push({ loai: k.loai, a: i, b: i }); });
-  return { g, tb, doan };
+  const g0 = (d.gio || []).filter((k) => n0(k.ng_gio) > 0 || n0(k.dt) > 0), N = g0.reduce((s, k) => s + n0(k.ng_gio), 0);
+  return { tb: N > 0 ? g0.reduce((s, k) => s + n0(k.dt), 0) / N : 0, g: g0.map((k) => ({ h: k.h, dt: n0(k.dt), ng: n0(k.ng_gio), ngMoc: n0(k.ng_gio_moc), g: k.ng_gio > 0 ? k.dt / k.ng_gio : 0 })) };
 }
-function cauXep(d) {
-  const x = d.xep_gio, chay = d.tam_tinh && d.mot_ngay;
-  if (!x) return chay ? 'Ngày chưa kết thúc nên chưa kết luận khung giờ thừa hay thiếu người.' : '';
-  const nhieu = x.ngay_tu !== x.ngay_den, khac = x.ngay_tu !== d.tu || x.ngay_den !== d.den, dau0 = khac ? `Tính trên ${ddmm(x.ngay_tu)}${nhieu ? '–' + ddmm(x.ngay_den) : ''}: ` : '';
-  if (!(x.gio_doi >= 5) || !x.tu_khung || !x.sang_khung) return chay ? 'Ngày chưa kết thúc nên chưa kết luận khung giờ thừa hay thiếu người.' : 'Cách xếp người đang khá khớp với giờ bán được nhiều.';
-  return `${dau0}${dau0 ? 'nên' : 'Nên'} dời khoảng ${fmt(x.gio_doi)} giờ công${nhieu ? ' mỗi ngày' : ''} từ ${x.tu_khung} sang ${x.sang_khung} ở ${fmt(x.so_ch)} cửa hàng, tổng giờ công giữ nguyên.`;
+function cauGio(g, chay) {
+  const T = g.reduce((s, x) => s + x.dt, 0); let tot = null; g.forEach((x, i) => { const k = g.slice(i, i + 4); if (k.length < 4) return; const v = k.reduce((s, y) => s + y.dt, 0); if (!tot || v > tot.v) tot = { v, h: x.h }; });
+  if (!(T > 0) || !tot) return '';
+  const ng = g.filter((x) => x.h >= 9 && x.h <= 20 && x.ng > 0).map((x) => x.ng);
+  return `${chay ? 'Tới lúc này, khách' : 'Khách'} mua nhiều nhất từ ${tot.h} đến ${tot.h + 4} giờ, chiếm ${fmt((tot.v / T) * 100)}% doanh thu${ng.length ? `; từ 9 đến 21 giờ có khoảng ${fmt(Math.min(...ng))}–${fmt(Math.max(...ng))} người có mặt` : ''}.`;
 }
 // cùng phép so nhưng tính cả TikTok (máy chủ: lech_gio_ca, kl)
 function cauTT(c) {
@@ -295,17 +289,15 @@ function cauTT(c) {
   return c.kl === 'tt' || c.lech_gio_ca < Math.max(5, c.lech_gio * 0.25) ? ' Tính cả TikTok thì gần như không tăng: phần giờ thêm đang dùng cho phát trực tiếp.' : ` Tính cả TikTok cũng thêm ${fmt(c.lech_gio_ca)} giờ.`;
 }
 function GioCong({ d, ctx }) {
-  const { g, tb, doan } = useMemo(() => docNhip(d), [d]);
+  const { g, tb } = useMemo(() => docNhip(d), [d]);
   // so với chính mình: chỉ các cửa hàng có đủ ngày tương đương (gio_lech khác null) — giờ công ở khối này KHÔNG phải giờ công cả khu vực
   const c = d.gio_cung_dt, so = d.ch.filter((x) => x.gio_lech != null), cho = Math.min(n0(c?.gio), so.reduce((s, x) => s + n0(x.gio_cho), 0)), nSo = c?.so_ch_so_duoc ?? so.length;
   if (!g.length) return null;
   const an = d.tam_tinh && d.mot_ngay, top = so.filter((x) => gioThua(x)).sort((a, b) => b.gio_lech - a.gio_lech).slice(0, 4), mx = c ? Math.max(c.gio, c.gio_xua) : 1, tt = c?.co_tt?.so_ch > 0 && c.khong_tt?.so_ch > 0 ? [c.khong_tt, c.co_tt] : null;
-  const ten = Object.fromEntries(d.ch.map((x) => [x.ma, x.ten])), doi = (d.xep_gio?.gio_doi >= 5 && d.xep_gio.ma_ch) || [], phat = new Set(d.ch.filter(laTT).map((x) => x.ma));
   return (
     <div className="ncdh-hai" id="dh-gio" data-muc>
-      <Khung ten="Giờ đông khách có đủ người không" y={cauXep(d)} giup="Cột trên: số người có mặt trong từng giờ; vạch đậm là số người nên có nếu xếp theo lượng khách mua, với tổng giờ công không đổi. Cột dưới: doanh thu của cửa hàng và đội sale chia cho số người có mặt trong giờ đó. Người đang phát trực tiếp cũng tính là có mặt. Cùng cách tính với trang Nhân sự và giờ công.">
-        <NhipGio g={g} tb={tb} doan={doan} moc={tenSo(d, true)} />
-        {doi.length > 0 && <span className="ncdh-chs"><em>Nên dời nhiều nhất:</em>{doi.slice(0, 4).map((m) => <button type="button" key={m} onClick={() => ctx.moCh(m)}>{tenGon(ten[m] || m)}{phat.has(m) ? <DauTT /> : null}</button>)}</span>}
+      <Khung ten="Số người có mặt và lượng bán theo giờ" y={cauGio(g, an)} giup="Cột trên: tổng số người có mặt trong từng giờ; vạch là số người trung bình của các tuần trước. Cột dưới: doanh thu của cửa hàng và đội sale chia cho số người có mặt trong giờ đó. Người đang phát trực tiếp cũng tính là có mặt.">
+        <NhipGio g={g} tb={tb} moc={tenSo(d, true)} />
       </Khung>
       {c && c.gio_xua > 0 && !an && (
         <Khung gap="dh-xua" ten="Cùng doanh thu, trước đây dùng bao nhiêu giờ công" lop="ncdh-xua" y={Math.abs(n0(c.lech_pt)) < 2 ? `Ở ${fmt(nSo)} cửa hàng so được, số giờ công ngang với trước đây khi bán được như nhau.` : `Ở ${fmt(nSo)} cửa hàng so được, bán được như trước nhưng nay dùng ${c.lech_gio > 0 ? 'thêm' : 'ít hơn'} ${fmt(Math.abs(c.lech_gio))} giờ công${d.mot_ngay ? '' : ' mỗi ngày'} (${fmt(Math.abs(c.lech_pt), 1)}%)${c.lech_gio > 0 && c.so_ch_tang ? `; ${fmt(c.so_ch_tang)} cửa hàng tăng rõ` : ''}.${cauTT(c)}`}

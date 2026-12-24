@@ -20,7 +20,7 @@ export default function KhoiNhanSu({ d, soNgay, chonXem }) {
           <div className="pt-kpi ptvh-kpi-nho">
             <div className="pt-k"><b>{t.dt_gc ? tienNgan(t.dt_gc) : '—'}</b><div><span>Doanh thu / giờ công</span><small>Giờ công TB {fmt(t.gc_tb, 0)} giờ/ngày toàn nhóm</small></div></div>
             <div className="pt-k"><b>{fmt(t.nv_tb, 0)}</b><div><span>Nhân viên có mặt TB / ngày</span><small>{fmt(t.ch_co_ca)} cửa hàng có dữ liệu chấm công</small></div></div>
-            <div className="pt-k"><b>{n0(t.slot) ? fmt((n0(t.thieu) / n0(t.slot)) * 100, 1) + '%' : '—'}</b><div><span>Khung giờ cao điểm thiếu người</span><small>{fmt(t.thieu)}/{fmt(t.slot)} khung giờ · ít người hơn 75% mức thường ngày</small></div></div>
+            <div className="pt-k"><b>{n0(t.slot) ? fmt((n0(t.thieu) / n0(t.slot)) * 100, 1) + '%' : '—'}</b><div><span>Khung giờ cao điểm ít người hơn thường ngày</span><small>{fmt(t.thieu)}/{fmt(t.slot)} khung giờ · ít người hơn 75% mức thường ngày</small></div></div>
           </div>
           <div className="sc5-bang-o keo ptvh-cuon-nho">
             <table className="sc5-bang ptvh-bang">
@@ -33,7 +33,7 @@ export default function KhoiNhanSu({ d, soNgay, chonXem }) {
                 <Th k="dt_tb" sx={sx.sx} bam={sx.bam} className="an-nho" phu="TB/ngày">Doanh thu</Th>
                 <Th k="dt_gc" sx={sx.sx} bam={sx.bam}>Doanh thu / giờ công</Th>
                 <th className="an-vua">Giờ cao điểm</th>
-                <Th k="p_thieu" sx={sx.sx} bam={sx.bam}>Cao điểm thiếu người</Th>
+                <Th k="p_thieu" sx={sx.sx} bam={sx.bam}>Cao điểm ít người</Th>
                 <Th k="so_ngay_ca" sx={sx.sx} bam={sx.bam} className="an-vua">Ngày có chấm công</Th>
               </tr></thead>
               <tbody>
@@ -62,7 +62,7 @@ export default function KhoiNhanSu({ d, soNgay, chonXem }) {
               </tbody>
             </table>
           </div>
-          <p className="ptvh-ghi">Giờ cao điểm = 3 khung giờ có doanh thu cao nhất 28 ngày của từng cửa hàng. Một khung giờ bị tính thiếu người khi số người có mặt thấp hơn 75% mức trung bình 9h–21h của chính ngày đó (tối thiểu 0,75 người).</p>
+          <p className="ptvh-ghi">Giờ cao điểm = 3 khung giờ có doanh thu cao nhất 28 ngày của từng cửa hàng. Một khung giờ tính là ít người khi số người có mặt thấp hơn 75% mức trung bình 9h–21h của chính ngày đó (tối thiểu 0,75 người).</p>
         </>)}
     </section>
   );

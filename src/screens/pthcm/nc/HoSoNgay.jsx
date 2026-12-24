@@ -99,7 +99,7 @@ function NoiDung({ d: d0, ctx, toi, doiNgay, moSp }) {
       <HangHoa d={d} moSp={moSp} />
       <SoSanh d={d} toi={toi} doiNgay={doiNgay} />
       <Khac d={d} />
-      <footer className="nchs-chan">Doanh thu là thành tiền mũ bảo hiểm và nón vải tại cửa hàng, không tính túi và phụ kiện{n0(d.tong.dt_pk) > 0 ? ` (phụ kiện trong ngày ${tienChu(d.tong.dt_pk)})` : ''}. Giờ công là số tạm tính, gồm giờ đã duyệt và giờ đã gửi chờ duyệt.{ghiUoc(d.ngay)}{d.ton_luc ? ` Tồn kho lúc ${gioNgay(d.ton_luc)}.` : ''}{d.cap_nhat ? ` Số bán cập nhật ${gioNgay(d.cap_nhat)}.` : ''}</footer>
+      <footer className="nchs-chan">Doanh thu là thành tiền mũ bảo hiểm và nón vải tại cửa hàng, không tính túi và phụ kiện{n0(d.tong.dt_pk) > 0 ? ` (phụ kiện trong ngày ${tienChu(d.tong.dt_pk)})` : ''}. Giờ công gồm giờ đã duyệt, chờ duyệt và chưa giải trình.{ghiUoc(d.ngay)}{d.ton_luc ? ` Tồn kho lúc ${gioNgay(d.ton_luc)}.` : ''}{d.cap_nhat ? ` Số bán cập nhật ${gioNgay(d.cap_nhat)}.` : ''}</footer>
     </>);
 }
 const gioNgay = (iso) => { const x = new Date(new Date(iso).getTime() + 7 * 3600000).toISOString(); return x.slice(11, 16) + ' ' + ddmm(x.slice(0, 10)); };
@@ -137,7 +137,7 @@ function TongQuan({ d }) {
         <dl className="nchs-chiso">
           <div><dt>Số đơn</dt><dd>{fmt(t.don)}</dd></div><div><dt>Giá trị mỗi đơn</dt><dd>{tr(t.gtd)}</dd></div>
           <div><dt>Số sản phẩm</dt><dd>{fmt(t.sl)}</dd></div><div><dt>Giá mỗi sản phẩm</dt><dd>{tr(t.gia)}</dd></div>
-          <div><dt>Giờ công của {fmt(t.nv)} người</dt><dd>{so1(t.gio)}</dd>{n0(t.gio_cho) > 0 && <small>{so1(t.gio_cho)} giờ chờ duyệt</small>}</div><div><dt>Doanh thu mỗi giờ công</dt><dd>{n0(t.dt_diem) > 0 ? tr(t.dt_gio) : '—'}</dd>{doi && <small>tính cả đội sale</small>}{coHai(t) && <small className="onl" title={CHU_TT}>cả TikTok {tr(gioCa(t))}</small>}</div>
+          <div><dt>Giờ công của {fmt(t.nv)} người</dt><dd>{so1(t.gio)}</dd>{n0(t.gio_cho) > 0 && <small>{so1(t.gio_cho)} giờ chờ duyệt</small>}{n0(t.gio_chua) > 0 && <small>{so1(t.gio_chua)} giờ chưa giải trình</small>}</div><div><dt>Doanh thu mỗi giờ công</dt><dd>{n0(t.dt_diem) > 0 ? tr(t.dt_gio) : '—'}</dd>{doi && <small>tính cả đội sale</small>}{coHai(t) && <small className="onl" title={CHU_TT}>cả TikTok {tr(gioCa(t))}</small>}</div>
         </dl>
         {x.h ? <p className="nchs-hang">Đứng thứ <b>{x.h}</b> trong {x.so} cửa hàng khu vực, thứ <b>{x.hn}</b> trong {x.sn} cửa hàng {d.la_sale ? 'trong' : 'ngoài'} chiến dịch sale.</p> : null}
       </div>
@@ -308,7 +308,7 @@ function DoiQuay({ d }) {
   const q = d.doi_ct, a = n0(q.quay_co), b = n0(q.quay_khong), m = Math.max(1, a, b, n0(q.doi_tb)), v = lechPt(a, b);
   return (
     <Khung gap="hs-doi" ten="Khi có đội sale, cửa hàng bán ra sao" giup={"So doanh thu trung bình của riêng cửa hàng giữa các ngày có và không có đội sale đứng tại đây, trong 60 ngày trước. Chênh lệch có thể còn do ngày lễ hoặc cách bán thay đổi cùng lúc." + ghiUoc(congNgay(d.ngay, -60))}
-      y={v == null ? null : `Ngày có đội sale, cửa hàng bán ${v < 0 ? 'thấp hơn' : 'cao hơn'} ${fmt(Math.abs(v))}%; có thể đội sale ${v < 0 ? 'hút khách của cửa hàng' : 'kéo thêm khách cho cửa hàng'}.`}>
+      y={v == null ? null : `Ngày có đội sale, tổng cửa hàng và đội sale là ${tienChu(a + n0(q.doi_tb))}, ngày không có đội sale là ${tienChu(b)}. Khi có đội sale, đơn bán tại đây thường ghi vào đội sale nên phần ghi riêng cho cửa hàng thấp hơn.`}>
       <div className="nchs-thanh">
         <div className="chinh"><span>Cửa hàng, ngày có đội sale<small>{fmt(q.n_co)} ngày</small></span><i><u style={{ width: Math.max(1, (a / m) * 100) + '%' }} /></i><b>{tr(a)}</b></div>
         <div><span>Cửa hàng, ngày không có đội sale<small>{fmt(q.n_khong)} ngày</small></span><i><u style={{ width: Math.max(1, (b / m) * 100) + '%' }} /></i><b>{tr(b)}</b></div>

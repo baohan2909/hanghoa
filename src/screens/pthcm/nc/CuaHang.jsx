@@ -102,8 +102,8 @@ function TapTrung({ tat, ctx }) {
 
 /* ================= Ô DÙNG CHUNG CHO MỌI CÁCH XEM ================= */
 const GioO = ({ c, max, dv }) => (n0(c.gio) > 0 ? (
-  <span className="ncch-gio" title={`${fmt(c.gio_duyet, 1)} giờ đã duyệt, ${fmt(c.gio_cho, 1)} giờ chờ duyệt${n0(c.gio_chua) > 0 ? `, ${fmt(c.gio_chua, 1)} giờ chưa giải trình (không tính)` : ''}`}>
-    <b>{fmt(c.gio, 1)}{dv ? ' giờ' : ''}</b><i style={{ width: Math.max(6, (n0(c.gio) / max) * 100) + '%' }}><i style={{ flexGrow: n0(c.gio_duyet) }} />{n0(c.gio_cho) > 0 && <i className="cho" style={{ flexGrow: n0(c.gio_cho) }} />}</i>
+  <span className="ncch-gio" title={`${fmt(c.gio_duyet, 1)} giờ đã duyệt, ${fmt(c.gio_cho, 1)} giờ chờ duyệt${n0(c.gio_chua) > 0 ? `, ${fmt(c.gio_chua, 1)} giờ chưa giải trình` : ''}`}>
+    <b>{fmt(c.gio, 1)}{dv ? ' giờ' : ''}</b><i style={{ width: Math.max(6, (n0(c.gio) / max) * 100) + '%' }}><i style={{ flexGrow: n0(c.gio_duyet) }} />{n0(c.gio_cho) + n0(c.gio_chua) > 0 && <i className="cho" style={{ flexGrow: n0(c.gio_cho) + n0(c.gio_chua) }} />}</i>
   </span>) : <span className="ncch-mo">—</span>);
 // cửa hàng có TikTok: hai số cạnh nhau (chưa tính và tính cả TikTok); tăng giảm so với trước nằm trong phần mở rộng, vì một số riêng lẻ dễ hiểu sai
 const HsO = ({ c }) => <span className="ncch-hai"><b>{nghin(c.dt_gio)}</b>{coHai(c) ? <small className="onl" title={CHU_TT}>cả TikTok {nghin(gioCa(c))}</small> : CHE_DO[c.che_do] ? <small className="cd" title={CHE_DO[c.che_do][1]}>{CHE_DO[c.che_do][0]}</small> : c.dt_gio != null && c.dt_gio_moc > 0 ? <Lech a={c.dt_gio} b={c.dt_gio_moc} /> : null}</span>;
@@ -149,7 +149,7 @@ function Bang({ d, ds, tat, ctx, sap, doiSap, chon, doiChon, mo, setMo, rong, go
     ['lech', rong ? 148 : gon ? 126 : 134, Th('lech', 'Tăng giảm'), (c) => <DaiLech v={c.lech} max={mL} chu={c.moc != null ? `Trung bình ${trTien(c.moc)}` : 'Chưa có số liệu để so'} />, <DaiLech v={t.lech} max={mL} />, '', 'c'],
     !gon && ['sp', 92, '14 ngày', (c) => <Spark ds={c.sp14 || []} nen={c.moc} rong={80} cao={26} />, '', '', 'c'],
     ['nv', rong ? 100 : gon ? 52 : 88, Th('nv', 'Người'), (c) => (gon ? <span title={(c.ns || []).map((x) => x.ten).join(', ')}>{fmt(c.nv, n0(c.nv) % 1 ? 1 : 0)}</span> : <ChumAnh ds={c.ns || []} toi={rong ? 3 : 2} co={26} />), fmt(t.nv), fmt(t.nv / n, 1), 'c'],
-    ['gio', gon ? 66 : 72, Th('gio', 'Giờ công', 'Gồm giờ đã duyệt (màu đặc) và giờ đã gửi, đang chờ duyệt (gạch chéo). Tính cả người của đội sale tại cửa hàng.'), (c) => <GioO c={c} max={mG} />, fmt(t.gio), fmt(t.gio / n, 1), 'c'],
+    ['gio', gon ? 66 : 72, Th('gio', 'Giờ công', 'Gồm giờ đã duyệt (màu đặc), giờ chờ duyệt và chưa giải trình. Tính cả người của đội sale tại cửa hàng.'), (c) => <GioO c={c} max={mG} />, fmt(t.gio), fmt(t.gio / n, 1), 'c'],
     ['dt_gio', gon ? 110 : 116, Th('dt_gio', 'Mỗi giờ công', 'Doanh thu của cửa hàng và đội sale chia cho tổng giờ công. Cửa hàng có phát trực tiếp hiện thêm số tính cả TikTok, vì người phát chấm công tại cửa hàng; chỉ khi cả hai số đều thấp mới nói là kém. Phần trăm so với chính cửa hàng đó, ' + tenSo(d) + '. Ngày đội sale vừa tới hoặc vừa rời thì không so, vì số người và doanh thu khác hẳn.'), (c) => <HsO c={c} />, <HsO c={t} />, '', 'p'],
     !gon && ['du', 64, Th('du', 'Giờ thừa', `So với chính cửa hàng đó, ở những ngày trong 60 ngày trước bán được như nhau. Ngày có đội sale chỉ so với ngày có đội sale. Số cộng: nay dùng nhiều giờ công hơn trước. Cửa hàng có phát trực tiếp chỉ tô đỏ khi tính cả TikTok vẫn thừa. So được ${fmt(ds.filter((c) => c.du != null).length)} trong ${fmt(ds.length)} cửa hàng; dòng Tổng chỉ cộng các cửa hàng này.`), (c) => <DuO v={c.du} xau={c.xauGio} />, <DuO v={t.du} />, <DuO v={t.du == null ? null : t.du / Math.max(1, ds.filter((c) => c.du != null).length)} />, 'c'],
     gon && ['du', 54, Th('du', 'Giờ thừa'), (c) => <DuO v={c.du} xau={c.xauGio} />, <DuO v={t.du} />, '', 'c'],

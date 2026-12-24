@@ -67,7 +67,7 @@ export default function VanHanh({ ctx }) {
         <K so={t.ngay_nhan == null ? '—' : `${fmt(t.ngay_nhan, 1)} ngày`} nhan="Từ đề nghị tới nhận hàng" phu={`${fmt(t.cho)} đơn chưa nhận`} />
         <K so={fmt(t.het_tb, 1)} nhan="Mã bán chạy bị hết TB / ngày" phu={`Trên ${fmt(t.n_top)} mã bán chạy · hiện ${fmt(t.het_nay)} hết, ${fmt(t.sap_nay)} sắp hết`} />
         <K so={t.dt_gc ? tienNgan(t.dt_gc) : '—'} nhan="Doanh thu / giờ công" phu={t.gc_tb ? `Giờ công TB ${fmt(t.gc_tb, 0)} giờ/ngày` : 'Chưa có dữ liệu chấm công'} />
-        <K so={n0(t.slot) ? fmt((n0(t.thieu) / n0(t.slot)) * 100, 1) + '%' : '—'} nhan="Giờ cao điểm thiếu người" phu={`${fmt(t.thieu)}/${fmt(t.slot)} khung giờ`} />
+        <K so={n0(t.slot) ? fmt((n0(t.thieu) / n0(t.slot)) * 100, 1) + '%' : '—'} nhan="Giờ cao điểm ít người hơn thường ngày" phu={`${fmt(t.thieu)}/${fmt(t.slot)} khung giờ`} />
       </div>
       {vh.loi && <div className="odn-bao do">Không tải được số liệu vận hành: {vh.loi}</div>}
       {vh.dang && !vh.d && <div className="pt-dang">Đang tải số liệu vận hành…</div>}
