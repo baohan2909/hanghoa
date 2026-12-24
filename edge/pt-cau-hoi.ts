@@ -10,8 +10,9 @@
 //                   AI lỗi / khoá hết hạn / quá trần token -> giữ nguyên bản theo luật (đã ghi khi cửa hàng bấm Gửi).
 //   4. VIẾT CÂU AI  POST {viec:'viet', ngay} + đầu x-pt-khoa (Vault 'pt_ch_bi_mat', lịch 07:45 gọi) -> 202, chạy nền theo lô 6 cửa hàng:
 //                   AI viết lại câu hỏi cho tự nhiên, GIỮ NGUYÊN mọi con số. Lỗi -> đánh dấu 'LUAT' cho các bộ còn lại, không treo.
-// Bảo mật: khoá FableAI chỉ đọc qua fn_ai_khoa (service_role). Không in khoá ra log. DEPLOY: verify_jwt = false (app tự kiểm token).
+// Bảo mật: khoá AI chỉ đọc qua fn_ai_khoa_ds2 (service_role). Không in khoá ra log. DEPLOY: verify_jwt = false (app tự kiểm token).
 
+import { dsKhoa, goiMessages, type Khoa, LoiGoi, type Nghi, nghiCua, quaKhoa } from "./ai-goi.ts";   // gọi AI có suy nghĩ, tự lùi khi cổng báo lỗi 400
 type J = Record<string, any>;   // eslint-disable-line @typescript-eslint/no-explicit-any
 
 const SB_URL = Deno.env.get("SUPABASE_URL") || "";
@@ -54,35 +55,26 @@ const chayNen = async (p: Promise<unknown>) => {
 // ---------------------------------------------------------------------------
 // AI (FableAI, kiểu Anthropic Messages hoặc OpenAI) — cùng hạ tầng ai-giam-sat
 // ---------------------------------------------------------------------------
-async function goiMot(cfg: J, khoa: string, mo_hinh: string, sys: string, user: string, maxTok: number) {
-  const url = String(cfg.url || "https://api.fableaiapi.com").replace(/\/+$/, "");
+async function goiMot(cfg: J, k0: Khoa, mo_hinh: string, sys: string, user: string, maxTok: number, nghi: Nghi) {
+  const url = k0.url.replace(/\/+$/, ""), khoa = k0.khoa;   // địa chỉ đi kèm từng khoá, không dùng địa chỉ chung
+  if (cfg.kieu !== "openai" || k0.chinh_hang) {   // khoá chính hãng luôn gọi kiểu Anthropic
+    const k = await goiMessages({ url, khoa, nghi, ms: 90000, body: { model: mo_hinh, max_tokens: maxTok, system: sys, messages: [{ role: "user", content: user }] } });
+    return { text: k.content.filter((b: J) => b.type === "text").map((b: J) => b.text).join("\n"), vao: k.vao, ra: k.ra, mo_hinh };
+  }
   let r: Response;
   try {
-    if (cfg.kieu === "openai") {
-      r = await fetch(url + "/v1/chat/completions", {
-        method: "POST", signal: AbortSignal.timeout(90000),
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + khoa },
-        body: JSON.stringify({ model: mo_hinh, max_tokens: maxTok, messages: [{ role: "system", content: sys }, { role: "user", content: user }] }),
-      });
-    } else {
-      r = await fetch(url + "/v1/messages", {
-        method: "POST", signal: AbortSignal.timeout(90000),
-        headers: { "Content-Type": "application/json", "x-api-key": khoa, "anthropic-version": "2023-06-01" },
-        body: JSON.stringify({ model: mo_hinh, max_tokens: maxTok, system: sys, messages: [{ role: "user", content: user }] }),
-      });
-    }
+    r = await fetch(url + "/v1/chat/completions", {
+      method: "POST", signal: AbortSignal.timeout(90000),
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + khoa },
+      body: JSON.stringify({ model: mo_hinh, max_tokens: maxTok, messages: [{ role: "system", content: sys }, { role: "user", content: user }] }),
+    });
   } catch (e) {
-    throw Object.assign(new Error("Không kết nối được FableAI: " + String((e as Error)?.message || e).slice(0, 120)), { thuLai: true });
+    throw new LoiGoi("Không kết nối được cổng AI: " + String((e as Error)?.message || e).slice(0, 120), 0, true, 2500);
   }
   const t = await r.text();
-  if (!r.ok) throw Object.assign(new Error("FableAI " + r.status + ": " + t.replace(/\s+/g, " ").slice(0, 200)), { thuLai: r.status === 429 || r.status >= 500 });
+  if (!r.ok) { const nhip = r.status === 429 || (r.status === 403 && /rate.?limit/i.test(t)); throw new LoiGoi("Cổng AI " + (nhip ? "đang giới hạn tốc độ" : r.status + ": " + t.replace(/\s+/g, " ").slice(0, 200)), nhip ? 429 : r.status, nhip || r.status >= 500, 2500); }
   const j = JSON.parse(t);
-  if (cfg.kieu === "openai") return { text: String(j?.choices?.[0]?.message?.content || ""), vao: j?.usage?.prompt_tokens || 0, ra: j?.usage?.completion_tokens || 0, mo_hinh };
-  const u = j?.usage || {};
-  return {
-    text: (j?.content || []).filter((b: J) => b.type === "text").map((b: J) => b.text).join("\n"),
-    vao: (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0), ra: u.output_tokens || 0, mo_hinh,
-  };
+  return { text: String(j?.choices?.[0]?.message?.content || ""), vao: j?.usage?.prompt_tokens || 0, ra: j?.usage?.completion_tokens || 0, mo_hinh };
 }
 // gọi AI có kiểm: AI đang bật, trần token/ngày, có khoá. Thử lại 1 lần khi lỗi tạm, rồi mô hình dự phòng.
 async function goiAI(sys: string, user: string, maxTok: number, loai: "viet" | "tong_hop") {
@@ -94,19 +86,10 @@ async function goiAI(sys: string, user: string, maxTok: number, loai: "viet" | "
   const daDung = Number(await rpc("fn_ai_bd_token", { p_nguoi: NGUOI, p_mo_hinh: mo_hinh, p_vao: 0, p_ra: 0 })) || 0;
   const tran = Number(cfg.tran_token_ngay) || 0;
   if (tran > 0 && daDung >= tran) throw new Error(`Vượt trần token/ngày (${daDung}/${tran})`);
-  const env = Deno.env.get("AI_FABLE_KEY");
-  const khoa = env || String(await rpc("fn_ai_khoa", {}) || "");
-  if (!khoa) throw new Error("Chưa có khoá FableAI");
-  let kq: J;
-  try { kq = await goiMot(cfg, khoa, mo_hinh, sys, user, maxTok); } catch (e) {
-    if (!(e as J).thuLai) throw e;
-    await new Promise((r) => setTimeout(r, 2500));
-    try { kq = await goiMot(cfg, khoa, mo_hinh, sys, user, maxTok); } catch (e2) {
-      const phu = String(cfg.mo_hinh_du_phong || "");
-      if (!(e2 as J).thuLai || !phu || phu === mo_hinh) throw e2;
-      kq = await goiMot(cfg, khoa, phu, sys, user, maxTok);
-    }
-  }
+  const khoa = await dsKhoa(rpc, cfg.url, "cau_hoi");
+  if (!khoa.length) throw new Error("Chưa có khoá AI");
+  const nghi = nghiCua(cfg, "cau_hoi", { muc: loai === "viet" ? "medium" : "high", them: 12000 });
+  const kq: J = await quaKhoa(rpc, khoa, cfg, mo_hinh, 120000, (k, mh) => goiMot(cfg, k, mh, sys, user, maxTok, nghi));
   await rpc("fn_ai_bd_token", { p_nguoi: NGUOI, p_mo_hinh: kq.mo_hinh, p_vao: kq.vao, p_ra: kq.ra }).catch(() => {});
   return kq;
 }
@@ -207,7 +190,7 @@ async function vietLai(ngay: string, khoa: string, luot: number) {
 }
 
 // ---------------------------------------------------------------------------
-Deno.serve(async (req) => {
+Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (req.method !== "POST") return tra({ loi: "Chỉ nhận POST" }, 405);
   if (!SB_URL || !SB_KEY) return tra({ loi: "Thiếu cấu hình máy chủ" }, 500);
