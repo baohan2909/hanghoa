@@ -24,12 +24,14 @@ function Hop({ x, W, children }) {
 }
 
 // 12 khối 7 ngày: trên = doanh thu mỗi giờ công, dưới = giờ công (cửa hàng + đội sale)
-export function HinhTuan({ tuan }) {
+// uoc: ngày bắt đầu có thực thu — khối 7 ngày chạm trước ngày này vẽ nét đứt, chấm rỗng
+export function HinhTuan({ tuan, uoc }) {
   const ref = useRef(null), W = useRong(ref), [i, setI] = useState(null);
   const n = tuan.length, L = 44, R = W - 10, o = (R - L) / n, X = (k) => L + o * k + o / 2;
   const mD = Math.max(...tuan.map((t) => t.dt_gio)), bD = buoc(mD), tD = Math.ceil(mD / bD) * bD, YD = (v) => 134 - (v / tD) * 94;
   const mG = Math.max(...tuan.map((t) => t.gio)), bG = buoc(mG, 3), tG = Math.ceil(mG / bG) * bG, YG = (v) => 262 - (v / tG) * 96;
-  const iM = tuan.reduce((a, t, k) => (t.dt_gio > tuan[a].dt_gio ? k : a), 0), nhan = new Set([iM, n - 1]);
+  const U = (t) => !!uoc && t.tu < uoc, nU = tuan.filter(U).length, nhan = new Set([n - 1]);
+  const duong = (a, b) => tuan.slice(a, b).map((t, k) => (k ? 'L' : 'M') + X(a + k) + ' ' + YD(t.dt_gio)).join('');
   const bw = Math.min(40, o * 0.62), cach = Math.max(1, Math.ceil(n / Math.max(3, Math.floor((R - L) / 48))));
   return (
     <div className="ncns-hinh" ref={ref} onMouseLeave={() => setI(null)}>
@@ -37,25 +39,29 @@ export function HinhTuan({ tuan }) {
         {[0, bD, 2 * bD, 3 * bD, 4 * bD].filter((v) => v <= tD).map((v) => <g key={v}><line x1={L} x2={R} y1={YD(v)} y2={YD(v)} stroke={v ? '#EEF0F2' : '#C9CFD6'} /><text x={L - 7} y={YD(v) + 4} textAnchor="end">{nghin(v)}</text></g>)}
         {[0, bG, 2 * bG, 3 * bG].filter((v) => v <= tG).map((v) => <g key={v}><line x1={L} x2={R} y1={YG(v)} y2={YG(v)} stroke={v ? '#EEF0F2' : '#C9CFD6'} /><text x={L - 7} y={YG(v) + 4} textAnchor="end">{fmt(v)}</text></g>)}
         {i != null && <rect x={L + o * i} y={10} width={o} height={254} fill="#F4F3EF" />}
-        <path d={tuan.map((t, k) => (k ? 'L' : 'M') + X(k) + ' ' + YD(t.dt_gio)).join('')} fill="none" stroke={HONG} strokeWidth="2.2" strokeLinejoin="round" />
-        {tuan.map((t, k) => <circle key={k} cx={X(k)} cy={YD(t.dt_gio)} r={nhan.has(k) || i === k ? 4 : 2.6} fill={HONG} />)}
+        {nU > 0 && <path d={duong(0, nU + 1)} fill="none" stroke={HONG} strokeWidth="2" strokeDasharray="4 4" strokeOpacity=".6" />}
+        <path d={duong(nU, n)} fill="none" stroke={HONG} strokeWidth="2.2" strokeLinejoin="round" />
+        {tuan.map((t, k) => <circle key={k} cx={X(k)} cy={YD(t.dt_gio)} r={nhan.has(k) || i === k ? 4 : 2.8} fill={U(t) ? '#fff' : HONG} stroke={HONG} strokeWidth={U(t) ? 1.5 : 0} />)}
         {[...nhan].map((k) => <text key={k} className="dam" x={Math.min(X(k), R - 14)} y={YD(tuan[k].dt_gio) - 9} textAnchor="middle" style={{ fill: HONG }}>{nghin(tuan[k].dt_gio)}</text>)}
         {tuan.map((t, k) => { const hq = 262 - YG(t.gio_quay), hd = 262 - YG(t.gio_doi); return <g key={k}><rect x={X(k) - bw / 2} y={262 - hq} width={bw} height={Math.max(0, hq)} rx="2" fill={QUAY} /><rect x={X(k) - bw / 2} y={262 - hq - hd} width={bw} height={Math.max(0, hd - 1)} rx="2" fill={DOI} /></g>; })}
         {tuan.map((t, k) => (n - 1 - k) % cach === 0 && <text key={k} x={X(k)} y={279} textAnchor="middle">{ddmm(t.den)}</text>)}
-        <text x={L} y={12} className="tieu">Nghìn đồng mỗi giờ công</text><text x={L} y={157} className="tieu">Giờ công mỗi ngày</text>
+        <text x={L} y={12} className="tieu">Nghìn đồng mỗi giờ công{nU > 0 ? ' (nét đứt: ước tính)' : ''}</text><text x={L} y={157} className="tieu">Giờ công mỗi ngày</text>
       </svg>
-      {i != null && <Hop x={X(i)} W={W}><b>{ddmm(tuan[i].tu)} – {ddmm(tuan[i].den)}</b><span>Mỗi giờ công: <b>{nghin(tuan[i].dt_gio)} nghìn</b></span><span>Doanh thu: {tienNgan(tuan[i].dt_diem)} mỗi ngày (cả đội sale)</span><span>Giờ công: {fmt(tuan[i].gio)} (đội sale {fmt(tuan[i].gio_doi)})</span><span>Cửa hàng {nghin(tuan[i].dt_gio_quay)} · đội sale {nghin(tuan[i].dt_gio_doi)} nghìn mỗi giờ</span></Hop>}
+      {i != null && <Hop x={X(i)} W={W}><b>{ddmm(tuan[i].tu)} – {ddmm(tuan[i].den)}{U(tuan[i]) ? ' · ước tính' : ''}</b><span>Mỗi giờ công: <b>{nghin(tuan[i].dt_gio)} nghìn</b></span><span>Doanh thu: {tienNgan(tuan[i].dt_diem)} mỗi ngày (cả đội sale)</span><span>Giờ công: {fmt(tuan[i].gio)} (đội sale {fmt(tuan[i].gio_doi)})</span><span>Cửa hàng {nghin(tuan[i].dt_gio_quay)} · đội sale {nghin(tuan[i].dt_gio_doi)} nghìn mỗi giờ</span></Hop>}
     </div>);
 }
 
-// mỗi chấm = một ngày của khu vực: doanh thu × giờ công. Mũi tên = khoảng cách so với các ngày cũ cùng doanh thu
-export function cungMuc(diem) {
-  const ky = diem.filter((d) => d.ky); if (!ky.length) return null;
-  const dt = ky.reduce((s, d) => s + d.dt, 0) / ky.length, gio = ky.reduce((s, d) => s + d.gio, 0) / ky.length, dau = ky[0].ngay;
-  const cu = diem.filter((d) => d.ngay < dau && Math.abs(d.dt / dt - 1) <= 0.1).slice(0, 40).filter((d) => (new Date(dau) - new Date(d.ngay)) / 864e5 > 28).map((d) => d.gio).sort((a, b) => a - b);
-  return { dt, gio, cu: cu.length >= 3 ? cu[Math.floor(cu.length / 2)] : null, so: cu.length };
+// mỗi chấm = một ngày của khu vực: doanh thu × giờ công. Hình này chỉ để thấy XU HƯỚNG theo tháng;
+// số giờ chênh lệch chính là cung_dt (cộng từng cửa hàng) ở đầu trang, không nêu thêm một con số khác ở đây.
+// trả { cuoi: tháng mới, cu: [tháng cũ], pt: % số ngày tháng mới dùng nhiều giờ hơn mức giữa của các ngày cũ bán được tương đương (±10%), so }
+export function xuHuongThang(diem) {
+  const th = [...new Set(diem.map((d) => d.ngay.slice(0, 7)))], cuoi = [...th].reverse().find((t) => diem.filter((d) => d.ngay.startsWith(t)).length >= 5);
+  const cu = th.filter((t) => t < cuoi), xet = diem.filter((d) => d.ngay.startsWith(cuoi)); if (!cuoi || !cu.length) return null;
+  let cao = 0, so = 0;
+  xet.forEach((d) => { const g = diem.filter((x) => x.ngay < cuoi && Math.abs(x.dt / d.dt - 1) <= 0.1).map((x) => x.gio).sort((p, q) => p - q); if (g.length < 3) return; so += 1; if (d.gio > g[Math.floor(g.length / 2)]) cao += 1; });
+  return so >= 5 && so * 2 >= xet.length ? { cuoi: Number(cuoi.slice(5)), cu: cu.map((t) => Number(t.slice(5))), pt: (cao / so) * 100, so } : null;
 }
-export function HinhDiem({ diem }) {
+export function HinhDiem({ diem, uoc }) {
   const ref = useRef(null), W = useRong(ref), [d, setD] = useState(null);
   const L = 46, R = W - 12, T = 14, B = 246, dts = diem.map((x) => x.dt), gs = diem.map((x) => x.gio);
   const x0 = Math.min(...dts) * 0.95, x1 = Math.max(...dts) * 1.03, bY = buoc(Math.max(...gs) - Math.min(...gs), 4), y0 = Math.floor(Math.min(...gs) / bY) * bY, y1 = Math.ceil(Math.max(...gs) / bY) * bY;
@@ -63,21 +69,16 @@ export function HinhDiem({ diem }) {
   const bX = buoc(x1 - x0, Math.max(3, Math.floor(W / 100))), tx = []; for (let v = Math.ceil(x0 / bX) * bX; v <= x1; v += bX) tx.push(v);
   const ty = []; for (let v = y0; v <= y1; v += bY) ty.push(v);
   const thang = [...new Set(diem.map((x) => x.ngay.slice(0, 7)))], mT = ['#B9C1C9', VANG, QUAY], mau = (x) => (x.ky ? HONG : mT[Math.max(0, mT.length - (thang.length - thang.indexOf(x.ngay.slice(0, 7))))]);
-  const c = cungMuc(diem);
   return (
     <div className="ncns-hinh" ref={ref} onMouseLeave={() => setD(null)}>
-      <Giai ds={[...thang.slice(-3).map((t, k, a) => ['Tháng ' + Number(t.slice(5)), mT[mT.length - a.length + k], 'tron']), ['Kỳ xem', HONG, 'tron']]} />
+      <Giai ds={[...thang.slice(-3).map((t, k, a) => ['Tháng ' + Number(t.slice(5)) + (uoc && t < uoc.slice(0, 7) ? ' (ước tính)' : ''), mT[mT.length - a.length + k], 'tron']), ['Kỳ xem', HONG, 'tron']]} />
       <svg width={W} height={274} role="img" aria-label="Mỗi chấm là một ngày: doanh thu và giờ công">
         {ty.map((v) => <g key={v}><line x1={L} x2={R} y1={Y(v)} y2={Y(v)} stroke="#EEF0F2" /><text x={L - 7} y={Y(v) + 4} textAnchor="end">{fmt(v)}</text></g>)}
         {tx.map((v) => <text key={v} x={X(v)} y={264} textAnchor="middle">{fmt(v / 1e6)}</text>)}
         {diem.map((x) => <circle key={x.ngay} cx={X(x.dt)} cy={Y(x.gio)} r={x.ky ? 6 : 4.2} fill={mau(x)} fillOpacity={x.ky ? 1 : 0.72} stroke="#fff" strokeWidth="1" onMouseEnter={() => setD(x)} />)}
-        {c?.cu != null && Math.abs(Y(c.gio) - Y(c.cu)) > 14 && <g>
-          <line x1={X(c.dt)} x2={X(c.dt)} y1={Y(c.cu)} y2={Y(c.gio)} stroke={HONG} strokeWidth="1.5" strokeDasharray="4 3" />
-          <circle cx={X(c.dt)} cy={Y(c.cu)} r="5.5" fill="#fff" stroke={HONG} strokeWidth="1.8" />
-          <text className="dam vien" x={X(c.dt) + (X(c.dt) > W * 0.6 ? -11 : 11)} y={Y(c.cu) + 4} textAnchor={X(c.dt) > W * 0.6 ? 'end' : 'start'} style={{ fill: HONG }}>trước đây ≈ {fmt(c.cu)}</text></g>}
         <text x={L} y={10} className="tieu">Giờ công trong ngày</text><text x={R} y={B - 6} textAnchor="end" className="tieu vien">Doanh thu, gồm đội sale (triệu đồng)</text>
       </svg>
-      {d && <Hop x={X(d.dt)} W={W}><b>{ddmm(d.ngay)}</b><span>{tienNgan(d.dt)} · {fmt(d.gio)} giờ công</span><span>{nghin(d.dt / d.gio)} nghìn mỗi giờ</span></Hop>}
+      {d && <Hop x={X(d.dt)} W={W}><b>{ddmm(d.ngay)}{uoc && d.ngay < uoc ? ' · ước tính' : ''}</b><span>{tienNgan(d.dt)} · {fmt(d.gio)} giờ công</span><span>{nghin(d.dt / d.gio)} nghìn mỗi giờ</span></Hop>}
     </div>);
 }
 
@@ -110,7 +111,7 @@ export function HinhGio({ gio }) {
 }
 
 // hai đường: đồng mỗi giờ công của cửa hàng và của đội sale, 12 khối 7 ngày
-export function HinhHai({ tuan }) {
+export function HinhHai({ tuan, uoc }) {
   const ref = useRef(null), W = useRong(ref), [i, setI] = useState(null), n = tuan.length, L = 40, R = W - 34, X = (k) => L + ((R - L) * k) / Math.max(1, n - 1);
   const D = [['dt_gio_doi', DOI, 'Đội sale'], ['dt_gio_quay', QUAY, 'Nhân viên cửa hàng']], m = Math.max(1, ...tuan.flatMap((t) => D.map(([k]) => n0(t[k])))), b = buoc(m, 2), t1 = Math.ceil(m / b) * b, Y = (v) => 122 - (v / t1) * 100;
   const ty = []; for (let v = 0; v <= t1; v += b) ty.push(v);
@@ -125,7 +126,7 @@ export function HinhHai({ tuan }) {
         <text x={L} y={10} className="tieu">Nghìn đồng mỗi giờ công theo tuần</text>
         {[0, Math.floor((n - 1) / 2), n - 1].map((k) => <text key={k} x={X(k)} y={140} textAnchor="middle">{ddmm(tuan[k].den)}</text>)}
       </svg>
-      {i != null && <Hop x={X(i)} W={W}><b>{ddmm(tuan[i].tu)} – {ddmm(tuan[i].den)}</b><span>Đội sale: {nghin(tuan[i].dt_gio_doi)} nghìn</span><span>Nhân viên cửa hàng: {nghin(tuan[i].dt_gio_quay)} nghìn</span></Hop>}
+      {i != null && <Hop x={X(i)} W={W}><b>{ddmm(tuan[i].tu)} – {ddmm(tuan[i].den)}</b><span>Đội sale: {nghin(tuan[i].dt_gio_doi)} nghìn</span><span>Nhân viên cửa hàng: {nghin(tuan[i].dt_gio_quay)} nghìn{uoc && tuan[i].tu < uoc ? ' (ước tính)' : ''}</span></Hop>}
     </div>);
 }
 
