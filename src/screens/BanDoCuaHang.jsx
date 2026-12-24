@@ -15,7 +15,7 @@ import { NEN, datNen, nenDaLuu, luuNen } from './pthcm/bd/nenBanDo.js';
 import './nsmap/nsmap.css';
 
 const KV_MAU = {
-  'Hồ Chí Minh': '#3FB6A8', 'Hà Nội': '#E5484D', 'Bắc Trung Bộ': '#F2A01E', 'Đông Nam Bộ': '#4D8FD6',
+  'Hồ Chí Minh': '#D6006C', 'Hà Nội': '#E5484D', 'Bắc Trung Bộ': '#F2A01E', 'Đông Nam Bộ': '#4D8FD6',
   'Tây Nam Bộ': '#2FB36B', 'Trung Tây Nguyên': '#CBA45A',
 };
 const mauKv = (kv) => KV_MAU[kv] || '#8C9BAB';

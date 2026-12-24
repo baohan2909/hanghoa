@@ -9,7 +9,7 @@
 export { n0, fmt, trieu, tienNgan, tienDu, tyLe, ptLech, ptPhan, ngayVN, ddmm, isoNgay, congNgay, soNgay, thuCua, dsNgay, MAU, thongBao, goiPt, useTaiPt } from '../pthcm/chung.js';
 import { congNgay, isoNgay } from '../pthcm/chung.js';
 
-export const KV_MAU = { MB: '#E5484D', TTN: '#CBA45A', HCM: '#3FB6A8', DNB: '#4D8FD6', TNB: '#2FB36B' };
+export const KV_MAU = { MB: '#E5484D', TTN: '#CBA45A', HCM: '#D6006C', DNB: '#4D8FD6', TNB: '#2FB36B' };
 export const KV_TEN = { MB: 'Miền Bắc', TTN: 'Trung Tây Nguyên', HCM: 'TP.HCM', DNB: 'Đông Nam Bộ', TNB: 'Tây Nam Bộ' };
 export const KV_THU_TU = ['MB', 'TTN', 'HCM', 'DNB', 'TNB'];
 export const KENH_TEN = { CH: 'Bán tại cửa hàng', DS: 'Đội sale', ONL_CTY: 'Online công ty', ONL_CH: 'Online cửa hàng' };
