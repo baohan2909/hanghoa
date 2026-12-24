@@ -109,16 +109,16 @@ export function phanNgoai(g, bk, bc, stt) {
 /* ---------- đề xuất, việc hôm trước, ghi chú số liệu ---------- */
 // thử vài mức giãn dòng (cỡ chữ giữ nguyên), lấy mức rộng nhất trong những mức ít trang nhất, để vài dòng cuối không đứng riêng một trang
 export function phanDeXuat(g, bk, bc, stt) {
-  const o = g.o, l = o.length, n = g.tr.length, y = g.y, m = g.muc.length, lui = () => { g.tr.length = n; g.o = o; o.length = l; g.y = y; g.muc.length = m; }, muc = [[1.32, 13], [1.28, 11], [1.25, 9]];
+  const o = g.o, l = o.length, n = g.tr.length, y = g.y, m = g.muc.length, lui = () => { g.tr.length = n; g.o = o; o.length = l; g.y = y; g.muc.length = m; }, muc = [[1.32, 13, 25], [1.28, 11, 25], [1.25, 9, 24], [1.22, 7, 22]];
   const tr = muc.map((c) => { veDeXuat(g, bk, bc, stt, c); const k = g.tr.length; lui(); return k; }); veDeXuat(g, bk, bc, stt, muc[tr.indexOf(Math.min(...tr))]);
 }
-function veDeXuat(g, bk, bc, stt, [gian, cach]) {
+function veDeXuat(g, bk, bc, stt, [gian, cach, cA]) {
   const ds = mang(bc.de_xuat), nl = mang(bc.nhin_lai), gc = mang(bc.ghi_chu); if (!ds.length && !nl.length) return; const tenCh = new Map(mang(bk.ch?.ch).map((c) => [c.ma, ten(c.ten)]));
   const x = KHO.le + 26, r = R - 26, rN = r - 62, cN = { c: 9.4, lh: gian }, rong = (d) => d.reduce((a, z) => a + g.rong(z[0], 9.4, z[1]), 0);
   const khung = (v) => {
     const ph = g.soPhan?.[v.phan], mu = ph && g.muc.find((z) => z[0] === ph), chu = `${v.viec || ''} ${v.can_cu || ''}`, noi = mang(v.ma_ch).map((m) => tenCh.get(m)).filter(Boolean), sp = mang(v.sp).slice(0, 4), coA = sp.some((m) => g.anh?.has(m));
     const dg = [['Căn cứ', v.can_cu], ['Làm được vì', v.dieu_kien], ['Ở đâu', noi.some((t) => !chu.includes(t)) ? noi.join(', ') : ''], ['Mã hàng', sp.length && (coA || sp.some((m) => !chu.includes(m))) ? sp : ''], ['Người làm', [v.ai, v.do && `Đo bằng: ${String(v.do).charAt(0).toLowerCase()}${String(v.do).slice(1)}`].filter(Boolean).join('. ')]].filter((z) => z[1]);
-    const h1 = g.caoDoan(v.viec, r, { c: 10.6, k: 'B', lh: 1.26 }), hs = dg.map(([, s]) => (Array.isArray(s) ? (coA ? 27 : 12.4) : g.caoDoan(s, rN, cN)));
+    const h1 = g.caoDoan(v.viec, r, { c: 10.6, k: 'B', lh: 1.26 }), hs = dg.map(([, s]) => (Array.isArray(s) ? (coA ? cA + 2 : 12.4) : g.caoDoan(s, rN, cN)));
     // chỗ dẫn tới phần có số: cuối dòng nào còn trống thì đặt ở đó, không tốn thêm dòng
     const dan = mu ? `Xem phần ${mu[0]}, trang ${mu[2]}` : '', wD = dan ? g.rong(dan, 8.8, 'M') + 12 : 0, dD = dan ? dg.map(([, s], j) => (Array.isArray(s) ? j : rong(g.ngat(s, rN, 9.4).at(-1)) + wD < rN ? j : -1)).filter((j) => j >= 0).pop() ?? -1 : -1;
     return { dg, hs, dan, dD, sp, coA, h: h1 + hs.reduce((a, b) => a + b + 1, 0) + cach };
@@ -127,9 +127,9 @@ function veDeXuat(g, bk, bc, stt, [gian, cach]) {
   ds.forEach((v, i) => {
     const { dg, hs, dan, dD, coA, h } = khung(v); g.can(h); const y0 = g.y; g.ke(KHO.le, y0, KHO.le + R, y0, M.ke, 0.6); g.chu(String(i + 1), KHO.le + 3, y0 + 20, { c: 17, k: 'B', m: M.teal }); let y = y0 + 6; y += g.doan(v.viec, x, y, r, { c: 10.6, k: 'B', lh: 1.26 }) + 2;
     dg.forEach(([t, s], j) => {
-      const anh = Array.isArray(s) && coA; g.chu(t, x, y + (anh ? 16.5 : 9.3), { c: 9, m: M.chu3 });
-      if (anh) { let a = x + 62; for (const mm of s) { oAnh(g, mm, a, y + 1, 25); a += 29; a += g.chu(mm, a, y + 16.5, { c: 9 }) + 14; } } else g.doan(Array.isArray(s) ? s.join(', ') : s, x + 62, y, rN, cN);
-      if (j === dD) g.chu(dan, x + r, y + hs[j] - (anh ? 10.5 : 3.2), { c: 8.8, k: 'M', m: M.teal, a: 'r' }); y += hs[j] + 1;
+      const anh = Array.isArray(s) && coA; g.chu(t, x, y + (anh ? cA / 2 + 4 : 9.3), { c: 9, m: M.chu3 });
+      if (anh) { let a = x + 62; for (const mm of s) { oAnh(g, mm, a, y + 1, cA); a += cA + 4; a += g.chu(mm, a, y + cA / 2 + 4, { c: 9 }) + 14; } } else g.doan(Array.isArray(s) ? s.join(', ') : s, x + 62, y, rN, cN);
+      if (j === dD) g.chu(dan, x + r, y + (anh ? cA / 2 + 4 : hs[j] - 3.2), { c: 8.8, k: 'M', m: M.teal, a: 'r' }); y += hs[j] + 1;
     }); g.y = y0 + h;
   });
   g.y += 6;

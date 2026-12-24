@@ -52,6 +52,9 @@ export function phanSale(g, bk, bc, stt) {
         { t: 'Hàng chính', w: 28, a: 'r', v: (c) => tr(c.chinh_tk) }], ds, { cao: 12, cDau: 8.4 });
       const gm = new Map(); for (const c of d.ch) if (c.moc_ghi_chu && !c.sao) gm.set(c.moc_ghi_chu, [...(gm.get(c.moc_ghi_chu) || []), ten(c.ten)]);   // ghi chú mốc so sánh, gom theo nội dung
       ghi(g, ['T.11 là trung bình tháng 11 dùng để so sánh; Nay là trung bình từ khi bán sale; hàng chính là phần hàng chính còn bán được mỗi ngày.', ...[...gm].map(([t, a]) => `${t}: ${a.join(', ')}.`)].join(' ')); ghiSao(g, d.ch);
+      // nơi đang tụt so với lúc mới mở: trung bình 3 ngày đầu và 3 ngày gần nhất
+      const tn = (v) => (v >= 1e6 ? `${tr(v)} triệu` : `${ng(v)} nghìn`), tut = d.ch.filter((c) => c.xep === 'hieu_qua' && n0(c.so_ngay) >= 7 && n0(c.ba_ngay_dau) > 0 && coSo(c.ba_ngay_cuoi) && c.ba_ngay_cuoi < c.ba_ngay_dau * 0.6).sort((a, b) => a.ba_ngay_cuoi / a.ba_ngay_dau - b.ba_ngay_cuoi / b.ba_ngay_dau).slice(0, 4);
+      if (tut.length) ghi(g, `Đang bán ít hơn hẳn lúc mới mở, trung bình 3 ngày đầu so với 3 ngày gần nhất: ${tut.map((c) => `${ten(c.ten)} từ ${tn(c.ba_ngay_dau)} còn ${tn(c.ba_ngay_cuoi)}`).join('; ')}.`);
       if (mang(d.sap_mo).length) ghi(g, `Sắp mở bán sale: ${d.sap_mo.map((c) => ten(c.ten) + (c.bat_dau ? ` (${ddmm(c.bat_dau)})` : '')).join(', ')}.`);
     } });
 }
