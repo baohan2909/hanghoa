@@ -112,7 +112,7 @@ export function lapSuThat(g: J, kieu: string): SuThat[] {
 }
 // ---------- tra cứu do MÁY chọn theo tín hiệu trong ngày: không tốn token, luôn đúng năm, đúng kỳ ----------
 export function chonTra(g: J, kieu: string): { ten: string; ts: J }[] {
-  const d = g.dh || {}, ky = { tu: d.tu, den: d.den, moc: kieu === "tuan" ? "truoc" : "cung_thu" }, r: { ten: string; ts: J }[] = [{ ten: "co_cau_don", ts: ky }]; if (kieu !== "tuan") r.push({ ten: "ngay_tuong_tu", ts: { ngay: d.den } }); return r;
+  const d = g.dh || {}, ky = { tu: d.tu, den: d.den, moc: kieu === "tuan" ? "truoc" : "cung_thu" }, r: { ten: string; ts: J }[] = [{ ten: "co_cau_don", ts: ky }]; if (kieu !== "tuan") r.push({ ten: "ngay_tuong_tu", ts: { ngay: d.den } }); r.push({ ten: "cach_ban", ts: {} }, { ten: "doi_ngay", ts: { theo: "tuan" } }); return r;   // hai lần sau: nhìn nhiều tuần, để số của một ngày không đánh lừa
 }
 export function suThatTra(tc: J[]): Omit<SuThat, "id">[] {
   const r: Omit<SuThat, "id">[] = [], nhom = "Tra cứu thêm";
@@ -122,6 +122,9 @@ export function suThatTra(tc: J[]): Omit<SuThat, "id">[] {
       if (a.length > 2) r.push({ nhom, loai: "chac", tc: t.id, chu: "Đơn của cửa hàng theo giá trị đơn: " + a.map((x) => `${String(x[0]).replace(/^\d+\.\s*/, "")} có ${s(n0(x[1]))} đơn, trước đây ${s(n0(x[5]))} đơn`).join("; ") + "." });
       if (b.length > 1) r.push({ nhom, loai: "chac", tc: t.id, chu: "Đơn của cửa hàng theo loại hàng: " + b.map((x) => `đơn ${x[0]} ${s(n0(x[1]))} đơn, trước đây ${s(n0(x[5]))} đơn, trung bình ${s(n0(x[3]))} nghìn mỗi đơn`).join("; ") + "." });
     }
+    if (t.ten === "cach_ban") { const a = (k.dong || []) as unknown[][], ky = String(k.ky || "").replace("–", " đến "); if (a.length >= 6) r.push({ nhom, loai: "chac", tc: t.id, chu: `Bảy ngày từ ${ky} so với trung bình tháng 11, chia cửa hàng theo cách bán hiện nay, trung bình mỗi ngày: ` + a.filter((x) => x[1] === "nay").map((x) => { const y = a.find((z) => z[0] === x[0] && z[1] !== "nay") || [], g = (i: number) => s(n0(x[i])), h = (i: number) => s(n0(y[i])), m = (z: unknown) => s(n0(z), 1) + " triệu"; return `${String(x[0]).toLowerCase()} (${x[2]} cửa hàng) tổng cửa hàng và đội sale ${m(x[5])}, tháng 11 ${m(y[5])}, giờ công ${g(6)} giờ, tháng 11 ${h(6)} giờ, mỗi giờ công ${g(9)} nghìn, tháng 11 ${h(9)} nghìn, riêng nhân viên cửa hàng mỗi giờ công ${g(10)} nghìn, tháng 11 ${h(10)} nghìn`; }).join("; ") + "." }); }
+    if (t.ten === "doi_ngay") { const a = (k.dong || []) as unknown[][], x = a[a.length - 1]; if (a.length >= 3) { r.push({ nhom, loai: "chac", tc: t.id, chu: "Đội sale theo tuần, trung bình mỗi ngày: " + a.map((y) => `tuần từ ${y[0]} có ${y[1]} nơi, bán ${s(n0(y[2]), 1)} triệu, mỗi giờ công của đội bán ${s(n0(y[6]))} nghìn`).join("; ") + "." });
+      r.push({ nhom, loai: "chac", tc: t.id, chu: `Nhân viên cửa hàng đứng cùng nơi với đội sale bán được ${s(n0(x[9]))} nghìn mỗi giờ công trong tuần từ ${x[0]}, trong khi nhân viên ở nơi không có đội bán ${s(n0(x[10]))} nghìn. Nơi có đội giữ ${s(n0(x[11]), 1)}% giờ công nhân viên cửa hàng nhưng chỉ bán ${s(n0(x[12]), 1)}% doanh thu cửa hàng. Các tuần trước cũng vậy: ${a.slice(0, -1).map((y) => `tuần từ ${y[0]} ${s(n0(y[9]))} nghìn so với ${s(n0(y[10]))} nghìn`).join("; ")}.` }); } }
     if (t.ten === "ngay_tuong_tu") { const a = ((k.dong || []) as unknown[][]).filter((x) => x[0] === "cung_thu").slice(0, 7); if (a.length > 3) r.push({ nhom, loai: "chac", tc: t.id, chu: `Tổng cửa hàng và đội sale ở các ngày cùng thứ gần đây: ` + a.filter((x) => String(x[1]).slice(3) >= "11" ).map((x) => `${x[1]} ${s(n0(x[3]) + n0(x[4]), 1)} triệu, ${s(n0(x[7]))} giờ công${x[10] ? ` (${x[10]})` : ""}`).join("; ") + "." }); }
   }
   return r;
