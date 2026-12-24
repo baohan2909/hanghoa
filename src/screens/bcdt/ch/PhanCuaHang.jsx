@@ -89,7 +89,7 @@ export default function PhanCuaHang({ ctx }) {
     <nav className="sc5-the bcch-the" aria-label="Thẻ của phần Hệ thống cửa hàng">
       {dsThe.map(([k, t]) => <button key={k} className={theHt === k ? 'on' : ''} aria-current={theHt === k ? 'page' : undefined} onClick={() => setThe(k)}>{t}</button>)}
     </nav>);
-  const hoSo = hs && <HoSoCuaHang ma={hs} ctx={ctx} dong={() => setHs(null)} />;
+  const hoSo = hs && <HoSoCuaHang ma={hs} ctx={ctx} cheDo={sale ? 'sale' : undefined} dong={() => setHs(null)} />;
 
   if (sale) {
     return (
