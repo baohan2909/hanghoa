@@ -1,5 +1,5 @@
 // NEW - 3.243.0: NHÂN SỰ VÀ GIỜ CÔNG — trả lời "người và giờ công có đang dùng đúng chỗ, đúng lúc không?"
-// RPC fn_nc_ns (SQL 402). Hiệu suất chính = doanh thu điểm bán (quầy + đội sale) / giờ công sơ bộ (đã duyệt + chờ duyệt).
+// RPC fn_nc_ns (SQL 402). Doanh thu mỗi giờ công = (cửa hàng + đội sale) / giờ công sơ bộ (đã duyệt + chờ duyệt).
 // Tầng: kết luận và số lớn → việc nên làm → vài hình → sức người, chấm công → danh sách cửa hàng, mở ra thấy từng người.
 import { Fragment, useMemo, useState } from 'react';
 import { useTaiPt, fmt, n0, ddmm, tienNgan, trieu, congNgay } from '../chung.js';
@@ -10,6 +10,7 @@ import './ncns.css';
 const TEN_NHOM = { co_doi: 'Có đội sale', lon: 'Doanh thu cao', vua: 'Doanh thu vừa', nho: 'Doanh thu thấp' };
 const tenDoi = (d) => (d ? String(d).split(', ').map((x) => x.replace(/^DOISALE0?/, 'Đội sale ')).join(', ') : '');
 const dau = (v, le = 0) => (v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v), le));
+const tangGiam = (v) => (Math.abs(v) < 0.5 ? 'gần như không đổi' : (v > 0 ? 'tăng ' : 'giảm ') + fmt(Math.abs(v)) + '%');
 const thamNien = (v, den) => { if (!v) return ''; const n = Math.round((new Date(den) - new Date(v)) / 864e5); return n < 31 ? `${Math.max(1, n)} ngày` : n < 365 ? `${Math.floor(n / 30.4)} tháng` : `${fmt(n / 365, n < 1095 ? 1 : 0)} năm`; };
 // bỏ tiền tố chung ("HCM ") khi cả danh sách cùng một tỉnh
 const gonTen = (ch) => {
@@ -41,8 +42,8 @@ function Trang({ d, ctx, dang }) {
   const daDuyet = tb.gio > 0 ? (tb.gio_duyet / tb.gio) * 100 : 0;
   const rong = doi?.rong_gio, them = [
     ...(tb.dt_gio_co && tb.dt_gio_khong ? [{ ten: 'Cửa hàng có đội sale', phu: 'trung bình mỗi giờ công trong kỳ', v: tb.dt_gio_co, mau: HONG }, { ten: 'Cửa hàng không có đội', phu: 'trung bình mỗi giờ công trong kỳ', v: tb.dt_gio_khong, mau: HONG }] : [{ ten: 'Một giờ công hiện nay', phu: 'trung bình trong kỳ', v: tb.dt_gio, mau: HONG }]),
-    bien.them != null && { ten: 'Thêm một giờ ở quầy', phu: `${bien.so_ch} cửa hàng, 60 ngày`, v: bien.them, mau: QUAY, them: true },
-    rong != null && { ten: 'Thêm một giờ khi đội sale tới', phu: 'đã trừ phần quầy mất đi', v: rong, mau: DOI, them: true }].filter(Boolean);
+    bien.them != null && { ten: 'Thêm một giờ nhân viên cửa hàng', phu: `${bien.so_ch} cửa hàng, 60 ngày`, v: bien.them, mau: QUAY, them: true },
+    rong != null && { ten: 'Thêm một giờ khi đội sale tới', phu: doi.quay_pt < 0 ? 'đã trừ phần cửa hàng bán ít đi' : 'đã tính cả thay đổi của cửa hàng', v: rong, mau: DOI, them: true }].filter(Boolean);
   const PHU = { thua: (c) => dau(c.gio_lech) + ' giờ', doi_ca: (c) => fmt(c.nhip?.doi) + ' giờ', duyet: (c) => (cc.ch?.find((x) => x.ma === c.ma)?.luot || 0) + ' lượt' };
   const VIEC = { thua: ['Lọc các cửa hàng này', 'thua'], doi_ca: ['Lọc các cửa hàng này', 'doi_ca'], duyet: ['Lọc các cửa hàng này', 'duyet'] };
 
@@ -50,7 +51,7 @@ function Trang({ d, ctx, dang }) {
     <div className={'nc-trang ncns' + (dang ? ' dang' : '')}>
       <section className="ncns-dau">
         <div className="ncns-chinh">
-          <span className="nc-so-ten">Doanh thu mỗi giờ công<TroGiup chu="Doanh thu điểm bán (quầy cửa hàng cộng đội sale đứng tại cửa hàng) chia cho giờ công sơ bộ (đã duyệt cộng đã gửi chờ duyệt). Giờ công là giờ có mặt giữa lần chấm vào và chấm ra, chưa trừ nghỉ giữa ca." /></span>
+          <span className="nc-so-ten">Doanh thu mỗi giờ công<TroGiup chu="Doanh thu của cửa hàng cộng doanh thu đội sale đứng bán tại cửa hàng, chia cho giờ công sơ bộ (đã duyệt và đã gửi chờ duyệt). Giờ công tính từ lúc chấm vào tới lúc chấm ra, chưa trừ giờ nghỉ giữa ca." /></span>
           <b>{nghin(tb.dt_gio)}<i>nghìn đồng</i></b>
           <span className="nc-so-lech"><Lech a={tb.dt_gio} b={ct.dt_gio} ten={'so với ' + (d.mot_ngay ? '4 tuần cùng thứ' : '4 kỳ trước')} />{ts && <Lech a={tb.dt_gio} b={ts.dt_gio} ten="so với từ 08/12" />}{t11 && <Lech a={tb.dt_gio} b={t11.dt_gio} ten="so với tháng 11" />}</span>
           <p>{tb.don_gio ? `Cứ 10 giờ công có ${fmt(tb.don_gio * 10, 1)} hóa đơn${t11?.don_gio ? `, tháng 11 là ${fmt(t11.don_gio * 10, 1)}` : ''}. ` : ''}{d.ket_luan_ngan}{d.tam_tinh ? ' Hôm nay chưa hết ngày: số liệu tạm tính.' : ''}</p>
@@ -59,9 +60,9 @@ function Trang({ d, ctx, dang }) {
           phu={<><span className="ncns-duyet"><i style={{ width: daDuyet + '%' }} /></span>Đã duyệt {fmt(tb.gio_duyet)} · chờ duyệt {fmt(tb.gio_cho)}{tb.gio_chua > 0 ? <em> · chưa giải trình {fmt(tb.gio_chua)} (không tính)</em> : null}</>} />
         <SoLon ten={'Người làm ' + (d.mot_ngay ? 'trong ngày' : 'mỗi ngày')} so={fmt(tb.nv)} donVi="người" lech={d.tam_tinh ? [] : [{ a: tb.nv, b: ct.nv, ten: d.mot_ngay ? '4 tuần cùng thứ' : '4 kỳ trước', nguoc: true }]}
           phu={tb.nv_doi > 0 ? <>{fmt(tb.nv_quay)} người cửa hàng · {fmt(tb.nv_doi)} người đội sale tại {fmt(tb.ch_doi)} cửa hàng</> : <>Trung bình {fmt(nguoi.ca_tb, 1)} giờ có mặt mỗi ca</>} />
-        <SoLon ten="Giờ dùng thêm ở cùng doanh thu" so={cd.lech == null ? '—' : dau(cd.lech)} donVi="giờ mỗi ngày"
-          giup="Mỗi cửa hàng so với chính mình: lấy các ngày trong 60 ngày trước có doanh thu điểm bán chênh không quá 15% (thiếu mẫu thì 25%, tối thiểu 5 ngày) và cùng tình trạng có hoặc không có đội sale, lấy số giờ công ở giữa rồi trừ đi."
-          phu={cd.lech == null ? (d.tam_tinh ? 'Có khi hết ngày' : 'Chưa đủ ngày để so') : <>{cd.lech > 0 ? 'Tương đương' : 'Tiết kiệm'} {fmt(Math.abs(n0(cd.ca)))} người mỗi ngày · {cd.ch_thua} / {cd.so_ch} cửa hàng dùng nhiều hơn rõ rệt</>} />
+        <SoLon ten={cd.lech < 0 ? 'Dùng ít giờ hơn trước' : 'Dùng nhiều giờ hơn trước'} so={cd.lech == null ? '—' : fmt(Math.abs(cd.lech))} donVi="giờ mỗi ngày"
+          giup="So mỗi cửa hàng với chính cửa hàng đó: lấy những ngày trong 60 ngày trước bán được gần bằng (chênh không quá 15%, ít ngày quá thì 25%, tối thiểu 5 ngày), cùng có hoặc cùng không có đội sale, rồi xem khi đó dùng bao nhiêu giờ công."
+          phu={cd.lech == null ? (d.tam_tinh ? 'Có khi hết ngày' : 'Chưa đủ ngày để so') : <>Khi bán được như nhau · bằng {fmt(Math.abs(n0(cd.ca)))} người mỗi ngày · {cd.ch_thua} trong {cd.so_ch} cửa hàng tăng rõ</>} />
       </section>
 
       {d.viec?.length > 0 && (
@@ -74,21 +75,21 @@ function Trang({ d, ctx, dang }) {
         </Khung>)}
 
       <div className="nc-2">
-        {d.tuan?.length > 2 && <Khung ten="Hiệu suất 12 tuần qua" y={dinh && cuoi && dinh !== cuoi ? `Từ đỉnh ${nghin(dinh.dt_gio)} nghìn (7 ngày tới ${ddmm(dinh.den)}) còn ${nghin(cuoi.dt_gio)} nghìn: giờ công ${dau((cuoi.gio / dinh.gio - 1) * 100)}%, doanh thu điểm bán ${dau((cuoi.dt_diem / dinh.dt_diem - 1) * 100)}%.` : 'Tuần gần nhất đang ở mức cao nhất trong 12 tuần.'}
+        {d.tuan?.length > 2 && <Khung ten="Doanh thu mỗi giờ công trong 12 tuần qua" y={dinh && cuoi && dinh !== cuoi ? `Tuần cao nhất ${nghin(dinh.dt_gio)} nghìn (7 ngày tới ${ddmm(dinh.den)}), nay ${nghin(cuoi.dt_gio)} nghìn: giờ công ${tangGiam((cuoi.gio / dinh.gio - 1) * 100)}, doanh thu ${tangGiam((cuoi.dt_diem / dinh.dt_diem - 1) * 100)}.` : 'Tuần gần nhất đang ở mức cao nhất trong 12 tuần.'}
           phai={<GiaiGio />}><HinhTuan tuan={d.tuan} /></Khung>}
         {d.diem?.length > 20 && <Khung ten="Cùng doanh thu, trước đây cần bao nhiêu giờ?" y={cauDiem(d.diem)}
-          giup="Mỗi chấm là một ngày của cả khu vực trong 12 tuần. Vòng rỗng là số giờ ở giữa của những ngày cũ hơn 4 tuần có doanh thu chênh không quá 10%. Hình này so cả khu vực, gồm cả phần giờ thêm do đội sale; ô Giờ dùng thêm ở đầu trang so riêng từng cửa hàng với chính mình ở cùng tình trạng có hoặc không có đội, nên nhỏ hơn."><HinhDiem diem={d.diem} /></Khung>}
+          giup="Mỗi chấm là một ngày của cả khu vực trong 12 tuần. Vòng tròn rỗng là số giờ ở giữa của những ngày cũ hơn 4 tuần có doanh thu chênh không quá 10%. Hình này so cả khu vực, gồm cả giờ thêm do đội sale; ô Dùng nhiều giờ hơn trước ở đầu trang chỉ so ngày cùng có hoặc cùng không có đội sale của từng cửa hàng, nên nhỏ hơn."><HinhDiem diem={d.diem} /></Khung>}
       </div>
 
-      {nhip.gio?.length > 0 && <Khung ten="Người đứng có đúng giờ khách mua không?" y={cauNhip(nhip) + (d.tam_tinh && d.mot_ngay ? ` Hôm nay chưa hết ngày nên hình lấy ${ddmm(nhip.ngay_tu)} – ${ddmm(nhip.ngay_den)}.` : '')}
-        giup="Số người theo nhịp bán: giữ tổng giờ công của từng cửa hàng, mỗi giờ mở cửa có ít nhất một người, phần còn lại chia theo tỷ trọng doanh thu từng giờ của chính cửa hàng đó trong 28 ngày gần nhất. Đây là mốc để tìm chỗ lệch, không phải định mức."><HinhGio gio={nhip.gio} /></Khung>}
+      {nhip.gio?.length > 0 && <Khung ten="Giờ đông khách có đủ người không?" y={cauNhip(nhip) + (d.tam_tinh && d.mot_ngay ? ` Hôm nay chưa hết ngày nên hình lấy ${ddmm(nhip.ngay_tu)} – ${ddmm(nhip.ngay_den)}.` : '')}
+        giup="Số người nên có: giữ nguyên tổng giờ công của từng cửa hàng, giờ nào mở cửa cũng có ít nhất một người, phần còn lại chia nhiều hơn cho giờ bán được nhiều (tính từ 28 ngày gần nhất của chính cửa hàng đó). Con số này để tìm chỗ thừa thiếu, không phải định mức."><HinhGio gio={nhip.gio} /></Khung>}
 
       <div className={doi ? 'nc-2' : ''}>
-        <Khung ten="Thêm giờ công thì thêm bao nhiêu doanh thu?" y={cauThem(bien.them, rong, tb.dt_gio)}
-          giup="Quầy: so các ngày nhiều giờ với các ngày ít giờ của CÙNG cửa hàng, đã trừ biến động chung của khu vực trong ngày. Đội sale: doanh thu điểm bán khi có đội trừ doanh thu quầy lẽ ra có, chia cho số giờ công tăng thêm. Đây là tương quan, không phải bằng chứng nhân quả.">
+        <Khung ten="Thêm giờ công thì bán thêm được bao nhiêu?" y={cauThem(bien.them, rong, tb.dt_gio)}
+          giup="Nhân viên cửa hàng: so ngày nhiều giờ công với ngày ít giờ công của cùng một cửa hàng, đã trừ phần cả khu vực cùng tăng hoặc cùng giảm hôm đó. Đội sale: phần bán thêm khi có đội, đã trừ phần cửa hàng bán ít đi, chia cho số giờ công tăng thêm. Số liệu cho thấy hai việc đi cùng nhau, chưa chứng minh cái này gây ra cái kia.">
           <ThanhGio ds={them} />
           {doi && d.tuan?.length > 3 && <HinhHai tuan={d.tuan} />}
-          {bien.hai && <p className="ncns-ghi">Ở {bien.hai.so_ch} cửa hàng từng có cả ngày một người và ngày hai người trực quầy: giờ công tăng {fmt(bien.hai.gio_pt)}%, doanh thu quầy {bien.hai.dt_pt >= 0 ? 'tăng' : 'lại giảm'} {fmt(Math.abs(bien.hai.dt_pt))}%; {bien.hai.ch_tang} cửa hàng bán được nhiều hơn vào ngày hai người.</p>}
+          {bien.hai && <p className="ncns-ghi">Ở {bien.hai.so_ch} cửa hàng có cả ngày một người và ngày hai người trực: giờ công tăng {fmt(bien.hai.gio_pt)}%, doanh thu cửa hàng {bien.hai.dt_pt >= 0 ? 'tăng' : 'lại giảm'} {fmt(Math.abs(bien.hai.dt_pt))}%; {bien.hai.ch_tang} cửa hàng bán được nhiều hơn vào ngày hai người.</p>}
         </Khung>
         {doi && <KhungDoi doi={doi} tuan={d.tuan} NutCh={NutCh} />}
       </div>
@@ -108,30 +109,30 @@ const GiaiGio = () => <div className="ncns-giai"><span><i style={{ '--m': QUAY }
 
 function cauDiem(diem) {
   const c = cungMuc(diem); if (!c?.cu) return 'Mỗi chấm là một ngày của cả khu vực; kỳ xem chưa có ngày cũ nào cùng mức doanh thu để so.';
-  const pt = (c.gio / c.cu - 1) * 100, dau = `Những ngày cũ hơn 4 tuần có doanh thu tương đương chỉ dùng khoảng ${fmt(c.cu)} giờ công, nay ${fmt(c.gio)} giờ`;
-  return pt >= 3 ? `${dau} (+${fmt(pt)}%, gồm cả đội sale).` : pt <= -3 ? `Những ngày cũ hơn 4 tuần có doanh thu tương đương dùng khoảng ${fmt(c.cu)} giờ công, nay chỉ ${fmt(c.gio)} giờ (−${fmt(-pt)}%).` : 'Cả khu vực dùng số giờ công gần bằng những ngày cũ có cùng doanh thu.';
+  const pt = (c.gio / c.cu - 1) * 100, dau = `Những ngày cách đây hơn 4 tuần bán được tương đương chỉ dùng khoảng ${fmt(c.cu)} giờ công, nay ${fmt(c.gio)} giờ`;
+  return pt >= 3 ? `${dau} (+${fmt(pt)}%, gồm cả đội sale).` : pt <= -3 ? `Những ngày cách đây hơn 4 tuần bán được tương đương dùng khoảng ${fmt(c.cu)} giờ công, nay chỉ ${fmt(c.gio)} giờ (−${fmt(-pt)}%).` : 'Cả khu vực dùng số giờ công gần bằng những ngày cũ có cùng doanh thu.';
 }
 function cauNhip(n) {
   const g = n.gio.filter((x) => x.h >= 8 && x.h <= 21); if (!g.length) return '';
   const cao = g.reduce((a, x) => (x.dt_g > a.dt_g ? x : a)), thap = g.filter((x) => x.ng_pt > 4).reduce((a, x) => (x.dt_g < a.dt_g ? x : a), cao);
-  return `Một giờ công lúc ${cao.h} giờ tạo ${nghin(cao.dt_g)} nghìn đồng, lúc ${thap.h} giờ chỉ ${nghin(thap.dt_g)} nghìn.` + (n.doi_gio >= 5 && n.tu && n.den ? ` Có thể dời khoảng ${fmt(n.doi_gio)} giờ công mỗi ngày từ khung ${n.tu} sang ${n.den} ở ${n.so_ch} cửa hàng.` : ' Cách xếp người đang khá sát nhịp bán.');
+  return `Một giờ công lúc ${cao.h} giờ bán được ${nghin(cao.dt_g)} nghìn đồng, lúc ${thap.h} giờ chỉ ${nghin(thap.dt_g)} nghìn.` + (n.doi_gio >= 5 && n.tu && n.den ? ` Có thể dời khoảng ${fmt(n.doi_gio)} giờ công mỗi ngày từ khung ${n.tu} sang ${n.den} ở ${n.so_ch} cửa hàng.` : ' Cách xếp người đang khá khớp với giờ bán được nhiều.');
 }
 
 function cauThem(them, rong, tb) {
   if (them == null) return '';
-  const q = them <= tb * 0.1 ? 'Thêm người ở quầy hầu như không kèm thêm doanh thu' : them < tb * 0.5 ? `Thêm người ở quầy đi kèm rất ít doanh thu: mỗi giờ thêm khoảng ${nghin(them)} nghìn đồng` : `Mỗi giờ thêm ở quầy đi kèm khoảng ${nghin(them)} nghìn đồng doanh thu`;
-  return q + (rong != null ? `; mỗi giờ thêm khi đội sale tới mang về khoảng ${nghin(rong)} nghìn.` : '.');
+  const q = them <= tb * 0.1 ? 'Thêm giờ công của nhân viên cửa hàng hầu như không bán thêm được' : them < tb * 0.5 ? `Thêm giờ công của nhân viên cửa hàng bán thêm được rất ít: mỗi giờ khoảng ${nghin(them)} nghìn đồng` : `Mỗi giờ công thêm của nhân viên cửa hàng đi cùng khoảng ${nghin(them)} nghìn đồng doanh thu`;
+  return q + (rong != null ? `; mỗi giờ thêm khi đội sale tới được khoảng ${nghin(rong)} nghìn.` : '.');
 }
 
 function KhungDoi({ doi, tuan, NutCh }) {
   const [het, setHet] = useState(false);
   const ds = [...(doi.ds || [])].sort((a, b) => (a.sau - a.mong) - (b.sau - b.mong)), t = (tuan || []).filter((x) => x.dt_gio_doi), a = t[0], z = t[t.length - 1];
   return (
-    <Khung ten="Đội sale tới thì quầy cửa hàng thế nào?" y={`${doi.giam * 2 >= doi.so ? `${doi.giam} / ${doi.so} cửa hàng bán ở quầy ít đi khi có đội` : `${doi.so - doi.giam} / ${doi.so} cửa hàng vẫn giữ hoặc tăng doanh thu quầy khi có đội`}, chung là ${dau(doi.quay_pt)}% so với mức lẽ ra có.${a && z && a !== z ? ` Mỗi giờ công của đội tạo ${nghin(z.dt_gio_doi)} nghìn (7 ngày tới ${ddmm(z.den)}), đầu kỳ 12 tuần là ${nghin(a.dt_gio_doi)} nghìn.` : ''}`}
-      giup="So doanh thu quầy 14 ngày trước khi đội tới với các ngày có đội (tối đa 21 ngày), đã nhân với biến động chung của các cửa hàng không có đội. Quầy giảm có thể do khách mua ở đội thay vì ở quầy, hoặc do đơn được ghi cho đội; số liệu không tách được hai trường hợp này.">
-      <table className="ncns-bang nho"><thead><tr><th>Cửa hàng</th><th className="g">Quầy lẽ ra</th><th className="g">Khi có đội</th><th className="lech">Quầy đổi</th></tr></thead>
+    <Khung ten="Đội sale tới, cửa hàng bán thế nào?" y={(doi.giam * 2 >= doi.so ? `${doi.giam} trong ${doi.so} cửa hàng bán ít đi khi có đội sale, tính chung ${tangGiam(doi.quay_pt)}: có thể đội sale đã hút khách của cửa hàng.` : `${doi.so - doi.giam} trong ${doi.so} cửa hàng vẫn giữ hoặc tăng doanh thu khi có đội sale, tính chung ${tangGiam(doi.quay_pt)}.`) + (a && z && a !== z ? ` Mỗi giờ công của đội sale bán được ${nghin(z.dt_gio_doi)} nghìn (7 ngày tới ${ddmm(z.den)}), so với ${nghin(a.dt_gio_doi)} nghìn ở 7 ngày tới ${ddmm(a.den)}.` : '')}
+      giup="So doanh thu của cửa hàng, không tính đội sale, 14 ngày trước khi đội tới với những ngày có đội (tối đa 21 ngày), đã tính phần tăng giảm chung của các cửa hàng không có đội. Cửa hàng bán ít đi có thể do khách mua của đội sale, hoặc do đơn hàng được ghi cho đội; số liệu chưa tách được hai trường hợp này.">
+      <table className="ncns-bang nho"><thead><tr><th>Cửa hàng</th><th className="g">Nếu không có đội</th><th className="g">Khi có đội</th><th className="lech">Thay đổi</th></tr></thead>
         <tbody>{ds.slice(0, het ? 40 : 5).map((x) => <tr key={x.ma}><td className="ten"><NutCh ma={x.ma} phu={'từ ' + ddmm(x.toi)} /></td><td className="g">{trieu(x.mong)}</td><td className="g">{trieu(x.sau)}</td><td className="lech"><DaiLech v={x.pt} max={100} /></td></tr>)}</tbody></table>
-      <p className="ncns-ghi">Triệu đồng mỗi ngày, xếp theo số tiền quầy giảm nhiều nhất.{ds.length > 5 && <button type="button" className="ncns-loc-nut" onClick={() => setHet((x) => !x)}>{het ? 'Thu gọn' : `Xem đủ ${ds.length} cửa hàng`}</button>}</p>
+      <p className="ncns-ghi">Doanh thu của cửa hàng, triệu đồng mỗi ngày; giảm nhiều tiền nhất xếp trước.{ds.length > 5 && <button type="button" className="ncns-loc-nut" onClick={() => setHet((x) => !x)}>{het ? 'Thu gọn' : `Xem đủ ${ds.length} cửa hàng`}</button>}</p>
     </Khung>);
 }
 
@@ -162,7 +163,7 @@ function KinhNghiem({ nguoi, NutCh }) {
 function ChamCong({ cc, tb, NutCh, loc }) {
   const t = n0(cc.cho_luot) + n0(cc.chua_luot), pt = tb.gio + tb.gio_chua > 0 ? (tb.gio_duyet / (tb.gio + tb.gio_chua)) * 100 : 0;
   return (
-    <Khung ten="Chấm công còn treo" y={t ? `${t} lượt chưa xong từ đầu tháng trước, lâu nhất ngày ${ddmm(cc.cu)}: ${cc.cho_luot} lượt chờ duyệt (${fmt(cc.cho_gio)} giờ), ${cc.chua_luot} lượt chưa giải trình.` : 'Không còn lượt chấm công nào chờ duyệt hay chưa giải trình.'}
+    <Khung ten="Chấm công chưa xong" y={t ? `${t} lượt chưa xong từ đầu tháng trước, lâu nhất ngày ${ddmm(cc.cu)}: ${cc.cho_luot} lượt chờ duyệt (${fmt(cc.cho_gio)} giờ), ${cc.chua_luot} lượt chưa giải trình.` : 'Không còn lượt chấm công nào chờ duyệt hay chưa giải trình.'}
       giup="Giờ chờ duyệt (nhân viên đã gửi giải trình hoặc bổ sung) được tính vào số sơ bộ. Giờ chưa giải trình, thiếu giờ vào hoặc thiếu giờ ra không được tính.">
       <p className="ncns-ghi">Trong kỳ xem, {fmt(pt, 1)}% giờ công đã được duyệt.</p>
       {t > 0 && <div className="ncns-dong"><b>Nhiều lượt nhất</b><div>{(cc.ch || []).slice(0, 5).map((x) => <NutCh key={x.ma} ma={x.ma} phu={x.luot + ' lượt'} />)}<button type="button" className="ncns-loc-nut" onClick={loc}>Lọc trong danh sách</button></div></div>}
@@ -170,8 +171,8 @@ function ChamCong({ cc, tb, NutCh, loc }) {
 }
 
 const thuaRo = (c) => c.gio_lech != null && c.gio_lech >= Math.max(3, n0(c.gio_xua) * 0.15);
-const LOC = [['', 'Tất cả', () => true], ['thua', 'Dùng nhiều giờ hơn trước', thuaRo], ['doi_ca', 'Nên dời ca', (c) => n0(c.nhip?.doi) >= 4], ['mot', 'Có ngày một người trực', (c) => c._mot], ['duyet', 'Chấm công còn treo', (c) => c._treo > 0]];
-const COT = [['dt_diem', 'Doanh thu', 'g'], ['gio', 'Giờ công', 's'], ['gio_lech', 'So với trước', 's'], ['dt_gio', 'Nghìn đ/giờ', 's'], ['ss_nhom', 'So cửa hàng cùng cỡ', 'lech']];
+const LOC = [['', 'Tất cả', () => true], ['thua', 'Dùng nhiều giờ hơn trước', thuaRo], ['doi_ca', 'Nên dời ca', (c) => n0(c.nhip?.doi) >= 4], ['mot', 'Có ngày một người trực', (c) => c._mot], ['duyet', 'Chấm công chưa xong', (c) => c._treo > 0]];
+const COT = [['dt_diem', 'Doanh thu', 'g'], ['gio', 'Giờ công', 's'], ['gio_lech', 'So với trước', 's'], ['dt_gio', 'Nghìn đồng mỗi giờ công', 's'], ['ss_nhom', 'So cửa hàng cùng cỡ', 'lech']];
 function DanhSach({ d, ctx, nv, ten, loc, setLoc }) {
   const [xep, setXep] = useState(['dt_diem', -1]), [mo, setMo] = useState(''), [het, setHet] = useState(false);
   const treo = useMemo(() => Object.fromEntries((d.cham_cong?.ch || []).map((x) => [x.ma, x.luot])), [d]);
@@ -181,15 +182,15 @@ function DanhSach({ d, ctx, nv, ten, loc, setLoc }) {
   const hien = het || loc ? ds : ds.slice(0, 15), T = (k) => ds.reduce((s, c) => s + n0(c[k]), 0), max = Math.max(20, ...tat.map((c) => Math.min(120, Math.abs(n0(c.ss_nhom)))));
   const nut = ([k, t, l]) => <th key={k} className={l} aria-sort={xep[0] === k ? (xep[1] < 0 ? 'descending' : 'ascending') : 'none'}><button type="button" onClick={() => setXep(xep[0] === k ? [k, -xep[1]] : [k, -1])}>{t}<i>{xep[0] === k ? (xep[1] < 0 ? '↓' : '↑') : ''}</i></button></th>;
   return (
-    <Khung ten="Từng cửa hàng" lop="ncns-ds" y={`Bấm một dòng để xem từng người và nhịp bán của cửa hàng.${d.mot_ngay ? '' : ' Số là trung bình mỗi ngày.'}`}
-      giup="Doanh thu là doanh thu điểm bán (quầy cộng đội sale). So với trước: giờ công nhiều hay ít hơn chính cửa hàng đó ở cùng mức doanh thu trong 60 ngày trước. So cửa hàng cùng cỡ: đồng mỗi giờ công 28 ngày gần nhất so với mức giữa của nhóm (có đội sale; hoặc không có đội, chia ba mức doanh thu)."
+    <Khung ten="Từng cửa hàng" lop="ncns-ds" y={`Bấm một dòng để xem từng người và giờ bán của cửa hàng.${d.mot_ngay ? '' : ' Số là trung bình mỗi ngày.'}`}
+      giup="Doanh thu gồm cửa hàng và đội sale. So với trước: cùng bán được như vậy, cửa hàng dùng nhiều hay ít giờ công hơn 60 ngày trước. So cửa hàng cùng cỡ: doanh thu mỗi giờ công trong 28 ngày gần nhất so với mức ở giữa của nhóm (nhóm có đội sale; nhóm không có đội chia theo doanh thu cao, vừa, thấp)."
       phai={<Nhom nhan="Lọc cửa hàng" v={loc} chon={(k) => { setLoc(k); setMo(''); }} ds={LOC.map(([k, t, fn]) => [k, `${t} ${tat.filter(fn).length}`])} />}>
       <div id="ncns-ds" className="ncns-neo" />
       {!ds.length ? <p className="ncns-ghi">Không có cửa hàng nào thuộc nhóm này.</p> : (
       <table className="ncns-bang chinh">
         <thead><tr><th className="so">#</th><th>Cửa hàng</th><th className="nguoi">Người làm</th>{COT.map(nut)}</tr></thead>
         <tbody>
-          <tr className="tong"><td className="so" /><td>Tổng {ds.length} cửa hàng</td><td className="nguoi">{fmt(T('nv'))} người</td><td className="g" data-t="Doanh thu">{trieu(T('dt_diem'))} tr</td><td className="s" data-t="Giờ công">{fmt(T('gio'))}</td><td className="s" data-t="So với trước">{dau(T('gio_lech'))}</td><td className="s" data-t="Nghìn đ/giờ">{T('gio') ? nghin(T('dt_diem') / T('gio')) : '—'}</td><td className="lech" /></tr>
+          <tr className="tong"><td className="so" /><td>Tổng {ds.length} cửa hàng</td><td className="nguoi">{fmt(T('nv'))} người</td><td className="g" data-t="Doanh thu">{trieu(T('dt_diem'))} tr</td><td className="s" data-t="Giờ công">{fmt(T('gio'))}</td><td className="s" data-t="So với trước">{dau(T('gio_lech'))}</td><td className="s" data-t="Mỗi giờ công">{T('gio') ? nghin(T('dt_diem') / T('gio')) : '—'}</td><td className="lech" /></tr>
           {hien.map((c, i) => (
             <Fragment key={c.ma}>
               <tr className={'dong' + (mo === c.ma ? ' mo' : '')} onClick={() => setMo(mo === c.ma ? '' : c.ma)}>
@@ -197,9 +198,9 @@ function DanhSach({ d, ctx, nv, ten, loc, setLoc }) {
                 <td className="ten"><button type="button" aria-expanded={mo === c.ma}><b>{ten(c.ten)}</b></button><span>{c.doi ? tenDoi(c.doi) : TEN_NHOM[c.nhom]}{c.doi_che_do === 'moi_toi' ? ' mới tới' : c.doi_che_do === 'vua_roi' ? ', đội sale vừa rời' : ''}</span></td>
                 <td className="nguoi"><div><ChumAnh ds={(c.ns || []).map((p) => nv(p.m, { gio: p.g, gio_cho: p.gc }))} toi={3} co={30} /><em>{fmt(c.nv, d.mot_ngay || Number.isInteger(c.nv) ? 0 : 1)}</em></div></td>
                 <td className="g" data-t="Doanh thu"><b>{trieu(c.dt_diem)}</b>{c.dt_doi ? <small>đội {trieu(c.dt_doi)}</small> : null}</td>
-                <td className="s" data-t="Giờ công"><b>{fmt(c.gio, 1)}</b>{c.gio_cho || c.gio_chua ? <small className="cam">{c.gio_cho ? `chờ ${fmt(c.gio_cho, 1)}` : `treo ${fmt(c.gio_chua, 1)}`}</small> : null}</td>
-                <td className="s" data-t="So với trước"><b className={thuaRo(c) ? 'xau' : c.gio_lech <= -3 ? 'tot' : ''}>{c.gio_lech == null ? '—' : dau(c.gio_lech, 1)}</b>{c.gio_xua != null ? <small>trước {fmt(c.gio_xua, 0)}</small> : <small>chưa đủ mẫu</small>}</td>
-                <td className="s" data-t="Nghìn đ/giờ"><b>{nghin(c.dt_gio)}</b>{c.dt_gio_moc ? <Lech a={c.dt_gio} b={c.dt_gio_moc} /> : null}</td>
+                <td className="s" data-t="Giờ công"><b>{fmt(c.gio, 1)}</b>{c.gio_cho || c.gio_chua ? <small className="cam">{c.gio_cho ? `chờ ${fmt(c.gio_cho, 1)}` : `chưa xong ${fmt(c.gio_chua, 1)}`}</small> : null}</td>
+                <td className="s" data-t="So với trước"><b className={thuaRo(c) ? 'xau' : c.gio_lech <= -3 ? 'tot' : ''}>{c.gio_lech == null ? '—' : dau(c.gio_lech, 1)}</b>{c.gio_xua != null ? <small>trước {fmt(c.gio_xua, 0)}</small> : <small>chưa đủ ngày</small>}</td>
+                <td className="s" data-t="Mỗi giờ công"><b>{nghin(c.dt_gio)}</b>{c.dt_gio_moc ? <Lech a={c.dt_gio} b={c.dt_gio_moc} /> : null}</td>
                 <td className="lech" data-t="So cửa hàng cùng cỡ"><DaiLech v={c.ss_nhom} max={max} chu={`${nghin(c.dt_gio_28)} nghìn mỗi giờ, 28 ngày`} />{c.hang ? <small>hạng {c.hang} / {c.so_nhom}<em> · {TEN_NHOM[c.nhom].toLowerCase()}</em></small> : null}</td>
               </tr>
               {mo === c.ma && <tr className="chi-tiet"><td colSpan={8}><ChiTiet c={c} d={d} nv={nv} ctx={ctx} /></td></tr>}
@@ -213,10 +214,10 @@ function DanhSach({ d, ctx, nv, ten, loc, setLoc }) {
 function ChiTiet({ c, d, nv, ctx }) {
   const ds = (c.ns || []).map((p) => ({ ...p, ho: d.nv?.[p.m] || {}, nv: nv(p.m, { gio: p.g, gio_cho: p.gc }) }));
   const cau = [
-    c.gio_lech != null && thuaRo(c) && `Ở mức doanh thu này, trước đây cửa hàng dùng khoảng ${fmt(c.gio_xua)} giờ với ${fmt(c.nv_xua, 0)} người; nay ${fmt(c.gio)} giờ với ${fmt(c.nv, d.mot_ngay ? 0 : 1)} người (theo ${c.so_ngay_mau} ngày tương tự).`,
+    c.gio_lech != null && thuaRo(c) && `Khi bán được như vậy, trước đây cửa hàng dùng khoảng ${fmt(c.gio_xua)} giờ công với ${fmt(c.nv_xua, 0)} người; nay ${fmt(c.gio)} giờ với ${fmt(c.nv, d.mot_ngay ? 0 : 1)} người (so với ${c.so_ngay_mau} ngày tương tự).`,
     n0(c.nhip?.doi) >= 2 && c.nhip.tu && c.nhip.den && `Nên dời khoảng ${fmt(c.nhip.doi, 0)} giờ công mỗi ngày từ khung ${c.nhip.tu} sang ${c.nhip.den}.`,
-    c.doi && n0(c.nv_quay) < 0.5 && 'Không có người của cửa hàng chấm công: quầy do đội sale trông.',
-    c.doi && n0(c.gio_quay) > 0 && `Quầy tạo ${nghin(c.dt / c.gio_quay)} nghìn mỗi giờ, đội sale ${nghin(n0(c.dt_doi) / (c.gio_doi || 1))} nghìn mỗi giờ.`,
+    c.doi && n0(c.nv_quay) < 0.5 && 'Không có nhân viên cửa hàng chấm công: đội sale trông cửa hàng.',
+    c.doi && n0(c.gio_quay) > 0 && `Mỗi giờ công của nhân viên cửa hàng bán được ${nghin(c.dt / c.gio_quay)} nghìn đồng, của đội sale ${nghin(n0(c.dt_doi) / (c.gio_doi || 1))} nghìn.`,
     c.nv > 0 && c.nv <= 1.05 && c.gio >= 12 && 'Một người trực cả ngày: không có người thay khi nghỉ hoặc khi đông khách.'].filter(Boolean);
   const quay = ds.filter((p) => !p.d), doi = ds.filter((p) => p.d);
   const Nguoi = ({ p }) => { const ct = (p.ca || []).filter((x) => x.tt !== 'duyet'); return (
@@ -231,7 +232,7 @@ function ChiTiet({ c, d, nv, ctx }) {
         {quay.length > 0 && <div><h3>Người của cửa hàng ({quay.length})</h3><ul>{quay.map((p) => <Nguoi key={p.m} p={p} />)}</ul></div>}
         {doi.length > 0 && <div><h3>{tenDoi(c.doi) || 'Đội sale'} ({doi.length})</h3><ul>{doi.map((p) => <Nguoi key={p.m} p={p} />)}</ul></div>}
       </div>
-      {ds.some((p) => p.ty != null) && <p className="ncns-ghi">* Ước tính 56 ngày: doanh thu quầy trong giờ người đó có mặt so với mức thường của chính cửa hàng này, cùng loại ngày và khung giờ. Hóa đơn không ghi người bán nên đây chỉ là tương quan; chỉ hiện khi đủ 8 ca và chênh lệch vượt sai số.</p>}
+      {ds.some((p) => p.ty != null) && <p className="ncns-ghi">* Ước tính 56 ngày: doanh thu cửa hàng trong giờ người đó có mặt so với bình thường của chính cửa hàng này, cùng loại ngày và khung giờ. Hóa đơn không ghi người bán nên con số chỉ để tham khảo; chỉ hiện khi đủ 8 ca và chênh lệch đủ rõ.</p>}
       <button type="button" className="ncns-mo" onClick={() => ctx.moCh(c.ma)}>Mở hồ sơ cửa hàng</button>
     </div>);
 }

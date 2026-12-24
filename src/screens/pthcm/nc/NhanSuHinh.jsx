@@ -23,7 +23,7 @@ function Hop({ x, W, children }) {
   return <div className={'ncns-hop' + (x > W * 0.6 ? ' trai' : '')} style={{ left: x }}>{children}</div>;
 }
 
-// 12 khối 7 ngày: trên = doanh thu mỗi giờ công, dưới = giờ công (quầy + đội)
+// 12 khối 7 ngày: trên = doanh thu mỗi giờ công, dưới = giờ công (cửa hàng + đội sale)
 export function HinhTuan({ tuan }) {
   const ref = useRef(null), W = useRong(ref), [i, setI] = useState(null);
   const n = tuan.length, L = 44, R = W - 10, o = (R - L) / n, X = (k) => L + o * k + o / 2;
@@ -44,7 +44,7 @@ export function HinhTuan({ tuan }) {
         {tuan.map((t, k) => (n - 1 - k) % cach === 0 && <text key={k} x={X(k)} y={279} textAnchor="middle">{ddmm(t.den)}</text>)}
         <text x={L} y={12} className="tieu">Nghìn đồng mỗi giờ công</text><text x={L} y={157} className="tieu">Giờ công mỗi ngày</text>
       </svg>
-      {i != null && <Hop x={X(i)} W={W}><b>{ddmm(tuan[i].tu)} – {ddmm(tuan[i].den)}</b><span>Mỗi giờ công: <b>{nghin(tuan[i].dt_gio)} nghìn</b></span><span>Doanh thu điểm bán: {tienNgan(tuan[i].dt_diem)} / ngày</span><span>Giờ công: {fmt(tuan[i].gio)} (đội sale {fmt(tuan[i].gio_doi)})</span><span>Quầy {nghin(tuan[i].dt_gio_quay)} · đội {nghin(tuan[i].dt_gio_doi)} nghìn / giờ</span></Hop>}
+      {i != null && <Hop x={X(i)} W={W}><b>{ddmm(tuan[i].tu)} – {ddmm(tuan[i].den)}</b><span>Mỗi giờ công: <b>{nghin(tuan[i].dt_gio)} nghìn</b></span><span>Doanh thu: {tienNgan(tuan[i].dt_diem)} mỗi ngày (cả đội sale)</span><span>Giờ công: {fmt(tuan[i].gio)} (đội sale {fmt(tuan[i].gio_doi)})</span><span>Cửa hàng {nghin(tuan[i].dt_gio_quay)} · đội sale {nghin(tuan[i].dt_gio_doi)} nghìn mỗi giờ</span></Hop>}
     </div>);
 }
 
@@ -75,13 +75,13 @@ export function HinhDiem({ diem }) {
           <line x1={X(c.dt)} x2={X(c.dt)} y1={Y(c.cu)} y2={Y(c.gio)} stroke={HONG} strokeWidth="1.5" strokeDasharray="4 3" />
           <circle cx={X(c.dt)} cy={Y(c.cu)} r="5.5" fill="#fff" stroke={HONG} strokeWidth="1.8" />
           <text className="dam vien" x={X(c.dt) + (X(c.dt) > W * 0.6 ? -11 : 11)} y={Y(c.cu) + 4} textAnchor={X(c.dt) > W * 0.6 ? 'end' : 'start'} style={{ fill: HONG }}>trước đây ≈ {fmt(c.cu)}</text></g>}
-        <text x={L} y={10} className="tieu">Giờ công trong ngày</text><text x={R} y={B - 6} textAnchor="end" className="tieu vien">Doanh thu điểm bán (triệu đồng)</text>
+        <text x={L} y={10} className="tieu">Giờ công trong ngày</text><text x={R} y={B - 6} textAnchor="end" className="tieu vien">Doanh thu, gồm đội sale (triệu đồng)</text>
       </svg>
       {d && <Hop x={X(d.dt)} W={W}><b>{ddmm(d.ngay)}</b><span>{tienNgan(d.dt)} · {fmt(d.gio)} giờ công</span><span>{nghin(d.dt / d.gio)} nghìn mỗi giờ</span></Hop>}
     </div>);
 }
 
-// người có mặt từng giờ so với số người nên có nếu xếp theo nhịp bán
+// người có mặt từng giờ so với số người nên có theo giờ bán được nhiều
 export function HinhGio({ gio }) {
   const ref = useRef(null), W = useRong(ref, 900), [i, setI] = useState(null);
   const ds = gio.filter((g) => g.h >= 8 && g.h <= 21), n = ds.length, hep = W < 520, L = hep ? 30 : 40, R = W - 6, o = (R - L) / n, bw = Math.min(54, o * (hep ? 0.78 : 0.68)), B = 222, T = 16;
@@ -89,8 +89,8 @@ export function HinhGio({ gio }) {
   const mG = Math.max(...ds.map((g) => g.dt_g || 0)); const ty = []; for (let v = 0; v <= t + 1e-9; v += b) ty.push(v);
   return (
     <div className="ncns-hinh" ref={ref} onMouseLeave={() => setI(null)}>
-      <Giai ds={[['Người của cửa hàng', QUAY], ds.some((g) => g.ng_doi > 0) && ['Người đội sale', DOI], ['Phần nhiều hơn nhịp bán', '#9DB9BB'], ['Số người theo nhịp bán', VANG, 'net'], ['Còn thiếu', VANG, 'khung']]} />
-      <svg width={W} height={290} role="img" aria-label="Người có mặt và nhịp bán theo giờ" onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setI(Math.max(0, Math.min(n - 1, Math.floor((e.clientX - r.left - L) / o)))); }}>
+      <Giai ds={[['Người của cửa hàng', QUAY], ds.some((g) => g.ng_doi > 0) && ['Người đội sale', DOI], ['Dư so với lượng khách', '#9DB9BB'], ['Số người nên có', VANG, 'net'], ['Còn thiếu', VANG, 'khung']]} />
+      <svg width={W} height={290} role="img" aria-label="Số người có mặt và số người nên có theo giờ" onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setI(Math.max(0, Math.min(n - 1, Math.floor((e.clientX - r.left - L) / o)))); }}>
         {ty.map((v) => <g key={v}><line x1={L} x2={R} y1={Y(v)} y2={Y(v)} stroke={v ? '#EEF0F2' : '#C9CFD6'} /><text x={L - 6} y={Y(v) + 4} textAnchor="end">{fmt(v)}</text></g>)}
         {ds.map((g, k) => { const q = g.ng - g.ng_doi, x = X(k) - bw / 2; return (
           <g key={g.h} opacity={i == null || i === k ? 1 : 0.6}>
@@ -103,21 +103,21 @@ export function HinhGio({ gio }) {
             <text className={hep ? 'dam nho' : 'dam'} x={X(k)} y={B + 56.5} textAnchor="middle" style={{ fill: '#14213A' }}>{nghin(g.dt_g)}</text>
           </g>); })}
         <text x={L} y={B + 34} className="tieu">Nghìn đồng mỗi giờ công ở từng khung giờ</text>
-        <text x={L} y={10} className="tieu">Người có mặt</text>
+        <text x={L} y={10} className="tieu">Số người có mặt</text>
       </svg>
-      {i != null && <Hop x={X(i)} W={W}><b>{ds[i].h}–{ds[i].h + 1} giờ</b><span>Có mặt: {fmt(ds[i].ng, 0)} người{ds[i].ng_doi > 0 ? ` (đội sale ${fmt(ds[i].ng_doi, 0)})` : ''}</span><span>Theo nhịp bán: {fmt(ds[i].can, 0)} người</span><span>{fmt(ds[i].dt_pt, 1)}% doanh thu · {fmt(ds[i].ng_pt, 1)}% giờ công</span></Hop>}
+      {i != null && <Hop x={X(i)} W={W}><b>{ds[i].h}–{ds[i].h + 1} giờ</b><span>Có mặt: {fmt(ds[i].ng, 0)} người{ds[i].ng_doi > 0 ? ` (đội sale ${fmt(ds[i].ng_doi, 0)})` : ''}</span><span>Nên có: {fmt(ds[i].can, 0)} người</span><span>{fmt(ds[i].dt_pt, 1)}% doanh thu · {fmt(ds[i].ng_pt, 1)}% giờ công</span></Hop>}
     </div>);
 }
 
-// hai đường: đồng mỗi giờ công của quầy và của đội sale, 12 khối 7 ngày
+// hai đường: đồng mỗi giờ công của cửa hàng và của đội sale, 12 khối 7 ngày
 export function HinhHai({ tuan }) {
   const ref = useRef(null), W = useRong(ref), [i, setI] = useState(null), n = tuan.length, L = 40, R = W - 34, X = (k) => L + ((R - L) * k) / Math.max(1, n - 1);
-  const D = [['dt_gio_doi', DOI, 'Đội sale'], ['dt_gio_quay', QUAY, 'Quầy']], m = Math.max(1, ...tuan.flatMap((t) => D.map(([k]) => n0(t[k])))), b = buoc(m, 2), t1 = Math.ceil(m / b) * b, Y = (v) => 122 - (v / t1) * 100;
+  const D = [['dt_gio_doi', DOI, 'Đội sale'], ['dt_gio_quay', QUAY, 'Nhân viên cửa hàng']], m = Math.max(1, ...tuan.flatMap((t) => D.map(([k]) => n0(t[k])))), b = buoc(m, 2), t1 = Math.ceil(m / b) * b, Y = (v) => 122 - (v / t1) * 100;
   const ty = []; for (let v = 0; v <= t1; v += b) ty.push(v);
   return (
     <div className="ncns-hinh" ref={ref} onMouseLeave={() => setI(null)}>
       <Giai ds={D.map(([, mau, ten]) => [ten, mau, 'net'])} />
-      <svg width={W} height={144} role="img" aria-label="Doanh thu mỗi giờ công của quầy và đội sale theo tuần" onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setI(Math.max(0, Math.min(n - 1, Math.round(((e.clientX - r.left - L) / (R - L)) * (n - 1))))); }}>
+      <svg width={W} height={144} role="img" aria-label="Doanh thu mỗi giờ công của cửa hàng và đội sale theo tuần" onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setI(Math.max(0, Math.min(n - 1, Math.round(((e.clientX - r.left - L) / (R - L)) * (n - 1))))); }}>
         {ty.map((v) => <g key={v}><line x1={L} x2={R} y1={Y(v)} y2={Y(v)} stroke={v ? '#EEF0F2' : '#C9CFD6'} /><text x={L - 6} y={Y(v) + 4} textAnchor="end">{nghin(v)}</text></g>)}
         {i != null && <line x1={X(i)} x2={X(i)} y1={18} y2={122} stroke="#C9CFD6" />}
         {D.map(([k, mau]) => <g key={k}><path d={tuan.map((t, j) => (t[k] == null ? '' : (j && tuan[j - 1][k] != null ? 'L' : 'M') + X(j) + ' ' + Y(t[k]))).join('')} fill="none" stroke={mau} strokeWidth="2.2" strokeLinejoin="round" />
@@ -125,7 +125,7 @@ export function HinhHai({ tuan }) {
         <text x={L} y={10} className="tieu">Nghìn đồng mỗi giờ công theo tuần</text>
         {[0, Math.floor((n - 1) / 2), n - 1].map((k) => <text key={k} x={X(k)} y={140} textAnchor="middle">{ddmm(tuan[k].den)}</text>)}
       </svg>
-      {i != null && <Hop x={X(i)} W={W}><b>{ddmm(tuan[i].tu)} – {ddmm(tuan[i].den)}</b><span>Đội sale: {nghin(tuan[i].dt_gio_doi)} nghìn / giờ</span><span>Quầy: {nghin(tuan[i].dt_gio_quay)} nghìn / giờ</span></Hop>}
+      {i != null && <Hop x={X(i)} W={W}><b>{ddmm(tuan[i].tu)} – {ddmm(tuan[i].den)}</b><span>Đội sale: {nghin(tuan[i].dt_gio_doi)} nghìn</span><span>Nhân viên cửa hàng: {nghin(tuan[i].dt_gio_quay)} nghìn</span></Hop>}
     </div>);
 }
 
@@ -150,16 +150,16 @@ const ph = (s) => { const [a, b] = String(s).split(':').map(Number); return a + 
 const TT = { duyet: ['#1E5F63', 'Đã duyệt'], cho: ['#F2A01E', 'Chờ duyệt'], chua: ['#E5484D', 'Chưa giải trình'], dang_lam: ['#3FB6A8', 'Đang làm'] };
 export const tenTT = (k) => TT[k]?.[1] || '';
 export const mauTT = (k) => TT[k]?.[0] || '#8C9BAB';
-// nhịp bán của cửa hàng (cột) đặt ngay trên ca của từng người (dòng), CÙNG trục giờ 7–23
+// bán theo giờ của cửa hàng (cột) đặt ngay trên ca của từng người (dòng), CÙNG trục giờ 7–23
 export function CaTheoGio({ nhip, nguoi }) {
   const ref = useRef(null), W = useRong(ref, 700), hep = W < 480, L = hep ? 40 : 172, R = W - 6, X = (h) => L + ((Math.max(7, Math.min(23, h)) - 7) / 16) * (R - L);
   const dt = nhip?.dt || [], m = Math.max(1, ...dt), cao = 70 + nguoi.length * 34 + 22, ds = hep ? [8, 12, 16, 20] : [8, 10, 12, 14, 16, 18, 20, 22];
   return (
     <div className="ncns-ca" ref={ref}>
-      <svg width={W} height={cao} role="img" aria-label="Nhịp bán và ca làm từng người">
+      <svg width={W} height={cao} role="img" aria-label="Bán theo giờ và ca làm từng người">
         {ds.map((h) => <g key={h}><line x1={X(h)} x2={X(h)} y1={6} y2={cao - 18} stroke="#EEF0F2" /><text x={X(h)} y={cao - 4} textAnchor="middle">{h} giờ</text></g>)}
         {dt.map((v, k) => <rect key={k} x={X(7 + k) + 1} y={58 - (v / m) * 48} width={Math.max(1, X(8 + k) - X(7 + k) - 2)} height={(v / m) * 48} rx="2" fill={VANG} fillOpacity=".75" />)}
-        <line x1={L} x2={R} y1={58} y2={58} stroke="#C9CFD6" /><text x={hep ? 0 : L - 12} y={hep ? 10 : 50} textAnchor={hep ? 'start' : 'end'} className="tieu vien">Nhịp bán (28 ngày)</text>
+        <line x1={L} x2={R} y1={58} y2={58} stroke="#C9CFD6" /><text x={hep ? 0 : L - 12} y={hep ? 10 : 50} textAnchor={hep ? 'start' : 'end'} className="tieu vien">Bán theo giờ (28 ngày)</text>
         {nguoi.map((p, i) => { const y = 70 + i * 34; return <g key={p.m}>
           {(p.ca || []).map((c, k) => { const a = c.vao ? ph(c.vao) : null, z = c.ra ? ph(c.ra) : null, dl = c.tt === 'dang_lam', x1 = a != null ? X(a) : X((z || 22) - n0(c.gio)), x2 = z != null ? X(z) : X((a || 8) + n0(c.gio)); return (
             <g key={k}><rect x={x1} y={y + 8} width={Math.max(3, x2 - x1)} height={14} rx="4" fill={c.tt === 'duyet' && c.doi ? DOI : mauTT(c.tt)} fillOpacity={c.tt === 'chua' ? 0.16 : 1} stroke={c.tt === 'chua' ? '#E5484D' : 'none'} strokeDasharray="4 3" />
@@ -168,14 +168,14 @@ export function CaTheoGio({ nhip, nguoi }) {
       <div className="ncns-ca-ten" style={{ top: 70, width: L - 8 }}>{nguoi.map((p) => <div key={p.m}>{p.anh}{!hep && <span><b>{p.ten}</b></span>}</div>)}</div>
     </div>);
 }
-// nhiều ngày: nhịp bán × người có mặt trung bình của cửa hàng
+// nhiều ngày: bán theo giờ × người có mặt trung bình của cửa hàng
 export function NhipCh({ nhip }) {
   const ref = useRef(null), W = useRong(ref, 420), L = 26, R = W - 4, n = 16, o = (R - L) / n, m = Math.max(1, ...nhip.ng, ...nhip.can), mD = Math.max(1, ...nhip.dt);
   const Y = (v) => 118 - (v / Math.ceil(m)) * 100, Z = (v) => 118 - (v / mD) * 100;
   return (
     <div className="ncns-hinh" ref={ref}>
-      <Giai ds={[['Nhịp bán', VANG], ['Người có mặt', QUAY, 'net'], ['Theo nhịp bán', '#8C9BAB', 'dut']]} />
-      <svg width={W} height={138} role="img" aria-label="Nhịp bán và người có mặt">
+      <Giai ds={[['Bán theo giờ', VANG], ['Người có mặt', QUAY, 'net'], ['Số người nên có', '#8C9BAB', 'dut']]} />
+      <svg width={W} height={138} role="img" aria-label="Bán theo giờ và người có mặt">
         {[0, Math.ceil(m)].map((v) => <g key={v}><line x1={L} x2={R} y1={Y(v)} y2={Y(v)} stroke={v ? '#EEF0F2' : '#C9CFD6'} /><text x={L - 5} y={Y(v) + 4} textAnchor="end">{v}</text></g>)}
         {nhip.dt.map((v, k) => <rect key={k} x={L + o * k + 1.5} y={Z(v)} width={Math.max(1, o - 3)} height={118 - Z(v)} rx="2" fill={VANG} fillOpacity=".6" />)}
         {[['can', '#8C9BAB', '4 3', 1.6], ['ng', QUAY, '', 2.2]].map(([k, c, d, w]) => <path key={k} d={nhip[k].map((v, j) => (j ? 'L' : 'M') + (L + o * j + o / 2) + ' ' + Y(v)).join('')} fill="none" stroke={c} strokeWidth={w} strokeDasharray={d} strokeLinejoin="round" />)}
