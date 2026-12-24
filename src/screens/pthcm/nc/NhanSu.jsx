@@ -59,7 +59,7 @@ function Trang({ d, ctx, dang }) {
           phu={tb.nv_doi > 0 ? <>{fmt(tb.nv_quay)} người cửa hàng · {fmt(tb.nv_doi)} người đội sale tại {fmt(tb.ch_doi)} cửa hàng</> : <>Trung bình {fmt(nguoi.ca_tb, 1)} giờ có mặt mỗi ca</>} />
         <SoLon ten={cd.lech < 0 ? 'Dùng ít giờ hơn trước' : 'Dùng nhiều giờ hơn trước'} so={cd.lech == null ? '—' : fmt(Math.abs(cd.lech))} donVi="giờ mỗi ngày"
           giup={'So mỗi cửa hàng với chính cửa hàng đó: lấy những ngày trong 60 ngày trước bán được gần bằng (chênh không quá 15%, ít ngày quá thì 25%, tối thiểu 5 ngày), cùng có hoặc cùng không có đội sale, rồi xem khi đó dùng bao nhiêu giờ công.' + ghiUoc}
-          phu={cd.lech == null ? (d.tam_tinh ? 'Có khi hết ngày' : 'Chưa đủ ngày để so') : <>So với 60 ngày trước, khi bán được như nhau; bằng công của {fmt(Math.abs(n0(cd.ca)))} người. {cd.ch_thua} trong {cd.so_ch} cửa hàng tăng rõ.</>} />
+          phu={cd.lech == null ? (d.tam_tinh ? 'Có khi hết ngày' : 'Chưa đủ ngày để so') : <>So với 60 ngày trước, khi bán được như nhau: {tangGiam(cd.lech_pt)}, bằng công của {fmt(Math.abs(n0(cd.ca)))} người.{cd.don_pt != null ? ` Nếu so những ngày cùng số đơn: ${tangGiam(cd.don_pt)}.` : ''} {cd.ch_thua} trong {cd.so_ch} cửa hàng tăng rõ.</>} />
       </section>
 
       {d.viec?.length > 0 && (

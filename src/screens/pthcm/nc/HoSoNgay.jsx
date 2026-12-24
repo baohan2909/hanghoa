@@ -136,7 +136,7 @@ function TongQuan({ d }) {
           <div><dt>Số sản phẩm</dt><dd>{fmt(t.sl)}</dd></div><div><dt>Giá mỗi sản phẩm</dt><dd>{tr(t.gia)}</dd></div>
           <div><dt>Giờ công của {fmt(t.nv)} người</dt><dd>{so1(t.gio)}</dd>{n0(t.gio_cho) > 0 && <small>{so1(t.gio_cho)} giờ chờ duyệt</small>}</div><div><dt>Doanh thu mỗi giờ công</dt><dd>{n0(t.dt_diem) > 0 ? tr(t.dt_gio) : '—'}</dd>{doi && <small>tính cả đội sale</small>}</div>
         </dl>
-        {x.h ? <p className="nchs-hang">Đứng thứ <b>{x.h}</b> trong {x.so} cửa hàng khu vực, thứ <b>{x.hn}</b> trong {x.sn} cửa hàng {d.la_sale ? 'đang' : 'không'} bán sale.</p> : null}
+        {x.h ? <p className="nchs-hang">Đứng thứ <b>{x.h}</b> trong {x.so} cửa hàng khu vực, thứ <b>{x.hn}</b> trong {x.sn} cửa hàng {d.la_sale ? 'trong' : 'ngoài'} chiến dịch sale.</p> : null}
       </div>
       <div className="nchs-nd">
         <h2>{donChu(dau?.chu) || 'Chưa đủ số liệu để nhận định.'}</h2>
@@ -162,7 +162,7 @@ function NhanSu({ d, doiNgay }) {
     { ten: 'Ngày này', v: t.dt_gio, chinh: true, phu: doi ? 'cửa hàng và đội sale' : null },
     { ten: 'Chính cửa hàng, trước đây', v: n0(th.n) >= 3 ? th.dt_gio : null, phu: `trung bình ${fmt(th.n)} ngày ${doi ? 'có' : 'không có'} đội sale` },
     { ten: 'Cửa hàng cùng cỡ', v: ng.canh, phu: `${fmt(ng.so_canh)} cửa hàng, cùng ngày` },
-    { ten: d.la_sale ? 'Cửa hàng đang bán sale' : 'Cửa hàng không bán sale', v: ng.nhom, phu: `${fmt(ng.so_nhom)} cửa hàng ${doi ? 'có đội sale' : 'không có đội sale'}, cùng ngày` },
+    { ten: d.la_sale ? 'Cửa hàng trong chiến dịch sale' : 'Cửa hàng ngoài chiến dịch sale', v: ng.nhom, phu: `${fmt(ng.so_nhom)} cửa hàng ${doi ? 'có đội sale' : 'không có đội sale'}, cùng ngày` },
   ].filter((x) => x.v != null);
   const maxT = Math.max(1, ...thanh.map((x) => n0(x.v)));
   const ty = n0(th.n) >= 3 && th.dt_gio ? n0(t.dt_gio) / n0(th.dt_gio) : null, tyN = ng.nhom ? n0(t.dt_gio) / n0(ng.nhom) : null;
@@ -318,7 +318,7 @@ function SoSanh({ d, toi, doiNgay }) {
         <Bd35 d={d} cd={cd} chon={doiNgay} />
         {Array.isArray(d.vi_sao?.he_so) && n0(dct.n_co) >= 5 && n0(dct.n_khong) >= 5 && <p className="nchs-ghi">Trong 60 ngày trước, cửa hàng bán trung bình {tienChu(dct.quay_co)} mỗi ngày trong {fmt(dct.n_co)} ngày có đội sale và {tienChu(dct.quay_khong)} trong {fmt(dct.n_khong)} ngày không có đội sale. Chênh lệch có thể còn do ngày lễ hoặc cách bán thay đổi cùng lúc.{ghiUoc(congNgay(d.ngay, -60))}</p>}
       </Khung>
-      <Khung gap="hs-canh" ten="Cửa hàng cùng cỡ" giup={`Năm cửa hàng cùng nhóm (${d.la_sale ? 'đang' : 'không'} bán sale) có doanh thu trung bình 28 ngày gần với cửa hàng này nhất.`}
+      <Khung gap="hs-canh" ten="Cửa hàng cùng cỡ" giup={`Năm cửa hàng cùng nhóm (${d.la_sale ? 'trong' : 'ngoài'} chiến dịch sale) có doanh thu trung bình 28 ngày gần với cửa hàng này nhất.`}
         y={nc ? `${hon === 0 ? 'Bán cao nhất' : hon === nc ? 'Bán thấp nhất' : `Đứng thứ ${hon + 1}`} trong ${nc + 1} cửa hàng cùng cỡ${x.hg ? `; doanh thu mỗi giờ công đứng thứ ${x.hg} trong ${x.so} cửa hàng khu vực` : ''}.` : null}>
         <table className="nchs-bang nchs-bang-canh">
           <thead><tr>{th('ten', 'Cửa hàng', { lop: 'trai', tang: true })}{th('dt', 'Doanh thu', { lop: 'phai' })}{th('lech', 'So với trung bình 28 ngày', { f: (c) => lechPt(c.dt, c.tb28), lop: 'an-nho' })}{th('don', 'Số đơn')}{th('nv', 'Người', { lop: 'an-nho' })}{th('gio', 'Giờ công', { lop: 'an-nho' })}{th('dt_gio', 'Doanh thu mỗi giờ công', { lop: 'phai' })}</tr></thead>
