@@ -198,6 +198,7 @@ function SaleTacDong({ c }) {
         <div><dt>Số đơn mỗi ngày</dt><dd>{fmt(s.don_ky_vong)} <i>→</i> {fmt(s.don_sau)}</dd></div>
         <div><dt>Hàng chính mỗi ngày</dt><dd>{tr(s.chinh_ky_vong)} <i>→</i> {tr(s.chinh_sau)} tr</dd></div>
       </dl>
+      {n0(s.gio_ky_vong) > 0 && <p className="nchg-ghi" style={{ marginTop: 8 }}>Giờ công {s.gio_sau >= s.gio_ky_vong ? 'tăng' : 'giảm'} từ {fmt(s.gio_ky_vong)} đến {fmt(s.gio_sau)} giờ mỗi ngày ({dau(s.gio_pt, fmt(Math.abs(s.gio_pt)))}%), nên mỗi giờ công bán được {fmt(s.ky_vong / s.gio_ky_vong / 1000)} <i>→</i> {fmt(s.sau / s.gio_sau / 1000)} nghìn đồng.</p>}
     </div>);
   return (
     <Khung ten={<>Bán sale: được gì, mất gì<Chac loai="tuong_quan" /></>}
@@ -237,7 +238,7 @@ function DoiToi({ c, moCh, motCh }) {
   const m = Math.max(Math.abs(t.bh_lech_pt), Math.abs(t.nv_lech_pt), 1) * 1.05;
   return (
     <Khung ten={<>Khi có đội sale, cửa hàng bán ra sao<Chac loai="tuong_quan" /></>}
-      y={`${t.bh_lech_pt < -10 ? `Đội sale hút khách mua mũ bảo hiểm của cửa hàng: mũ giảm ${fmt(Math.abs(t.bh_lech_pt))}%` : `Mũ bảo hiểm của cửa hàng ${t.bh_lech_pt < 0 ? 'giảm' : 'tăng'} ${fmt(Math.abs(t.bh_lech_pt))}%`}, nón vải ${t.nv_lech_pt < -5 ? `giảm ${fmt(Math.abs(t.nv_lech_pt))}%` : 'không giảm'}. ${motCh ? 'Cửa hàng' : 'Trung bình cửa hàng'} ${t.quay_mat >= 0 ? 'giảm' : 'tăng'} ${tr(Math.abs(t.quay_mat) / t.so_dot)} triệu, đội sale bán ${tr(t.doi_ngay)} triệu mỗi ngày.`}
+      y={`${t.bh_lech_pt < -10 ? `Khi đội sale tới, cửa hàng bán mũ bảo hiểm giảm ${fmt(Math.abs(t.bh_lech_pt))}%` : `Mũ bảo hiểm của cửa hàng ${t.bh_lech_pt < 0 ? 'giảm' : 'tăng'} ${fmt(Math.abs(t.bh_lech_pt))}%`}, nón vải ${t.nv_lech_pt < -5 ? `giảm ${fmt(Math.abs(t.nv_lech_pt))}%` : 'không giảm'}. ${motCh ? 'Cửa hàng' : 'Trung bình cửa hàng'} ${t.quay_mat >= 0 ? 'giảm' : 'tăng'} ${tr(Math.abs(t.quay_mat) / t.so_dot)} triệu, đội sale bán ${tr(t.doi_ngay)} triệu mỗi ngày.`}
       giup={`${motCh ? 'Lần gần nhất đội sale tới cửa hàng này' : `${t.so_dot} lần đội sale tới trong 60 ngày qua`}: so với 14 ngày trước đó, đã điều chỉnh theo mức tăng giảm của ${t.so_doi_chung} cửa hàng chỉ bán hàng chính trong cùng những ngày này. Cũng có thể một phần đơn của cửa hàng được ghi cho đội sale.${UT(T.uoc_tinh)}`}>
       <div className="nchg-hang-lech"><span><b>Cửa hàng bán mũ bảo hiểm</b></span><Thanh v={t.bh_lech_pt} max={m} chu={dau(t.bh_lech_pt, fmt(Math.abs(t.bh_lech_pt))) + '%'} /></div>
       <div className="nchg-hang-lech"><span><b>Cửa hàng bán nón vải</b></span><Thanh v={t.nv_lech_pt} max={m} chu={dau(t.nv_lech_pt, fmt(Math.abs(t.nv_lech_pt))) + '%'} /></div>

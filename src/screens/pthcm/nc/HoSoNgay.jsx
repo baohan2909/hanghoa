@@ -374,11 +374,12 @@ const TT_SV = { MOI_TAO: 'chưa xử lý', MOI: 'chưa xử lý', DA_PHAN_HOI: '
 function Khac({ d }) {
   const k = d.khach || {}, w = d.thoi_tiet, sv = d.su_vu || [], bo = (d.cau_hoi || []).filter((b) => (b.cau || []).length);
   const moiSv = sv.filter((x) => x.moi).length;
+  const thieu = n0(d.tong?.don) >= 4 && n0(k.mua) < 0.75 * d.tong.don;   // ghi khách thiếu so với số đơn thật: không nêu tỷ lệ mua
   const maxL = Math.max(1, ...(k.ly_do || []).map((x) => n0(x.so)));
   const traLoi = bo.flatMap((b) => b.cau).filter((c) => c.co).length, tongC = bo.flatMap((b) => b.cau).length;
   return (
     <section id="nchs-khac" className="nchs-3">
-      <Khung ten="Khách vào cửa hàng" y={!k.co || !n0(k.phien) ? null : k.ty_le != null ? `${fmt(k.phien)} lượt khách, ${fmt(k.ty_le)}% có mua${k.tb28?.ty_le != null ? `; 28 ngày trước là ${fmt(k.tb28.ty_le)}%` : ''}.` : `${fmt(k.phien)} lượt khách, ${fmt(k.mua)} có mua; quá ít để tính tỷ lệ.`} giup="Số lượt khách do nhân viên tự ghi trên App Chấm công. Cửa hàng nào chỉ ghi khách có mua thì tỷ lệ sẽ cao hơn thực tế.">
+      <Khung ten="Khách vào cửa hàng" y={!k.co || !n0(k.phien) ? null : thieu ? `Chỉ ghi ${fmt(k.mua)} khách mua trong khi có ${fmt(d.tong.don)} đơn, nên chưa tính được tỷ lệ khách mua.` : n0(k.phien) >= 5 && n0(k.phien) === n0(k.mua) ? `${fmt(k.phien)} lượt khách, đều có mua: có thể cửa hàng chỉ ghi khách mua, nên không nêu tỷ lệ.` : k.ty_le != null ? `${fmt(k.phien)} lượt khách, ${fmt(k.ty_le)}% có mua${k.tb28?.ty_le != null ? `; 28 ngày trước là ${fmt(k.tb28.ty_le)}%` : ''}.` : `${fmt(k.phien)} lượt khách, ${fmt(k.mua)} có mua; quá ít để tính tỷ lệ.`} giup="Số lượt khách do nhân viên tự ghi trên App Chấm công. Cửa hàng nào chỉ ghi khách có mua thì tỷ lệ sẽ cao hơn thực tế.">
         {!k.co || !n0(k.phien) ? <p className="nchs-khong">Cửa hàng không ghi lượt khách trong ngày này.</p>
           : (k.ly_do || []).length === 1 ? <p className="nchs-ghi">Lý do không mua: {k.ly_do[0].ten.charAt(0).toLowerCase() + k.ly_do[0].ten.slice(1)} ({fmt(k.ly_do[0].so)}).</p>
           : (k.ly_do || []).length ? <div className="nchs-ld"><h4>Lý do không mua</h4>{k.ly_do.map((x) => <div key={x.ten}><span>{x.ten}</span><i><u style={{ width: (n0(x.so) / maxL) * 100 + '%' }} /></i><b>{fmt(x.so)}</b></div>)}</div>

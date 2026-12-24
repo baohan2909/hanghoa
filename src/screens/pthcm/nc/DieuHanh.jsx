@@ -313,7 +313,7 @@ function HangKhach({ d, ctx }) {
       </Khung>
       {coK && (
         <Khung ten="Lý do khách không mua" y={k.ly_do?.[0] ? `Lý do nhiều nhất: ${thuong(k.ly_do[0].ten)}.` : ''} giup={`Tính trên ${fmt(k.phien)} lượt khách tại ${fmt(k.so_ch)} cửa hàng có ghi nhận, không đại diện cho cả khu vực.`}>
-          <p className="ncdh-chot"><b>{fmt(k.ty_le, 0)}%</b><span>khách vào có mua, theo {fmt(k.so_ch)} cửa hàng có ghi nhận</span></p>
+          <p className="ncdh-chot"><b>{fmt(k.ty_le, 0)}%</b><span>khách vào có mua, theo {fmt(k.so_ch)} cửa hàng có ghi nhận{n0(d.tong.don) > 0 && k.mua < 0.75 * d.tong.don ? `; chỉ ghi được ${fmt((k.mua / d.tong.don) * 100)}% số đơn nên tỷ lệ này có thể cao hơn thực tế` : ''}</span></p>
           <div className="ncdh-du ly">{(k.ly_do || []).slice(0, 5).map((x) => <div key={x.ten}><span>{x.ten}</span><i><i style={{ width: (x.so / mx) * 100 + '%' }} /></i><b>{fmt(x.so)}</b></div>)}</div>
         </Khung>)}
     </div>);
