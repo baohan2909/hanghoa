@@ -102,7 +102,7 @@ async function buocHieu(c: Ctx): Promise<void> {
         if (x.loai === "nho" && String(x.dieu || "").length > 300) loi.push(`ý ${i + 1}: dieu dài quá 300 ký tự`);
         if (x.loai === "hoi") { const la = soLa(String(x.tra_loi || ""), kho); if (la.length) { sai.set(i, (sai.get(i) || 0) + 1); if (sai.get(i)! < 3) loi.push(`ý ${i + 1}: các số ${la.join(", ")} không thấy trong số liệu đã xem. Chỉ dùng số đọc được bằng công cụ, không tự tính, hoặc bỏ số đó`); else { x.loai = "khong_lam"; x.ly_do = "Chưa tìm được số liệu đủ chắc để trả lời câu này."; delete x.tra_loi; } } } });
       if (loi.length) return loi;
-      y = ds.slice(0, 40).map((x) => ({ tin: mang(x.tin).map((n) => tin[Number(n) - 1]?.id).filter(Boolean), loai: x.loai, phan: PHAN.includes(x.phan) ? x.phan : "chung", tom_tat: sach(x.tom_tat, 200), ...(x.loai === "nho" ? { dieu: sach(x.dieu, 300), moi_khu_vuc: x.moi_khu_vuc !== false, ...(x.cua_hang ? { cua_hang: String(x.cua_hang) } : {}), ...(Number(x.thay_id) && mang(d.hieu).some((h) => h.id === Number(x.thay_id)) ? { thay_id: Number(x.thay_id) } : {}) } : {}), ...(x.loai === "sua" ? { yeu_cau: String(x.yeu_cau).slice(0, 600) } : {}), ...(x.loai === "hoi" ? { tra_loi: sach(x.tra_loi, 700) } : {}), ...(x.loai === "khong_lam" ? { ly_do: sach(x.ly_do, 300) } : {}) }));
+      y = ds.slice(0, 40).map((x) => ({ tin: mang(x.tin).map((n) => tin[Number(n) - 1]?.id).filter(Boolean), loai: x.loai, phan: PHAN.includes(x.phan) ? x.phan : "chung", tom_tat: sach(x.tom_tat, 200), ...(x.loai === "nho" ? { dieu: sach(x.dieu, 300), moi_khu_vuc: x.moi_khu_vuc !== false, ...(x.cua_hang ? { cua_hang: String(x.cua_hang) } : {}), ...(Number(x.thay_id) && mang(d.hieu).some((h) => h.id === Number(x.thay_id)) ? { thay_id: Number(x.thay_id) } : {}) } : {}), ...(x.loai === "sua" ? { yeu_cau: String(x.yeu_cau).slice(0, 1200) } : {}), ...(x.loai === "hoi" ? { tra_loi: sach(x.tra_loi, 700) } : {}), ...(x.loai === "khong_lam" ? { ly_do: sach(x.ly_do, 300) } : {}) }));
       return null;
     }, "nop_hieu", nguon, n0(c.cfg.vong) || 8);
     if (!ok) throw new Error("AI chưa đọc xong góp ý");
@@ -119,19 +119,24 @@ async function buocSua(c: Ctx): Promise<void> {
   const d = c.b, id = d.ph.id, y: J[] = mang(d.ph.kq?.y), sua = y.filter((x) => x.loai === "sua"), cu: J = d.bc.bao_cao, v2 = n0(cu.v) >= 2, coBk = !!d.bc.chuong, nh: J | null = d.ph.kq?.nhap_sua || null, phan = [...new Set(sua.map((x) => x.phan).filter((x) => !["chung", "van", "de_xuat"].includes(x)))];
   const so = coBk ? (await Promise.all((phan.length ? phan : ["tong"]).slice(0, 5).map(async (p) => { const r = await xemSo(d.bc.id, { phan: p }); return `### ${p} (${TEN_PHAN[p]})\n${JSON.stringify(r)}`; }))).join("\n\n") : mang(d.bc.su_that).map((x) => "- " + x.chu).join("\n").slice(0, 40000);
   const nay: J = nh?.bc || cu, de = `${kyBc(d.bc)}\n\nBÀI HIỆN TẠI\n${JSON.stringify(nay)}\n\nSỐ LIỆU CÁC PHẦN CẦN SỬA (máy chủ đã tính, đúng từng số)\n${so}\n${coBk ? `Phần khác xem bằng xem_so: ${Object.keys(d.bc.chuong).join(", ")}.\n` : ""}${v2 ? "" : `Đường dẫn các câu sửa được:\n${DUONG_CHU(nay).map(([k, s]) => `[${k}] ${s}`).join("\n")}`}\n\nĐIỀU VẬN HÀNH PHẢI THEO\n${chuHieu(d)}\n${mang(d.ph.kq?.nho).map((x) => "(mới) " + x.dieu).join("\n")}\n\nYÊU CẦU SỬA\n${sua.map((x, i) => `${i + 1}. [${TEN_PHAN[x.phan]}] ${x.yeu_cau}\n   Nguyên văn: ${mang(x.tin).map((t) => d.tin.find((q: J) => q.id === t)?.chu).filter(Boolean).join(" / ").slice(0, 1500)}`).join("\n")}${nh?.loi?.length ? `\n\nBẢN SỬA TRƯỚC CHƯA ĐƯỢC NHẬN VÌ\n- ${nh.loi.join("\n- ")}` : ""}\n\nHãy sửa đúng các yêu cầu trên, giữ nguyên phần không liên quan, rồi nộp.`;
-  let dung = "", giu: J = { bc: nay, loi: nh?.loi || [] };
-  const ok = await vongAI(c, "sua", ghepLoi(d.loi_dan, "sua"), [...(coBk ? [XEM_SO] : []), v2 ? NOP_SUA2 : NOP_SUA1], [{ role: "user", content: [{ type: "text", text: de }] }], async (r) => {
+  let dung = "", giu: J = { bc: nay, loi: nh?.loi || [], doi: nh?.doi || [] };
+  const nopMay = async (bc: J, ds: J[], chua: J[], doi: string[]): Promise<string[] | null> => {
+    await luu(id, { kq: { nhap_sua: { bc, doi, loi: [], cho_nop: true, da_sua: ds, chua_lam: chua, mo_hinh: c.mo_hinh || nh?.mo_hinh } } });   // lỡ đứt lúc máy chủ đang kiểm thì lượt sau nộp lại đúng bài này
+    const k: J = await rpc("_fn_bcai_ph_nop", { p_id: id, p_bao_cao: bc, p_mo_hinh: c.mo_hinh || nh?.mo_hinh || null }, 130000);
+    if (k.dat) { dung = "dat"; await luu(id, { kq: { sua: { da_sua: ds, chua_lam: chua, doi }, nhap_sua: null } }); return null; }
+    if (k.dung) { dung = String(k.ly); return null; }
+    if (k.doi_so) { dung = "Số nguồn của ngày này đã đổi sau khi báo cáo được gửi, phải lập báo cáo mới trong ứng dụng thay vì sửa bản cũ"; return null; }
+    if (k.ky_thuat) throw new Error("Cổng kiểm số chưa chạy được: " + String(k.ly || "").slice(0, 160));
+    const loi = mang(k.loi).map((x) => `[${x.duong || "bài"}] ${x.vi}${x.so ? `: "${x.so}"` : ""}${x.dung != null && x.dung !== "" ? `. Số đúng: ${x.dung}` : ""}`); giu = { bc, loi: loi.slice(0, 20), doi }; await luu(id, { kq: { nhap_sua: giu } }); return loi.length ? loi : ["chưa qua cổng kiểm số"];
+  };
+  if (nh?.cho_nop) { const l = await nopMay(nh.bc, mang(nh.da_sua), mang(nh.chua_lam), nh.doi || []); if (l) throw new Error("Bản sửa chưa qua kiểm: " + l[0]); }
+  const ok = dung ? true : await vongAI(c, "sua", ghepLoi(d.loi_dan, "sua"), [...(coBk ? [XEM_SO] : []), v2 ? NOP_SUA2 : NOP_SUA1], [{ role: "user", content: [{ type: "text", text: de }] }], async (r) => {
     const { bc, doi } = ghepSua(giu.bc, r), ds = mang(r.da_sua).map((x) => ({ y: n0(x.y), lam: sach(x.lam, 200) })).filter((x) => x.lam && sua[x.y - 1]), chua = mang(r.chua_lam).map((x) => ({ y: n0(x.y), ly_do: sach(x.ly_do, 260) })).filter((x) => x.ly_do && sua[x.y - 1]);
     const thieu = sua.map((_x, i) => i + 1).filter((i) => !ds.some((x) => x.y === i) && !chua.some((x) => x.y === i)); if (thieu.length) return [`yêu cầu ${thieu.join(", ")} chưa có trong da_sua hay chua_lam`];
     if (!ds.length) { dung = "khong"; await luu(id, { kq: { sua: { da_sua: [], chua_lam: chua } } }); return null; }
     if (!doi.length && JSON.stringify(giu.bc) === JSON.stringify(cu)) return ["bài chưa có chỗ nào thay đổi so với bản cũ"];
     const kho = gomSo([bc, cu, d.tin.map((x: J) => x.chu)]); ds.forEach((x) => { if (soLa(x.lam, kho).length) x.lam = sua[x.y - 1].tom_tat; });
-    const k: J = await rpc("_fn_bcai_ph_nop", { p_id: id, p_bao_cao: bc, p_mo_hinh: c.mo_hinh }, 120000);
-    if (k.dat) { dung = "dat"; await luu(id, { kq: { sua: { da_sua: ds, chua_lam: chua, doi: [...new Set([...(giu.doi || []), ...doi])] }, nhap_sua: null } }); return null; }
-    if (k.dung) { dung = String(k.ly); return null; }
-    if (k.doi_so) { dung = "Số nguồn của ngày này đã đổi sau khi báo cáo được gửi, phải lập báo cáo mới trong ứng dụng thay vì sửa bản cũ"; return null; }
-    if (k.ky_thuat) throw new Error("Cổng kiểm số chưa chạy được: " + String(k.ly || "").slice(0, 160));
-    const loi = mang(k.loi).map((x) => `[${x.duong || "bài"}] ${x.vi}${x.so ? `: "${x.so}"` : ""}${x.dung != null && x.dung !== "" ? `. Số đúng: ${x.dung}` : ""}`); giu = { bc, loi: loi.slice(0, 20), doi: [...(giu.doi || []), ...doi] }; await luu(id, { kq: { nhap_sua: giu } }); return loi.length ? loi : ["chưa qua cổng kiểm số"];
+    return await nopMay(bc, ds, chua, [...new Set([...(giu.doi || []), ...doi])]);
   }, "nop_ban_sua", [], 7);
   const l = luong(c);
   if (ok && dung === "dat") { await luu(id, l); return; }   // _fn_bcai_ph_nop đã chuyển sang bước đợi PDF
