@@ -43,7 +43,9 @@ const WASM = "https://cdn.jsdelivr.net/npm/@resvg/resvg-wasm@2.6.2/index_bg.wasm
 function chuanBi() {
   if (!san) {
     san = (async () => {
-      const mod = await import("npm:@resvg/resvg-wasm@2.6.2");
+      // index.ts của hàm (bản triển khai) nạp sẵn npm:@resvg/resvg-wasm vào globalThis.__resvg (mô-đun từ xa không tự nạp npm)
+      const ten = "npm:" + "@resvg/resvg-wasm@2.6.2";
+      const mod = (globalThis as J).__resvg || await import(ten);
       const tai = (u: string) => fetch(u, { signal: AbortSignal.timeout(20000) }).then((r) => { if (!r.ok) throw new Error("tải " + u.split("/").pop() + " " + r.status); return r.arrayBuffer(); });
       const [w, ...fs] = await Promise.all([tai(WASM), ...PHONG.map(tai)]);
       await mod.initWasm(w);
