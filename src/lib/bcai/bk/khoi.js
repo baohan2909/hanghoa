@@ -56,6 +56,7 @@ export function bang(g, cot, dong, { x = KHO.le, r = R, cao = 12.6, c = 9, soc =
   const nhieu = cot.some((k) => k.nhieu), dongO = (d, i) => cot.map((k, j) => { if (!k.nhieu || d._nhom) return null; let v = k.v?.(d, i); if (v == null || v === '') return []; if (typeof v !== 'object') v = { s: v }; const ds = String(v.s).split('\n').flatMap((s) => g.ngat(s, ws[j] - (j ? P : 0), v.c || k.c || c, v.k || k.k || 'R')).slice(0, k.toi || 8); ds.m = v.m || k.m || M.chu; ds.c = v.c || k.c || c; return ds; });
   const caoD = (d, o) => { const h = typeof cao === 'function' ? cao(d) : cao; return o ? Math.max(h, ...o.map((ds) => (ds?.length ? ds.length * ds.c * 1.27 + (ds.length > 1 ? 4.4 : 2.2) : 0))) : h; };
   const od = nhieu ? dong.map(dongO) : null;
+  if (typeof cao === 'number' && !nhieu && lap && dong.length > 12) { const du = (h) => { const a = Math.floor((g.con() - hD) / h), b = Math.floor((KHO.cao - KHO.tren - KHO.duoi - hD) / h); return dong.length <= a ? 0 : (dong.length - a) % b || b; }; if (g.con() - hD > cao * canDau && du(cao) && du(cao) < 5) { const h = [0.99, 0.98, 0.97, 0.96, 0.95].map((t) => cao * t).find((t) => !du(t) || du(t) > 4); if (h) cao = h; } }
   g.can(hD + dong.slice(0, canDau).reduce((s, d, i) => s + caoD(d, od?.[i]), 0)); dau();
   dong.forEach((d, i) => {
     const h = caoD(d, od?.[i]); if (g.can(h) && lap) dau();
@@ -166,4 +167,19 @@ export function haiCot(g, cot, ds, { cao = 10.6, c = 8.6, k = 16, dau: hD = 40, 
     const m = Math.min(n, Math.ceil(ds.length / 2)), nay = ds.slice(0, m * 2); ds = ds.slice(m * 2); const y0 = g.y; let y1 = y0;
     [nay.slice(0, m), nay.slice(m)].forEach((a, i) => { g.y = y0; bang(g, cot, a, { x: KHO.le + i * (rC + k), r: rC, cao, c, lap: false, canDau: 0 }); y1 = Math.max(y1, g.y); }); g.y = y1;
   }
+}
+
+/* ---------- xếp khối trong một phần ----------
+   ds = [hàm vẽ | [hàm vẽ, chỗ tối thiểu]]; khối có "chỗ tối thiểu" là bảng dài, được cắt sang trang sau khi trang này còn ít nhất chừng đó.
+   Khối không vừa chỗ còn lại thì đưa khối đứng sau (cùng phần) lên lấp chỗ; không khối nào vừa thì mới sang trang. */
+export function xep(g, ds) {
+  const cho = ds.map((d) => (Array.isArray(d) ? d : [d, 0]));
+  const thu = ([f, chia]) => { const o = g.o, l = o.length, n = g.tr.length, y = g.y, c = g.canh.length, con = g.con(); f(); if (g.tr.length === n || (chia && con >= chia)) return true; g.tr.length = n; g.o = o; o.length = l; g.y = y; g.canh.length = c; return false; };
+  while (cho.length) { let i = cho.findIndex(thu); if (i < 0) { cho[0][0](); i = 0; } cho.splice(i, 1); }
+}
+
+// liệt kê tên trọn vẹn trong tối đa n dòng; không đủ chỗ thì ghi "và … nơi khác", không cắt giữa tên
+export function dsVua(g, ds, r, c = 8.6, n = 2, tong = 0, dv = 'nơi') {
+  ds = mang(ds); const N = Math.max(tong, ds.length), cau = (m) => ds.slice(0, m).join(', ') + (N > m ? `${m ? ' và ' : ''}${N - m} ${dv} khác` : '');
+  for (let m = ds.length; m > 0; m--) if (g.ngat(cau(m), r, c).length <= n) return cau(m); return cau(0);
 }

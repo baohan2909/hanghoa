@@ -14,13 +14,14 @@ export function phanTong(g, bk, bc, stt, soMuc) {
   const o14 = mang(bk.online?.ngay35).slice(-14), dg = [a && { ten: 'Cửa hàng', v: a.v, n7: a.n7, t11: a.t11, d14: a14.map((x) => x.dt) }, b && { ten: 'Đội sale tại cửa hàng', v: b.v, n7: b.n7, t11: b.t11, d14: a14.map((x) => x.dt_doi) }, c && { ten: 'Cộng bán tại cửa hàng', v: c.v, n7: c.n7, t11: c.t11, cg: 1, d14: a14.map((x) => x.tong) }, onl && { ten: 'Bán online của cửa hàng (TikTok)', v: onl.dt, n7: onl.n7, t11: onl.t11, d14: o14.map((x) => x.dt) }].filter(Boolean);
   if (onl && c) dg.push({ ten: 'TỔNG KHU VỰC', v: n0(c.v) + n0(onl.dt), n7: n0(c.n7) + n0(onl.n7), t11: n0(c.t11) + n0(onl.t11), d14: a14.length === o14.length ? a14.map((x, i) => n0(x.tong) + n0(o14[i].dt)) : null });
   bang(g, [{ t: 'Doanh thu, triệu đồng', w: '*', v: (x) => ({ s: x.ten, k: x.cg ? 'B' : 'S' }) }, { t: n, w: 58, a: 'r', v: (x) => ({ s: tr(x.v), k: 'B', c: 10.4 }) }, { t: 'So tháng 11', w: 46, a: 'r', v: (x) => ({ s: pt(ptTu(x.v, x.t11)), m: mauPt(ptTu(x.v, x.t11)), k: 'S' }) }, { t: 'TB 7 ngày', w: 54, a: 'r', nhom: 'Trung bình mỗi ngày', v: (x) => ({ s: tr(x.n7), k: 'B' }) }, { t: 'Tháng 11', w: 48, a: 'r', nhom: 'Trung bình mỗi ngày', v: (x) => tr(x.t11) }, { t: 'Tăng giảm', w: 44, a: 'r', nhom: 'Trung bình mỗi ngày', v: (x) => ({ s: pt(ptTu(x.n7, x.t11)), m: mauPt(ptTu(x.n7, x.t11)), k: 'B' }) }, { t: '14 ngày', w: 62, ve: (q, x, u, y, w, h) => vet(q, x.d14, u + 5, y + 1.5, w - 5, h - 3) }], dg, { cao: 15, c: 9.4, tong: onl ? 1 : 0, nen: (x) => (x.cg ? M.nen : null) });
-  g.y -= 2; ghi(g, `TB 7 ngày là 7 ngày gần nhất, ${ddmm(d.moc?.n7?.tu)} – ${ddmm(d.moc?.n7?.den)}, gồm cả ngày báo cáo. Tháng 11 là trung bình mỗi ngày từ 01/11 đến 30/11, trước khi bán sale tại cửa hàng. Doanh thu không tính túi và phụ kiện.`);
+  g.y -= 2; ghi(g, `TB 7 ngày là 7 ngày gần nhất, ${ddmm(d.moc?.n7?.tu)} – ${ddmm(d.moc?.n7?.den)}, gồm cả ngày báo cáo. Tháng 11 là trung bình mỗi ngày từ 01/11 đến 30/11, trước khi bán sale tại cửa hàng. ${onl?.gc || ''}`.trim());
   const o = (k, t, f, dv) => { const x = lay(d, k); if (!x) return null; const tg = k === 'gio'; return { t, s: f(x.v), dv, p: tg ? null : x.pt_t11, m1: `${tg ? pt(x.pt_t11) + ' ' : ''}tháng 11: ${f(x.t11)}`, m2: `TB 7 ngày: ${f(x.n7)}` }; };
   oSo(g, [o('don', 'Số đơn cửa hàng', so, 'đơn'), o('sl', 'Sản phẩm cửa hàng', so, 'cái'), o('gtd', 'Giá trị mỗi đơn', ng, 'nghìn'), o('gio', 'Giờ công', so, 'giờ'), o('dt_gio', 'Mỗi giờ công', ng, 'nghìn')], { c: 16 }); g.y -= 3;
-  ketLuan(g, bc.ket?.tong); const cho = yMuc(g, bc.y_chinh, soMuc);
+  ketLuan(g, bc.ket?.tong); const cho = yMuc(g, bc.y_chinh, soMuc, caoViSao(kn, onl));
   viSao(g, kn, onl);
   return cho;
 }
+const caoViSao = (kn, onl) => { const p = mang(kn?.giai_thich?.phan); return p.length ? (p.length + (p.some((x) => x.k === 'online') || !onl ? 2 : 3)) * 12.4 + 34 : 0; };
 // chênh lệch 7 ngày gần nhất so với tháng 11, chia theo từng nguyên nhân: thanh cộng dồn từ mức tháng 11 tới mức hiện nay
 function viSao(g, kn, onl) {
   const x = kn?.giai_thich, coOnl = mang(x?.phan).some((p) => p.k === 'online'), ph = mang(x?.phan).map((p) => ({ ten: p.ten, v: n0(p.v), ch: p.so_ch })); if (!ph.length) return;
@@ -36,11 +37,11 @@ const TT = { tot: 'Tốt', thuong: 'Bình thường', chu_y: 'Cần chú ý' };
 const chuSo = (z) => { const v = z.v; switch (z.loai) { case 'tien': return Math.abs(n0(v)) >= 1e6 ? `${tr(v)} triệu` : `${ng(v)} nghìn`; case 'pt': return pt(v, 1); case 'pt_ty': return phan(v, 1); case 'cap': return `${so(v)} / ${so(z.v2)}`; case 'gio': return `${gio1(v)} giờ`; default: return so(v); } };
 const thuong = (s) => (/^.[a-zà-ỹđ]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
 export function phanTong2(g, bk, bc) {
-  const ds = mang(bk.danh_gia?.mat), kv = mang(bk.tong?.khu_vuc), k = bk.kenh; if (ds.length || kv.length || mang(k?.kenh).length) { g.them(); nhan(g, bc.nhan?.tong); }
+  const ds = mang(bk.danh_gia?.mat), kv = mang(bk.tong?.khu_vuc), k = bk.kenh; if (ds.length || kv.length || mang(k?.kenh).length) { if (g.tr.length === 1) g.them(); nhan(g, bc.nhan?.tong); }   // trang 1 dài quá thì chảy tiếp, không bỏ trống trang 2
   if (ds.length) {
     const dem = (t) => ds.filter((x) => x.tt === t).length; tieu(g, 'Đánh giá toàn diện khu vực', `${ds.length} mặt hoạt động: ${dem('tot')} tốt, ${dem('thuong')} bình thường, ${dem('chu_y')} cần chú ý. Hệ thống xếp theo cùng một quy tắc mỗi ngày.`);
     bang(g, [{ t: 'Mặt hoạt động', w: 92, nhieu: true, v: (x) => ({ s: x.ten, k: 'S' }) }, { t: 'Tình trạng', w: 72, ve: (q, x, a, y, w, h) => { if (!x.tt) { q.chu('Chưa xếp', a + 13, y + h / 2 + 3.1, { c: 8.8, m: M.chu3 }); return; } dau(q, x.tt, a + 5, y + h / 2); q.chu(TT[x.tt] || '', a + 13, y + h / 2 + 3.1, { c: 8.8, k: 'S', m: x.tt === 'tot' ? M.xanh : x.tt === 'chu_y' ? M.do : M.chu2 }); } },
-      { t: 'Số chính', w: 160, nhieu: true, v: (x) => ({ s: mang(x.so).map((z) => `**${chuSo(z).replace(/ /g, '\u00a0')}** ${thuong(z.ten)}`).join('\n'), c: 8.8 }) }, { t: 'Vì sao', w: '*', nhieu: true, v: (x) => ({ s: x.vi_sao || '', c: 8.8 }) }], ds, { cao: 16 });
+      { t: 'Số chính', w: 168, nhieu: true, v: (x) => ({ s: mang(x.so).map((z) => `**${chuSo(z).replace(/ /g, '\u00a0')}** ${thuong(z.ten)}`).join('\n'), c: 8.6 }) }, { t: 'Vì sao', w: '*', nhieu: true, v: (x) => ({ s: [x.vi_sao, x.gc].filter(Boolean).join(' '), c: 8.6 }) }], ds, { cao: 16 });
   }
   if (mang(k?.kenh).length) bangCach(g, k);
   if (kv.length) {
@@ -58,5 +59,5 @@ function bangCach(g, k) {
   tieu(g, 'Khu vực đang bán bằng những cách nào', 'Doanh thu là triệu đồng mỗi ngày. Số cửa hàng “hiện nay” tính trong 7 ngày gần nhất.');
   bang(g, [{ t: 'Cách bán', w: '*', v: (x) => ({ s: x.ten, k: x.nam_trong ? 'R' : 'S', m: x.nam_trong ? M.chu2 : M.chu }) }, { t: 'Bắt đầu', w: 32, a: 'r', v: (x) => (x.tu ? ddmm(x.tu) : '') }, { t: 'Hiện nay', w: 34, a: 'r', nhom: 'Số cửa hàng', v: (x) => (x._t ? '' : so(x.so_ch)) }, { t: 'Tháng 11', w: 38, a: 'r', nhom: 'Số cửa hàng', v: (x) => (x._t ? '' : so(x.so_ch_t11)) }, { t: 'Ngày ' + ddmm(k.ngay), w: 42, a: 'r', nhom: 'Doanh thu', v: (x) => tr(x.dt) }, { t: 'TB 7 ngày', w: 36, a: 'r', nhom: 'Doanh thu', v: (x) => ({ s: tr(x.n7), k: 'B' }) }, { t: 'Tháng 11', w: 38, a: 'r', nhom: 'Doanh thu', v: (x) => tr(x.t11) }, { t: 'Tăng giảm', w: 40, a: 'r', nhom: 'Doanh thu', v: (x) => ({ s: coSo(x.pt) ? pt(x.pt) : 'mới', m: mauPt(x.pt), k: 'S' }) }, { t: 'Tỷ trọng', w: 34, a: 'r', nhom: 'Doanh thu', v: (x) => (x._t ? '100%' : coSo(x.ty7) ? phan(x.ty7) : '') }, { t: 'Xu hướng', w: 52, v: (x) => ({ s: XU[x.xu] || '', m: x.xu === 'mo_rong' ? M.xanh : x.xu === 'thu_hep' ? M.do : M.chu2, k: 'S' }) }], [...ds, { _t: 1, ten: 'Tổng cộng', ...t, tu: null }], { cao: 13, tong: 1 });
   const a = k.anh_huong, cau = (x, l) => x && `${l}: ${so(x.so_ch)} cửa hàng, hàng chính từ ${tr(x.chinh_t11)} còn ${tr(x.chinh_n7)} triệu mỗi ngày (${pt(x.pt_chinh)}), tổng doanh thu cửa hàng ${pt(x.pt)}.`;
-  if (a) ghi(g, [cau(a.co_sale, 'Nơi đã bán sale đủ 7 ngày'), cau(a.chua_sale, 'Nơi chưa bán sale'), k.to_chuc?.co_du_lieu === false ? 'Bán cho tổ chức: hệ thống chưa đánh dấu đơn của tổ chức nên theo dõi qua đơn từ 5 sản phẩm trở lên.' : ''].filter(Boolean).join(' '));
+  if (a) ghi(g, [cau(a.co_sale, 'Nơi đã bán sale đủ 7 ngày'), cau(a.chua_sale, 'Nơi chưa bán sale'), k.to_chuc?.co_du_lieu === false ? 'Bán cho tổ chức: hệ thống chưa đánh dấu đơn của tổ chức nên theo dõi qua đơn từ 5 sản phẩm trở lên.' : '', t.gc && `Bán online: ${t.gc.charAt(0).toLowerCase()}${t.gc.slice(1)}`].filter(Boolean).join(' '));
 }

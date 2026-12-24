@@ -10,9 +10,10 @@ export function dauBao(g, { ten_kv, ngay, chot, tieu_de, mot_cau }) {
   if (mot_cau) g.y += g.doan(mot_cau, x, g.y, R, { c: 11, m: M.chu2, lh: 1.34 }) + 6;
 }
 // ý chính bên trái, mục lục bên phải; mục lục ghi số trang nên vẽ ở bước cuối (trả về chỗ đứng)
-export function yMuc(g, ds, soMuc) {
-  const wM = 212, k = 14, wY = R - wM - k, x2 = KHO.le + wY + k, y0 = g.y; g.chu('Ý chính', KHO.le, y0 + 10, { c: 11, k: 'B' }); let y = y0 + 18;
-  for (const s of mang(ds).slice(0, 7)) { g.hop(KHO.le, y + 3.6, 5, 5, M.teal); y += g.doan(s, KHO.le + 12, y, wY - 12, { c: 9.6, lh: 1.33 }) + 3.2; }
+// chua: chiều cao phải chừa lại dưới ý chính (hình Vì sao) để cả hai nằm gọn trong trang 1; thiếu chỗ thì thu cỡ chữ từng nấc
+export function yMuc(g, ds, soMuc, chua = 0) {
+  const wM = 212, k = 14, wY = R - wM - k, x2 = KHO.le + wY + k, y0 = g.y, a = mang(ds).slice(0, 7), cC = [9.6, 9.3, 9.1, 8.9].find((c) => a.reduce((h, s) => h + g.caoDoan(s, wY - 12, { c, lh: 1.33 }) + 3.2, 26) <= g.con() - chua) || 9.6; g.chu('Ý chính', KHO.le, y0 + 10, { c: 11, k: 'B' }); let y = y0 + 18;
+  for (const s of a) { g.hop(KHO.le, y + 3.6, 5, 5, M.teal); y += g.doan(s, KHO.le + 12, y, wY - 12, { c: cC, lh: 1.33 }) + 3.2; }
   const hM = 18 + soMuc * 13.2 + 6; g.hop(x2, y0 - 2, wM, hM + 4, M.nen); g.chu('Nội dung', x2 + 9, y0 + 11, { c: 10, k: 'B' });
   const cho = { o: g.o, x: x2 + 9, y: y0 + 18, w: wM - 18 }; g.y = Math.max(y, y0 + hM + 4) + 8; return cho;
 }

@@ -10,5 +10,5 @@ if (!/^[0-9a-f]{40}$/.test(commit)) throw new Error('Cần mã commit đầy đ�
 const khac = execFileSync('git', ['diff', '--name-only', commit, '--', 'src/lib/bcai'], { cwd: goc, encoding: 'utf8' }).trim();
 if (khac) throw new Error('Lõi đang làm khác commit ' + commit.slice(0, 7) + ':\n' + khac);
 mkdirSync(ra, { recursive: true });
-writeFileSync(path.join(ra, 'index.ts'), readFileSync(path.join(goc, 'edge/pt-bcai-pdf.ts'), 'utf8').replace('@__COMMIT__/', `@${commit}/`).replace("'__BAN__'", `'${commit.slice(0, 12)}'`));
+writeFileSync(path.join(ra, 'index.ts'), readFileSync(path.join(goc, 'edge/pt-bcai-pdf.ts'), 'utf8').replaceAll('@__COMMIT__/', `@${commit}/`).replace("'__BAN__'", `'${commit.slice(0, 12)}'`));
 console.log(path.join(ra, 'index.ts'), 'bản', commit.slice(0, 12));
