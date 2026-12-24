@@ -12,6 +12,8 @@ const CS = [['', 'Tất cả'], ['C', 'Hàng chính'], ['S', 'Hàng sale']];
 const SAP = [{ value: '', label: 'Xếp theo doanh thu' }, { value: 'sl_tb', label: 'Xếp theo số lượng' }, { value: 'pt', label: 'Xếp theo % thay đổi' },
   { value: 'nd', label: 'Ngày bán được ít nhất' }, { value: 'ton_db', label: 'Tồn điểm bán nhiều nhất' }];
 const moBc360 = () => window.dispatchEvent(new CustomEvent('ns-chon-tab', { detail: 'baocaohh' }));
+// thẻ baocaohh chỉ mở cho các vai trò này (App.jsx) — tài khoản XEM_BAN chạy khung riêng, không có thẻ đó → ẩn nút
+const VAI_360 = ['CH', 'DIEU_PHOI', 'ADMIN'];
 
 export default function HangHoa({ ctx, ss }) {
   const [ng, setNg] = useState('');
@@ -22,7 +24,7 @@ export default function HangHoa({ ctx, ss }) {
     <section className="bctq-khoi" id="bctq-hh">
       <div className="bctq-khoi-dau">
         <div><h2>Hàng hóa toàn hệ thống</h2><span>Mẫu và màu bán chạy, tồn và sức bán — mọi kênh, mọi khu vực</span></div>
-        <div className="bctq-khoi-nut"><button type="button" className="bctq-nut" onClick={moBc360}>Mở Báo cáo hàng hóa 360°</button></div>
+        {VAI_360.includes(ctx.user?.vai_tro) && <div className="bctq-khoi-nut"><button type="button" className="bctq-nut" onClick={moBc360}>Mở Báo cáo hàng hóa 360°</button></div>}
       </div>
       <div className="bctq-loc-hh">
         <Seg ds={NG} v={ng} doi={setNg} nhan="Ngành hàng" />
