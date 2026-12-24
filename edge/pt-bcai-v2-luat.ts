@@ -45,7 +45,7 @@ const LAM: Record<string, (bk: J) => Phan> = {
       ket: cau(co(m.pt, c.pt) && `Nơi đã mở chương trình ${hon(m.pt)}, nơi chưa mở ${hon(c.pt)}.`, 160), y: cau(co(k.so_ch, k.tong_ch, m.pt, c.pt) && `Chương trình sale đã mở ở ${k.so_ch} trong ${k.tong_ch} cửa hàng; nơi đã mở ${hon(m.pt)}, nơi chưa mở ${hon(c.pt)}.`, 160) };
   },
   doi: (bk) => {
-    const x = bk.doi || {}, t = x.tong || {}, m = x.so_ch_moi_ngay || {}, tb = (v: unknown, n: unknown) => (n0(n) ? n0(v) / n0(n) : null), a = tb(t.doi7, m.n7), b = tb(t.doi_t11, m.t11), ch = ((x.ch || []) as J[]).filter((z) => co(z.tong7)).sort((p, q) => n0(q.tong7) - n0(p.tong7));
+    const x = bk.doi || {}, t = x.tong || {}, m = x.so_ch_moi_ngay || {}, tb = (v: unknown, n: unknown) => (n0(n) ? n0(v) / n0(n) : null), kn = x.nhip?.khu_vuc || {}, a = kn.n7?.dt_luot ?? tb(t.doi7, m.n7), b = kn.t11?.dt_luot ?? tb(t.doi_t11, m.t11), ch = ((x.ch || []) as J[]).filter((z) => co(z.tong7)).sort((p, q) => n0(q.tong7) - n0(p.tong7));
     return { nhan: loc([
       cau(co(t.doi7, t.pt_doi) && `Đội sale bán trung bình ${tien(t.doi7)} mỗi ngày trong 7 ngày qua, ${hon(t.pt_doi)}.`),
       cau(co(m.n7, m.t11) && `Mỗi ngày có ${s(n0(m.n7), 1)} cửa hàng có đội sale, tháng 11 là ${s(n0(m.t11), 1)}.`),
