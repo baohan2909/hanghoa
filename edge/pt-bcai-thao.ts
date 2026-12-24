@@ -1,17 +1,13 @@
 // NS FLOW — Edge Function pt-bcai · BẢN THẢO CÓ CẤU TRÚC: mọi câu đều mang mã sự thật nó dựa vào (SQL 406)
 // dàn ý → từng phần → bản thảo (câu + mã + mức chắc chắn) → máy kiểm dạng, kiểm số, kiểm mức chắc chắn → bao_cao cho web và PDF.
 // Thuần hàm, không gọi mạng: chạy thử được bằng node.
-import { apTu, cc, doc, docSo, gon, kiemSo, type Kho, mang, n0, soatChu, tachCau, tenCo, thayTu } from "./pt-bcai-so.ts";
-import { CHUC, coTikTok, type SuThat, tieuLuat, timMa, type Viec } from "./pt-bcai-su-that.ts";
+import { apTu, doc, docSo, gon, kiemSo, type Kho, mang, n0, soatChu, tachCau, tenCo, thayTu } from "./pt-bcai-so.ts";
+import { CHUC, coTikTok, haiCach, type SuThat, tieuLuat, timMa, type Viec } from "./pt-bcai-su-that.ts";
 type J = Record<string, any>;   // eslint-disable-line @typescript-eslint/no-explicit-any
 export type Cau = { chu: string; ma: string[]; loai: "can_cu" | "gia_thuyet"; tinh?: string };
 export const KIEU = ["diem_tin", "chuyen_de", "canh_bao", "co_hoi", "doi_chieu", "tuan"];
 export const demChu = (s: string) => String(s || "").trim().split(/\s+/).filter((x) => /[\p{L}\d]/u.test(x)).length;
 
-// ---------- mẫu nộp ----------
-const T = { type: "string" }, DS = (p: J, d?: string) => ({ type: "array", items: p, ...(d ? { description: d } : {}) });
-export const NOP_X = cc("nop_xet", "Nộp kết quả soát từng câu.", { cham: { type: "object", description: "điểm 1–10", properties: { dang_doc: { type: "integer" }, can_cu: { type: "integer" }, loi_van: { type: "integer" }, hanh_dong: { type: "integer" } } }, mot_dong: { type: "string", description: "cảm nhận thật của người đọc, một câu" },
-  xet: DS({ type: "object", properties: { id: { type: "string", description: "mã câu trong ngoặc vuông" }, ket: { type: "string", enum: ["bo", "ha", "sua"], description: "bo: không suy ra được, bỏ · ha: chỉ là suy đoán, viết lại thành giả thuyết · sua: sai hoặc khó hiểu, viết lại" }, moi: { type: "string", description: "câu thay thế (bắt buộc với ha, sua)" }, vi_sao: T }, required: ["id", "ket", "vi_sao"] }) }, ["xet", "mot_dong"]);
 // ---------- đọc dễ tính, kiểm chặt ----------
 export { mang };
 export function docCau(v: unknown): Cau | null {
@@ -76,6 +72,7 @@ function trongBang(duong: string, t: J, N: Nen, so: string): boolean {
   const p = duong.split("."), k = t.phan[+p[1]]?.khoi[+p[3]], q = docSo(so)[0]; if (!q || !k) return false;
   return (k.tieu?.ma || []).some((m: string) => docSo(N.dong.get(m)?.chu || "", N.kho.ten).some((x) => [1, 1e3, 1e6].some((h) => Math.abs(Math.abs(x.v) - Math.abs(q.v) * h) <= q.sai * h)));
 }
+const KEM = /kém hiệu quả|không hiệu quả|thừa (?:giờ|người)|dùng thừa|lãng phí|chưa hiệu quả/iu, CHUA = /chưa thể|không thể|chưa chắc|chưa đủ|chưa (?:kết luận|nói)|không (?:có nghĩa|phải)/iu;
 const DU_BAO = /thành mức mới|(?:kẹt|giữ|dừng|nằm) (?:lại )?ở mức|nếu (?:không|chưa) (?:xử lý|làm|sửa|thay đổi)|(?:sẽ|nhiều khả năng|có thể)[^.;]{0,70}(?:đến|tới|trước|trong|sang) (?:dịp )?(?:Tết|cuối (?:tháng|năm)|tuần (?:sau|tới)|tháng (?:sau|tới)|năm (?:sau|mới))|(?<![\p{L}])sẽ (?:giảm|tăng|mất|giữ|còn|tiếp tục|đảo|kiệt|trượt|thành)/iu;
 // "thứ Năm 29/12" mà ngày đó là thứ Ba: AI hay tự đoán lịch
 const THU = ["chủ nhật", "thứ hai", "thứ ba", "thứ tư", "thứ năm", "thứ sáu", "thứ bảy"];
@@ -103,7 +100,7 @@ export function soat(t: J, N: Nen, ngay: string): { loi: LoiId[]; tong: number; 
   for (const l of k.loi) { if (l.duong.includes(".dong.")) { if (trongTraCuu(l.duong, t, N, l.so) || trongBang(l.duong, t, N, l.so)) continue; loi.push({ id: l.duong, loi: `ô "${l.so}" không khớp kết quả tra cứu`, so: l.so, nang: true }); continue; } const c = tro.filter((x) => x.duong === l.duong && docSo(x.o.chu, N.kho.ten).some((q) => q.goc === l.so));   // đúng con số đó, không phải chữ số nằm trong số khác ("8" trong "198,4")
     if (!c.length) continue; for (const x of c) if (!trongMa(l.so, x.o, N)) loi.push({ id: x.id, loi: `số "${l.so}" không có trong ${x.o.ma.join(", ") || "sự thật nào"}`, so: l.so, nang: true }); }
   for (const x of tro) { const t0 = tenCo(x.o.chu, N.kho); if (!t0.length || loi.some((l) => l.id === x.id && l.nang)) continue; for (const q of docSo(x.o.chu, N.kho.ten)) { if (q.dv !== "dong" || trongMa(q.goc, x.o, N)) continue; const cua = cuaAi(q, x.o, N); if (cua && !t0.includes(cua)) loi.push({ id: x.id, loi: `số "${q.goc}" là của ${cua}`, so: q.goc, nang: true }); } }
-  for (const x of tro) {
+  let tk = 0; for (const x of tro) {
     const c = x.o, co = c.ma.map((m) => N.dong.get(m)).filter(Boolean) as { loai: string }[], ngan = ["tieu_de", "tieu_phan", "tieu_hinh"].includes(x.vt);
     if (c.loai === "gia_thuyet" && !RAO.test(c.chu) && x.vt !== "gia_thuyet") loi.push({ id: x.id, loi: "là giả thuyết nhưng viết như điều chắc chắn, thêm mức độ (có thể, nhiều khả năng…)", nang: false });
     if (c.loai === "can_cu" && !ngan && co.length && co.every((y) => y.loai === "uoc_tinh") && !RAO.test(c.chu)) loi.push({ id: x.id, loi: "dựa vào số ước tính mà không nói là ước tính", nang: false });
@@ -111,8 +108,15 @@ export function soat(t: J, N: Nen, ngay: string): { loi: LoiId[]; tong: number; 
     for (const y of soatChu(c.chu)) loi.push({ id: x.id, loi: y, nang: false });
     // sự thật có điều phải nói kèm: cả phần chưa nhắc thì báo
     for (const m of c.ma) { const f = N.st.find((z) => z.id === m); if (!f?.kem || ngan || ["mot_cau", "tom_tat", "viec", "vi_sao"].includes(x.vt)) continue; const p = x.id.split(".")[0], re = new RegExp(f.kem[0], "iu"); if (!tro.some((z) => (z.id === p || z.id.startsWith(p + ".")) && re.test(z.o.chu))) loi.push({ id: x.id, loi: `dẫn ${m} thì phải nói kèm: ${f.kem[1]}`, nang: false }); }
-    // chưa biết người phát trực tiếp chấm công ở đâu: cấm nối TikTok với giờ công, người làm
-    if (/tiktok/iu.test(c.chu) && /giờ công|nhân sự|nhân viên|người làm|người có mặt|ca làm|xếp ca|chấm công|tốn giờ|gánh/iu.test(c.chu) && !/chưa (?:được )?(?:tính|gồm|cộng|nằm|biết)|không (?:được )?(?:tính|gồm|cộng|nằm)|khoản riêng|tính riêng/iu.test(c.chu)) loi.push({ id: x.id, loi: "nối TikTok với giờ công hoặc người làm, trong khi chưa biết người phát trực tiếp chấm công ở đâu; chỉ được nêu TikTok là khoản doanh thu riêng", nang: true });
+    // giờ công dùng cho ba việc: chỉ nói kém hiệu quả khi cả hai cách tính đều kém
+    if (KEM.test(c.chu) && !CHUA.test(c.chu)) { const ds = tenCo(c.chu, N.kho).map((t) => (N.goi.dh?.ch || []).find((y: J) => N.kho.ma.get(y.ma) === t)).filter(Boolean) as J[], oan = ds.filter((y) => y.co_tt && y.gio_kl !== "kem");
+      if (oan.length) loi.push({ id: x.id, loi: `nói ${N.kho.ma.get(oan[0].ma)} dùng giờ công kém hiệu quả trong khi tính cả TikTok thì không kém; viết lại: một phần giờ công đang dùng cho phát trực tiếp, chưa thể nói là kém hiệu quả`, nang: true }); else if (!ds.length && haiCach(N.goi.dh?.tb, N.goi.dh?.moc?.cung_thu) === "tiktok_giai_thich" && !/cửa hàng (?:này|đó)/iu.test(c.chu)) loi.push({ id: x.id, loi: "nói giờ công khu vực kém hiệu quả trong khi tính cả TikTok thì không kém", nang: true }); }
+    // báo cáo khu vực không phân tích sâu TikTok
+    if (/tiktok|phát trực tiếp/iu.test(c.chu)) { tk++; if (["tieu_de", "mot_cau"].includes(x.vt) || (x.vt === "tieu_phan" && !/giờ công/iu.test(c.chu))) loi.push({ id: x.id, loi: "TikTok không được làm tiêu đề hay luận điểm của báo cáo khu vực; chỉ nêu đủ để xét hiệu quả giờ công", nang: true }); else if (tk === 7) loi.push({ id: x.id, loi: "nhắc TikTok quá nhiều (hơn 6 chỗ): chỉ giữ chỗ cần để xét hiệu quả giờ công", nang: false }); }
+    if (x.vt === "tom_tat" && c.chu.length > 190) loi.push({ id: x.id, loi: `dài ${c.chu.length} ký tự, tối đa 170`, nang: false }); if (x.vt === "viec" && c.chu.length > 135) loi.push({ id: x.id, loi: `dài ${c.chu.length} ký tự, tối đa 120: con số và lý do để ở phần vì sao`, nang: false });
+    // số khách mua, không mua chỉ có ở một phần cửa hàng; kỳ so sánh không có trong bảng sự thật
+    if (/không mua|lượt khách|khách vào/iu.test(c.chu) && /\d/.test(c.chu) && !ngan && !/có ghi nhận|được ghi/iu.test(c.chu)) loi.push({ id: x.id, loi: "số khách chỉ có ở một phần cửa hàng: phải nói rõ là của mấy cửa hàng có ghi nhận", nang: true });
+    const ky = /trung bình tháng (?:12|mười hai)|cùng kỳ năm|tháng này năm trước/iu.exec(c.chu); if (ky) loi.push({ id: x.id, loi: `"${ky[0]}" không có trong bảng sự thật: chỉ có trung bình 4 tuần cùng thứ, 7 ngày trước, từ 08/12, tháng 11`, nang: true });
     if (!ngan && !["viec"].includes(x.vt) && tachCau(c.chu).some((y) => vuotMuc(y, c.ma, N))) loi.push({ id: x.id, loi: "rút ra nguyên nhân hoặc kết luận mà không dòng sự thật nào nói thẳng: hạ thành \"có thể\" hoặc bỏ vế đó", nang: false });
     const st0 = saiThu(c.chu, ngay); if (st0) loi.push({ id: x.id, loi: `sai thứ trong tuần: ${st0}`, nang: true });
     // cấm dự báo không có căn cứ; phần "cách kiểm chứng" của giả thuyết không nằm trong danh sách này
