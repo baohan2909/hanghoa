@@ -54,13 +54,13 @@ const LAM: Record<string, (bk: J) => Phan> = {
       ket: cau(co(t.pt_tong) && `Tổng doanh thu tại các cửa hàng có đội sale ${hon(t.pt_tong)}.`, 160), y: cau(co(t.doi7, t.pt_doi) && `Đội sale tại cửa hàng bán ${tien(t.doi7)} mỗi ngày, ${hon(t.pt_doi)}.`, 160) };
   },
   online: (bk) => {
-    const x = bk.online || {}, the = (k: string): J => (x.the || []).find((z: J) => z.k === k) || {}, d = the("dt_onl"), l = the("live"), v = the("video"), h = (x.live || []).find((z: J) => z.k === "gio") || {}, g = (x.live || []).find((z: J) => z.k === "dt_gio") || {}, q = x.xep_dem || {}, ng = ddmm(String(x.ngay || "")), so = co(d.n7, d.pt_n7) ? `; trung bình 7 ngày ${tien(d.n7)}, ${hon(d.pt_n7)}` : co(d.pt_t11) ? `, ${hon(d.pt_t11)}` : "";
+    const x = bk.online || {}, the = (k: string): J => (x.the || []).find((z: J) => z.k === k) || {}, d = the("dt_onl"), l = the("live"), v = the("video"), h = (x.live || []).find((z: J) => z.k === "gio") || {}, g = (x.live || []).find((z: J) => z.k === "dt_gio") || {}, q = x.xep_dem || {}, ng = ddmm(String(x.ngay || "")), so = co(d.n7, d.pt_n7_t11) ? `; trung bình 7 ngày ${tien(d.n7)}, ${hon(d.pt_n7_t11)}` : co(d.pt_t11) ? `, ${hon(d.pt_t11)}` : "";
     return { nhan: loc([
       cau(co(d.v) && `Ngày ${ng} bán online ${tien(d.v)}${so}.`),
       cau(co(l.v, v.v) && `Bán qua video ${tien(v.v)}, qua livestream ${tien(l.v)} trong ngày ${ng}.`),
-      cau(co(h.v, h.t11, g.v) && `Livestream ${s(n0(h.v), 1)} giờ, tháng 11 trung bình ${s(n0(h.t11), 1)} giờ mỗi ngày; mỗi giờ livestream bán ${tien(g.v)}.`),
+      cau(co(h.n7, h.t11, g.n7) && `Trung bình 7 ngày livestream ${s(n0(h.n7), 1)} giờ mỗi ngày, tháng 11 là ${s(n0(h.t11), 1)} giờ; mỗi giờ livestream bán ${tien(g.n7)}.`),
       cau(co(q.hieu_qua, q.chua) && `Theo 30 ngày, ${q.hieu_qua} cửa hàng livestream hiệu quả, ${q.chua} cửa hàng chưa hiệu quả.`)]),
-      ket: cau(co(d.v) && `Bán online ngày ${ng} đạt ${tien(d.v)}${so}.`, 160), y: cau(co(d.v, h.v) && `Bán online ngày ${ng} đạt ${tien(d.v)}, cùng ngày có ${s(n0(h.v), 1)} giờ livestream.`, 160) };
+      ket: cau(co(d.n7, d.pt_n7_t11) && `Bán online trung bình 7 ngày ${tien(d.n7)} mỗi ngày, ${hon(d.pt_n7_t11)}.`, 160) || cau(co(d.v) && `Bán online ngày ${ng} đạt ${tien(d.v)}${so}.`, 160), y: cau(co(d.n7, d.pt_n7_t11, h.n7) && `Bán online ${tien(d.n7)} mỗi ngày, ${hon(d.pt_n7_t11)}; livestream ${s(n0(h.n7), 1)} giờ mỗi ngày.`, 160) || cau(co(d.v) && `Bán online ngày ${ng} đạt ${tien(d.v)}.`, 160) };
   },
   hang: (bk) => {
     const x = bk.hang || {}, n = (k: string): J => (x.nhom || []).find((z: J) => z.k === k) || {}, c = x.chinh || {}, sl = x.sale || {}, t = x.top || {}, dau = (k: string) => (t[k] || [])[0], tn = (z: J) => `${thuong(z.ten)} (${z.mm})`, gi = (x.giam_chinh || [])[0];
@@ -68,7 +68,7 @@ const LAM: Record<string, (bk: J) => Phan> = {
       cau(co(c.dt_n7, c.n7_so_t11, sl.dt_n7, sl.tt_n7) && `Hàng chính bán ${tien(c.dt_n7)} mỗi ngày, ${hon(c.n7_so_t11)}; hàng sale ${tien(sl.dt_n7)}, chiếm ${s(n0(sl.tt_n7), 1)}% doanh thu cửa hàng.`),
       cau(co(n("bh_c").n7_so_t11, n("nv_c").n7_so_t11) && `Trong hàng chính, mũ bảo hiểm ${hon(n("bh_c").n7_so_t11)}, nón vải ${hon(n("nv_c").n7_so_t11)}.`),
       cau(!!dau("bh_c") && !!dau("bh_s") && `Mũ bảo hiểm bán chạy nhất 7 ngày: hàng chính ${tn(dau("bh_c"))} ${s(n0(dau("bh_c").sl_7n))} cái, hàng sale ${tn(dau("bh_s"))} ${s(n0(dau("bh_s").sl_7n))} cái.`),
-      cau(!!gi && co(gi.sl_tb, gi.sl_goc) && `Mã hàng chính giảm nhiều nhất là ${tn(gi)}: mỗi ngày ${s(n0(gi.sl_tb), 1)} cái, tháng 11 là ${s(n0(gi.sl_goc), 1)} cái.`)]),
+      cau(!!gi && co(gi.sl_n7, gi.sl_goc) && `Mã hàng chính giảm nhiều nhất là ${tn(gi)}: mỗi ngày ${s(n0(gi.sl_n7), 1)} cái, tháng 11 là ${s(n0(gi.sl_goc), 1)} cái.`)]),
       ket: cau(co(c.n7_so_t11, sl.tt_n7) && `Hàng chính ${hon(c.n7_so_t11)}, hàng sale chiếm ${s(n0(sl.tt_n7), 1)}% doanh thu cửa hàng.`, 160), y: cau(co(c.n7_so_t11) && !!dau("bh_s") && `Hàng chính ${hon(c.n7_so_t11)}; mũ sale bán chạy nhất là ${tn(dau("bh_s"))}, ${s(n0(dau("bh_s").sl_7n))} cái trong 7 ngày.`, 160) };
   },
   gu: (bk) => {
