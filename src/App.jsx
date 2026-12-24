@@ -340,7 +340,7 @@ export default function App() {
   //   · chức danh "Sale cửa hàng" → Báo cáo doanh thu & hàng hóa, mở thẳng phần Hệ thống cửa hàng · Chiến dịch sale (thay màn Sale cửa hàng riêng của 3.212.3)
   //   · trợ lý / theo dõi đặc biệt → mặc định Báo cáo doanh thu & hàng hóa; màn cũ "Theo dõi hàng bán" chạy song song (chuyển qua lại, nhớ lựa chọn)
   if (user.vai_tro === 'XEM_BAN') {
-    const laSale = String(user.chuc_danh || '').trim().toLowerCase() === 'sale cửa hàng';
+    const laSale = ['sale cửa hàng', 'ban chỉ đạo khu vực'].includes(String(user.chuc_danh || '').trim().replace(/\s+/g, ' ').toLowerCase());   // 3.242.2: + Ban chỉ đạo khu vực (máy chủ: _fn_cd_chi_xem)
     // mặc định: trợ lý khu vực → màn mới; tài khoản theo dõi đặc biệt (vd TGĐ) → giữ màn cũ quen dùng, có nút chuyển sang màn mới
     const laTroLy = String(user.chuc_danh || '').trim().toLowerCase().startsWith('trợ lý');
     const manXb = laSale ? 'moi' : (manXemBan || (laTroLy ? 'moi' : 'cu'));

@@ -37,9 +37,9 @@ function docCd(cd, dsKv) {
 }
 // NEW - 3.212.3: loại "Sale cửa hàng" = chức danh đúng "Sale cửa hàng" → chỉ xem báo cáo Sale cửa hàng (SQL 351)
 const CD_SALE = 'Sale cửa hàng';
-const laSale = (cd) => kd(cd) === 'salecuahang';
+const laSale = (cd) => kd(cd) === 'salecuahang' || kd(cd) === 'banchidaokhuvuc';   // 3.242.2: Ban chỉ đạo khu vực cùng loại chỉ xem báo cáo cửa hàng
 const loaiCua = (t) => (laSale(t.chuc_danh) ? 'sale' : t.pv?.tro_ly ? (t.pv.kv || !t.pv.hop_le ? 'kv' : 'all') : 'db');
-const LOAI = { kv: ['Trợ lý khu vực', 'xanh'], all: ['Trợ lý mọi khu vực', 'xanh'], sale: ['Sale cửa hàng', 'vang'], db: ['Theo dõi đặc biệt', 'xam'] };
+const LOAI = { kv: ['Trợ lý khu vực', 'xanh'], all: ['Trợ lý mọi khu vực', 'xanh'], sale: ['Sale cửa hàng / Ban chỉ đạo', 'vang'], db: ['Theo dõi đặc biệt', 'xam'] };
 
 // NEW - 3.242.0: 2 thẻ — Tài khoản xem hàng bán (màn cũ) · Quyền báo cáo (phạm vi xem Báo cáo doanh thu & hàng hóa theo người)
 const LS_THE = 'ns_qltk_the';
@@ -189,7 +189,7 @@ function TaiKhoanXemBan({ thanh }) {
                     <b>{t.chuc_danh || 'Chưa có chức danh'}</b>
                   </div>
                   <div className="tk-pv">
-                    {laSale(t.chuc_danh) ? <>Chỉ xem báo cáo <b>Sale cửa hàng</b>: Doanh thu · Hiệu quả chiến dịch · Sản phẩm</> : t.pv?.tro_ly ? (t.pv.hop_le
+                    {laSale(t.chuc_danh) ? <>Chỉ xem báo cáo <b>Hệ thống cửa hàng</b> (Chiến dịch sale · Toàn bộ cửa hàng) theo phạm vi ở thẻ Quyền báo cáo</> : t.pv?.tro_ly ? (t.pv.hop_le
                       ? <>Xem hàng bán <b>cửa hàng + đội sale</b> · {t.pv.kv ? <><b>{t.pv.ten}</b> · {fmt(t.so_ch)} cửa hàng</> : <b>mọi khu vực</b>}</>
                       : <span className="tk-sai">Không nhận ra khu vực "{t.pv.ten}" — đang xem được 0 cửa hàng, bấm Sửa để chọn lại</span>)
                       : <>Kênh được xem: {(t.nhom || []).length ? (t.nhom || []).map((k) => tenNhom[k] || k).join(' · ') : <span className="tk-sai">chưa cấp kênh nào</span>}</>}
@@ -250,7 +250,7 @@ function HopSua({ t, d, user, baoToast, dong, xong, viec }) {
     if (chan) { baoToast(chan); return; }
     setLuu(true);
     // chức danh trợ lý lưu đúng dạng chuẩn "Trợ lý - <Khu vực>" dù anh gõ không dấu / thiếu chữ
-    const cdLuu = loai === 'sale' ? CD_SALE : loai === 'tl' && pv.tro_ly && pv.hop_le ? (pv.kv ? `Trợ lý - ${pv.ten}` : 'Trợ lý') : cd.trim();
+    const cdLuu = loai === 'sale' ? (laSale(cd) ? cd.trim() : CD_SALE) : loai === 'tl' && pv.tro_ly && pv.hop_le ? (pv.kv ? `Trợ lý - ${pv.ten}` : 'Trợ lý') : cd.trim();
     const p = { ma: tao ? ma.trim() : t.ma, tao, ten: ten.trim(), chuc_danh: cdLuu, mat_khau: mk || null };
     if (!tao && ma.trim() && ma.trim() !== (t.dn || t.ma)) p.dn = ma.trim();   // đổi tên đăng nhập, giữ mã tài khoản
     if (loai === 'db') p.nhom = nhom;
