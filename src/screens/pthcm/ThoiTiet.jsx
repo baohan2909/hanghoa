@@ -3,10 +3,11 @@
 // fn_pt_tt: mưa theo ngày × cụm (sáng / trưa / chiều / tối), doanh thu theo ngày, dự báo ngày mai, ảnh hưởng mưa, sự kiện.
 // fn_pt_tt_sk_ds / fn_pt_tt_sk_luu: quản lý lịch sự kiện (lễ, ngày lương, học sinh, khác).
 import { useMemo, useState } from 'react';
-import { useTaiPt, goiPt, fmt, trieu, ptLech, ngayVN, ddmm, congNgay, dsNgay, thuCua, MAU, n0 } from './chung.js';
+import { goiPt, fmt, trieu, ptLech, ngayVN, ddmm, congNgay, dsNgay, thuCua, MAU, n0 } from './chung.js';
 import { BdCot, BdNhiet, ChuGiai } from './BieuDo.jsx';
 import { Sel, DateBox } from '../../lib/ui.jsx';
 import BdMua from './bd/BdMua.jsx';
+import { useTaiLai } from './bd/tai.js';
 import { tenTT, mmChu, KHUNG, LOAI_SK, tenNgan, MAU_MUA, gioVN, ngayCuaVN as ngayCua } from './bd/chung.js';
 import './bd.css';
 
@@ -18,8 +19,8 @@ const ROI = { id: null, ngay: '', den: '', ten: '', loai: 'khac', pham_vi: '', g
 export default function ThoiTiet({ ctx }) {
   const { user, kv, tu, den, dsMa, lan, baoToast, homNay } = ctx;
   const [lanSk, setLanSk] = useState(0);
-  const s = useTaiPt(true, 'fn_pt_tt', { p_token: user.token, p_kv: kv, p_tu: tu, p_den: den, p_ch: dsMa }, [kv, tu, den, dsMa.join(','), lan, lanSk].join('|'));
-  const skDs = useTaiPt(true, 'fn_pt_tt_sk_ds', { p_token: user.token, p_kv: kv }, [kv, lan, lanSk].join('|'));
+  const s = useTaiLai(true, 'fn_pt_tt', { p_token: user.token, p_kv: kv, p_tu: tu, p_den: den, p_ch: dsMa }, [kv, tu, den, dsMa.join(','), lan, lanSk].join('|'));
+  const skDs = useTaiLai(true, 'fn_pt_tt_sk_ds', { p_token: user.token, p_kv: kv }, [kv, lan, lanSk].join('|'));
   const d = s.d;
   const [khung, setKhung] = useState('tong');
   const [o, setO] = useState(null);

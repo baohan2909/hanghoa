@@ -2,8 +2,9 @@
 // fn_pt_bd: mỗi cửa hàng (doanh thu / ngày, so TB/ngày tháng 11, thị hiếu, rủi ro hàng, sự cố, mưa giờ hiện tại),
 // cụm tự động (cửa hàng cách nhau dưới 3 km), cặp gần nhau nghi khách dịch chuyển (tương quan âm rõ 28 ngày).
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useTaiPt, fmt, trieu, ptLech, ngayVN, ddmm, dsNgay, MAU, NHOM_CH, kmCach, n0 } from './chung.js';
+import { fmt, trieu, ptLech, ngayVN, ddmm, dsNgay, MAU, NHOM_CH, kmCach, n0 } from './chung.js';
 import KhungBanDo from './bd/KhungBanDo.jsx';
+import { useTaiLai } from './bd/tai.js';
 import Spark from './bd/Spark.jsx';
 import { DauSx, useSx } from './bd/Bang.jsx';
 import { toaChuan, tenTT, mucMua, MUC_MUA, mmChu, soSanh, tenNgan, gioVN, ngayCuaVN } from './bd/chung.js';
@@ -69,7 +70,7 @@ function ChuGiaiLop({ lop, d }) {
 
 export default function BanDo({ ctx }) {
   const { user, kv, tu, den, dsMa, dsChTat, lan } = ctx;
-  const s = useTaiPt(true, 'fn_pt_bd', { p_token: user.token, p_kv: kv, p_tu: tu, p_den: den, p_ch: dsMa }, [kv, tu, den, dsMa.join(','), lan].join('|'));
+  const s = useTaiLai(true, 'fn_pt_bd', { p_token: user.token, p_kv: kv, p_tu: tu, p_den: den, p_ch: dsMa }, [kv, tu, den, dsMa.join(','), lan].join('|'));
   const d = s.d;
   const [lop, setLop] = useState('dt');
   const [chon, setChon] = useState(null);
