@@ -160,7 +160,7 @@ export default function App() {
   const [dem, setDem] = useState(null);            // đếm ngược tự cập nhật (giây), null = không đếm
   const banRef = useRef(new Set());                // các màn đang có thao tác dở
   const [dangBan, setDangBan] = useState(false);
-  const [manXemBan, setManXemBan] = useState(() => { try { return localStorage.getItem('ns_xb_man') === 'cu' ? 'cu' : 'moi'; } catch { return 'moi'; } });   // NEW - 3.242.0: XEM_BAN chọn màn mới / cũ
+  const [manXemBan, setManXemBan] = useState(() => { try { return localStorage.getItem('ns_xb_man') || null; } catch { return null; } });   // NEW - 3.242.0: XEM_BAN chọn màn mới / cũ (null = theo mặc định của tài khoản)
   // Màn con gọi: datBan('xinhang', true/false) khi bắt đầu / kết thúc việc dở.
   const datBan = (id, ban) => {
     const s = banRef.current;
@@ -341,7 +341,9 @@ export default function App() {
   //   · trợ lý / theo dõi đặc biệt → mặc định Báo cáo doanh thu & hàng hóa; màn cũ "Theo dõi hàng bán" chạy song song (chuyển qua lại, nhớ lựa chọn)
   if (user.vai_tro === 'XEM_BAN') {
     const laSale = String(user.chuc_danh || '').trim().toLowerCase() === 'sale cửa hàng';
-    const manXb = laSale ? 'moi' : manXemBan;
+    // mặc định: trợ lý khu vực → màn mới; tài khoản theo dõi đặc biệt (vd TGĐ) → giữ màn cũ quen dùng, có nút chuyển sang màn mới
+    const laTroLy = String(user.chuc_danh || '').trim().toLowerCase().startsWith('trợ lý');
+    const manXb = laSale ? 'moi' : (manXemBan || (laTroLy ? 'moi' : 'cu'));
     const doiMan = (m) => { setManXemBan(m); try { localStorage.setItem('ns_xb_man', m); } catch { /* bỏ qua */ } };
     return (
       <Ctx.Provider value={{ user, baoToast, dangXuat, datBan }}>
