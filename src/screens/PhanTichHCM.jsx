@@ -105,7 +105,7 @@ export default function PhanTichHCM() {
     return [homQua, homQua];
   })();
   const n = soNgay(tu, den);
-  const datKy = (a, b) => { setTuy({ tu: a, den: b > homNay ? homNay : b }); setKy0('tuy'); setKyTruoc(null); };
+  const datKy = (a, b) => { setTuy({ tu: a > homNay ? homNay : a, den: b > homNay ? homNay : b }); setKy0('tuy'); setKyTruoc(null); };
   // lùi / tới đúng một kỳ: kỳ là cả tháng thì sang cả tháng liền kề, còn lại giữ nguyên số ngày
   const laThang = n > 1 && tu.endsWith('-01') && (den === cuoiThang(tu) || (ky === 'tn' && den >= homQua));
   const kyKe = (d) => {
@@ -133,8 +133,8 @@ export default function PhanTichHCM() {
     </div>);
   const oNgay = (
     <div className="sc5-ngay-chon">
-      <DateBox label="Từ" value={tu} onChange={(v) => { if (v) datKy(v > homNay ? homNay : v, den < v ? v : den); }} />
-      <DateBox label="Đến" value={den} onChange={(v) => { if (v) datKy(tu > v ? v : tu, v); }} />
+      <DateBox label="Từ" value={tu} max={homNay} onChange={(v) => { if (v) datKy(v > homNay ? homNay : v, den < v ? v : den); }} />
+      <DateBox label="Đến" value={den} max={homNay} onChange={(v) => { if (v) datKy(tu > v ? v : tu, v); }} />
     </div>);
   const oCh = (
     <div className="nc-tim">
@@ -197,8 +197,8 @@ export default function PhanTichHCM() {
                 {KY.map(([k, t]) => <button key={k} className={ky === k ? 'on' : ''} onClick={() => setKy(k)}>{t}</button>)}
               </div>
               <div className="sc5-ngay-chon">
-                <DateBox label="Từ" value={tu} onChange={(v) => { if (v) datKy(v > homNay ? homNay : v, den < v ? v : den); }} />
-                <DateBox label="Đến" value={den} onChange={(v) => { if (v) datKy(tu > v ? v : tu, v); }} />
+                <DateBox label="Từ" value={tu} max={homNay} onChange={(v) => { if (v) datKy(v > homNay ? homNay : v, den < v ? v : den); }} />
+                <DateBox label="Đến" value={den} max={homNay} onChange={(v) => { if (v) datKy(tu > v ? v : tu, v); }} />
               </div>
             </div>
             <div className="sc5-loc-hang">

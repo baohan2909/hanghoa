@@ -183,7 +183,7 @@ function ChiTiet({ c, d, ctx, chon, doiChon }) {
           {c.gtd != null && <><dt>Giá trị mỗi đơn</dt><dd>{nghin(c.gtd)}{c.gtd_moc > 0 ? `, ${tenSo(d, true)} ${nghin(c.gtd_moc)}` : ''}</dd></>}
           {n0(c.dt_onl) > 0 && <><dt>TikTok cửa hàng</dt><dd>{trTien(c.dt_onl)}{c.dt_onl_moc != null ? `, ${tenSo(d, true)} ${trTien(c.dt_onl_moc)}` : ''}</dd></>}
           {coDoi && <><dt>{c.doi ? tenDoi(c.doi) : 'Đội sale'}</dt><dd>{n0(c.dt_doi) > 0 ? trTien(c.dt_doi) : 'không có'}{n0(c.dt_doi_moc) > 0 ? `, ${tenSo(d, true)} ${trTien(c.dt_doi_moc)}` : ''}</dd></>}
-          {n0(c.dt_doi) > 0 && c.dt_gio_quay != null && <><dt>Mỗi giờ công</dt><dd>cửa hàng {nghinChu(c.dt_gio_quay)}, đội sale {nghinChu(c.dt_gio_doi)}</dd></>}
+          {n0(c.dt_doi) > 0 && c.dt_gio_quay != null && c.dt_gio_doi != null && <><dt>Mỗi giờ công</dt><dd>cửa hàng {nghinChu(c.dt_gio_quay)}, đội sale {nghinChu(c.dt_gio_doi)}</dd></>}
           {c.gio_xua != null && <><dt>Trước đây, cùng doanh thu</dt><dd>{fmt(c.gio_xua, 1)} giờ công</dd></>}
           {n0(c.phien) >= 5 && <><dt>Khách ghi nhận</dt><dd>{fmt(c.phien)} lượt, {fmt((n0(c.mua) / c.phien) * 100)}% có mua</dd></>}
           {n0(c.het) > 0 && <><dt>Mã bán chạy đang hết</dt><dd>{fmt(c.het)} mã</dd></>}

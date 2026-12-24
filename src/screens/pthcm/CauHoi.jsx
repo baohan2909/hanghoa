@@ -88,7 +88,7 @@ export default function CauHoi({ ctx }) {
           <span>Bộ câu hỏi tạo lúc 07:45 theo số liệu bán hôm qua · cửa hàng trả lời bằng giọng nói trên điện thoại (menu Báo cáo nhanh)</span>
         </div>
         <div className="ptch-loc">
-          <DateBox label="Ngày" value={ngay} onChange={(v) => v && setNgay(v)} />
+          <DateBox label="Ngày" value={ngay} max={homNay} onChange={(v) => v && setNgay(v > homNay ? homNay : v)} />
           {!chuaBat && <Sel value={nhom} onChange={setNhom}
             options={[{ value: '', label: 'Tất cả nhóm cửa hàng', sub: `${(d?.ds || []).length} cửa hàng` },
               ...nhomCo.map((k) => ({ value: k, label: NHOM_CH[k] || k, sub: `${(d?.ds || []).filter((c) => c.nhom === k).length} cửa hàng` }))]} />}

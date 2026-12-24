@@ -118,7 +118,7 @@ export default function BaoCao({ ctx }) {
             <button className={kieu === 'ngay' ? 'on' : ''} onClick={() => setKieu('ngay')}>Báo cáo ngày</button>
             <button className={kieu === 'tuan' ? 'on' : ''} onClick={() => setKieu('tuan')}>Báo cáo tuần</button>
           </div>
-          <DateBox label="Ngày chốt" value={den} onChange={(v) => v && setDen(v > homQua ? homQua : v)} />
+          <DateBox label="Ngày chốt" value={den} max={homQua} onChange={(v) => v && setDen(v > homQua ? homQua : v)} />
           <p className="ptbc-mo">Khu vực {ctx.tenKv || kvTen(kv)} · {kieu === 'tuan' ? `7 ngày ${ddmm(congNgay(den, -6))} – ${ngayVN(den)}` : `Ngày ${ngayVN(den)} (${thuCua(den)})`} · so với TB/ngày tháng 11 · số liệu được chốt lúc tạo.</p>
           <button className="btn btn-ai odn-nut-chinh ptbc-nut-lon" disabled={!!dang} onClick={tao}>{dang === 'tao' ? 'Đang tổng hợp…' : 'Tạo báo cáo'}</button>
           <div className="ptbc-nhan">

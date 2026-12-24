@@ -92,7 +92,7 @@ export function Sel({ value, onChange, options, style, placeholder = 'Chọn…'
   );
 }
 
-export function DateBox({ value, onChange, label, style }) {
+export function DateBox({ value, onChange, label, style, max }) {   // max (yyyy-mm-dd, không bắt buộc): ngày muộn nhất được chọn
   const ref = useRef(null);
   const hienThi = value
     ? value.split('-').reverse().join('/')   // yyyy-mm-dd -> dd/mm/yyyy
@@ -106,7 +106,7 @@ export function DateBox({ value, onChange, label, style }) {
     <label className="datebox" style={style} onClick={moLich}>
       {label && <span className="datebox-l">{label}</span>}
       <span className="datebox-txt" style={!value ? { opacity: .5 } : undefined}>{hienThi}</span>
-      <input ref={ref} type="date" value={value} onChange={(e) => onChange(e.target.value)} />
+      <input ref={ref} type="date" value={value} max={max} onChange={(e) => onChange(e.target.value)} />
     </label>
   );
 }
