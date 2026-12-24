@@ -35,7 +35,9 @@ function htmlBaoCao(s) {
   }).join('');
 }
 
-export default function AiGiamSat({ user, baoToast, lan }) {
+// NEW - 3.242.x: pCh (mảng mã cửa hàng | null) → đọc fn_bc_sgs (SQL 395): chỉ tín hiệu của cửa hàng trong phạm vi quyền ∩ pCh (null = mọi cửa hàng được xem);
+//   báo cáo sáng + cảnh báo trong ngày (số toàn chiến dịch) chỉ hiện cho quyền Tổng / tài khoản Sale cửa hàng. Không truyền pCh → fn_sgs_xem như cũ.
+export default function AiGiamSat({ user, baoToast, lan, pCh }) {
   const [d, setD] = useState(null);
   const [loi, setLoi] = useState('');
   const [lanTai, setLanTai] = useState(0);
@@ -48,10 +50,12 @@ export default function AiGiamSat({ user, baoToast, lan }) {
   const laQl = ['DIEU_PHOI', 'ADMIN'].includes(user.vai_tro);
   const laAdmin = user.vai_tro === 'ADMIN';
 
-  const tai = useCallback(() => sb.rpc('fn_sgs_xem', { p_token: user.token, p_ngay: null }).then(({ data, error }) => {
+  const theoPv = pCh !== undefined;
+  const khoaCh = theoPv ? JSON.stringify(pCh) : '';
+  const tai = useCallback(() => (theoPv ? sb.rpc('fn_bc_sgs', { p_token: user.token, p_ngay: null, p_ch: pCh }) : sb.rpc('fn_sgs_xem', { p_token: user.token, p_ngay: null })).then(({ data, error }) => {
     if (error) setLoi(thongBao(error)); else { setD(data); setLoi(''); }
     return data;
-  }), [user.token]);
+  }), [user.token, khoaCh]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { tai(); }, [tai, lan, lanTai]);
 
   useEffect(() => {
@@ -109,7 +113,7 @@ export default function AiGiamSat({ user, baoToast, lan }) {
     <div className="sgs">
       <section className="sgs-dau">
         <div className="sgs-dau-chu">
-          <b>AI giám sát Sale cửa hàng</b>
+          <b>AI giám sát Sale cửa hàng{d.gioi_han ? ' · cửa hàng trong phạm vi được xem' : ''}</b>
           <span>Báo cáo sáng {cfg.gio_sang || '07:30'} · quét cảnh báo mỗi 60 phút từ {String(cfg.tu_gio ?? 8).padStart(2, '0')}:00 đến {String(cfg.den_gio ?? 22).padStart(2, '0')}:00
             {cfg.nhom ? <> · gửi nhóm Telegram <b>{cfg.nhom}</b></> : ''}</span>
         </div>
@@ -145,7 +149,7 @@ export default function AiGiamSat({ user, baoToast, lan }) {
             </div>)}
           <article className="sgs-nd" dangerouslySetInnerHTML={{ __html: nd }} />
         </section>
-      ) : <div className="sc5-cho">Chưa có báo cáo sáng. Báo cáo đầu tiên được lập lúc {cfg.gio_sang || '07:30'}.</div>}
+      ) : d.gioi_han ? null : <div className="sc5-cho">Chưa có báo cáo sáng. Báo cáo đầu tiên được lập lúc {cfg.gio_sang || '07:30'}.</div>}
 
       <section className="sgs-th">
         <div className="sgs-th-dau">
