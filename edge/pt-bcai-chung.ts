@@ -38,7 +38,7 @@ export async function lamBuoc(id: number, khoa: string, o: Buoc, lap = 0) {
     }
   } catch (e) {
     const m = che((e as Error)?.message || e).slice(0, 400); console.error("pt-bcai", id, b.buoc, m);
-    const het = !!b.han && Date.now() > Date.parse(b.han); await luu(id, { loi: m, mo: true, ...(het ? {} : { cho_giay: n0(b.lan) < 2 ? 40 : 150 }), ...phan(c) }).catch(() => {}); tiep = het ? b.buoc : null;   // đã quá hạn: gọi lại ngay để chốt bằng bài đang có
+    const het = !!b.han && Date.now() > Date.parse(b.han), ngay = het || (n0(b.lan) < 2 && /^Quá giờ cho một lượt/.test(m)); await luu(id, { loi: m, mo: true, ...(ngay ? {} : { cho_giay: n0(b.lan) < 2 ? 40 : 150 }), ...phan(c) }).catch(() => {}); tiep = ngay ? b.buoc : null;   // đã quá hạn: gọi lại ngay để chốt bằng bài đang có · một lượt AI quá giờ: làm lại ngay, bước tự đổi mô hình
   }
   if (tiep) await goiTiep(id, khoa, tiep);
 }
