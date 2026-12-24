@@ -1,0 +1,13 @@
+/* NEW - 3.242.0: khung Báo cáo doanh thu & hàng hóa — tiền tố bcdt- (mỗi phần có css riêng: bctq- · bcch- · bconl- · bcin-) */
+.bcdt { display: flex; flex-direction: column; gap: 14px; }
+.bcdt-pham { margin-left: auto; font: 600 13px var(--font-body); color: var(--ink-2); white-space: nowrap; }
+.bcdt-kv { gap: 6px; }
+.bcdt-kv button { height: 36px; padding: 0 12px; display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--sc5-vien); border-radius: 9px;
+  background: #fff; font: 600 13px var(--font-body); color: var(--ink-2); cursor: pointer; white-space: nowrap; }
+.bcdt-kv button i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.bcdt-kv button em { font-style: normal; font-weight: 500; color: var(--ink-3, #8C9BAB); font-size: 12px; }
+.bcdt-kv button:hover:not(.on) { background: #F4F3EF; color: var(--ink); }
+.bcdt-kv button.on { background: #1E5F63; border-color: #1E5F63; color: #fff; }
+.bcdt-kv button.on em { color: rgba(255, 255, 255, .75); }
+.bcdt-dang, .bcdt-trong { padding: 28px; text-align: center; color: var(--ink-2); font: 500 14px var(--font-body); background: #fff; border: 1px solid var(--sc5-vien); border-radius: 14px; }
+@media (max-width: 760px) { .bcdt-pham { margin-left: 0; } }

@@ -37,7 +37,9 @@ const DoiSoatKhoNhanh = lazy(() => import('./screens/DoiSoatKhoNhanh.jsx'));   /
 const DonTikTokLienHe = lazy(() => import('./screens/DonTikTokLienHe.jsx'));   // NEW - 3.184.0 Đơn TikTok · Liên hệ (SĐT khách)
 const SaleCuaHang = lazy(() => import('./screens/SaleCuaHang.jsx'));
 const PhanTichHCM = lazy(() => import('./screens/PhanTichHCM.jsx'));   // NEW - 3.240.0 Phân tích khu vực (SQL 383+)
-const BanDoCuaHang = lazy(() => import('./screens/BanDoCuaHang.jsx'));   // NEW - 3.241.0 bản đồ cửa hàng toàn quốc (NS MAP)
+const BanDoCuaHang = lazy(() => import('./screens/BanDoCuaHang.jsx'));
+const BaoCaoDTHH = lazy(() => import('./screens/BaoCaoDTHH.jsx'));   // NEW - 3.242.0 Báo cáo doanh thu & hàng hóa (SQL 392+)
+const SaleTrongBc = () => <BaoCaoDTHH dau={{ phan: 'ch', cheDo: 'sale' }} />;   // NEW - 3.242.0: id cũ salech mở thẳng chế độ Chiến dịch sale   // NEW - 3.241.0 bản đồ cửa hàng toàn quốc (NS MAP)
 const TraLoiCH = lazy(() => import('./screens/pthcm/TraLoiCH.jsx'));     // NEW - 3.240.0 cửa hàng trả lời câu hỏi hằng ngày           // NEW - 3.185.0 Báo cáo Sale cửa hàng
 const QuanTri = lazy(() => import('./screens/QuanTri.jsx'));
 const QuanLyTaiKhoan = lazy(() => import('./screens/QuanLyTaiKhoan.jsx'));   // NEW - 3.198.0 Quản lý tài khoản (trợ lý khu vực · SQL 336)                   // NEW - 3.187.0 Quản Trị (mở bằng key, SQL 330)
@@ -88,8 +90,8 @@ export const MENU = [   // NEW - 3.187.0: export để Nhật ký Quản Trị �
     { id: 'giamsat',   ten: 'Thiếu hàng',     Ic: IcAlert, roles: ['CH', 'DIEU_PHOI', 'ADMIN'] },
     { id: 'chatluong', ten: 'Chất lượng ĐN', Ic: IcAlert, roles: ['DIEU_PHOI', 'ADMIN', 'KHO'] },
   ]},
-  { nhom: 'CHIẾN DỊCH', items: [   // NEW - 3.186.0: nhóm riêng theo dõi các chiến dịch kinh doanh
-    { id: 'salech',   ten: 'Sale cửa hàng',  Ic: IcTem, roles: ['DIEU_PHOI', 'ADMIN'] },   // NEW - 3.185.0 · 3.186.0 (SQL 327 + 328)
+  { nhom: 'DOANH THU & HÀNG HÓA', items: [   // NEW - 3.242.0: thay nhóm CHIẾN DỊCH — Sale cửa hàng nằm trong phần Hệ thống cửa hàng (chế độ Chiến dịch sale)
+    { id: 'bcdt',     ten: 'Báo cáo doanh thu & hàng hóa', Ic: IcTem, roles: ['DIEU_PHOI', 'ADMIN'] },   // NEW - 3.242.0 (SQL 392+)
   ]},
   { nhom: 'PHÂN TÍCH', items: [   // NEW - 3.240.0
     { id: 'pthcm',    ten: 'Phân tích TP.HCM', Ic: IcPulse, roles: ['DIEU_PHOI', 'ADMIN'] },
@@ -356,7 +358,7 @@ export default function App() {
   if (baoTri?.khoa) return <ManBaoTri bt={baoTri} user={user} onKiem={hoiBaoTri} dangXuat={dangXuat} />;
 
   const Screen = { dashboard: Dashboard, xinhang: XinHang, duyet: Duyet, kho: Kho, lich: Lich, dautruong: DauTruong,
-    giamsat: GiamSat, chiamoi: ChiaHangMoi, doisale: DoiSale, chiasale: ChiaSale, chiahang: ChiaHangMoi, dacbiet: PhanNhomHang, nhomch: NhomCuaHangMan, online: TheoDoiOnline, vandon: VanDon, thamso: ThamSo, doisoat: DoiSoat, ycdp: YeuCauDieuPhoi, chatluong: ChatLuongDN, dieuhanh: PhongDieuHanh, baocaotg: BaoCaoTelegram, odoo: OdooDon, tiktok: TikTokShop, banonline: BanOnline, tonkd: TonKho, huongdan: HuongDan, chiaonline: ChiaOnline, baocaohh: BaoCaoHH, inbcch: InBaoCaoCH, phieunhap: DoiSoatKhoNhanh, ttlienhe: DonTikTokLienHe, salech: SaleCuaHang, pthcm: PhanTichHCM, nsmap: BanDoCuaHang, bcnhanh: TraLoiCH, quantri: QuanTri, taikhoan: QuanLyTaiKhoan, canhbao: TrungTamCanhBao, hotro247: HoTro247 }[tab]
+    giamsat: GiamSat, chiamoi: ChiaHangMoi, doisale: DoiSale, chiasale: ChiaSale, chiahang: ChiaHangMoi, dacbiet: PhanNhomHang, nhomch: NhomCuaHangMan, online: TheoDoiOnline, vandon: VanDon, thamso: ThamSo, doisoat: DoiSoat, ycdp: YeuCauDieuPhoi, chatluong: ChatLuongDN, dieuhanh: PhongDieuHanh, baocaotg: BaoCaoTelegram, odoo: OdooDon, tiktok: TikTokShop, banonline: BanOnline, tonkd: TonKho, huongdan: HuongDan, chiaonline: ChiaOnline, baocaohh: BaoCaoHH, inbcch: InBaoCaoCH, phieunhap: DoiSoatKhoNhanh, ttlienhe: DonTikTokLienHe, salech: SaleTrongBc, bcdt: BaoCaoDTHH, pthcm: PhanTichHCM, nsmap: BanDoCuaHang, bcnhanh: TraLoiCH, quantri: QuanTri, taikhoan: QuanLyTaiKhoan, canhbao: TrungTamCanhBao, hotro247: HoTro247 }[tab]
     || (user.vai_tro === 'KHO' ? Kho : XinHang);
   const tabDem = user.vai_tro === 'KHO' ? 'kho' : 'duyet';
   const chonTab = (id) => { setTab(id); setMoMenu(false); };
