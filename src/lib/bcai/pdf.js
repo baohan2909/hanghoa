@@ -23,9 +23,9 @@ const hinh = (s, margin = [0, 0, 0, 0]) => ({ svg: s.svg || s, margin, ...(s.i !
 // vẽ hình qua bộ đếm: st.cao[i] = chiều cao do lượt dàn trang quyết định; st.h[i] = chiều cao đã vẽ + giới hạn co giãn
 const CO_DINH = new Set(['lech_ch', 'co_cau', 'nhom_ch', 'top_chinh', 'top_sale', 'khach_ly_do', 'doi_nhom', 'gio_hai_cach']);
 function veH(st, loai, goi, o, gian = 1.32, san = 118) {
-  const coD = CO_DINH.has(loai) && !(loai === 'gio_hai_cach' && o.ts?.theo === 'ngay'), i = st.h.length, cao = st.cao[i] ?? o.cao, s = ve(loai, goi, { ...o, cao });
+  const coD = CO_DINH.has(loai) && !(loai === 'gio_hai_cach' && o.ts?.theo === 'ngay'), i = st.h.length, cao = st.cao[i] ?? o.cao, veN = (oo) => { const k = JSON.stringify([loai, oo]), m = st.nho; if (!m.has(k)) m.set(k, ve(loai, goi, oo)); return m.get(k); }, s = veN({ ...o, cao });
   if (!s) return null;
-  const h = coSvg(s).cao, it = coD && SO_DONG[loai] && ve(loai, goi, { ...o, ts: { ...o.ts, n: SO_DONG[loai][0] } });   // hình danh sách co được bằng cách bớt dòng
+  const h = coSvg(s).cao, it = coD && SO_DONG[loai] && veN({ ...o, ts: { ...o.ts, n: SO_DONG[loai][0] } });   // hình danh sách co được bằng cách bớt dòng
   st.h.push({ cao: h, min: coD ? (it ? Math.min(h, coSvg(it).cao) : h) : Math.min(h, Math.max(san, h * 0.76)), max: coD ? h : h * gian });
   return { svg: s, i };
 }
@@ -298,10 +298,11 @@ function khoiNhinLai(ds, mau, tuan) {
 const coIh = (n, ds = []) => { if (!n || typeof n !== 'object') return ds; if (Array.isArray(n)) n.forEach((x) => coIh(x, ds)); else { if (n._ih != null) ds.push(n._ih); for (const k of ['stack', 'columns']) if (n[k]) coIh(n[k], ds); if (n.table) coIh(n.table.body, ds); } return ds; };
 const loiCua = (n) => (n?._loi != null ? n._loi : (n?.stack || []).reduce((s, x) => s ?? loiCua(x), null));
 
-function cacHang(bc, goi, tt, cao, gon = 0, dem = 0, boY = false) {   // toàn bộ hàng của tài liệu, dựng lại được y hệt với chiều cao hình khác; dem = khoảng thêm giữa các hàng trang đầu
-  const dh = goiDh(goi), mau = MAU_KIEU[bc.kieu_bc], tuan = laTuan(dh), st = { trai: true, h: [], cao: cao || [] };
+function cacHang(bc, goi, tt, cao, gon = 0, dem = 0, boY = false, chiDau = false) {   // toàn bộ hàng của tài liệu, dựng lại được y hệt với chiều cao hình khác; dem = khoảng thêm giữa các hàng trang đầu
+  const dh = goiDh(goi), mau = MAU_KIEU[bc.kieu_bc], tuan = laTuan(dh), st = { trai: true, h: [], cao: cao || [], nho: tt.nho };
   const dau = trangDau(bc, goi, tt, st, gon).filter(Boolean);
   if (dem > 0) dau.slice(3, -1).forEach((x) => { x.margin = [x.margin[0], x.margin[1], x.margin[2], x.margin[3] + dem]; });
+  if (chiDau) return { rows: dau, soDau: dau.length, h: st.h };
   const nl = bc.nhin_lai.length ? khoiNhinLai(bc.nhin_lai, mau, tuan) : [];
   const du = bc.tom_tat.slice(SO_Y[gon]), yDu = du.length ? [tomTat(du, TH, 'Kết luận khác')] : [];
   const than = [...yDu, ...(st.chuyen ? [khoiHinh(st.chuyen, goi, st)].filter(Boolean) : []), ...(tuan ? nl : []), ...bc.phan.flatMap((p) => phan(p.tieu_de, hangCuaPhan(p.khoi, goi, st), mau)), ...(tuan ? [] : nl), ...(bc.viec.length ? khoiViec(bc.viec, goi, mau) : [])];
@@ -352,10 +353,16 @@ function docTu(rows, bc, goi, them = {}) {
   };
 }
 
+// chiều cao ước lượng của trang đầu theo mức rút gọn (đo chữ, không chạy bộ dàn trang)
+function uocDau(bc, goi, tt, gon) {
+  const c = gon > 1 ? 10.1 : TH, y = bc.tom_tat.slice(0, SO_Y[gon]), ct = coTieu(bc.tieu_de, R), v = bc.viec.slice(0, 3), rH = gon > 1 ? 270 : 290;
+  const chuY = (r) => 18 + y.reduce((a, x) => a + caoChu(x.chu, r - 15, c, 1.12) + 4.5, 0) + 12;
+  return 26 + caoChu(bc.tieu_de, R, ct, 1, true) + 5 + (bc.mot_cau ? caoChu(bc.mot_cau, R - 16, gon > 1 ? 11 : 11.8, 1.12) + 11 : 0) + 185 + (gon ? Math.max(180, chuY(R - rH - 20)) : 162 + chuY(R)) + (v.length ? 32 + v.reduce((a, x) => a + Math.max(24, caoChu(x.viec, R - 175, c, 1.1, true)) + 10, 0) : 0);
+}
 export function lapTaiLieu({ goi: goiTho, bao_cao, thong_tin = {} } = {}, dan) {
   const goi = chuanGoi(goiTho);
-  const tt = thong_tin || {}, bc = chuan(boTenNguoi(bao_cao, tt.ten_nguoi), goi);
-  let kh = cacHang(bc, goi, tt);
+  const tt = { ...(thong_tin || {}), nho: new Map() }, bc = chuan(boTenNguoi(bao_cao, tt.ten_nguoi), goi);
+  let kh = null;
   if (dan) {
     try {
       // lượt đo: hình thay bằng ô trống cùng cỡ, một trang rất cao, không vẽ (maxPagesNumber = 0)
@@ -366,16 +373,22 @@ export function lapTaiLieu({ goi: goiTho, bao_cao, thong_tin = {} } = {}, dan) {
         const y = moc.map((m) => m.positions[0].top); return y.slice(1).map((v, i) => v - y[i]);
       };
       // trang đầu phải gọn trong một trang: đo, quá đầy thì rút gọn dần
-      let gon = 0, hr = doH(kh.rows), cao1 = () => hr.slice(0, kh.soDau).reduce((a, b) => a + b, 0) - kh.rows.slice(0, kh.soDau).flatMap((r) => coIh(r)).reduce((a, i) => a + kh.h[i].cao - kh.h[i].min, 0);
-      while (gon < 5 && cao1() > CAO_TRANG - 7) { gon++; kh = cacHang(bc, goi, tt, undefined, gon); hr = doH(kh.rows.slice(0, kh.soDau)); }
-      if (gon) { kh = cacHang(bc, goi, tt, undefined, gon); hr = doH(kh.rows); }   // ý dư, hình chuyển trang làm đổi số hàng của phần thân; dựng lại vì bộ dàn trang có sửa vào các phần tử đã đo
+      // chỉ dựng và đo các hàng của trang đầu trong lúc dò mức rút gọn; toàn bài đo đúng một lần (máy chủ giới hạn 2 giây xử lý)
+      let gon = 0, hD = null;
+      for (; gon <= 5; gon++) {
+        const d = cacHang(bc, goi, tt, undefined, gon, 0, false, true); if (gon === 5) break;
+        if (gon < 5 && uocDau(bc, goi, tt, gon) > CAO_TRANG + 45) continue;            // ước lượng đã vượt xa thì khỏi đo
+        hD = doH(d.rows); const h = hD.reduce((a, b) => a + b, 0) - d.rows.flatMap((r) => coIh(r)).reduce((a, k) => a + d.h[k].cao - d.h[k].min, 0); if (h <= CAO_TRANG - 7) break;
+      }
+      kh = cacHang(bc, goi, tt, undefined, gon); const hr = gon < 5 && hD ? [...hD, ...doH(kh.rows.slice(kh.soDau))] : doH(kh.rows);
       // thử vài cỡ hình chung cho toàn bài, chọn cách ít trang nhất, ít khoảng trống nhất, trang cuối không lẻ vài dòng
       const chon = (k0, h0) => [1, 1.12, 0.94, 0.88, 0.82, 0.76].map((k) => xepTrang(k0, h0, k)).map((z, i) => [z.trang * 170 + z.trong + (z.trang > 2 && z.day < 0.3 ? 160 : 0) + i * 6, z]).sort((a, b) => a[0] - b[0])[0][1];
       let x = chon(kh, hr), boY = false;
       if (kh.coY) { const x2 = chon({ ...kh, rows: kh.rows.slice(0, -1) }, hr.slice(0, -1)); if (x2.trang < x.trang) { x = x2; boY = true; } }   // dòng 'Ý kiến chỉ đạo' chỉ in khi còn chỗ, không mở thêm trang
       kh = cacHang(bc, goi, tt, x.cao.map((v) => Math.round(v * 10) / 10), gon, Math.min(9, Math.max(0, x.du1 - 6) / Math.max(1, kh.soDau - 4)), boY);
-    } catch (e) { if (tt.gio_loi) throw e; kh = cacHang(bc, goi, tt); }
+    } catch (e) { if (tt.gio_loi) throw e; kh = null; }
   }
+  if (!kh) kh = cacHang(bc, goi, tt);
   return docTu(kh.rows, bc, goi);
 }
 export const gioVN = (iso) => { const d = new Date(new Date(iso).getTime() + 7 * 3600e3); if (Number.isNaN(d.getTime())) return ''; const s = d.toISOString(); return `${s.slice(11, 16)} ngày ${ngayVN(s)}`; };

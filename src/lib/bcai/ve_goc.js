@@ -31,10 +31,10 @@ export function vua(s, r, c, b) {
 }
 // ngắt dòng theo bề rộng; toi = số dòng tối đa
 export function ngat(s, r, c, b, toi = 3) {
-  const ra = []; let d = '';
+  const ra = [], cach = rongChu(' ', c, b); let d = '', w = 0;   // bề rộng cộng dồn theo từng chữ, không đo lại cả dòng
   for (const tu of String(s ?? '').split(/[^\S\u00a0]+/)) {   // khoảng trắng dính ('223 giờ') không ngắt, giống pdfmake
-    const thu = d ? d + ' ' + tu : tu;
-    if (d && rongChu(thu, c, b) > r) { ra.push(d); d = tu; } else d = thu;
+    const wt = rongChu(tu, c, b);
+    if (d && w + cach + wt > r) { ra.push(d); d = tu; w = wt; } else { w = d ? w + cach + wt : wt; d = d ? d + ' ' + tu : tu; }
   }
   if (d) ra.push(d);
   if (ra.length > toi) { ra[toi - 1] = vua(ra.slice(toi - 1).join(' '), r, c, b); ra.length = toi; }

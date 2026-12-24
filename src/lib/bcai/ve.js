@@ -403,29 +403,31 @@ function nsCh(goi, { rong: W, co: c, ts, cao }) {
 
 /* ===================== 13. Giờ công dùng cho việc gì: mỗi giờ công theo hai cách tính ===================== */
 // cách 1 = cửa hàng và đội sale; cách 2 = thêm TikTok của cửa hàng (người phát trực tiếp chấm công tại cửa hàng).
-// Nhóm lấy từ máy chủ (ch[].gio_kl: 'kem' = kém ở cả hai cách, 'tt' = chỉ kém khi chưa tính TikTok). Gói cũ chưa có thì mỗi cửa hàng so với chính nó, thấp hơn từ 10% mới tính.
+// Nhóm và câu chữ lấy từ máy chủ (ch[].gio_kl, gio_kl_chu): 'kem' = kém ở cả hai cách, 'tt' = chỉ thấp khi chưa tính TikTok, 'giam' = giảm so với trước nhưng vẫn cao hơn cửa hàng có TikTok khác. Gói cũ chưa có thì mỗi cửa hàng so với chính nó, thấp hơn từ 10% mới tính.
 const NGUONG_GIO = -10;
 function dsHaiCach(goi, ts = {}) {
-  const ch = goiDh(goi).ch || [], loc = Array.isArray(ts.ds) && ts.ds.length ? new Set(ts.ds.map(String)) : null, may = ch.some((c) => c.gio_kl), ra = { giai: [], kem: [], on: [], may };
+  const ch = goiDh(goi).ch || [], loc = Array.isArray(ts.ds) && ts.ds.length ? new Set(ts.ds.map(String)) : null, may = ch.some((c) => c.gio_kl), ra = { giai: [], giam: [], kem: [], on: [], may };
   for (const c of ch) {
     const k = may && c.gio_kl_so && coSo(c.gio_kl_so.a) ? c.gio_kl_so : { a: c.dt_gio, a_moc: c.dt_gio_moc, b: c.dt_gio_ca ?? c.dt_gio, b_moc: c.dt_gio_ca_moc ?? c.dt_gio_moc };
     if (!(n0(c.gio) > 0) || !coSo(k.a) || !coSo(k.b) || !(n0(k.a_moc) > 0) || !(n0(k.b_moc) > 0)) continue;
     const p1 = ptLech(k.a, k.a_moc), p2 = ptLech(k.b, k.b_moc), x = { c, a: Number(k.a), am: Number(k.a_moc), b: Number(k.b), bm: Number(k.b_moc), p1, p2, mat: (k.b_moc - k.b) * c.gio };
     const kl = may ? c.gio_kl : p1 <= NGUONG_GIO && p2 <= NGUONG_GIO ? 'kem' : p1 <= NGUONG_GIO && c.co_tt ? 'tt' : null;
-    (kl === 'kem' ? ra.kem : kl === 'tt' ? ra.giai : ra.on).push(x);
+    ({ kem: ra.kem, tt: ra.giai, giam: ra.giam }[kl] || ra.on).push(x);
   }
   ra.bay = may && ch.some((c) => c.gio_kl_so);
-  if (loc) for (const k of ['giai', 'kem', 'on']) ra[k] = ra[k].filter((x) => loc.has(x.c.ma));
-  ra.kem.sort((a, b) => b.mat - a.mat); ra.giai.sort((a, b) => a.p1 - b.p1); ra.on.sort((a, b) => a.p1 - b.p1);
+  if (loc) for (const k of ['giai', 'giam', 'kem', 'on']) ra[k] = ra[k].filter((x) => loc.has(x.c.ma));
+  ra.kem.sort((a, b) => b.mat - a.mat); ra.giai.sort((a, b) => a.p1 - b.p1); ra.giam.sort((a, b) => a.p2 - b.p2); ra.on.sort((a, b) => a.p1 - b.p1);
   return { ...ra, loc: !!loc };
 }
-const gachCheo = (x, y, w, h, m, k = 5) => { let s = ''; for (let i = -h; i < w; i += k) { const x1 = Math.max(0, i), y1 = i < 0 ? h + i : h, x2 = Math.min(w, i + h), y2 = h - (x2 - i); if (x2 > x1) s += L(x + x1, y + y1, x + x2, y + y2, m, 0.7); } return s; };   // gạch chéo, thấy được khi in trắng đen
+const gachCheo = (x, y, w, h, m, k = 5) => { let s = ''; for (let i = -h; i < w; i += k) { const x1 = Math.max(0, i), y1 = i < 0 ? h + i : h, x2 = Math.min(w, i + h), y2 = h - (x2 - i); if (x2 > x1) s += `M${(x + x1).toFixed(1)} ${(y + y1).toFixed(1)}L${(x + x2).toFixed(1)} ${(y + y2).toFixed(1)}`; } return s ? `<path d="${s}" fill="none" stroke="${m}" stroke-width="0.7"/>` : ''; };   // gạch chéo, thấy được khi in trắng đen
 const oTiktok = (x, y, w, h) => (w < 0.6 ? '' : O(x, y, w, h, '#FBEDE3') + gachCheo(x, y, w, h, CAM) + `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="none" stroke="${CAM}" stroke-width="0.8"/>`);
 function gioHaiCachCh(goi, { rong: W, co: c, ts, man }) {
   const dh = goiDh(goi), d = dsHaiCach(goi, ts), toi = Math.max(3, Math.min(16, Number(ts.n) || 12)), nho = W < 430;
-  const nG = Math.min(d.giai.length, Math.max(3, toi - Math.min(d.kem.length, Math.ceil(toi * 0.6)))), nK = Math.min(d.kem.length, toi - nG);
+  const nT = Math.min(d.giai.length, Math.max(2, Math.floor(toi * 0.25))), nG = Math.min(d.giam.length, Math.max(2, Math.floor(toi * 0.25))), nK = Math.min(d.kem.length, Math.max(3, toi - nT - nG)), chuM = (a, z) => { const t = a.find((x) => x.c.gio_kl_chu)?.c.gio_kl_chu; return t || z; };
   const du1 = (a, n) => (a.length - n === 1 ? a.length : n);   // còn đúng một cửa hàng thì hiện luôn, không ghi 'còn 1 cửa hàng khác'
-  const nhomD = [['Một phần giờ công đang dùng cho phát trực tiếp', d.giai, du1(d.giai, nG), 'Tính riêng cửa hàng và đội sale thì thấp, nhưng TikTok bán nhiều: chưa thể nói là kém hiệu quả'], ['Cả hai cách tính đều thấp', d.kem, du1(d.kem, nK), 'Đã tính cả TikTok mà vẫn thấp: cần xem lại số giờ công'], ...(d.loc ? [['Chưa thấy thấp', d.on, d.on.length, '']] : [])].filter((x) => x[2] > 0);
+  const nhomD = [['Một phần giờ công đang dùng cho phát trực tiếp', d.giai, du1(d.giai, nT), chuM(d.giai, 'Tính riêng cửa hàng và đội sale thì thấp, tính cả TikTok thì không thấp: chưa thể nói là kém hiệu quả')],
+    ['Giảm so với trước, cần theo dõi', d.giam, du1(d.giam, nG), chuM(d.giam, 'Giảm ở cả hai cách tính, nhưng tính cả TikTok vẫn cao hơn các cửa hàng có TikTok khác')],
+    ['Kém ở cả hai cách tính', d.kem, du1(d.kem, nK), 'Đã tính cả TikTok mà vẫn thấp: cần xem lại số giờ công'], ...(d.loc ? [['Chưa thấy thấp', d.on, d.on.length, '']] : [])].filter((x) => x[2] > 0);
   const ds = nhomD.flatMap((x) => x[1].slice(0, x[2])); if (!ds.length) return null;
   const cung = (x) => d.bay && /cùng loại/.test(x.c.gio_kl_ten || ''), tenO = (x) => tenGon(x.c.ten) + (cung(x) ? ' *' : '');   // cửa hàng chưa đủ ngày để so với chính nó
   const mocT = d.bay ? 'mức so sánh' : tenMoc(dh, 'cung_thu', true), wT = Math.min(W * 0.27, Math.max(...ds.map((x) => rongChu(tenO(x), c))) + 8), wC = nho ? c * 5.4 : c * 8.8, x0 = wT, phai = W - wC * 2 - 8;
@@ -546,13 +548,13 @@ const DS = {
   top_sale: { ten: 'Hàng sale bán chạy', hep: 1, ve: (g, o) => top(g, o, 'sale'), co: (g) => layTop(g, 'sale').length >= 2 },
   nhom_ch: { ten: 'Ba nhóm cửa hàng', ve: nhomCh, co: (g) => ['tot', 'thuong', 'bao_dong'].some((k) => n0(goiDh(g).nhom?.[k]?.so) > 0) },
   khach_ly_do: { ten: 'Lý do khách không mua', hep: 1, ve: khachLyDo, co: (g) => !!lyDo(g) },
-  gio_hai_cach: { ten: 'Giờ công dùng cho việc gì: mỗi giờ công theo hai cách tính', ve: (g, o) => (o.ts.theo === 'ngay' ? gioHaiCachNgay : gioHaiCachCh)(g, o), co: (g, ts) => { if (ts?.theo === 'ngay') return catNgay(goiDh(g), ts.n).filter((x) => coSo(x.dt_gio_ca) && n0(x.dt_onl) > 0).length >= 5; const d = dsHaiCach(g, ts || {}); return d.giai.length + d.kem.length + (d.loc ? d.on.length : 0) > 0; } },
+  gio_hai_cach: { ten: 'Giờ công dùng cho việc gì: mỗi giờ công theo hai cách tính', ve: (g, o) => (o.ts.theo === 'ngay' ? gioHaiCachNgay : gioHaiCachCh)(g, o), co: (g, ts) => { if (ts?.theo === 'ngay') return catNgay(goiDh(g), ts.n).filter((x) => coSo(x.dt_gio_ca) && n0(x.dt_onl) > 0).length >= 5; const d = dsHaiCach(g, ts || {}); return d.giai.length + d.giam.length + d.kem.length + (d.loc ? d.on.length : 0) > 0; } },
   tuan_ngay: { ten: 'Doanh thu từng ngày, cạnh cùng thứ tuần trước', ve: tuanNgay, co: (g) => !!dsTuan(g) },
   doi_nhom: { ten: 'Cửa hàng đổi nhóm xếp loại', ve: doiNhom, co: (g) => !!dsDoiNhom(g) },
   ns_ch: { ten: 'Doanh thu và giờ công của cửa hàng', hep: 1, ve: nsCh, co: (g, ts) => (timCh(g, ts.ma_ch)?.sp14 || []).length >= 5 },
 };
 export const LOAI_BD = Object.keys(DS);
-export const SO_DONG = { gio_hai_cach: [6, 12], doi_nhom: [6, 12], lech_ch: [4, 7] };   // [ít nhất, mặc định] số dòng
+export const SO_DONG = { gio_hai_cach: [7, 12], doi_nhom: [6, 12], lech_ch: [4, 7] };   // [ít nhất, mặc định] số dòng
 export const TEN_BD = Object.fromEntries(LOAI_BD.map((k) => [k, DS[k].ten]));
 export const hepDuoc = (loai) => !!DS[loai]?.hep;
 export function coDuLieu(loai, goi, ts = {}) {
