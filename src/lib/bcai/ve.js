@@ -322,7 +322,7 @@ function nguoiTheoGio(goi, { rong: W, co: c, cao, man }) {
   const buocN = o < rongChu('20h', c * 0.92) + 3 ? 2 : 1;
   a.forEach((x, i) => { if (i % buocN === 0) s += T(trai + o * (i + 0.5), duoi + c * 1.35, x.h + 'h', { c: c * 0.92, f: M.chu3, a: 'middle' }); });
   const yD = duoi + c * 2.1, hD = c * 1.6, loai = a.map((x) => (x.d - x.n > 1.2 ? 1 : x.n - x.d > 1.2 ? -1 : 0));
-  let i = 0; while (i < n) { let j = i; while (j + 1 < n && loai[j + 1] === loai[i]) j++; if (loai[i]) { const x = trai + o * i + 1, w2 = o * (j - i + 1) - 2, t = loai[i] > 0 ? ['Đông khách mua hơn giờ công', 'Đông khách mua', 'Đông khách'] : ['Nhiều giờ công, ít khách mua', 'Nhiều giờ công', 'Nhiều giờ'], tt = t.find((z) => rongChu(z, c * 0.95, true) < w2 - 4); if (tt) s += O(x, yD, w2, hD, loai[i] > 0 ? M.teal : '#D3DAE0') + (tt ? T(x + w2 / 2, yD + hD * 0.72, tt, { c: c * 0.95, b: true, a: 'middle', f: loai[i] > 0 ? '#FFFFFF' : M.chu }) : ''); } i = j + 1; }
+  let i = 0; while (i < n) { let j = i; while (j + 1 < n && loai[j + 1] === loai[i]) j++; if (loai[i]) { const x = trai + o * i + 1, w2 = o * (j - i + 1) - 2, t = loai[i] > 0 ? ['Đông khách mua hơn giờ công', 'Đông khách mua', 'Đông khách'] : ['Nhiều giờ công, ít khách mua', 'Nhiều giờ công'], tt = t.find((z) => rongChu(z, c * 0.95, true) < w2 - 4); if (tt) s += O(x, yD, w2, hD, loai[i] > 0 ? M.teal : '#D3DAE0') + (tt ? T(x + w2 / 2, yD + hD * 0.72, tt, { c: c * 0.95, b: true, a: 'middle', f: loai[i] > 0 ? '#FFFFFF' : M.chu }) : ''); } i = j + 1; }
   a.forEach((x, k) => { s += bat(man, trai + o * k, tren, o, duoi - tren, `${x.h} giờ|Giờ công: ${so(x.n, 1)}% (${so(g[k].ng_gio, 1)} giờ)|Doanh thu: ${so(x.d, 1)}% (${trieu(g[k].dt)} triệu)`); });
   return svg(W, H, s, 'Tỷ trọng giờ công và doanh thu theo giờ trong ngày');
 }
@@ -437,7 +437,7 @@ function gioHaiCachCh(goi, { rong: W, co: c, ts, man }) {
   const cg = chuGiai([{ ten: 'Cửa hàng và đội sale', mau: M.teal }, { ten: 'Phần TikTok thêm vào', kieu: 've', w: 13, ve: (x, y) => oTiktok(x, y - c * 0.76, 10, c * 0.76) }, { ten: `Vạch: ${mocT}, tính cả TikTok`, kieu: 've', w: 8, ve: (x, y) => L(x + 3, y - c * 0.95, x + 3, y + c * 0.12, M.chu, 1.8) }], 0, c, W, c);
   let y = cg.cao + c * 0.9, s = cg.s;
   const dauC = (x, t) => t.map((z, i, a) => T(x, y + c * 2.2 + (i - a.length + 1) * c * 1.15, z, { c: c * 0.95, b: true, f: M.chu2, a: 'end' })).join('');
-  s += T(0, y + c * 2.2, nho ? 'Nghìn đồng' : 'Nghìn đồng mỗi giờ công', { c: c * 0.95, f: M.chu3 }) + dauC(W - wC - 4, ['Cửa hàng', 'và đội sale']) + dauC(W, ['Tính cả', 'TikTok']); y += c * 2.9;
+  s += T(0, y + c * 2.2, nho ? 'Nghìn đồng' : 'Nghìn đồng mỗi giờ công' + (d.bay ? ', 7 ngày gần nhất' : ''), { c: c * 0.95, f: M.chu3 }) + dauC(W - wC - 4, ['Cửa hàng', 'và đội sale']) + dauC(W, ['Tính cả', 'TikTok']); y += c * 2.9;
   const cot2 = (x, yc, v, p) => { const f = p <= -0.5 ? M.doDam : p >= 0.5 ? M.xanhDam : M.chu2, t = chuPt(p); return nho ? T(x, yc - c * 0.15, nghin(v), { c, b: true, a: 'end' }) + T(x, yc + c * 0.95, t, { c: c * 0.95, f, a: 'end' }) : T(x - c * 4.5, yc + c * 0.35, nghin(v), { c, b: true, a: 'end' }) + T(x, yc + c * 0.35, t, { c, f, b: p <= NGUONG_GIO, a: 'end' }); };
   nhomD.forEach(([ten, a, n, giai], i) => {
     y += i ? c * 1.1 : 0; s += L(0, y, W, y, M.truc, 0.8); ngat(`${ten}: ${so(a.length)}\u00a0cửa\u00a0hàng`, W, c * 1.04, true, 2).forEach((z, k) => { if (k) y += c * 1.3; s += T(0, y + c * 1.4, z, { c: c * 1.04, b: true }); });

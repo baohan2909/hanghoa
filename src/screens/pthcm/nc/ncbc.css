@@ -58,7 +58,7 @@
 /* bảng */
 .ncbc-bang { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.45; font-variant-numeric: tabular-nums; } .ncbc-bang th { font: 700 12.5px/1.35 var(--font-body); color: #4F5B6B; padding: 0 6px 7px; vertical-align: bottom; border-bottom: 1.5px solid #14213A; } .ncbc-bang td { padding: 8px 6px; border-bottom: 1px solid #E1E6EA; vertical-align: middle; }
 .ncbc-bang .t { text-align: left; } .ncbc-bang .g { text-align: center; } .ncbc-bang .p { text-align: right; } .ncbc-bang tr > :first-child { padding-left: 0; } .ncbc-bang tr > :last-child { padding-right: 0; }
-.ncbc-bang tr.tong td { background: #F1F4F6; font-weight: 700; } .ncbc-bang td b { font-weight: 700; }
+.ncbc-truoc { display: block; font-size: 12.5px; color: #5E6A79; white-space: nowrap; } .ncbc-bang tr.tong td { background: #F1F4F6; font-weight: 700; } .ncbc-bang td b { font-weight: 700; }
 .ncbc-xep { font-weight: 600; font-size: 13px; white-space: nowrap; } .ncbc-lydo { font-size: 13px; color: #4F5B6B; } .ncbc-nguon { font-size: 12.5px !important; color: #5E6976 !important; margin-top: 7px !important; line-height: 1.5; }
 .ncbc-sp { display: flex; align-items: center; gap: 10px; } .ncbc-sp img { width: 38px; height: 38px; object-fit: contain; flex: none; } .ncbc-sp small { display: block; font-size: 12.5px; color: #5E6976; }
 /* việc, nhìn lại, chân */

@@ -111,19 +111,23 @@ export function bangNgay(goi) {
   return { cot, dong: t.ngay.map((x) => dong(`${thuCua(x.ngay)} ${ddmm(x.ngay)}`.replace(/ /g, '\u00a0'), x, ptLech(x.tong, x.truoc))), cuoi: dong('Trung\u00a0bình\u00a0/\u00a0ngày', { ...tb, tong: tongTb }, tT ? ptLech(tongTb, coSo(tT.dt_diem) ? tT.dt_diem : n0(tT.dt) + n0(tT.dt_doi)) : null) };
 }
 // '218,9 (trước 177,6)' → số trên, số trước đây nằm dòng dưới, cột hẹp không bị ngắt giữa chừng
-const tachTruoc = (v) => { const m = typeof v === 'string' && /^(.+?)\s*\((trước[^()]*)\)$/.exec(v); return m ? [m[1], m[2]] : null; };
+export const tachTruoc = (v) => { const m = typeof v === 'string' && /^(.+?)\s*\((trước[^()]*)\)$/.exec(v); return m ? [m[1], m[2]] : null; };
 const oRieng = (v) => { if (typeof v === 'number') return so(v, Number.isInteger(v) ? 0 : 1); const m = tachTruoc(v); return m ? { text: [...chay(m[0]), { text: '\n' + m[1], fontSize: NHO, color: M.chu3 }] } : { text: chay(v) }; };
-function khoiBang(goi, k) {
+function khoiBang(goi, k, rong = R, tran = 74) {   // tran = bề rộng tối đa một tiêu đề cột đòi hỏi trước khi xuống dòng
   const tieu = k.tieu ? { text: k.tieu, fontSize: 11, bold: true, color: M.chu, margin: [0, 0, 0, 5], lineHeight: 1.05 } : null;
   let b;
   if (k.k === 'bang_rieng') {
     const laSo = k.cot.map((_, i) => k.dong.every((r) => typeof r[i] === 'number' || /^(?:tăng |giảm |thêm |bớt )?[−+-]?[\d.,]+\s*(%|triệu|tỷ|nghìn|giờ|đơn|tr)?$|^—$/.test((tachTruoc(r[i])?.[0] || String(r[i])).replace(/\*\*/g, ''))));
     const cot = k.cot.map((t, i) => [t, i === 0 ? '*' : 'auto', i === 0 || !laSo[i] ? 'left' : 'right']);
     b = bangKhung(cot, k.dong.map((r) => r.map(oRieng)));
-    const w0 = Math.max(92, Math.min(190, Math.max(...k.dong.map((r) => rongChu(r[0], 9.7)), rongChu(k.cot[0], NHO, true)) + 8));
-    // bảng nhiều cột: mỗi cột đủ chỗ cho nội dung dài nhất, phần còn dư chia đều
-    const can = k.cot.map((t, i) => Math.max(...String(t).split(' ').map((z) => rongChu(z, NHO, true)), Math.min(rongChu(t, NHO, true), 74), ...k.dong.flatMap((r) => (typeof r[i] === 'number' ? [so(r[i], 1)] : tachTruoc(r[i]) || [String(r[i])]).map((z) => rongChu(z.replace(/\*\*/g, ''), 9.7, /\*\*/.test(z))))) * 1.02 + 3), du = R - 8 * (k.cot.length - 1) - can.reduce((s, x) => s + x, 0);
-    b.table.widths = k.cot.length > 4 && du >= 0 ? can.map((x) => x + du / k.cot.length) : k.cot.length <= 4 ? cot.map((c, i) => (i === 0 ? '*' : laSo[i] ? 78 : '*')) : cot.map((c, i) => (i === 0 ? w0 : !laSo[i] ? '*' : 74));
+    // mỗi cột đủ chỗ cho nội dung dài nhất, phần còn dư chia đều; thiếu chỗ thì cột đầu xuống dòng, tổng không bao giờ vượt lề
+    const can = k.cot.map((t, i) => Math.max(...String(t).split(' ').map((z) => rongChu(z, NHO, true)), Math.min(rongChu(t, NHO, true), tran), ...k.dong.flatMap((r) => (typeof r[i] === 'number' ? [so(r[i], 1)] : tachTruoc(r[i]) || [String(r[i])]).map((z) => rongChu(z.replace(/\*\*/g, ''), 9.7, /\*\*/.test(z))))) * 1.02 + 3);
+    const cho = rong - 8 * (k.cot.length - 1), tong = can.reduce((s, x) => s + x, 0), du = cho - tong;
+    if (laSo.every((x, i) => i === 0 || x)) {
+      if (du >= 0) b.table.widths = can.map((x) => x + du / k.cot.length);
+      else { const c0 = Math.max(84, Math.min(can[0], cho - (tong - can[0]))), k1 = Math.min(1, (cho - c0) / (tong - can[0])); b.table.widths = can.map((x, i) => (i === 0 ? c0 : x * k1)); }
+    } else { const soC = laSo.reduce((s, x, i) => s + (i && x ? Math.min(74, can[i]) : 0), 0), nC = laSo.filter((x, i) => i && !x).length, c0 = Math.min(190, can[0], Math.max(84, (cho - soC) / (nC + 1))); b.table.widths = can.map((x, i) => (i === 0 ? c0 : laSo[i] ? Math.min(74, x) : '*')); }
+    b._rong = tong + 8 * (k.cot.length - 1); b._so = laSo.every((x, i) => i === 0 || x);
     return { tieu, b, phu: k.nguon ? { text: 'Nguồn: ' + k.nguon, fontSize: NHO, color: M.chu3, margin: [0, 4, 0, 0] } : null };
   }
   if (k.loai === 'ch' || k.loai === 'ch_xep') {
@@ -142,6 +146,20 @@ function khoiBang(goi, k) {
     b = bangKhung(x.cot.map(([t, a], i) => [t, i === 0 ? '*' : 66, a === 't' ? 'left' : 'center']), x.dong);
   }
   return { tieu, b, phu: null };
+}
+
+// bảng số hẹp đứng cạnh lời văn liền kề: số không nằm xa tên dòng, đỡ khoảng trống. truoc / sau = các đoạn văn liền trước / liền sau; trả { hang, sau: số đoạn sau đã dùng }
+function bangLoi(goi, k, truoc, sau) {
+  if (k.dong.length < 4) return null;
+  let w = 0, rL = 0, tran = 0;
+  for (tran of [74, 58]) { const nhap = khoiBang(goi, k, R, tran).b; if (!nhap._so) return null; w = Math.max(tran === 74 ? 240 : 220, Math.ceil(nhap._rong) + 6); rL = R - w - 20; if (rL >= 172) break; }
+  if (rL < 172) return null;
+  const { tieu, b, phu } = khoiBang(goi, k, w, tran), d = 9.7 * 1.265 * 1.02, d2 = NHO * 1.265 * 1.02;
+  const hB = (k.tieu ? caoChu(k.tieu, w, 11, 1.05, true) + 5 : 0) + 7.2 + d2 * Math.max(...k.cot.map((t, i) => dongChu(t, b.table.widths[i], NHO, true))) + k.dong.reduce((s, r) => s + 7.2 + d + (r.some(tachTruoc) ? d2 : 0), 0) + (phu ? caoChu(phu.text, w, NHO, 1.1) + 4 : 0);
+  const cao = (ds) => ds.reduce((s, l) => s + caoChu(l.chu, rL) + 7, 0);
+  let n = sau.length; while (n > 0 && cao([...truoc, ...sau.slice(0, n)]) > hB + 36) n--;
+  const loi = [...truoc, ...sau.slice(0, n)], h = cao(loi); if (!loi.length || h > hB + 36 || h < hB * 0.4) return null;
+  return { sau: n, hang: { unbreakable: true, columnGap: 20, margin: [0, 0, 0, KC], columns: [{ width: w, stack: [tieu, b, phu].filter(Boolean) }, { width: rL, stack: loi.map((l, i) => vanBan(l.chu, { margin: [0, i ? 7 : 0, 0, 0] })) }] } };
 }
 
 /* ---------- từng khối của phần thân ---------- */
@@ -195,7 +213,11 @@ function khoiHoSo(k, goi, st) {
 function hangCuaPhan(ds, goi, st) {
   const ra = [];
   for (let i = 0; i < ds.length; i++) {
-    const k = ds[i];
+    const k = ds[i], iB = k.k === 'bang_rieng' ? i : k.k === 'van' && ds[i + 1]?.k === 'bang_rieng' ? i + 1 : -1;
+    if (iB >= 0) {
+      const sau = []; for (let j = iB + 1; j < ds.length && sau.length < 2 && ds[j].k === 'van'; j++) sau.push(ds[j]);
+      const c = bangLoi(goi, ds[iB], iB > i ? [k] : [], sau); if (c) { ra.push(c.hang); i = iB + c.sau; continue; }
+    }
     if (k.k === 'bd' && hepDuoc(k.loai)) {
       // hình hẹp + 1–2 đoạn lời kế tiếp đủ ngắn → đặt cạnh nhau, đổi bên cho mỗi lần
       const loi = []; let h = 0;
@@ -316,7 +338,7 @@ function cacHang(bc, goi, tt, cao, gon = 0, dem = 0, boY = false, chiDau = false
 
 // chọn chiều cao từng hình để trang đầy: cao[] = chiều cao từng hàng (đo thật), trả { cao: [chiều cao hình], trang, dayCuoi }
 function xepTrang(kh, hr, tyLe = 1) {
-  const cap = CAO_TRANG - 7, n = hr.length, ih = kh.rows.map((r) => coIh(r)), moi = kh.h.map((x) => Math.max(x.min, Math.min(x.max, x.cao * tyLe)));
+  const cap = CAO_TRANG - 3, ep = [], n = hr.length, ih = kh.rows.map((r) => coIh(r)), moi = kh.h.map((x) => Math.max(x.min, Math.min(x.max, x.cao * tyLe)));
   const loi = kh.rows.map(loiCua);
   // chiều cao hàng khi hình đổi: phần lời đứng cạnh dài hơn hình thì hàng không thấp hơn được nữa
   const canhNhau = (n) => !!n && (n._hai || (n.stack || []).some(canhNhau)), hai2 = kh.rows.map(canhNhau);   // hai hình cạnh nhau: hàng cao theo hình cao hơn
@@ -337,9 +359,10 @@ function xepTrang(kh, hr, tyLe = 1) {
     }
     const conHang = r < n, tang = () => ds.reduce((s, x) => s + caoH(x), 0);
     if (conHang && cap - t > 14) { const cac = ds.flatMap((x) => (loi[x] != null ? [] : ih[x])); if (cac.length) doi(cac, cap - t - 8); const con = cap - tang(); if (con > 14) doi(ds.flatMap((x) => (loi[x] != null ? ih[x] : [])), con - 8); }
-    t = tang(); if (trang === 1) du1 = cap - t; day = t / cap; if (r < n) trong += Math.max(0, cap - t - 20);
+    t = tang(); if (r < n && r !== kh.soDau && t + caoH(r) < cap + 12) ep.push(r);   // hàng kế tiếp chỉ thiếu vài điểm: ép sang trang để bản in đúng như dự tính
+    if (trang === 1) du1 = cap - t; day = t / cap; if (r < n) trong += Math.max(0, cap - t - 20);
   }
-  return { cao: moi, trang, day, du1, trong };
+  return { cao: moi, trang, day, du1, trong, ep };
 }
 
 function docTu(rows, bc, goi, them = {}) {
@@ -386,6 +409,7 @@ export function lapTaiLieu({ goi: goiTho, bao_cao, thong_tin = {} } = {}, dan) {
       let x = chon(kh, hr), boY = false;
       if (kh.coY) { const x2 = chon({ ...kh, rows: kh.rows.slice(0, -1) }, hr.slice(0, -1)); if (x2.trang < x.trang) { x = x2; boY = true; } }   // dòng 'Ý kiến chỉ đạo' chỉ in khi còn chỗ, không mở thêm trang
       kh = cacHang(bc, goi, tt, x.cao.map((v) => Math.round(v * 10) / 10), gon, Math.min(9, Math.max(0, x.du1 - 6) / Math.max(1, kh.soDau - 4)), boY);
+      x.ep.forEach((i) => { if (kh.rows[i]) kh.rows[i].pageBreak = 'before'; });
     } catch (e) { if (tt.gio_loi) throw e; kh = null; }
   }
   if (!kh) kh = cacHang(bc, goi, tt);

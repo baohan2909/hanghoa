@@ -8,7 +8,7 @@ import { goiPt, useTaiPt, congNgay } from '../chung.js';
 import { Dang, Loi, Spark, XepChip } from './bo.jsx';
 import { chuan, chuanGoi } from '../../../lib/bcai/chuan.js';
 import { ve, tieuBd, hepDuoc, layTop } from '../../../lib/bcai/ve.js';
-import { hinhChinh, bangNs, bangNgay, dongBangCh, cotBangCh, dichViec, gioVN, chuGioSo, tenTepBcai } from '../../../lib/bcai/pdf.js';
+import { hinhChinh, bangNs, bangNgay, dongBangCh, cotBangCh, tachTruoc, dichViec, gioVN, chuGioSo, tenTepBcai } from '../../../lib/bcai/pdf.js';
 import { goiDh, n0, coSo, so, soCd, tien, ngayVN, ddmm, kyChu, chuPt, ptLech, dauSo, oSo, soTrangDau, tenGon, timCh, tachDam, tachCuaHang, tenNguon, thuCua, laTuan, mocChinh, gioSoBo, CHU_SO_BO, tenMoc, TEN_KIEU, TEN_LOAI, TEN_TIN, TEN_KQ, TEN_XEP } from '../../../lib/bcai/du_lieu.js';
 import './ncbc.css';
 
@@ -93,8 +93,8 @@ function Bang({ dau, dong, khoa, tong }) {   // dau = [[tên, 't'|'g'|'p']], don
 function KhoiBang({ k, goi, mo }) {
   let than = null, phu = null;
   if (k.k === 'bang_rieng') {
-    const laSo = k.cot.map((_, i) => k.dong.every((r) => typeof r[i] === 'number' || /^[−+-]?[\d.,]+\s*(%|triệu|tỷ|nghìn|giờ|đơn|tr)?$|^—$/.test(String(r[i]))));
-    than = <Bang dau={k.cot.map((t, i) => [t, i === 0 || !laSo[i] ? 't' : 'p'])} dong={k.dong.map((r) => r.map((v) => (typeof v === 'number' ? so(v, Number.isInteger(v) ? 0 : 1) : <Chu t={v} goi={goi} mo={mo} />)))} />;
+    const laSo = k.cot.map((_, i) => k.dong.every((r) => typeof r[i] === 'number' || /^(?:tăng |giảm |thêm |bớt )?[−+-]?[\d.,]+\s*(%|triệu|tỷ|nghìn|giờ|đơn|tr)?$|^—$/.test((tachTruoc(r[i])?.[0] || String(r[i])).replace(/\*\*/g, ''))));
+    than = <Bang dau={k.cot.map((t, i) => [t, i === 0 || !laSo[i] ? 't' : 'p'])} dong={k.dong.map((r) => r.map((v) => (typeof v === 'number' ? so(v, Number.isInteger(v) ? 0 : 1) : tachTruoc(v) ? <><Chu t={tachTruoc(v)[0]} goi={goi} mo={mo} /><small className="ncbc-truoc">{tachTruoc(v)[1]}</small></> : <Chu t={v} goi={goi} mo={mo} />)))} />;
     phu = k.nguon ? <p className="ncbc-nguon">Nguồn: {k.nguon}</p> : null;
   } else if (k.loai === 'ch' || k.loai === 'ch_xep') {
     const cot = cotBangCh(k).map((c) => COT[c]).filter(Boolean), ds = dongBangCh(goi, k);

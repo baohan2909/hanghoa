@@ -116,7 +116,8 @@ function khoi1(k, goi, canh) {
       if (giu.includes(false)) { canh.push('Bảng riêng bỏ cột thiếu số: ' + cot.filter((_, i) => !giu[i]).join(', ')); cot = cot.filter((_, i) => giu[i]); dong = dong.map((r) => r.filter((_, i) => giu[i])); }
       const thieu = dong.reduce((s, r) => s + r.filter(TR).length, 0); if (thieu) { canh.push(`Bảng riêng còn ${thieu} ô chưa có số`); dong = dong.map((r) => r.map((v) => (TR(v) ? 'chưa rõ' : v))); }
       if (cot.length < 2 || !dong.length) return bo('bảng riêng không đủ cột hoặc dòng');
-      return { k: 'bang_rieng', tieu, cot, dong, nguon: sach(k.nguon, { toi: 300, dam: false }) };
+      const nho = dong.some((r) => r.some((v) => /\S\s*\(trước[^()]*\)$/.test(String(v))));   // 'x (trước y)' được in y thành dòng nhỏ bên dưới
+      return { k: 'bang_rieng', tieu: nho ? String(tieu || '').replace(/(số )?trong ngoặc là/i, 'số nhỏ là') : tieu, cot, dong, nguon: sach(k.nguon, { toi: 300, dam: false }) };
     }
     case 'ho_so': return timCh(goi, k.ma) ? { k: 'ho_so', ma: k.ma, chu: sach(k.chu, { toi: 1200 }) } : bo('không có cửa hàng mã ' + k.ma);
     case 'gia_thuyet': {
@@ -194,7 +195,7 @@ export function chuan(bao_cao, goi) {
 
   // phần nói về giờ công luôn kèm hình hai cách tính (có và không có TikTok), để không kết luận vội về cửa hàng đang phát trực tiếp
   if (canh.kv && n0(dh.tb?.dt_onl) > 0 && coDuLieu('gio_hai_cach', goi, {}) && hinh_chinh?.loai !== 'gio_hai_cach' && !phan.some((p) => p.khoi.some((k) => k.loai === 'gio_hai_cach'))) {
-    const p = phan.find((x) => x.khoi.some((k) => k.loai === 'dt_gio_ngay')) || phan.find((x) => /giờ công/i.test(x.tieu_de));
+    const p = phan.find((x) => x.khoi.some((k) => k.loai === 'dt_gio_ngay')) || phan.find((x) => /giờ công/i.test(x.tieu_de) && !x.khoi.some((k) => k.k === 'bang_rieng')) || phan.find((x) => /giờ công/i.test(x.tieu_de));
     if (p) { p.khoi.push({ k: 'bd', loai: 'gio_hai_cach', tieu: '', chu: '', ts: { n: 8 } }); canh.push('Thêm hình giờ công theo hai cách tính vào phần: ' + p.tieu_de); }
   }
   if (tuan) { if (!hinh_chinh && !phan.some((p) => p.khoi.some((k) => k.loai === 'tuan_ngay')) && coDuLieu('tuan_ngay', goi, {})) hinh_chinh = { loai: 'tuan_ngay', tieu: '', chu: '', ts: {} }; phan = phanTuan(phan, goi, hinh_chinh); }
