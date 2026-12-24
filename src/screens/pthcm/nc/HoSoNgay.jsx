@@ -147,7 +147,7 @@ function TongQuan({ d }) {
         {d.tam_tinh && d.nhip && <div className="nchs-moc-d chinh"><span>Tới cùng giờ, trung bình 28 ngày</span><b>{tr(d.nhip.dt_moc)}</b><DaiLech v={lechPt(t.dt, d.nhip.dt_moc)} max={100} /></div>}
         {ds.map((q) => <div key={q.k} className={'nchs-moc-d' + (q.k === 'cung_thu' && !d.tam_tinh ? ' chinh' : '')}><span>{tenMoc[q.k]}</span><b>{tr(q.dt)}</b>{d.tam_tinh ? <em className="nchs-canay">cả ngày</em> : <DaiLech v={q.v} max={maxV} />}</div>)}
         {d.xep && <div className="nchs-ly">
-          <h3>Vì sao xếp {XEP[d.xep].ngan.toLowerCase()}{d.diem != null ? <span>{fmt(d.diem)} trên 100 điểm</span> : null}</h3>
+          <h3>Vì sao xếp {XEP[d.xep].ngan.toLowerCase()}</h3>
           {d.truoc?.xep && d.truoc.xep !== d.xep && <p>Hôm trước xếp {XEP[d.truoc.xep]?.ngan.toLowerCase()}.</p>}
           {(d.ly_do || []).length ? <ul>{d.ly_do.map((l, i) => <li key={i} className={l.tot === true ? 'tot' : l.tot === false ? 'xau' : ''}>{donChu(l.chu)}</li>)}</ul> : <p>Không có chỉ số nào lệch đáng kể so với bình thường.</p>}
         </div>}
