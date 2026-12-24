@@ -34,7 +34,7 @@
 .ptb { display: flex; flex-direction: column; gap: 6px; }
 .ptb-khung { position: relative; }
 .ptb-khung svg { display: block; width: 100%; height: auto; }
-.ptb-tk { font-size: 12px; fill: #7A838D; }   /* 3.242.3: vẽ đúng bề rộng → chữ trục cố định 12px */
+.ptb-tk { font-size: 12px; fill: #646E79; }   /* 3.242.3: vẽ đúng bề rộng → chữ trục cố định 12px */
 .ptb-cg { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--ink-2); }
 .ptb-cg span { display: inline-flex; align-items: center; gap: 6px; }
 .ptb-cg i { width: 14px; height: 8px; border-radius: 4px; display: inline-block; }

@@ -1,7 +1,7 @@
 // NEW - Phân tích khu vực · thẻ VẬN HÀNH — KHỐI CẤP HÀNG: đơn đề nghị (DK/KC) được cấp đủ, số ngày đề nghị → nhận,
 // mã bán chạy bị hết, cân đối hàng nhận về / sức bán, số ngày tồn
 import { useMemo } from 'react';
-import { fmt, n0 } from '../chung.js';
+import { fmt, n0, tenGon } from '../chung.js';
 import { useSapXep } from './chung.js';
 import { Th } from './Phu.jsx';
 
@@ -64,7 +64,7 @@ export default function KhoiCapHang({ d, soNgay, chonXem }) {
             {sx.ds.map((r, i) => (
               <tr key={r.ma} onClick={() => chonXem(r.ma)}>
                 <td className="dinh d0 hang">{i + 1}</td>
-                <td className="ten trai"><b>{r.ten}</b><small>{r.ma}</small></td>
+                <td className="ten trai"><b>{tenGon(r.ten)}</b><small>{r.ma}</small></td>
                 <td className="so">{fmt(r.don)}<small className="ptvh-tb">{fmt(n0(r.don) / soNgay, 2)}/ngày</small></td>
                 <td className={`so${lopDu(r.p_du)}`}>{r.p_du == null ? '—' : fmt(r.p_du, 0) + '%'}<small className="ptvh-tb">{r.du}/{r.da_xuat}</small></td>
                 <td className="so an-nho">{fmt(r.sl_xuat)}/{fmt(r.sl_nc)}</td>

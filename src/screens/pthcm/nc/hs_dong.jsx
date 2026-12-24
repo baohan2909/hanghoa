@@ -87,7 +87,7 @@ export default function DongNgay({ d, chonSp }) {
     <div className="nchs-dn">
       <div className="nchs-dn-dau">
       <div className="nchs-dn-cg">
-        <span><i className="d-quay" />Doanh thu cửa hàng, mỗi chấm là một hóa đơn</span>
+        <span><i className="d-quay" />Doanh thu cửa hàng, mỗi chấm là một đơn</span>
         {doi && <span><i className="d-doi" />{tenD}</span>}
         {mocCuoi > 0 && <span><i className="d-moc" />Bình thường (trung bình 28 ngày trước)</span>}
         {nv.length > 0 && <span><i className="d-duyet" />Giờ đã duyệt</span>}
@@ -107,7 +107,7 @@ export default function DongNgay({ d, chonSp }) {
             {/* khoảng dài nhất không có hóa đơn */}
             {coTrong && (() => { const a = X(gioSo(tr0.tu)), z = X(gioSo(tr0.den)), giua = (a + z) / 2, rong = z - a; return <g>
               <rect x={a} y={TR - 4} width={Math.max(2, rong)} height={CAO + 4} fill="#F3F1EB" />
-              {rong > 188 ? <text x={giua} y={yNhan} textAnchor="middle" className="nchs-t nhe">{phutChu(n0(tr0.phut))} không có hóa đơn</text> : rong > 92 ? <text x={giua} y={yNhan} textAnchor="middle" className="nchs-t nhe">{phutChu(n0(tr0.phut))}</text> : null}
+              {rong > 188 ? <text x={giua} y={yNhan} textAnchor="middle" className="nchs-t nhe">{phutChu(n0(tr0.phut))} không có đơn</text> : rong > 92 ? <text x={giua} y={yNhan} textAnchor="middle" className="nchs-t nhe">{phutChu(n0(tr0.phut))}</text> : null}
             </g>; })()}
             {vach.map((v) => <g key={v}><line x1={T} x2={P} y1={Y(v)} y2={Y(v)} stroke="#ECEDEF" /><text x={T - 7} y={Y(v) + 4} textAnchor="end" className="nchs-t truc">{tr(v)}</text></g>)}
             <line x1={T} x2={P} y1={DAY} y2={DAY} stroke="#C4CBD2" />
@@ -128,7 +128,7 @@ export default function DongNgay({ d, chonSp }) {
             {bayGio != null && <g><line x1={X(bayGio)} x2={X(bayGio)} y1={TR - 8} y2={H} stroke={TEAL} strokeDasharray="3 3" /><text x={X(bayGio)} y={TR - 13} textAnchor="middle" className="nchs-t dam">Bây giờ {d.nhip?.den_gio}</text></g>}
             {/* trục giờ + dải hóa đơn, người có mặt */}
             {Array.from({ length: h1 - h0 + 1 }, (_, i) => h0 + i).map((h) => <g key={h}><line x1={X(h)} x2={X(h)} y1={DAY} y2={DAY + (h % 3 ? 3 : 6)} stroke="#C4CBD2" />{h % buocGio === 0 && <text x={X(h)} y={DAY + 19} textAnchor="middle" className="nchs-t truc">{h}</text>}</g>)}
-            {!hep && <text x={T - 10} y={YG + 17} textAnchor="end" className="nchs-t nhan">Hóa đơn mỗi giờ</text>}
+            {!hep && <text x={T - 10} y={YG + 17} textAnchor="end" className="nchs-t nhan">Số đơn mỗi giờ</text>}
             {!hep && coNguoi && <text x={T - 10} y={YG + OG + 17} textAnchor="end" className="nchs-t nhan">Người có mặt</text>}
             {gio.map((g) => { const dn = n0(g.don), k = dn / maxDon; return <g key={g.h}>
               <rect x={X(g.h) + 1} y={YG} width={rongO - 2} height={OG - 2} rx="3" fill={dn ? `rgba(30,95,99,${0.12 + 0.68 * k})` : daQua(g.h) ? '#F1F2F3' : 'none'} />
@@ -174,7 +174,7 @@ export default function DongNgay({ d, chonSp }) {
       {xem && (
         <div className="nchs-hd">
           <div className="nchs-hd-chu">
-            <span>{chon == null || chon === iLon ? 'Hóa đơn lớn nhất' : `Hóa đơn ${chon + 1} trong ${hd.length}`}</span>
+            <span>{chon == null || chon === iLon ? 'Đơn lớn nhất' : `Đơn ${chon + 1} trong ${hd.length}`}</span>
             <b>{tr(xem.dt)}</b>
             <small>{xem.gio} · {fmt(xem.sl)} sản phẩm{tongQ > 0 ? ` · ${fmt((n0(xem.dt) / tongQ) * 100)}% doanh thu cửa hàng` : ''}</small>
           </div>
@@ -186,8 +186,8 @@ export default function DongNgay({ d, chonSp }) {
           </div>
           {hd.length > 1 && (
             <div className="nc-buoc">
-              <button type="button" aria-label="Hóa đơn trước" disabled={xem.i === 0} onClick={() => setChon(xem.i - 1)}><svg viewBox="0 0 16 16"><path d="M10 3L5 8l5 5" /></svg></button>
-              <button type="button" aria-label="Hóa đơn sau" disabled={xem.i === hd.length - 1} onClick={() => setChon(xem.i + 1)}><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5" /></svg></button>
+              <button type="button" aria-label="Đơn trước" disabled={xem.i === 0} onClick={() => setChon(xem.i - 1)}><svg viewBox="0 0 16 16"><path d="M10 3L5 8l5 5" /></svg></button>
+              <button type="button" aria-label="Đơn sau" disabled={xem.i === hd.length - 1} onClick={() => setChon(xem.i + 1)}><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5" /></svg></button>
             </div>)}
         </div>)}
     </div>

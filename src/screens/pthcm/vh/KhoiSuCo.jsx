@@ -1,6 +1,6 @@
 // NEW - Phân tích khu vực · thẻ VẬN HÀNH — KHỐI SỰ CỐ: sự cố đang mở / quá hạn (sự vụ chấm công + phiếu 247) và bảng theo cửa hàng
 import { useMemo, useState } from 'react';
-import { fmt, n0 } from '../chung.js';
+import { fmt, n0, tenGon } from '../chung.js';
 import { TEN_SV, MUC_DO, TT_SV, luc, khoangGio, useSapXep } from './chung.js';
 import { AnhNho, Th } from './Phu.jsx';
 
@@ -13,7 +13,7 @@ function TheSuCo({ x, chonXem }) {
         {MUC_DO[x.muc] && <span className={`pt-chip ${khan ? 'giam' : 'xam'}`}>{MUC_DO[x.muc]}</span>}
         {x.qua_han ? <span className="ptvh-sc-qh">Quá hạn {khoangGio(x.tre_gio)}</span> : <span className="ptvh-sc-han">Còn {khoangGio(-n0(x.tre_gio))}</span>}
       </div>
-      <button type="button" className="ptvh-sc-ch" onClick={() => chonXem(x.ma)} title="Xem dòng thời gian cửa hàng">{x.ten_ch} <small>{x.ma}</small></button>
+      <button type="button" className="ptvh-sc-ch" onClick={() => chonXem(x.ma)} title="Xem dòng thời gian cửa hàng">{tenGon(x.ten_ch)} <small>{x.ma}</small></button>
       <b className="ptvh-sc-td">{x.tieu_de || TEN_SV[x.loai] || 'Sự cố'}</b>
       {x.mo_ta && <p>{x.mo_ta}</p>}
       <div className="ptvh-sc-meta">
@@ -82,7 +82,7 @@ export default function KhoiSuCo({ d, soNgay, chonXem }) {
             {sx.ds.map((r, i) => (
               <tr key={r.ma} onClick={() => chonXem(r.ma)}>
                 <td className="dinh d0 hang">{i + 1}</td>
-                <td className="ten trai"><b>{r.ten}</b><small>{r.ma}</small></td>
+                <td className="ten trai"><b>{tenGon(r.ten)}</b><small>{r.ma}</small></td>
                 <td className="so">{fmt(r.phat_sinh)}<small className="ptvh-tb">{fmt(r.phat_sinh / soNgay, 2)}/ngày</small></td>
                 <td className="so">{fmt(r.sv_moi)}</td><td className="so an-nho">{fmt(r.ht_moi)}</td><td className="so an-nho">{fmt(r.ai_moi)}</td>
                 <td className={`so${r.mo ? ' dam' : ''}`}>{fmt(r.mo)}</td>

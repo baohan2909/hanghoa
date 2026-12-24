@@ -3,7 +3,7 @@
 // · cơ cấu Mũ BH / Nón vải × chính / sale (bảng + theo ngày) · biến động cần chú ý · đóng góp từng cửa hàng
 // · hành vi mua · giờ × thứ · bảng ngày × cửa hàng.
 import { useMemo, useState } from 'react';
-import { useTaiPt, fmt, n0, tienNgan, ddmm, ngayVN, thuCua } from './chung.js';
+import { useTaiPt, fmt, n0, tienNgan, ddmm, ngayVN, thuCua, tenGon } from './chung.js';
 import { BdCot, BdNhiet, ChuGiai } from './BieuDo.jsx';
 import { BdNgayKhung, BdDongGop, ThanhTyLe } from './dt/BieuDoDt.jsx';
 import BangNgayCh from './dt/BangNgayCh.jsx';
@@ -51,7 +51,7 @@ function NoiDung({ d, ctx }) {
 
   // đóng góp từng cửa hàng (đ/ngày so với TB/ngày tháng 11)
   const dg = useMemo(() => [...(d.ch || [])].sort((a, b) => n0(b.dong_gop) - n0(a.dong_gop))
-    .map((c) => ({ ma: c.ma, ten: c.ten, gt: n0(c.dong_gop), phu: `TB/ngày ${trTr(c.dt_ngay)} · tháng 11 ${trTr(c.t11_ngay)} · ${ptChu(c.pt_t11)}` })), [d.ch]);
+    .map((c) => ({ ma: c.ma, ten: tenGon(c.ten), gt: n0(c.dong_gop), phu: `TB/ngày ${trTr(c.dt_ngay)} · tháng 11 ${trTr(c.t11_ngay)} · ${ptChu(c.pt_t11)}` })), [d.ch]);
   const dgHien = moDg || dg.length <= 20 ? dg
     : [...dg.slice(0, 10), { ma: '__giua', ten: `… ${dg.length - 20} cửa hàng ở giữa (từ ${tienDau(dg[10].gt)} đến ${tienDau(dg[dg.length - 11].gt)})` }, ...dg.slice(-10)];
   const tongDg = dg.reduce((a, x) => a + x.gt, 0);

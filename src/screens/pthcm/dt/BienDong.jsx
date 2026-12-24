@@ -1,7 +1,7 @@
 // NEW - 3.240.x: khối "Biến động cần chú ý" — ngày cuối kỳ của từng cửa hàng so với TB 4 tuần gần nhất cùng thứ
 // (Tăng mạnh / Giảm mạnh khi |z| ≥ 2; Giảm 3 ngày liền khi 3 ngày đều thấp hơn TB cùng thứ từ 15%), kèm câu nguyên nhân.
 import { useState } from 'react';
-import { ddmm } from '../chung.js';
+import { ddmm, tenGon } from '../chung.js';
 import { LOAI_BD, ptChu, tienDau, trTr } from './tienIch.js';
 
 const tienGon = (d) => (d == null ? '—' : d === 0 ? '0' : Math.abs(d) >= 1e6 ? trTr(d) : Math.round(d / 1e3) + 'k');
@@ -11,7 +11,7 @@ function Muc({ m, onChon, gon }) {
     <div className={'ptdt-bd-muc ' + (LOAI_BD[m.loai]?.lop || '')}>
       <div className="ptdt-bd-dau">
         {(m.nhan || [m.loai]).map((x) => <span key={x} className={'pt-chip ' + (LOAI_BD[x]?.lop === 'hong' ? 'ptdt-chip-hong' : LOAI_BD[x]?.lop)}>{LOAI_BD[x]?.ten || x}</span>)}
-        <button type="button" className="ptdt-ten" onClick={() => onChon && onChon(m.ma)} title={`${m.ten} (${m.ma})`}>{m.ten}</button>
+        <button type="button" className="ptdt-ten" onClick={() => onChon && onChon(m.ma)} title={`${m.ten} (${m.ma})`}>{tenGon(m.ten)}</button>
         <span className="ptdt-bd-so"><b>{tienGon(m.dt)}</b> · TB cùng thứ {tienGon(m.tb)} · <b className={m.pt >= 0 ? 'pt-tang' : 'pt-giam'}>{ptChu(m.pt)}</b></span>
       </div>
       {!gon && <p className="ptdt-bd-cau">{m.cau}</p>}

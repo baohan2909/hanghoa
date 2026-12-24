@@ -1,6 +1,6 @@
 // NEW - 3.243.0: hàng hóa trong hồ sơ cửa hàng: lưới MỌI sản phẩm bán trong ngày (có hình), mã đang hết hàng, ngăn chi tiết sản phẩm
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ddmm, fmt, n0, ngayVN, useTaiPt } from '../chung.js';
+import { ddmm, fmt, n0, ngayVN, useLui, useTaiPt } from '../chung.js';
 import { Dang, Loi, Nhom } from './bo.jsx';
 import { AnhSp, NGAY_THAT, tenDoi, tenGon, tenLoai, tenSp, tr } from './hs_chung.jsx';
 
@@ -17,7 +17,7 @@ export function LuoiSp({ d, mo }) {
   const co = LOC.filter(([k]) => !k || goc.some((s) => s.cs === k || s.ng === k));
   const ds = useMemo(() => goc.filter((s) => !loc || s.cs === loc || s.ng === loc).sort((a, b) => n0(b[sap]) - n0(a[sap]) || n0(b.dt) - n0(a.dt)), [goc, loc, sap]);
   const tong = ds.reduce((s, x) => ({ sl: s.sl + n0(x.sl), dt: s.dt + n0(x.dt) }), { sl: 0, dt: 0 });
-  const TOI = typeof window !== 'undefined' && window.innerWidth <= 760 ? 12 : 24, hien = het || ds.length <= TOI + 4 ? ds : ds.slice(0, TOI);
+  const TOI = typeof window !== 'undefined' && window.innerWidth <= 760 ? 6 : 24, hien = het || ds.length <= TOI + 4 ? ds : ds.slice(0, TOI);
   if (!goc.length && !coDoi) return <p className="nchs-khong">Không có sản phẩm nào bán ra {d.tam_tinh ? 'tính đến lúc này' : 'trong ngày'}.</p>;
   return (
     <div className="nchs-luoi-khoi">
@@ -74,6 +74,7 @@ export function HetHang({ d, mo }) {
 export function NganSp({ d, g, token, dong, moCh }) {
   const s = useTaiPt(true, 'fn_nc_hs_sp', { p_token: token, p_ma: d.ma, p_ngay: d.ngay, p_g: g }, d.ma + d.ngay + g);
   const ref = useRef(null);
+  useLui(dong);
   useEffect(() => { ref.current?.focus(); }, [g]);
   const cu = [...(d.sp || []), ...(d.sp_doi || []), ...(d.het_hang || [])].find((x) => x.g === g) || { g };
   const ban = [...(d.sp || [])].filter((x) => x.g === g), v = s.d?.g === g ? s.d : null;

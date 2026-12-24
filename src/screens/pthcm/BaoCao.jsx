@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Sel, DateBox } from '../../lib/ui.jsx';
 import { SUPABASE_URL, SUPABASE_ANON } from '../../config.js';
-import { goiPt, useTaiPt, fmt, trieu, ptLech, ngayVN, ddmm, congNgay, n0, MAU, NHOM_CH, thuCua, kvTen } from './chung.js';
+import { goiPt, useTaiPt, fmt, trieu, ptLech, ngayVN, ddmm, congNgay, n0, MAU, NHOM_CH, thuCua, kvTen, tenGon } from './chung.js';
 import './bc/bc.css';
 
 const TT = { nhap: ['Bản nháp', 'xam'], da_duyet: ['Đã duyệt', 'teal'], da_gui: ['Đã gửi', 'tang'] };
@@ -258,7 +258,7 @@ function XemTruoc({ bc, nd, setNd, khoa }) {
       {(v.bien_dong || []).length > 0 && <>
         <h4>Biến động bất thường ngày {ngayVN(bc.den)} <small>so với TB 4 tuần cùng thứ</small></h4>
         <div className="ptbc-chip">{v.bien_dong.map((x) => (
-          <span key={x.ma} className={'pt-chip ' + (x.loai === 'tang_manh' ? 'tang' : 'giam')}>{x.ten} {n0(x.pt) > 0 ? '+' : '−'}{fmt(Math.abs(n0(x.pt)))}%</span>))}</div>
+          <span key={x.ma} className={'pt-chip ' + (x.loai === 'tang_manh' ? 'tang' : 'giam')}>{tenGon(x.ten)} {n0(x.pt) > 0 ? '+' : '−'}{fmt(Math.abs(n0(x.pt)))}%</span>))}</div>
       </>}
 
       <h4>Doanh thu từng cửa hàng <small>{ch.length} cửa hàng · TB/ngày · bấm tiêu đề cột để sắp xếp</small></h4>
@@ -267,7 +267,7 @@ function XemTruoc({ bc, nd, setNd, khoa }) {
           <thead><tr><th className="so">#</th>{dau('ten', 'Cửa hàng')}<th className="so">Nhóm</th>{dau('dt_ngay', 'Doanh thu (tr)', 'so')}<th aria-hidden="true" />{dau('t11_ngay', 'TB tháng 11 (tr)', 'so')}{dau('lech', 'So T11', 'so')}
             {bc.kieu === 'tuan' && dau('ngay_ban', 'Ngày có bán', 'so')}</tr></thead>
           <tbody>{ch.map((c, i) => (
-            <tr key={c.ma}><td className="so">{i + 1}</td><td>{c.ten}</td><td className="so">{NHOM_CH[c.nhom]?.replace('Cửa hàng ', '').replace('Cửa hàng: ', '') || c.nhom}</td>
+            <tr key={c.ma}><td className="so">{i + 1}</td><td>{tenGon(c.ten)}</td><td className="so">{NHOM_CH[c.nhom]?.replace('Cửa hàng ', '').replace('Cửa hàng: ', '') || c.nhom}</td>
               <td className="tien">{trieu(c.dt_ngay, 2)}</td>
               <td className="ptbc-o"><i style={{ width: (n0(c.dt_ngay) / maxDt) * 100 + '%' }} /></td>
               <td className="tien">{trieu(c.t11_ngay, 2)}</td>

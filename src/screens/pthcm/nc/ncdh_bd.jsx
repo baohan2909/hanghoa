@@ -5,8 +5,8 @@ import { useRong, buocDep, rongChu, hinhXep, MAU_XEP, tenGon, trTien, dau, nghin
 
 /* ---------- 1. Đường 35 ngày, đổ vào con số của kỳ ----------
    ds: ngay[] · tu, den: kỳ xem · muc: mức của kỳ (TB/ngày) · chinh / phu: mốc { dt, ten, tu, den } */
-export function BdKy({ ds, tu, den, muc, chinh, phu, tamTinh, cao = 286, bam }) {
-  const [ref, W] = useRong();
+export function BdKy({ ds, tu, den, muc, chinh, phu, tamTinh, bam }) {
+  const [ref, W, C] = useRong(), cao = Math.max(286, Math.min(440, C));   // cao theo phần còn trống của đầu trang
   const svg = useRef(null);
   const [i, setI] = useState(null);
   const cham = useRef(null);
@@ -76,7 +76,7 @@ export function BdKy({ ds, tu, den, muc, chinh, phu, tamTinh, cao = 286, bam }) 
         <div className="ncdh-tt" style={X(i) > W * 0.6 ? { right: W - X(i) + 12 } : { left: X(i) + 12 }}>
           <b>{thuCua(o.ngay)} {ddmm(o.ngay)}{o.sk ? ', ' + o.sk : ''}</b>
           <span>Cửa hàng <em>{trTien(o.dt)}</em></span>
-          {coDoi && <span>Đội sale tại cửa hàng <em>{trTien(diem(o) - o.dt)}</em></span>}
+          {coDoi && <span>Đội sale tại cửa hàng <em>{trTien(diem(o) - o.dt)}</em></span>}{n0(o.dt_onl) > 0 && <span>TikTok cửa hàng <em>{trTien(o.dt_onl)}</em></span>}
           <span>Số đơn <em>{fmt(o.don)}</em></span>
           <small>{cham.current && cham.current !== 'mouse' ? 'Chạm lần nữa để xem ngày này' : 'Bấm để xem ngày này'}</small>
         </div>)}
@@ -87,8 +87,8 @@ export function BdKy({ ds, tu, den, muc, chinh, phu, tamTinh, cao = 286, bam }) 
 export function CauLech({ tu, den, buoc, tenTu, tenDen }) {
   const [ref, W, C] = useRong();
   const hep = W < 560, cotTen = hep ? 0 : 196, H = 24, dauC = 46, n = Math.max(1, buoc.length);
-  // màn rộng: hình giãn theo chiều cao ô bên cạnh, mỗi bước tối đa 140px
-  const R = hep ? 66 : Math.max(50, Math.min(140, Math.floor((C - dauC) / n))), cao = dauC + n * R;
+  // màn rộng: hình giãn theo chiều cao ô bên cạnh, mỗi bước tối đa 112px
+  const R = hep ? 66 : Math.max(50, Math.min(112, Math.floor((C - dauC) / n))), cao = dauC + n * R;
   let c = tu; const cac = buoc.map((b) => { const a = c; c += b.v; return { ...b, a, b: c }; });
   const gt = [tu, den, ...cac.flatMap((x) => [x.a, x.b])], mi = Math.min(...gt), ma = Math.max(...gt), rong = ma - mi || 1;
   const x0 = cotTen + 20, x1 = W - 14, X = (v) => x0 + ((v - mi) / rong) * (x1 - x0);
@@ -230,30 +230,5 @@ export function NhipGio({ g, tb, doan, moc }) {
         <div className="ncdh-tt" style={X(i) > W * 0.6 ? { right: W - X(i) + 18 } : { left: X(i) + 18 }}>
           <b>{g[i].h} – {g[i].h + 1} giờ</b><span>Người có mặt <em>{fmt(g[i].ng, 0)}</em></span>{g[i].nen > 0 && <span>Nên có <em>{fmt(g[i].nen, 0)}</em></span>}<span>{moc[0].toUpperCase() + moc.slice(1)} <em>{fmt(g[i].ngMoc, 0)}</em></span><span>Doanh thu <em>{trTien(g[i].dt)}</em></span><span>Mỗi giờ công <em>{nghin(g[i].g)}</em></span>
         </div>)}
-    </div>);
-}
-
-/* ---------- 7. Khảm bốn nhóm hàng: diện tích đúng bằng doanh thu; bề ngang = Mũ bảo hiểm / Nón vải, bề dọc = hàng chính / hàng sale ---------- */
-const MAU_O = { bh_c: ['#1E5F63', '#fff'], bh_s: ['#3FB6A8', '#0E3336'], nv_c: ['#B8873A', '#fff'], nv_s: ['#E6CF9F', '#4A3510'] };
-export function Kham({ o, cao = 158 }) {
-  const [ref, W] = useRong();
-  const v = Object.fromEntries(o.map((x) => [x.k, x])), T = o.reduce((s, x) => s + n0(x.dt), 0) || 1, G = 3;
-  const cot = [['Mũ bảo hiểm', 'bh_c', 'bh_s'], ['Nón vải', 'nv_c', 'nv_s']].map(([ten, a, b]) => ({ ten, a: v[a] || {}, b: v[b] || {}, t: n0(v[a]?.dt) + n0(v[b]?.dt) })).filter((c) => c.t > 0);
-  let x = 0;
-  return (
-    <div className="ncdh-kham" ref={ref} style={{ height: cao + 24 }}>
-      {W > 0 && cot.map((c) => {
-        const w = ((W - G * (cot.length - 1)) * c.t) / T, trai = x; x += w + G;
-        const hA = n0(c.a.dt) > 0 && n0(c.b.dt) > 0 ? ((cao - G) * n0(c.a.dt)) / c.t : n0(c.a.dt) > 0 ? cao : 0;
-        return (
-          <div key={c.ten} className="ncdh-kham-cot" style={{ left: trai, width: w }}>
-            <span className="ncdh-kham-ten">{c.ten} {fmt((c.t / T) * 100, 0)}%</span>
-            {[[c.a, hA, 'Hàng chính'], [c.b, cao - hA - (hA > 0 && hA < cao ? G : 0), 'Hàng sale']].map(([p, h, ten]) => n0(p.dt) > 0 && (
-              <div key={p.k} className="ncdh-kham-o" style={{ height: h, background: MAU_O[p.k][0], color: MAU_O[p.k][1] }} title={`${p.ten}: ${trTien(p.dt)}, ${fmt(p.sl)} sản phẩm`}>
-                {h > 40 && <b>{fmt((p.dt / T) * 100, 0)}%</b>}
-                {h > 22 && w > 84 && <span>{ten}{w > 190 && h > 40 ? `, ${fmt(p.sl)} sản phẩm` : ''}</span>}
-              </div>))}
-          </div>);
-      })}
     </div>);
 }

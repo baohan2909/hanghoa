@@ -1,11 +1,8 @@
 // NEW - 3.243.0: hàm + hình dùng chung cho hai trang Điều hành và Cửa hàng (luồng dhu)
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { fmt, n0, trieu, tienNgan } from '../chung.js';
+import { fmt, n0, trieu, tienNgan, tenGon, tenDoi } from '../chung.js';
+export { tenGon, tenDoi };
 
-// tên ngắn trong khu vực TP.HCM: tiền tố "HCM", "DB Hồ Chí Minh 06 - " lặp ở mọi dòng nên bỏ; khu vực khác giữ nguyên tên
-export const tenGon = (t) => String(t || '').replace(/^HCM\s+/, '').replace(/^DB\s+Hồ Chí Minh\s+\d+\s*-\s*/, '');
-// DOISALE03 -> Đội sale 03
-export const tenDoi = (t) => { const m = /^DOI\s*SALE\s*0*(\d+)$/i.exec(String(t || '').trim()); return m ? 'Đội sale ' + m[1].padStart(2, '0') : /đội/i.test(t || '') ? t : t ? 'Đội ' + t : 'Đội sale'; };
 export const nghin = (d, le = 0) => (d == null || !isFinite(d) ? '—' : n0(d) >= 1e6 ? fmt(n0(d) / 1e6, n0(d) % 1e6 ? 2 : 0) + ' tr' : fmt(n0(d) / 1000, le) + 'k');
 export const dau = (v, f) => (v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + f(Math.abs(v)));
 export const trTien = (d) => (d == null ? '—' : Math.abs(n0(d)) >= 1e9 ? tienNgan(d) : trieu(d) + ' tr');
@@ -69,6 +66,12 @@ export function cungGio(d) {
 }
 // mốc của cửa hàng đã quy về cùng giờ (ngày đang chạy) — nhân tỷ phần của khu vực
 export const quyMoc = (v, cg) => (v == null ? null : cg ? (cg.phan > 0 ? v * cg.phan : null) : v);
+
+// lý do xếp nhóm của máy chủ viết đủ ý cho hồ sơ; trong DANH SÁCH rút còn một vế (câu đủ nằm ở phần mở rộng và khi rê chuột)
+export const gonLy = (t) => String(t || '').replace(/, 7 ngày trước đó cũng thấp.*$/, '').replace(/ \([\d.,]+ giờ công\/ngày\)$/, '').replace(/^Đang giảm dần: /, '')
+  .replace(/^Sau khi tính tới ảnh hưởng của đội sale, doanh thu (cửa hàng )?/, 'Đã trừ ảnh hưởng đội sale: doanh thu ')
+  .replace(/^Doanh thu mỗi giờ công 7 ngày ([\d.,]+ \S+), chỉ bằng (\d+%) (mức chung của khu vực|các cửa hàng.*)$/, (_, a, b, c) => `Mỗi giờ công bán ${a}, bằng ${b} ${c.replace('mức chung của khu vực', 'mức chung khu vực')}`)
+  .replace(/^Doanh thu mỗi giờ công 7 ngày ([\d.,]+ \S+), cao hơn/, 'Mỗi giờ công bán $1, cao hơn');
 
 export const Mui = ({ xuong }) => <svg className="ncdh-mui" viewBox="0 0 16 16" aria-hidden="true"><path d={xuong ? 'M3.5 6l4.5 4.5L12.5 6' : 'M6 3.5l4.5 4.5L6 12.5'} /></svg>;
 // dấu nhỏ: cửa hàng đang có đội sale đứng bán

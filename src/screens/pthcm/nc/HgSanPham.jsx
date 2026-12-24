@@ -1,14 +1,15 @@
 // NEW - 3.243.0: trang Hàng hóa — phần dùng chung (hình sản phẩm, thanh lệch theo số tiền, nhãn độ chắc) và NGĂN KÉO chi tiết một mã
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useTaiPt, fmt, n0, tienNgan, ddmm, thuCua, MAU } from '../chung.js';
+import { useTaiPt, useLui, fmt, n0, tienNgan, ddmm, thuCua, MAU, tenGon } from '../chung.js';
+export { tenGon };
 import { BdCot } from '../BieuDo.jsx';
 import { Dang, Lech, Loi } from './bo.jsx';
+import './nchg.css';
 
 export const tr = (d, le = 1) => fmt(n0(d) / 1e6, le);                 // đồng -> số triệu
 export const k1 = (d) => (d == null ? '—' : fmt(n0(d) / 1e3) + 'k');
 export const dau = (v, chu) => (v > 0 ? '+' : v < 0 ? '−' : '') + chu;
-export const tenGon = (t) => String(t || '').replace(/^HCM\s+/, '');
 // 'MBH trơn có lỗ thông gió 750' -> 'Mũ trơn 750' (750 = giá niêm yết nghìn đồng)
 export const dongGon = (t) => String(t || '').replace(/^MBH /, 'Mũ ').replace(' có lỗ thông gió', '').replace(' màng phim', '').replace(' một màu', '');
 export const mauDong = (p) => [p?.mau, dongGon(p?.dong)].filter(Boolean).join(' · ');
@@ -23,16 +24,11 @@ export function Hinh({ src, co = 44, ten }) {
     </span>);
 }
 
-// % tăng giảm; trước đây bán quá ít thì nói "gấp mấy lần" cho dễ hiểu
-export function SoMoc({ a, b }) {
-  const x = n0(b) > 0 ? n0(a) / n0(b) : null;
-  if (x != null && x >= 5) return <span className="nc-lech tang">gấp {fmt(x, x < 10 ? 1 : 0)} lần</span>;
-  return <Lech a={a} b={b} />;
-}
+export const SoMoc = ({ a, b }) => <Lech a={a} b={b} />;
 
 // thanh lệch hai phía theo SỐ TIỀN (đồng): dương sang phải (xanh), âm sang trái (đỏ)
 export function Thanh({ v, max, chu, trung }) {
-  if (v == null || !isFinite(v)) return <span className="nc-dl"><i className="nc-dl-tam" /><em className="p">—</em></span>;
+  if (v == null || !isFinite(v)) return <span className="nc-dl"><i className="nc-dl-tam" /><em className="k">—</em></span>;
   const w = Math.min(50, (Math.abs(v) / Math.max(1e-9, max)) * 50);
   return (
     <span className="nc-dl nchg-dl">
@@ -42,14 +38,22 @@ export function Thanh({ v, max, chu, trung }) {
     </span>);
 }
 
-const CHAC = { chac: ['Số liệu thật', 'Cộng thẳng từ số bán và số tồn'], tuong_quan: ['Chưa chắc nguyên nhân', 'So trước và sau với các cửa hàng khác trong cùng những ngày đó; hai việc đi cùng nhau, chưa đủ để kết luận việc này gây ra việc kia'], uoc_tinh: ['Ước tính', 'Có phần tính theo giả định, xem cách tính ở dấu hỏi'] };
-export const Chac = ({ loai }) => <span className={'nchg-chac ' + loai} title={CHAC[loai][1]}>{CHAC[loai][0]}</span>;
+// chỉ gắn nhãn khi người đọc CẦN dè chừng; số cộng thẳng từ bán và tồn thì không cần nhãn
+const CHAC = { tuong_quan: ['Chưa chắc nguyên nhân', 'So trước và sau với các cửa hàng khác trong cùng những ngày đó; hai việc đi cùng nhau, chưa đủ để kết luận việc này gây ra việc kia'], uoc_tinh: ['Ước tính', 'Có phần tính theo giả định, xem cách tính ở dấu hỏi'] };
+export const Chac = ({ loai }) => CHAC[loai] && <span className={'nchg-chac ' + loai} title={CHAC[loai][1]}>{CHAC[loai][0]}</span>;
 
 export function NganKeoSP({ ctx, mm, ma, dong, doiMa }) {
   const r = useTaiPt(!!mm, 'fn_nc_hg_ct', { p_token: ctx.user.token, p_kv: ctx.kv, p_tu: ctx.tu, p_den: ctx.den, p_mm: mm, p_ma: ma || null }, [mm, ma, ctx.kv, ctx.tu, ctx.den, ctx.lan].join('|'));
-  const [het, setHet] = useState(false);
+  const [het, setHet] = useState(false), ref = useRef(null);
+  useLui(dong);
+  // tiêu điểm vào ngăn khi mở, trả về chỗ cũ khi đóng; nền phía sau không cuộn theo
   useEffect(() => {
-    const h = (e) => { if (e.key === 'Escape') dong(); };
+    const truoc = document.activeElement, cu = document.body.style.overflow;
+    document.body.style.overflow = 'hidden'; ref.current?.focus();
+    return () => { document.body.style.overflow = cu; truoc?.focus?.(); };
+  }, []);
+  useEffect(() => {
+    const h = (e) => { if (e.key === 'Escape' && !document.querySelector('.nchs')) dong(); };   // hồ sơ cửa hàng đang mở bên trên thì phím Esc đóng hồ sơ trước
     document.addEventListener('keydown', h); return () => document.removeEventListener('keydown', h);
   }, [dong]);
   useEffect(() => setHet(false), [mm]);
@@ -60,13 +64,13 @@ export function NganKeoSP({ ctx, mm, ma, dong, doiMa }) {
   const mS = Math.max(1, ...(d?.size || []).map((s) => n0(s.sl28))), tS = (d?.size || []).reduce((a, s) => a + n0(s.sl28), 0), tT = (d?.size || []).reduce((a, s) => a + n0(s.ton), 0);
   return createPortal(
     <div className="nchg-keo-nen" onClick={dong}>
-      <aside className="nchg-keo" role="dialog" aria-modal="true" aria-label={'Chi tiết ' + mm} onClick={(e) => e.stopPropagation()}>
+      <aside className="nchg-keo" ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={'Chi tiết ' + mm} onClick={(e) => e.stopPropagation()}>
         <header>
           <Hinh src={sp.hinh} co={92} ten={sp.ten} />
           <div>
             <h2>{mm}</h2>
             <p>{sp.ten || ''}</p>
-            <small>{[sp.dong, sp.gia_ny ? 'niêm yết ' + k1(sp.gia_ny) : '', ma ? ctx.dsChTat.find((c) => c.ma === ma)?.ten : ctx.tenKv].filter(Boolean).join(' · ')}</small>
+            <small>{[sp.dong, sp.gia_ny ? 'niêm yết ' + k1(sp.gia_ny) : '', ma ? tenGon(ctx.dsChTat.find((c) => c.ma === ma)?.ten) : ctx.tenKv].filter(Boolean).join(' · ')}</small>
           </div>
           <button type="button" className="nchg-dong" onClick={dong} aria-label="Đóng"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" /></svg></button>
         </header>

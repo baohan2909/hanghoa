@@ -4,7 +4,7 @@
 //   + báo cáo ngày · khối "Ý quan trọng hôm nay" gộp mọi cửa hàng (theo luật: gom theo tình huống) · Admin: tạo lại bộ hôm nay.
 import { useMemo, useState } from 'react';
 import { DateBox, Sel } from '../../lib/ui.jsx';
-import { useTaiPt, fmt, ngayVN, NHOM_CH } from './chung.js';
+import { useTaiPt, fmt, ngayVN, NHOM_CH, tenGon } from './chung.js';
 import { rpc, BO_TEN, gioPhut, dongHo } from './ch/goi.js';
 import ChiTiet from './ch/ChiTiet.jsx';
 import './ch.css';
@@ -140,7 +140,7 @@ export default function CauHoi({ ctx }) {
                     {ds.map((c, k) => (
                       <tr key={c.ma_ch} className={mo === c.bo_id ? 'on' : ''} onClick={() => c.bo_id && setMo(c.bo_id)}>
                         <td className="stt">{k + 1}</td>
-                        <td className="trai"><span className="ten" title={c.ten}>{c.ten}</span><span className="phu">{c.ma_ch} · {NHOM_CH[c.nhom] || c.nhom || ''}</span></td>
+                        <td className="trai"><span className="ten" title={c.ten}>{tenGon(c.ten)}</span><span className="phu">{c.ma_ch} · {NHOM_CH[c.nhom] || c.nhom || ''}</span></td>
                         <td className="nw"><span className={'ptch-bo ' + c.trang_thai}>{BO_TEN[c.trang_thai] || c.trang_thai}</span>{c.so_canh > 0 && <span className="ptch-canh-so" title="Số ý cần chú ý">{c.so_canh}</span>}</td>
                         <td>{c.so_cau ? <><b>{c.so_tl || 0}/{c.so_cau}</b><span className="phu">{c.so_tep ? `${c.so_tep} ghi âm · ${dongHo(c.giay)}` : 'chưa ghi âm'}</span></> : '—'}</td>
                         <td>{c.phut != null ? `${so1(c.phut)} phút` : '—'}</td>
@@ -176,12 +176,12 @@ export default function CauHoi({ ctx }) {
                     {(y.ho_tro || []).map((h) => (
                       <div key={h.t} className="ptch-y-ch">
                         <span className="ptch-y-chip"><span className="canh">{h.t} <em>{h.n}</em></span></span>{' '}
-                        {h.ch.map((c, k) => <span key={c.ma_ch}>{k ? ', ' : ''}<button onClick={() => setMo(c.bo_id)}>{c.ten}</button></span>)}
+                        {h.ch.map((c, k) => <span key={c.ma_ch}>{k ? ', ' : ''}<button onClick={() => setMo(c.bo_id)}>{tenGon(c.ten)}</button></span>)}
                       </div>
                     ))}
                     {y.ho_tro_chu?.length > 0 && (
                       <ul className="ptch-y-ds">
-                        {y.ho_tro_chu.map((c) => <li key={c.ma_ch} className="canh"><button onClick={() => setMo(c.bo_id)}><b>{c.ten}</b> — {c.t}</button></li>)}
+                        {y.ho_tro_chu.map((c) => <li key={c.ma_ch} className="canh"><button onClick={() => setMo(c.bo_id)}><b>{tenGon(c.ten)}</b> — {c.t}</button></li>)}
                       </ul>
                     )}
                   </div>
@@ -194,7 +194,7 @@ export default function CauHoi({ ctx }) {
                     )}
                     <ul className="ptch-y-ds">
                       {(n.trich || []).map((t, k) => (
-                        <li key={k} className={t.canh ? 'canh' : ''}><button onClick={() => setMo(t.bo_id)}><b>{t.ten}</b> — {t.t}</button></li>
+                        <li key={k} className={t.canh ? 'canh' : ''}><button onClick={() => setMo(t.bo_id)}><b>{tenGon(t.ten)}</b> — {t.t}</button></li>
                       ))}
                     </ul>
                   </div>

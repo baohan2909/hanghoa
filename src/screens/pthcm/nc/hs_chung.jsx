@@ -1,9 +1,8 @@
 // NEW - 3.243.0: hàm + thành phần nhỏ dùng riêng cho Hồ sơ cửa hàng trong ngày (HoSoNgay.jsx, hs_dong.jsx, hs_sp.jsx) — SQL 404
 import { useLayoutEffect, useState } from 'react';
-import { fmt, n0 } from '../chung.js';
+import { fmt, n0, tenGon, tenDoi, tienChu } from '../chung.js';
+export { tenGon, tenDoi, tienChu };
 
-export const tenDoi = (t) => { const m = /^DOI\s*SALE\s*(\d+)$/i.exec(String(t || '').trim()); return m ? 'Đội sale ' + m[1].padStart(2, '0') : t || 'Đội sale'; };
-export const tenGon = (t) => String(t || '').replace(/^HCM\s+/, '').replace(/^DB\s+Hồ Chí Minh\s+\d+\s*-\s*/, '');
 // tiền ngắn: 13.624.000 -> '13,6 tr' · 570.000 -> '570k'
 const le1 = (v) => (Math.round(Math.abs(v) * 10) % 10 ? 1 : 0);      // 28,0 -> 28 · 30,4 giữ 1 số lẻ
 export const tr = (d) => { if (d == null || !isFinite(d)) return '—'; const v = n0(d), a = Math.abs(v); return a >= 999500 ? fmt(v / 1e6, a < 1e8 ? le1(v / 1e6) : 0) + '\u00a0tr' : a >= 1000 ? fmt(v / 1000) + 'k' : fmt(v); };
@@ -13,7 +12,6 @@ export const gioSo = (s) => { const [h, m] = String(s || '').split(':'); return 
 export const gioChu = (x) => { const p = Math.round(x * 60); return String(Math.floor(p / 60)).padStart(2, '0') + ':' + String(p % 60).padStart(2, '0'); };
 export const phutChu = (p) => (p >= 60 ? Math.floor(p / 60) + ' giờ' + (p % 60 ? ' ' + Math.round(p % 60) + ' phút' : '') : Math.round(p) + ' phút');
 export const THU_DAI = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
-export const thuGiua = (iso) => { const t = thuDai(iso); return t.startsWith('Chủ') ? t : t.charAt(0).toLowerCase() + t.slice(1); };   // giữa câu: 'thứ Hai', 'Chủ nhật'
 export const thuDai = (iso) => THU_DAI[new Date(iso + 'T12:00:00Z').getUTCDay()];
 // trước 01/11/2026 nguồn chưa có thành tiền: máy chủ quy hàng chính về thực thu ước tính -> phần nào có dùng ngày cũ thì ghi rõ
 export const NGAY_THAT = '2026-11-01';

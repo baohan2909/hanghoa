@@ -1,6 +1,6 @@
 // NEW - 3.240.0: PHÂN TÍCH KHU VỰC (TP.HCM) — hàm dùng chung cho mọi thẻ (src/screens/pthcm/*)
 // Quy ước: mọi RPC của phân hệ có tiền tố fn_pt_ (SQL 383+), luôn truyền p_token; tiền tính bằng đồng (thành tiền).
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { sb } from '../../lib/supabase.js';
 
 export const n0 = (v) => Number(v) || 0;
@@ -26,6 +26,8 @@ export const dsNgay = (tu, den) => { const a = []; for (let d = tu; d <= den; d 
 export const MAU = {
   tealDam: '#1E5F63', teal: '#3FB6A8', vang: '#CBA45A', hong: '#D6006C', xanh: '#2FB36B', do: '#E5484D', cam: '#F2A01E',
   xam: '#8C9BAB', xamNhat: '#E6E9EC', chu: '#14213A', chu2: '#5B6573',
+  // ba nguồn doanh thu tại cửa hàng, dùng thống nhất ở mọi trang và PDF. Đội sale giữ xanh ngọc vì vàng #CBA45A đã là màu của mức so sánh (đường trung bình)
+  cuaHang: '#1E5F63', doiSale: '#3FB6A8', tiktok: '#C8642B',
   bhC: '#1E5F63', bhS: '#3FB6A8', nvC: '#B07D2B', nvS: '#CBA45A', pk: '#8C9BAB',
 };
 export const NHOM_CH = { SALE: 'Cửa hàng Sale', CHINH: 'Cửa hàng chính', CH_CS: 'Cửa hàng: Chính + Sale' };
@@ -57,21 +59,78 @@ export async function goiPt(fn, args) {
   return data;
 }
 
+// NEW - 3.243.0: KHO TẠM trong phiên cho các hàm chỉ đọc của trang chính — chuyển qua lại giữa các trang hiện ngay, không tải lại, không nháy.
+//   Khóa = tên hàm + tham số. Kỳ có hôm nay giữ 1 phút, kỳ đã qua giữ 10 phút; bấm Làm mới thì xóa sạch (xoaKho).
+const KHO = new Map(), LUU_KHO = /^fn_nc_|^fn_pt_(kv|ch)_ds$/;
+const khoaKho = (fn, args) => fn + JSON.stringify({ ...args, p_token: undefined });
+const layKho = (fn, args) => {
+  if (!LUU_KHO.test(fn)) return null;
+  const x = KHO.get(khoaKho(fn, args)); if (!x) return null;
+  const den = args?.p_den || args?.p_ngay, song = den && den >= isoNgay() ? 60e3 : 600e3;
+  return Date.now() - x.luc < song ? x : null;
+};
+export const xoaKho = () => KHO.clear();
+
+// số lượt đang tải: khung vẽ MỘT vạch chạy chung cho mọi trang
+let dangTai = 0; const ngheTai = new Set();
+const demTai = (n) => { dangTai = Math.max(0, dangTai + n); ngheTai.forEach((f) => f()); };
+export const useDangTai = () => useSyncExternalStore((f) => { ngheTai.add(f); return () => ngheTai.delete(f); }, () => dangTai > 0);
+
 // tải theo khoá: chỉ gọi khi bat = true; giữ dữ liệu cũ khi đang tải lại
 export function useTaiPt(bat, fn, args, khoa) {
-  const [s, setS] = useState({ d: null, loi: '', dang: false });
-  const lanRef = useRef(0);
+  const [s, setS] = useState(() => { const x = bat ? layKho(fn, args) : null; return { d: x ? x.d : null, loi: '', dang: false }; });
+  const lanRef = useRef(0), cu = useRef(null);
   useEffect(() => {
     if (!bat) return;
-    const lan = ++lanRef.current;
-    setS((x) => ({ ...x, dang: true, loi: '' }));
-    sb.rpc(fn, args).then(({ data, error }) => {
+    const lan = ++lanRef.current, k = khoaKho(fn, args), epTai = cu.current === k;   // cùng tham số mà khoá đổi = người dùng bấm tải lại
+    cu.current = k;
+    const co = epTai ? null : layKho(fn, args);
+    if (co) { setS({ d: co.d, loi: '', dang: false }); return; }
+    setS((x) => ({ ...x, dang: true, loi: '' })); demTai(1);
+    Promise.resolve(sb.rpc(fn, args)).then(({ data, error }) => {
+      demTai(-1);
+      if (!error && LUU_KHO.test(fn)) { if (KHO.size > 60) KHO.delete(KHO.keys().next().value); KHO.set(k, { d: data, luc: Date.now() }); }
       if (lan !== lanRef.current) return;
       setS(error ? { d: null, loi: thongBao(error), dang: false } : { d: data, loi: '', dang: false });
-    });
+    }, (e) => { demTai(-1); if (lan === lanRef.current) setS({ d: null, loi: thongBao(e), dang: false }); });
   }, [bat, fn, khoa]);   // eslint-disable-line react-hooks/exhaustive-deps
   return s;
 }
+
+// NEW - 3.243.0: nhớ lựa chọn (bộ lọc, sắp xếp, mục đang mở…) khi rời trang rồi quay lại; mất khi tải lại ứng dụng
+const NHO = new Map();
+export function useNho(khoa, dau) {
+  const [v, setV] = useState(() => (NHO.has(khoa) ? NHO.get(khoa) : dau));
+  const dat = useCallback((x) => setV((c) => { const n = typeof x === 'function' ? x(c) : x; NHO.set(khoa, n); return n; }), [khoa]);
+  return [v, dat];
+}
+
+// màn hẹp (điện thoại)
+const HEP = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(max-width: 760px)') : null;
+export const useHep = () => useSyncExternalStore((f) => { HEP?.addEventListener?.('change', f); return () => HEP?.removeEventListener?.('change', f); }, () => !!HEP?.matches);
+
+// NEW - 3.243.0: nút / cử chỉ QUAY LẠI của điện thoại và trình duyệt đóng lớp đang mở (hồ sơ, ngăn sản phẩm) thay vì thoát ứng dụng.
+//   Mỗi lớp mở thêm 1 mốc lịch sử; đóng bằng nút thì tự gỡ mốc của mình. dong() trả true = lớp còn mở (vd lùi về hồ sơ trước).
+const LOP = []; let boQua = 0;
+if (typeof window !== 'undefined') window.addEventListener('popstate', () => { if (boQua > 0) { boQua -= 1; return; } const l = LOP.pop(); if (l && l.dong() === true) { LOP.push(l); window.history.pushState({ ncLop: LOP.length }, ''); } });
+export function useLui(dong) {
+  const ref = useRef(dong); ref.current = dong;
+  useLayoutEffect(() => {
+    const l = { dong: () => ref.current() };
+    LOP.push(l); try { window.history.pushState({ ncLop: LOP.length }, ''); } catch { /* */ }
+    return () => { const i = LOP.indexOf(l); if (i < 0) return; LOP.splice(i, 1); boQua += 1; try { window.history.back(); } catch { boQua -= 1; } };
+  }, []);
+}
+
+// NEW - 3.243.0: MỘT cách viết tên cửa hàng và tên đội cho mọi trang
+// khu vực TP.HCM: tiền tố "HCM", "DB Hồ Chí Minh 06 - " lặp ở mọi dòng nên bỏ; khu vực khác giữ nguyên tên
+export const tenGon = (t) => String(t || '').replace(/^HCM\s+/, '').replace(/^DB\s+Hồ Chí Minh\s+\d+\s*-\s*/, '');
+// DOISALE03 -> Đội sale 03
+export const tenDoi = (t) => { const m = /^DOI\s*SALE\s*0*(\d+)$/i.exec(String(t || '').trim()); return m ? 'Đội sale ' + m[1].padStart(2, '0') : /đội/i.test(t || '') ? t : t ? 'Đội ' + t : 'Đội sale'; };
+// "hóa đơn" trong câu máy chủ -> "đơn": cả phân hệ dùng một chữ
+export const donChu = (t) => String(t || '').replace(/hóa đơn/g, 'đơn').replace(/Hóa đơn/g, 'Đơn');
+// tiền viết trong CÂU VĂN: đủ chữ "triệu", "nghìn" (ô bảng hẹp mới dùng tr, k)
+export const tienChu = (d) => { const v = n0(d), a = Math.abs(v); return a >= 1e9 ? fmt(v / 1e9, 2) + ' tỷ' : a >= 999500 ? fmt(v / 1e6, a < 1e8 && Math.round(a / 1e5) % 10 ? 1 : 0) + ' triệu' : a >= 1000 ? fmt(v / 1e3) + ' nghìn' : fmt(v) + ' đồng'; };
 
 // khoảng cách 2 toạ độ (km)
 export function kmCach(a, b) {

@@ -1,8 +1,8 @@
 // NEW - 3.243.0: BỘ THÀNH PHẦN GIAO DIỆN chung cho các trang mới của Phân tích khu vực (Điều hành · Cửa hàng · Nhân sự · Hàng hóa · Báo cáo AI)
 // Nguyên tắc: mỗi khối mở đầu bằng MỘT CÂU KẾT LUẬN (prop y), sau đó mới tới biểu đồ / bảng. Ít chữ, số to, một khối trả lời một câu hỏi.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { fmt, n0, tyLe } from '../chung.js';
+import { fmt, n0, tyLe, useHep, useNho } from '../chung.js';
 import './nc.css';
 
 export const XEP = {
@@ -13,9 +13,11 @@ export const XEP = {
 const HINH_XEP = { tot: 'M8 3l5 9H3z', thuong: 'M8 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', bao_dong: 'M8 13L3 4h10z' };
 export function XepChip({ xep, gon }) {
   const x = XEP[xep]; if (!x) return null;
-  return <span className="nc-xep" style={{ background: x.nen, color: x.mau }}><svg viewBox="0 0 16 16" aria-hidden="true"><path d={HINH_XEP[xep]} fill="currentColor" /></svg>{gon ? x.ngan : x.ten}</span>;
+  return <span className={'nc-xep ' + xep} style={{ background: x.nen, color: x.mau }}><svg viewBox="0 0 16 16" aria-hidden="true"><path d={HINH_XEP[xep]} fill="currentColor" /></svg>{gon ? x.ngan : x.ten}</span>;
 }
 
+// chữ của mức chênh lệch: từ 4 lần trở lên nói "gấp mấy lần", không viết +1.365%
+export const chuLech = (v, le) => (v >= 300 ? `gấp ${fmt(1 + v / 100, v < 900 ? 1 : 0)} lần` : (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v), le ?? (Math.abs(v) < 10 ? 1 : 0)) + '%');
 // % chênh lệch: nguoc = tăng là xấu (vd giờ công thừa). Không có mốc -> '—'
 export function Lech({ a, b, nguoc, ten, le }) {
   const v = tyLe(a, b);
@@ -23,36 +25,59 @@ export function Lech({ a, b, nguoc, ten, le }) {
   const nho = Math.abs(v) < 0.5, tot = nguoc ? v < 0 : v > 0;
   return (
     <span className={'nc-lech ' + (nho ? 'xam' : tot ? 'tang' : 'giam')}>
-      {nho ? '±0%' : (v > 0 ? '+' : '−') + fmt(Math.abs(v), le ?? (Math.abs(v) < 10 ? 1 : 0)) + '%'}{ten ? <em>{ten}</em> : null}
+      {nho ? '±0%' : chuLech(v, le)}{ten ? <em>{ten}</em> : null}
     </span>);
 }
 
 export function TroGiup({ chu }) {
-  const [mo, setMo] = useState(false);
-  const ref = useRef(null);
+  const [mo, setMo] = useState(false), [day, setDay] = useState(0);
+  const ref = useRef(null), hop = useRef(null);
   useEffect(() => {
     if (!mo) return undefined;
-    const d = (e) => { if (!ref.current?.contains(e.target)) setMo(false); };
-    document.addEventListener('pointerdown', d); return () => document.removeEventListener('pointerdown', d);
+    const d = (e) => { if (!ref.current?.contains(e.target)) setMo(false); }, k = (e) => { if (e.key === 'Escape') { e.stopPropagation(); setMo(false); } };
+    document.addEventListener('pointerdown', d); document.addEventListener('keydown', k, true);
+    return () => { document.removeEventListener('pointerdown', d); document.removeEventListener('keydown', k, true); };
   }, [mo]);
+  // hộp chữ luôn nằm trong màn hình
+  useLayoutEffect(() => { if (!mo) { setDay(0); return; } const r = hop.current.getBoundingClientRect(), W = document.documentElement.clientWidth; setDay(r.right > W - 10 ? W - 10 - r.right : r.left < 10 ? 10 - r.left : 0); }, [mo]);
   return (
     <span className="nc-tg" ref={ref}>
-      <button type="button" aria-label="Cách tính" aria-expanded={mo} onClick={() => setMo((x) => !x)}>?</button>
-      {mo && <span className="nc-tg-hop" role="note">{chu}</span>}
+      <button type="button" aria-label="Cách tính" aria-expanded={mo} onClick={(e) => { e.stopPropagation(); setMo((x) => !x); }}>?</button>
+      {mo && <span className="nc-tg-hop" ref={hop} style={{ marginLeft: day }} role="note">{chu}</span>}
     </span>);
 }
 
 // Khối nội dung: ten = câu hỏi / tên khối · y = câu kết luận (1 câu) · phai = nút / chú giải bên phải · giup = cách tính
-export function Khung({ ten, y, phai, giup, lop = '', children, dang }) {
+// gap = mã riêng của khối phụ: trên điện thoại chỉ hiện tên + câu kết luận, chạm mới mở hình và bảng (nhớ lựa chọn khi đổi trang)
+export function Khung({ ten, y, phai, giup, lop = '', children, dang, gap, id }) {
+  const hep = useHep(), [mo, setMo] = useNho('khung|' + (gap || ''), false), thu = !!gap && hep && !mo;
   return (
-    <section className={'nc-khung ' + lop + (dang ? ' dang' : '')}>
+    <section id={id} className={'nc-khung ' + lop + (dang ? ' dang' : '') + (thu ? ' thu' : '')}>
       {(ten || phai) && (
         <header>
           <div><h2>{ten}{giup ? <TroGiup chu={giup} /> : null}</h2>{y ? <p>{y}</p> : null}</div>
-          {phai ? <div className="nc-khung-phai">{phai}</div> : null}
+          {phai && !thu ? <div className="nc-khung-phai">{phai}</div> : null}
         </header>)}
-      {children}
+      {!thu && children}
+      {gap && hep && <button type="button" className="nc-gap" aria-expanded={!thu} onClick={() => setMo((x) => !x)}>{thu ? 'Xem chi tiết' : 'Thu gọn'}<svg className={'nc-mui' + (thu ? '' : ' len')} viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6" /></svg></button>}
     </section>);
+}
+
+// Mục lục dán dưới thanh trang (màn rộng) cho trang dài: ds = [[id, tên]]. Điện thoại không cần vì khối phụ đã gấp lại
+const giamDong = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+export const cuonToi = (id) => document.getElementById(id)?.scrollIntoView({ behavior: giamDong() ? 'auto' : 'smooth', block: 'start' });
+export function MucLuc({ ds }) {
+  const hep = useHep(), [o, setO] = useState(ds[0]?.[0]), khoa = ds.map((x) => x[0]).join('|');
+  useEffect(() => {
+    if (hep) return undefined;
+    let cho = 0;
+    const tinh = () => { cho = 0; let m = ds[0]?.[0]; ds.forEach(([id]) => { const e = document.getElementById(id); if (e && e.getBoundingClientRect().top < 190) m = id; }); if (window.innerHeight + window.scrollY > document.documentElement.scrollHeight - 6) m = ds[ds.length - 1]?.[0]; setO(m); };
+    const f = () => { if (!cho) cho = requestAnimationFrame(tinh); };
+    window.addEventListener('scroll', f, { passive: true }); tinh();
+    return () => { window.removeEventListener('scroll', f); if (cho) cancelAnimationFrame(cho); };
+  }, [khoa, hep]);   // eslint-disable-line react-hooks/exhaustive-deps
+  if (hep || ds.length < 3) return null;
+  return <nav className="nc-mucluc" data-cuon aria-label="Các phần trong trang">{ds.map(([id, t]) => <button key={id} type="button" className={o === id ? 'on' : ''} aria-current={o === id ? 'true' : undefined} onClick={() => cuonToi(id)}>{t}</button>)}</nav>;
 }
 
 // Đường nhỏ: ds = [số|null] · nen = mức thường lệ (số) · to = tô điểm cuối
@@ -84,13 +109,13 @@ export function SoLon({ ten, so, donVi, lech = [], phu, spark, giup, chinh }) {
 
 // Thanh lệch hai phía: dương sang PHẢI (xanh), âm sang TRÁI (đỏ) — v là %, max là % lớn nhất của danh sách
 export function DaiLech({ v, max = 100, nguoc, chu }) {
-  if (v == null || !isFinite(v)) return <span className="nc-dl"><i className="nc-dl-tam" /><em>—</em></span>;
+  if (v == null || !isFinite(v)) return <span className="nc-dl"><em className="k">—</em></span>;
   const w = Math.min(50, (Math.abs(v) / Math.max(1, max)) * 50), tot = nguoc ? v < 0 : v > 0;
   return (
     <span className="nc-dl" title={chu}>
       <i className="nc-dl-tam" />
       <i className={'nc-dl-th ' + (Math.abs(v) < 0.5 ? 'xam' : tot ? 'tang' : 'giam')} style={v >= 0 ? { left: '50%', width: w + '%' } : { right: '50%', width: w + '%' }} />
-      <em className={v >= 0 ? 'p' : 't'}>{(v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v), Math.abs(v) < 10 ? 1 : 0)}%</em>
+      <em className={v >= 0 ? 'p' : 't'}>{chuLech(v)}</em>
     </span>);
 }
 
@@ -137,9 +162,27 @@ export function ChumAnh({ ds = [], toi = 4, co = 28 }) {
     </span>);
 }
 
+// CƠ CẤU BỐN NHÓM HÀNG — một hình, một bộ màu cho mọi trang: mỗi hàng là một kỳ, bề ngang đúng bằng doanh thu, chia theo bốn nhóm
+//   hang = [{ ten, gt: { bh_c, bh_s, nv_c, nv_s } (đồng) }]
+export const O4 = [['bh_c', 'Mũ bảo hiểm hàng chính', '#1E5F63'], ['bh_s', 'Mũ bảo hiểm hàng sale', '#3FB6A8'], ['nv_c', 'Nón vải hàng chính', '#B07D2B'], ['nv_s', 'Nón vải hàng sale', '#CBA45A']];
+export function CoCau4({ hang, giai = true }) {
+  const T = (h) => O4.reduce((s, [k]) => s + Math.max(0, n0(h.gt[k])), 0), max = Math.max(1, ...hang.map(T));
+  return (
+    <div className="nc-cc">
+      {hang.map((h) => { const t = T(h); return (
+        <div key={h.ten} className="nc-cc-h"><span>{h.ten}</span>
+          <div><div style={{ width: (100 * t) / max + '%' }}>{O4.map(([k, ten, mau]) => { const v = Math.max(0, n0(h.gt[k])), p = t > 0 ? (100 * v) / t : 0; return p > 0.3 ? <i key={k} style={{ flexGrow: v, background: mau, color: { bh_c: '#fff', bh_s: '#0B2E30' }[k] || '#241803' }} title={`${ten}: ${fmt(v / 1e6, 1)} triệu (${fmt(p, 1)}%)`}>{(p * t) / max > 9 ? fmt(p) + '%' : ''}</i> : null; })}</div></div>
+          <b>{fmt(t / 1e6, 1)} tr</b></div>); })}
+      {giai && <div className="nc-cc-g">{O4.filter(([k]) => hang.some((h) => n0(h.gt[k]) > 0)).map(([k, ten, mau]) => <span key={k}><i style={{ background: mau }} />{ten}</span>)}</div>}
+    </div>);
+}
+
 // Nhóm nút chọn nhỏ
 export function Nhom({ ds, v, chon, nhan }) {
-  return <div className="nc-nhom" role="group" aria-label={nhan}>{ds.map(([k, t]) => <button key={k} type="button" className={v === k ? 'on' : ''} aria-pressed={v === k} onClick={() => chon(k)}>{t}</button>)}</div>;
+  return <div className="nc-nhom" data-cuon role="group" aria-label={nhan}>{ds.map(([k, t]) => <button key={k} type="button" className={v === k ? 'on' : ''} aria-pressed={v === k} onClick={() => chon(k)}>{t}</button>)}</div>;
 }
+// lần tải đầu của mọi trang: giữ sẵn khung trắng đúng chỗ để nội dung không nhảy khi số về
+export const KhungCho = ({ ten = 'Đang tải số liệu', so = 3 }) => (
+  <div className="nc-trang" role="status" aria-label={ten}>{Array.from({ length: so }, (_, i) => <section key={i} className="nc-khung nc-cho"><i style={{ width: [38, 30, 46][i % 3] + '%' }} /><i style={{ width: [72, 58, 64][i % 3] + '%' }} /><i className="hinh" style={{ height: i ? 180 : 130 }} /></section>)}</div>);
 export const Dang = ({ chu = 'Đang tải…' }) => <div className="nc-dang">{chu}</div>;
 export const Loi = ({ chu, thuLai }) => <div className="nc-loi">{chu}{thuLai ? <button type="button" onClick={thuLai}>Thử lại</button> : null}</div>;
