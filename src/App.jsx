@@ -94,7 +94,7 @@ export const MENU = [   // NEW - 3.187.0: export để Nhật ký Quản Trị �
     { id: 'bcdt',     ten: 'Báo cáo doanh thu & hàng hóa', Ic: IcTem, roles: ['DIEU_PHOI', 'ADMIN'] },   // NEW - 3.242.0 (SQL 392+)
   ]},
   { nhom: 'PHÂN TÍCH', items: [   // NEW - 3.240.0
-    { id: 'pthcm',    ten: 'Phân tích TP.HCM', Ic: IcPulse, roles: ['DIEU_PHOI', 'ADMIN'] },
+    { id: 'pthcm',    ten: 'Phân tích khu vực', Ic: IcPulse, roles: ['DIEU_PHOI', 'ADMIN'] },   // 3.242.0: đổi tên (SQL 399 — 5 khu vực, mở theo quyền khu vực)
     { id: 'nsmap',    ten: 'Bản đồ cửa hàng', Ic: IcTarget, roles: ['DIEU_PHOI', 'ADMIN'] },   // NEW - 3.241.0
     { id: 'bcnhanh',  ten: 'Báo cáo nhanh',  Ic: IcCheck, roles: ['CH', 'DIEU_PHOI', 'ADMIN'] },   // Điều phối / Admin: xem trước bộ câu hỏi của cửa hàng (chỉ xem)
   ]},
@@ -345,10 +345,16 @@ export default function App() {
     const doiMan = (m) => { setManXemBan(m); try { localStorage.setItem('ns_xb_man', m); } catch { /* bỏ qua */ } };
     return (
       <Ctx.Provider value={{ user, baoToast, dangXuat, datBan }}>
-        {manXb === 'moi' ? (
+        {manXb === 'ptkv' ? (
+          <div className="xsc">
+            <div className="bcdt-ve"><button className="dh-nut-trang bcdt-ve-nut" onClick={() => doiMan('moi')}>← Báo cáo doanh thu &amp; hàng hóa</button></div>
+            <ErrBound><Suspense fallback={<div className="xb-cho">Đang mở…</div>}><PhanTichHCM /></Suspense></ErrBound>
+          </div>
+        ) : manXb === 'moi' ? (
           <div className="xsc">
             <ErrBound><Suspense fallback={<div className="xb-cho">Đang mở…</div>}>
-              <BaoCaoDTHH dau={laSale ? { phan: 'ch', cheDo: 'sale' } : undefined} dangXuat={dangXuat} chuyenCu={laSale ? undefined : () => doiMan('cu')} />
+              <BaoCaoDTHH dau={laSale ? { phan: 'ch', cheDo: 'sale' } : undefined} dangXuat={dangXuat} chuyenCu={laSale ? undefined : () => doiMan('cu')}
+                moPhanTich={laSale ? undefined : () => doiMan('ptkv')} />
             </Suspense></ErrBound>
           </div>
         ) : (

@@ -18,9 +18,9 @@ const InBaoCao = lazy(() => import('./bcdt/in/InBaoCao.jsx'));
 const LS = 'ns_bcdt';
 const docLs = () => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch { return {}; } };
 
-// props: dau = { phan, cheDo } để mở thẳng một phần (vd tài khoản Sale cửa hàng → phần cửa hàng, chế độ Chiến dịch sale)
+// props: moPhanTich (khung XEM_BAN) = mở Phân tích khu vực · dau = { phan, cheDo } để mở thẳng một phần (vd tài khoản Sale cửa hàng → phần cửa hàng, chế độ Chiến dịch sale)
 //        dangXuat (chỉ khi chạy khung riêng cho tài khoản XEM_BAN)
-export default function BaoCaoDTHH({ dau, dangXuat, chuyenCu }) {
+export default function BaoCaoDTHH({ dau, dangXuat, chuyenCu, moPhanTich }) {
   const { user, baoToast } = useApp();
   const luu = docLs();
   const [phan, setPhan] = useState(dau?.phan || luu.phan || 'tq');
@@ -59,6 +59,7 @@ export default function BaoCaoDTHH({ dau, dangXuat, chuyenCu }) {
           <div className="sub">{phamVi}{tt.d?.moi ? ` · số liệu bán đến ${ngayVN(tt.d.moi)}` : ''}{tt.d?.cap_nhat ? `, cập nhật ${String(tt.d.cap_nhat).slice(11, 16)}` : ''}</div>
         </div>
         <div className="dh-cmd-nut">
+          {moPhanTich && q && (q.kv || []).length > 0 && <button className="dh-nut-trang" onClick={moPhanTich}>Phân tích khu vực</button>}
           {chuyenCu && <button className="dh-nut-trang" onClick={chuyenCu}>Theo dõi hàng bán (màn cũ)</button>}
           {q && coPhan.length > 0 && <button className="dh-nut-trang" onClick={() => setMoIn(true)}><IcIn /> In báo cáo</button>}
           <button className="dh-nut-trang" onClick={() => setLan((x) => x + 1)}><IcRefresh /> Làm mới</button>

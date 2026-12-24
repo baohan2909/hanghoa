@@ -11,3 +11,6 @@
 .bcdt-kv button.on em { color: rgba(255, 255, 255, .75); }
 .bcdt-dang, .bcdt-trong { padding: 28px; text-align: center; color: var(--ink-2); font: 500 14px var(--font-body); background: #fff; border: 1px solid var(--sc5-vien); border-radius: 14px; }
 @media (max-width: 760px) { .bcdt-pham { margin-left: 0; } }
+/* khung XEM_BAN: thanh quay về khi đang xem Phân tích khu vực */
+.bcdt-ve { margin: 0 0 10px; }
+.bcdt-ve-nut { height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid #DCD9D1 !important; background: #fff !important; color: #1E5F63 !important; font: 600 13px var(--font-body); }
