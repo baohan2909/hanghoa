@@ -222,4 +222,4 @@ export function soatBai(b: J, gan: J[]): string[] {   // soát cả bài: in đ�
   return r;
 }
 // ---------- đặt chữ theo đường dẫn ----------
-function dat(o: J, duong: string, v: string) { const p = duong.split("."); let x: any = o; for (let i = 0; i < p.length - 1; i++) { x = x?.[p[i]]; if (x == null || typeof x !== "object") return; } x[p[p.length - 1]] = v; }   // eslint-disable-line @typescript-eslint/no-explicit-any
+export function dat(o: J, duong: string, v: string) { const p = duong.split("."); let x: any = o; for (let i = 0; i < p.length - 1; i++) { x = x?.[p[i]]; if (x == null || typeof x !== "object") return; } x[p[p.length - 1]] = v; }   // eslint-disable-line @typescript-eslint/no-explicit-any

@@ -12,18 +12,18 @@ type J = Record<string, any>;   // eslint-disable-line @typescript-eslint/no-exp
 const T = { type: "string" }, DS = (p: J, d?: string) => ({ type: "array", items: p, ...(d ? { description: d } : {}) }), O = (p: J, r: string[]) => ({ type: "object", properties: p, required: r });
 export const NOP_BAI = cc("nop_bai", "Nộp trọn bài báo cáo.", {
   kieu_bc: { type: "string", enum: KIEU }, tieu_de: { type: "string", description: "một câu nêu phát hiện chính, tối đa 18 chữ" }, mot_cau: { type: "string", description: "kết luận quan trọng nhất mà tiêu đề chưa nói, một câu đầy đủ" },
-  tom_tat: DS(O({ chu: T, loai: { type: "string", enum: ["can_cu", "gia_thuyet"] } }, ["chu", "loai"]), "4–5 ý, mỗi ý 1–2 câu đầy đủ"), so_dau: DS({ type: "string", enum: SO_DAU }, "5 số đặt đầu trang"), hinh_chinh: O({ hinh: T, tieu: T }, ["hinh", "tieu"]),
+  tom_tat: DS(O({ chu: T, loai: { type: "string", enum: ["can_cu", "gia_thuyet"] } }, ["chu", "loai"]), "3–4 ý, mỗi ý 1–2 câu đầy đủ, tối đa 170 ký tự"), so_dau: DS({ type: "string", enum: SO_DAU }, "các số đặt đầu trang, ngoài ba số luôn có (cửa hàng, đội sale, tổng hai phần): chọn 2–3 số phục vụ luận điểm"), hinh_chinh: O({ hinh: T, tieu: T }, ["hinh", "tieu"]),
   phan: DS(O({ chu_de: { type: "string", enum: CHU_DE }, tieu_de: { type: "string", description: "câu kết luận của phần, có chủ ngữ và vị ngữ" }, khoi: DS(O({
     loai: { type: "string", enum: ["doan", "hinh", "bang", "bang_so", "gia_thuyet", "ho_so", "nhan"] }, chu: { type: "string", description: "doan, ho_so, nhan: lời văn · gia_thuyet: điều đang ngờ" }, ma: DS(T, "các mã S… mà khối này dựa vào"),
     hinh: { type: "string", description: "hinh: mã hình" }, tieu: { type: "string", description: "hinh, bang, bang_so: tiêu đề" }, cua_hang: DS(T, "bang: tên các cửa hàng · ho_so: một tên"), bo_cot: { type: "string", enum: Object.keys(COT), description: "bang: bộ cột" }, cot: DS(T, "bang_so: tên cột, có ghi đơn vị"), dong: DS(DS(T), "bang_so: các dòng"),
     ung_ho: DS(T), phan_bac: DS(T), kiem: { type: "string", description: "gia_thuyet: xem số nào, ở đâu, tới ngày nào thì biết đúng sai" } }, ["loai"])) }, ["chu_de", "tieu_de", "khoi"]), "4–6 phần, mỗi phần một chủ đề khác nhau"),
-  viec: DS(O({ v: { type: "string", description: "mã việc gợi ý V…" }, viec: T, vi_sao: T, han_ngay: { type: "integer", description: "số ngày kể từ ngày báo cáo, 2–8" } }, ["v", "viec", "vi_sao", "han_ngay"]), "3–4 việc, chọn trong danh sách việc gợi ý"),
+  viec: DS(O({ v: { type: "string", description: "mã việc gợi ý V…" }, viec: { type: "string", description: "một câu, tối đa 120 ký tự, không kèm số và lý do" }, vi_sao: T, han_ngay: { type: "integer", description: "số ngày kể từ ngày báo cáo, 2–8" } }, ["v", "viec", "vi_sao", "han_ngay"]), "3–4 việc xếp theo mức ưu tiên, chọn trong danh sách việc gợi ý"),
 }, ["kieu_bc", "tieu_de", "mot_cau", "tom_tat", "so_dau", "hinh_chinh", "phan", "viec"]);
 export const NOP_SUA = cc("nop_sua", "Nộp các chỗ đã sửa.", { sua: DS(O({ id: { type: "string", description: "mã đoạn hoặc mã câu trong ngoặc vuông" }, chu: { type: "string", description: "toàn bộ chữ mới của đoạn hoặc câu đó" }, ma: DS(T, "chỉ khi dựa vào mã sự thật khác trước") }, ["id", "chu"])), xoa: DS(T, "mã các đoạn hoặc câu bỏ hẳn") }, ["sua"]);
 export const thucDonBai = (g: J) => "HÌNH: " + Object.entries(HINH).filter(([k]) => coHinh(g, k)).map(([k, v]) => `${k} (${v[0]})`).join("; ") + ".\nBỘ CỘT CHO BẢNG CỬA HÀNG: " + Object.entries(COT).map(([k, v]) => `${k} (${v[0]})`).join("; ") + ".";
 
 // ---------- bài AI nộp → bản thảo có mã từng câu ----------
-const maCua = (v: unknown, N: Nen): string[] => [...new Set((Array.isArray(v) ? v.map(String) : String(v || "").split(/[,;\s]+/)).flatMap((y) => y.match(/[SV]\d+/g) || []))].filter((x) => N.dong.has(x));
+const maCua = (v: unknown, N: Nen): string[] => [...new Set((Array.isArray(v) ? v.map(String) : String(v || "").split(/[,;\s]+/)).flatMap((y) => y.match(/[SVW]\d+/g) || []))].filter((x) => N.dong.has(x));
 const sach = (x: unknown) => String(x ?? "").replace(/\s*,?\s*(?:theo|xem|ở|từ|trong)\s+(?:mã\s+)?S\d{1,2}\b(?:\s*(?:,|và)\s*S\d{1,2}\b)*/gu, "").replace(/\s*[([](?:theo |xem )?(?:[SGVW]\d+(?:\s*[,;–-]\s*)?)+[)\]]/g, "").replace(/\s+/g, " ").trim();
 export const tachDoan = (chu: unknown, ma: string[]): Cau[] => tachCau(sach(chu)).map((x) => x.trim()).filter(Boolean).map((x) => ({ chu: x, ma: [...ma], loai: RAO.test(x) && /có thể|có lẽ|nhiều khả năng|dường như|hình như|phải chăng/iu.test(x) ? "gia_thuyet" : "can_cu" }));
 const mot = (chu: unknown, ma: string[], loai: Cau["loai"] = "can_cu"): Cau | null => { const c = sach(chu); return c ? { chu: c, ma: [...ma], loai } : null; };
@@ -46,12 +46,12 @@ export function docBai(x: J, N: Nen, tuan: boolean, san: J = {}): { t: J; loi: s
     q.tieu.ma = [...tat]; if (!q.khoi.some((k: J) => k.cau)) loi.push(`phần ${i + 1} không có đoạn văn nào`); return q;
   }).filter((p: J) => p.khoi.length);
   const tat = [...new Set(t.phan.flatMap((p: J) => p.tieu.ma))] as string[];
-  t.tieu_de = mot(x.tieu_de, tat); t.mot_cau = mot(x.mot_cau, tat); t.tom_tat = mang(x.tom_tat).map((y) => (typeof y === "string" ? mot(y, tat) : mot(y?.chu, tat, y?.loai === "gia_thuyet" ? "gia_thuyet" : "can_cu"))).filter(Boolean).slice(0, 5);
-  t.so_dau = [...new Set(["tb.dt", "tb.dt_doi", "tb.dt_diem", ...mang(x.so_dau).map(String).filter((y) => SO_DAU.includes(y)), "tb.dt_onl", "tb.dt_gio"])].slice(0, 5);   // ba số đầu luôn có: cửa hàng, đội sale, tổng hai phần
+  t.tieu_de = mot(x.tieu_de, tat); t.mot_cau = mot(x.mot_cau, tat); t.tom_tat = mang(x.tom_tat).map((y) => (typeof y === "string" ? mot(y, tat) : mot(y?.chu, tat, y?.loai === "gia_thuyet" ? "gia_thuyet" : "can_cu"))).filter(Boolean).slice(0, 4);
+  t.so_dau = [...new Set(["tb.dt", "tb.dt_doi", "tb.dt_diem", ...mang(x.so_dau).map(String).filter((y) => SO_DAU.includes(y)).slice(0, 3), "tb.dt_gio"])].slice(0, 6);   // ba số đầu luôn có: cửa hàng, đội sale, tổng hai phần
   if (hk) t.hinh_chinh = { khoi: hk, tieu: mot(hc.tieu, tat) || { chu: HINH[String(hc.hinh).trim()]?.[0] || "", ma: tat, loai: "can_cu" } };
   t.viec = mang(x.viec).slice(0, 4).map((v) => { const r = chinhViec({ ...v, vi_sao: { chu: v?.vi_sao, ma: [] } }, N); return typeof r === "string" ? null : r; }).filter(Boolean); t.gioi_han = [];
   const bu: string[] = [], ma = [...tat, ...N.st.slice(0, 12).map((s) => s.id)], bo = (k: string) => { if (!t[k] && san[k]) { t[k] = mot(san[k], ma); bu.push(k); } if (!t[k]) loi.push("thiếu " + k); }; bo("tieu_de"); bo("mot_cau");
-  if (t.tom_tat.length < 3 && san.tom_tat?.length) { t.tom_tat = [...t.tom_tat, ...san.tom_tat.map((y: J) => mot(y.chu, N.st.map((s) => s.id), y.loai))].slice(0, 5); bu.push("tom_tat"); } if (t.tom_tat.length < 3) loi.push("tom_tat cần 4–5 ý");
+  if (t.tom_tat.length < 3 && san.tom_tat?.length) { t.tom_tat = [...t.tom_tat, ...san.tom_tat.map((y: J) => mot(y.chu, N.st.map((s) => s.id), y.loai))].slice(0, 4); bu.push("tom_tat"); } if (t.tom_tat.length < 3) loi.push("tom_tat cần 3–4 ý");
   if (t.phan.length < 3) { const tho = typeof x.phan === "string" ? x.phan : JSON.stringify(x.phan ?? null); let vi = ""; try { JSON.parse(tho); } catch (e) { vi = ` (${(e as Error).message.slice(0, 90)})`; } loi.push(`cần 4–6 phần, đang đọc được ${t.phan.length}; phan phải là mảng thật${vi}`); } return { t, loi, bu };
 }
 // số đúng nhưng quên ghi mã: máy tìm dòng sự thật có đúng số đó (tiền hoặc số lớn, cùng cửa hàng, cùng ít nhất hai từ) rồi ghi thêm mã
