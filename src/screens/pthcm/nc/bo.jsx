@@ -136,11 +136,20 @@ export function AnhNv({ nv, co = 32, phu }) {
     const R = 200, C = 268;
     setO({ x: Math.max(8, Math.min(window.innerWidth - R - 8, r.left + r.width / 2 - R / 2)), y: r.top > C + 12 ? r.top - C - 8 : Math.min(window.innerHeight - C - 8, r.bottom + 8) });
   };
-  useEffect(() => { if (!o) return undefined; const d = () => setO(null); window.addEventListener('scroll', d, true); return () => window.removeEventListener('scroll', d, true); }, [o]);
+  // chuột: rê vào thì mở, rời ra thì đóng. Chạm: bấm mở, bấm lại đóng (trình duyệt điện thoại giả lập rê chuột và tiêu điểm trước khi bấm, nên phải phân biệt). Bàn phím: theo :focus-visible
+  const kieu = useRef('');
+  useEffect(() => {
+    if (!o) return undefined;
+    const d = () => setO(null), ngoai = (e) => { if (!ref.current?.contains(e.target)) d(); }, k = (e) => { if (e.key === 'Escape') { e.stopPropagation(); d(); } };
+    window.addEventListener('scroll', d, true); document.addEventListener('pointerdown', ngoai); document.addEventListener('keydown', k, true);
+    return () => { window.removeEventListener('scroll', d, true); document.removeEventListener('pointerdown', ngoai); document.removeEventListener('keydown', k, true); };
+  }, [o]);
   return (
     <>
       <button type="button" ref={ref} className="nc-anh" style={{ width: co, height: co, background: coAnh ? '#E6E9EC' : mau, fontSize: Math.max(9, co * 0.36) }}
-        aria-label={nv?.ten} onMouseEnter={mo} onMouseLeave={() => setO(null)} onFocus={mo} onBlur={() => setO(null)} onClick={(e) => { e.stopPropagation(); if (o) setO(null); else mo(); }}>
+        aria-label={nv?.ten} aria-expanded={!!o} onPointerEnter={(e) => { if (e.pointerType === 'mouse') mo(); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setO(null); }}
+        onFocus={(e) => { if (e.target.matches(':focus-visible')) mo(); }} onBlur={() => setO(null)} onPointerDown={(e) => { kieu.current = e.pointerType; }}
+        onClick={(e) => { e.stopPropagation(); const chuot = kieu.current === 'mouse'; kieu.current = ''; if (o && !chuot) setO(null); else mo(); }}>
         {coAnh ? <img src={nv.anh} alt="" loading="lazy" onError={() => setHong(true)} /> : chuTat(nv?.ten)}
         {n0(nv?.gio_cho) > 0 && <i className="nc-anh-cho" title="Có giờ công chờ duyệt" />}
       </button>

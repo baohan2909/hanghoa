@@ -19,6 +19,18 @@ export function khoangCa(c, bayGio) {
   return { a, b: Math.min(24, b), tt: c.tt || 'duyet', gio: g, ly_do: c.ly_do, thieu: !c.vao || (!c.ra && c.tt !== 'dang_lam'), chu: `${c.vao || '?'} – ${c.ra || (c.tt === 'dang_lam' ? 'đang làm' : '?')}` };
 }
 
+// khung giờ phát trực tiếp của máy chủ (live_phien, không có thì live_gio) -> [{ a, b, phut, don, uoc }] theo giờ thập phân
+//   [{ h, phut, don }] = phút phát THẬT trong từng giờ (từ giờ bắt đầu, kết thúc của phiên) · [{ tu: '19:05', den: '22:10', don }] = theo phiên, vẽ đúng giờ phút
+//   chỉ có { h, don } = suy từ giờ khách đặt đơn nên phải ghi "ước tính"
+export function docLive(ds) {
+  return (Array.isArray(ds) ? ds : []).map((x) => {
+    if (x?.h != null) return n0(x.phut) > 0 ? { a: +x.h, b: +x.h + 1, phut: n0(x.phut), don: x.don } : n0(x.don) > 0 && x.phut == null ? { a: +x.h, b: +x.h + 1, don: x.don, uoc: true } : null;
+    const a = gioSo(x?.tu); let b = gioSo(x?.den); if (a == null || b == null) return null;
+    if (b <= a) b = 24;
+    return { a, b, don: x.don, phien: true };
+  }).filter(Boolean);
+}
+
 export default function DongNgay({ d, chonSp }) {
   const khung = useRef(null), W = useRong(khung, 0), hep = W < 620;
   const [re, setRe] = useState(null);          // { t, i } giờ đang rê + hóa đơn gần nhất
@@ -35,7 +47,7 @@ export default function DongNgay({ d, chonSp }) {
 
   const h0 = Math.floor(Math.min(8, ...hd.map((x) => x.t), ...hdDoi.map((x) => x.t), ...nv.flatMap((n) => n.kh.map((k) => k.a)).filter((x) => x >= 5)));
   const h1 = Math.ceil(Math.max(22, ...hd.map((x) => x.t), ...nv.flatMap((n) => n.kh.map((k) => k.b))));
-  const T = hep ? 34 : 176, P = W - (hep ? 44 : 92);
+  const T = hep ? 40 : 176, P = W - (hep ? 44 : 92);
   const X = (t) => T + ((Math.max(h0, Math.min(h1, t)) - h0) / (h1 - h0)) * (P - T);
   const cuoi = bayGio ?? h1;
 
@@ -56,9 +68,13 @@ export default function DongNgay({ d, chonSp }) {
   const maxDon = Math.max(1, ...gio.map((g) => n0(g.don))), rongO = (P - T) / (h1 - h0);
   const coNguoi = gio.some((g) => n0(g.ng_gio) > 0);
   const daQua = (h) => bayGio == null || h <= bayGio;
+  // khung giờ có thể đang phát trực tiếp: một hàng mỏng ngay dưới số người có mặt, để đọc "đông người mà ít khách"
+  const live = useMemo(() => docLive(d.live_phien?.length ? d.live_phien : d.live_gio), [d]).filter((x) => x.b > h0 && x.a < h1), coLive = live.length > 0, HL = coLive ? OG : 0, uoc = live.some((x) => x.uoc);
+  // phần tô trong ô theo số phút phát; giờ mở đầu một phiên (giờ trước không phát, giờ sau còn phát) thì tô dồn về cuối ô
+  const day1 = (x, w) => (x.phut ? Math.max(3, w * Math.min(1, x.phut / 60)) : w), dauPhien = (x) => !!x.phut && !live.some((y) => y.a === x.a - 1) && live.some((y) => y.a === x.a + 1);
 
   // làn nhân sự, chia nhóm khi có đội sale
-  const LAN = hep ? 34 : 38; let y = YG + OG * 2 + 16;
+  const CO = hep ? 32 : 28, LAN = hep ? 38 : 38; let y = YG + OG * 2 + HL + 16;
   const muc = [];
   const nhom = [[nv.filter((n) => !n.doi), 'Người cửa hàng', d.tong.gio_quay], [nv.filter((n) => n.doi), tenD, d.tong.gio_doi]].filter((g) => g[0].length);
   nhom.forEach(([ds, ten, g]) => { if (nhom.length > 1) { muc.push({ dau: ten, so: ds.filter((n) => n0(n.gio) > 0).length, gio: g, y }); y += 26; } ds.forEach((n) => { muc.push({ n, y }); y += LAN; }); });
@@ -90,6 +106,7 @@ export default function DongNgay({ d, chonSp }) {
         <span><i className="d-quay" />Doanh thu cửa hàng, mỗi chấm là một đơn</span>
         {doi && <span><i className="d-doi" />{tenD}</span>}
         {mocCuoi > 0 && <span><i className="d-moc" />Bình thường (trung bình 28 ngày trước)</span>}
+        {coLive && <span><i className="d-live" />Phát trực tiếp{uoc ? ' (ước tính)' : ''}{live.some((x) => n0(x.don) > 0) ? ', số là đơn TikTok' : ''}</span>}
         {nv.length > 0 && <span><i className="d-duyet" />Giờ đã duyệt</span>}
         {nv.some((n) => n0(n.gio_cho) > 0) && <span><i className="d-cho" />Chờ duyệt</span>}
         {nv.some((n) => n0(n.gio_chua) > 0) && <span><i className="d-chua" />Chưa giải trình</span>}
@@ -139,6 +156,16 @@ export default function DongNgay({ d, chonSp }) {
             {!hep && coNguoi && thieu != null && <text x={P + 9} y={YG + OG + 16} className="nchs-t thieu">thiếu người</text>}
             {hep && <text x={P + 6} y={YG + 16} className="nchs-t truc">đơn</text>}
             {hep && coNguoi && <text x={P + 6} y={YG + OG + 16} className="nchs-t truc">người</text>}
+            {/* khung giờ phát trực tiếp: mỗi giờ một ô, phần tô đậm dài theo số phút phát trong giờ đó; dạng phiên thì vẽ đúng giờ phút như ca làm */}
+            {coLive && !hep && <text x={T - 10} y={YG + OG * 2 + 16} textAnchor="end" className="nchs-t nhan">Phát trực tiếp{uoc ? ', ước tính' : ''}</text>}
+            {live.map((x) => { const a = X(x.a) + 1, w = Math.max(3, X(x.b) - X(x.a) - 2), gc = x.phien ? `${gioChu(x.a)} – ${gioChu(x.b)}` : `${x.a}–${x.b} giờ`;
+              const day = x.phien ? gc + (n0(x.don) > 0 ? ` · ${fmt(x.don)} đơn` : '') : n0(x.don) > 0 ? fmt(x.don) : '', chu = !x.phien || w > day.length * 6.4 + 14 ? day : w > gc.length * 6.4 + 10 ? gc : ''; return <g key={'l' + x.a}>
+              <title>{`${gc}: phát trực tiếp${x.uoc ? ' (ước tính)' : x.phut ? ` ${fmt(x.phut)} phút` : ''}${n0(x.don) > 0 ? `, ${fmt(x.don)} đơn TikTok` : ''}`}</title>
+              <rect x={a} y={YG + OG * 2} width={w} height={OG - 4} rx="3" fill="#FBF0EA" stroke="#DE9B78" />
+              <rect x={dauPhien(x) ? a + w - day1(x, w) : a} y={YG + OG * 2} width={day1(x, w)} height={OG - 4} rx="3" fill="#F0C9B2" />
+              {chu && <text x={a + w / 2} y={YG + OG * 2 + 15} textAnchor="middle" className="nchs-t o" style={{ fill: '#6B3210' }}>{chu}</text>}
+            </g>; })}
+            {coLive && hep && <text x={P + 6} y={YG + OG * 2 + 15} className="nchs-t truc">phát</text>}
             {/* làn từng người */}
             {muc.map((m) => (m.dau
               ? <g key={m.dau}><line x1={0} x2={W} y1={m.y + 3} y2={m.y + 3} stroke="#ECEDEF" /><text x={0} y={m.y + 20} className="nchs-t dam">{m.dau}<tspan className="nhe" dx="8">{fmt(m.so)} người · {so1(m.gio)} giờ công</tspan></text></g>
@@ -160,14 +187,14 @@ export default function DongNgay({ d, chonSp }) {
           </svg>)}
         {W > 0 && muc.filter((m) => m.n).map((m) => (
           <div key={m.n.ma_nv} className="nchs-lan" style={{ top: m.y, height: LAN, width: T - 12 }}>
-            <AnhNv nv={m.n} co={28} phu={m.n.doi ? tenDoi(m.n.doi) : null} />
+            <AnhNv nv={m.n} co={CO} phu={m.n.doi ? tenDoi(m.n.doi) : null} />
             {!hep && <span><b>{m.n.ten}</b><small>{chucVu(m.n.chuc_vu)}</small></span>}
           </div>))}
         {re && W > 0 && (
           <div className="nchs-re" style={{ top: TR + 6, ...(X(re.t) > W / 2 ? { right: W - X(re.t) + 12 } : { left: X(re.t) + 12 }) }}>
             {re.i != null ? <><b>{hd[re.i].gio} · {tr(hd[re.i].dt)}</b>{(hd[re.i].dong || []).slice(0, 4).map((o, i) => <span key={i}>{o.sl} × {tenSp(spCua(o))}{o.s ? `, size ${o.s}` : ''}</span>)}{(hd[re.i].dong || []).length > 4 && <span>và {(hd[re.i].dong || []).length - 4} dòng khác</span>}</>
               : <><b>{gioChu(re.t)}</b><span>Cửa hàng tới lúc này: {tr(luyTai(hd, re.t))}</span>{doi && <span>{tenD}: {tr(luyTai(hdDoi, re.t))}</span>}
-                {nv.length > 0 && <span>{coMat.length ? `${coMat.length} người có mặt: ${coMat.slice(0, 4).map((n) => String(n.ten).split(' ').slice(-1)[0]).join(', ')}${coMat.length > 4 ? '…' : ''}` : 'Không có người trong ca'}</span>}</>}
+                {nv.length > 0 && <span>{coMat.length ? `${coMat.length} người có mặt: ${coMat.slice(0, 4).map((n) => String(n.ten).split(' ').slice(-1)[0]).join(', ')}${coMat.length > 4 ? '…' : ''}` : 'Không có người trong ca'}</span>}{live.filter((x) => re.t >= x.a && re.t < x.b).slice(0, 1).map((x) => <span key="l">Phát trực tiếp{x.uoc ? ' (ước tính)' : x.phut ? ` ${fmt(x.phut)} phút trong giờ này` : ''}{n0(x.don) > 0 ? `, ${fmt(x.don)} đơn TikTok` : ''}</span>)}</>}
           </div>)}
       </div>
       {!d.co_ns && <p className="nchs-cho-ns">Đang chờ dữ liệu từng người của ngày này{coNguoi ? '; số người theo giờ ở trên lấy từ tổng giờ công đã duyệt' : ''}.</p>}

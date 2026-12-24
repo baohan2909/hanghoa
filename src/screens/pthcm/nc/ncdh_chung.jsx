@@ -73,6 +73,21 @@ export const gonLy = (t) => String(t || '').replace(/, 7 ngày trước đó cũ
   .replace(/^Doanh thu mỗi giờ công 7 ngày ([\d.,]+ \S+), chỉ bằng (\d+%) (mức chung của khu vực|các cửa hàng.*)$/, (_, a, b, c) => `Mỗi giờ công bán ${a}, bằng ${b} ${c.replace('mức chung của khu vực', 'mức chung khu vực')}`)
   .replace(/^Doanh thu mỗi giờ công 7 ngày ([\d.,]+ \S+), cao hơn/, 'Mỗi giờ công bán $1, cao hơn');
 
+// NEW - 3.244.0: GIỜ CÔNG TÍNH HAI CÁCH (quy định 25/12/2026). Nhân viên phát trực tiếp chấm công tại cửa hàng nên giờ công dùng cho cả bán tại chỗ lẫn TikTok.
+//   Cách 1 = (cửa hàng + đội sale) / giờ công · Cách 2 = cộng thêm TikTok. Chỉ nói "kém" khi CẢ HAI cách đều kém.
+//   Máy chủ trả dt_ca, dt_gio_ca, co_tt, gio_kl ('kem' | 'tt' | null); thiếu khóa nào thì tính tại đây từ dt, dt_doi, dt_onl, gio.
+export const dtDiem = (x) => (x?.dt_diem != null ? x.dt_diem : n0(x?.dt) + n0(x?.dt_doi));
+export const dtCa = (x) => (x?.dt_ca != null ? x.dt_ca : dtDiem(x) + n0(x?.dt_onl));
+export const gioCa = (x) => (x?.dt_gio_ca != null ? x.dt_gio_ca : n0(x?.gio) > 0 ? dtCa(x) / x.gio : null);
+// cửa hàng có TikTok đáng kể (từ 15% tổng ba nguồn; máy chủ xét trên 28 ngày)
+export const laTT = (x) => (x?.co_tt != null ? !!x.co_tt : dtCa(x) > 0 && n0(x?.dt_onl) / dtCa(x) >= 0.15);
+// kỳ này có bán qua TikTok, đủ để hai cách tính ra hai số khác nhau rõ
+export const coHai = (x) => n0(x?.dt_onl) > 0 && n0(x?.gio) > 0 && n0(x.dt_onl) >= 0.05 * dtCa(x);
+// giờ công dùng thêm so với trước: cửa hàng có TikTok chỉ tính là thừa khi cách tính cả TikTok cũng thừa
+export const gioThua = (x, tu = 2) => n0(x?.gio_lech) >= tu && (!laTT(x) || n0(x.gio_lech_ca) >= tu);
+export const CHU_TT = 'Có phát trực tiếp: nhân viên phát trực tiếp chấm công tại cửa hàng, nên một phần giờ công dùng cho việc này.';
+export const DauTT = () => <span className="ncdh-dtt" role="img" aria-label="Có phát trực tiếp" title={CHU_TT}><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true"><circle cx="8" cy="8" r="1.6" fill="currentColor" stroke="none" /><path d="M5.2 10.8a4 4 0 0 1 0-5.6M10.8 5.2a4 4 0 0 1 0 5.6M3.1 12.9a6.9 6.9 0 0 1 0-9.8M12.9 3.1a6.9 6.9 0 0 1 0 9.8" /></svg></span>;
+
 export const Mui = ({ xuong }) => <svg className="ncdh-mui" viewBox="0 0 16 16" aria-hidden="true"><path d={xuong ? 'M3.5 6l4.5 4.5L12.5 6' : 'M6 3.5l4.5 4.5L6 12.5'} /></svg>;
 // dấu nhỏ: cửa hàng đang có đội sale đứng bán
 export const DauDoi = ({ doi, chu }) => (doi ? <span className="ncdh-doi" title={`${tenDoi(doi)} đang bán tại cửa hàng`}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.6 7.4a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4zM1.8 13c.2-2.4 1.8-3.9 3.8-3.9s3.6 1.5 3.8 3.9M10.7 7.6a1.9 1.9 0 1 0-.5-3.7M11.4 9.3c1.6.2 2.7 1.6 2.8 3.7" /></svg>{chu || 'Đội sale'}</span> : null);
