@@ -21,7 +21,7 @@ export class Giay {
     this.them();
   }
   get cuoi() { return KHO.cao - KHO.duoi; }
-  them() { this.o = []; this.tr.push(this.o); this.y = KHO.tren; }
+  them() { const v = this.tieuVua; if (v && v.o === this.o && Math.abs(v.y - this.y) < 0.01) this.canh.push(`Tiêu đề “${v.t}” đứng trơ cuối trang ${this.tr.length}`); this.o = []; this.tr.push(this.o); this.y = KHO.tren; }
   con() { return this.cuoi - this.y; }
   // đủ chỗ cao h thì thôi, không đủ thì sang trang mới; trả true nếu vừa sang trang
   can(h) { if (this.y + h <= this.cuoi) return false; this.them(); return true; }

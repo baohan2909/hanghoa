@@ -27,9 +27,12 @@ export function chuong(g, so_, t, { can = 170, moi = false } = {}) {   // moi = 
   g.y += 32;
 }
 export function tieu(g, t, phu, { x = KHO.le, r = R, can = 104 } = {}) {   // tiêu đề nhỏ của bảng / hình
-  g.can(can); const ds = g.ngat(t, r, 10.4, 'B'); ds.forEach((d, i) => g.dong(d, x, g.y + 10 + i * 13, { c: 10.4 })); g.y += ds.length * 13 + 1.5;
+  g.can(can); const o = g.o, l = o.length, ds = g.ngat(t, r, 10.4, 'B'); ds.forEach((d, i) => g.dong(d, x, g.y + 10 + i * 13, { c: 10.4 })); g.y += ds.length * 13 + 1.5;
   if (phu) g.y += g.doan(phu, x, g.y, r, { c: 8.8, m: M.chu3, lh: 1.3 }); g.y += 3;
+  g.tieuVua = { t, o, l, y: g.y, ve: () => tieu(g, t, phu, { x, r, can: 0 }) };
 }
+// như g.can, nhưng nếu ngay trên là tiêu đề thì kéo cả tiêu đề sang trang mới, không để tiêu đề đứng trơ cuối trang
+export function canT(g, h) { if (g.con() >= h) return false; const v = g.tieuVua; if (v && v.o === g.o && Math.abs(v.y - g.y) < 0.01 && !g.haiCot) { v.o.length = v.l; g.tieuVua = null; g.them(); v.ve(); } else g.them(); return true; }
 export function nhan(g, ds, { x = KHO.le, r = R } = {}) {   // nhận xét của người viết, đầu chương
   ds = mang(ds).map((s) => (typeof s === 'string' ? s : s?.chu)).filter(Boolean).slice(0, 5); if (!ds.length) return;
   for (const s of ds) { const h = g.caoDoan(s, r - 12); g.can(h); g.hop(x, g.y + 3.6, 5, 5, M.teal); g.y += g.doan(s, x + 12, g.y, r - 12) + 2.4; }
@@ -57,7 +60,7 @@ export function bang(g, cot, dong, { x = KHO.le, r = R, cao = 12.6, c = 9, soc =
   const caoD = (d, o) => { const h = typeof cao === 'function' ? cao(d) : cao; return o ? Math.max(h, ...o.map((ds) => (ds?.length ? ds.length * ds.c * 1.27 + (ds.length > 1 ? 4.4 : 2.2) : 0))) : h; };
   const od = nhieu ? dong.map(dongO) : null;
   if (typeof cao === 'number' && !nhieu && lap && dong.length > 12) { const du = (h) => { const a = Math.floor((g.con() - hD) / h), b = Math.floor((KHO.cao - KHO.tren - KHO.duoi - hD) / h); return dong.length <= a ? 0 : (dong.length - a) % b || b; }; if (g.con() - hD > cao * canDau && du(cao) && du(cao) < 5) { const h = [0.99, 0.98, 0.97, 0.96, 0.95].map((t) => cao * t).find((t) => !du(t) || du(t) > 4); if (h) cao = h; } }
-  g.can(hD + dong.slice(0, canDau).reduce((s, d, i) => s + caoD(d, od?.[i]), 0)); dau();
+  canT(g, hD + dong.slice(0, canDau).reduce((s, d, i) => s + caoD(d, od?.[i]), 0)); dau();
   dong.forEach((d, i) => {
     const h = caoD(d, od?.[i]); if (g.can(h) && lap) dau();
     if (d._nhom) { if (g.con() < h + (typeof cao === 'function' ? cao(d) : cao) * 2 && lap) { g.them(); dau(); } g.hop(x, g.y, r, h, M.nen); const w = g.chu(d._nhom, x + 4, g.y + h / 2 + 3.1, { c: 9, k: 'B', m: d.m || M.chu }); if (d._phu) g.chuVua(d._phu, x + 12 + w, g.y + h / 2 + 3.1, r - w - 18, { c: 8.7, m: M.chu2 }); g.y += h; g.ke(x, g.y, x + r, g.y, M.ke, 0.4); return; }
@@ -183,3 +186,7 @@ export function dsVua(g, ds, r, c = 8.6, n = 2, tong = 0, dv = 'nơi') {
   ds = mang(ds); const N = Math.max(tong, ds.length), cau = (m) => ds.slice(0, m).join(', ') + (N > m ? `${m ? ' và ' : ''}${N - m} ${dv} khác` : '');
   for (let m = ds.length; m > 0; m--) if (g.ngat(cau(m), r, c).length <= n) return cau(m); return cau(0);
 }
+
+// dòng có sao = true: mốc tháng 11 của nơi đó tính khác (mở giữa tháng, bỏ ngày có đội sale…) → dấu * sau tên, lời giải thích dưới bảng
+export const tenS = (c) => ten(c?.ten) + (c?.sao ? ' *' : '');
+export const ghiSao = (g, ds) => { const a = mang(ds).filter((c) => c?.sao && c.chu_thich); if (a.length) { g.y -= 1; ghi(g, a.map((c) => `* ${ten(c.ten)}: ${c.chu_thich.charAt(0).toLowerCase()}${c.chu_thich.slice(1).replace(/\.?$/, '.')}`).join(' ')); } };

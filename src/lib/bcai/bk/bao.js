@@ -26,8 +26,11 @@ export function maAnh(goi, bc) { const s = new Set(), di = (o) => { if (Array.is
 export const laBan2 = (goi, bc) => Number(bc?.v) === 2 && !!goi?.bk;
 const gioVN = (iso) => { const d = new Date(new Date(iso).getTime() + 7 * 3600e3); if (Number.isNaN(d.getTime())) return ''; const s = d.toISOString(); return `${s.slice(11, 16)} ngày ${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}`; };
 // { goi, bao_cao, ten_kv }, PDFDocument, phong: { R, M, S, B }, anh: Map → { doc (pdfkit, chưa end), trang }
+// phông không có dấu mũi tên: “192 → 283 giờ” đổi thành “từ 192 lên 283 giờ”
+const soVN = (t) => Number(t.replace(/\./g, '').replace(',', '.'));
+const boMui = (o) => (typeof o === 'string' ? (o.includes('→') ? o.replace(/(từ )?(\d[\d.]*(?:,\d+)?)( [^\d→,;.]+?)? → (\d[\d.]*(?:,\d+)?)/g, (z, t, a, dv, b) => `từ ${a}${dv || ''} ${soVN(b) >= soVN(a) ? 'lên' : 'còn'} ${b}`).replace(/\s*→\s*/g, ' tới ') : o) : Array.isArray(o) ? o.map(boMui) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, boMui(v)])) : o);
 export function dungBk({ goi, bao_cao, ten_kv }, PDFDocument, phong, { anh, baoLoi } = {}) {
-  const bk = goi.bk || {}, bc = { nhan: {}, ket: {}, ...(bao_cao || {}) }, ngay = bk.tong?.ngay || goi.dh?.den, tk = ten_kv || bk.tong?.ten_kv || '';
+  const bk = boMui(goi.bk || {}), bc = { nhan: {}, ket: {}, ...boMui(bao_cao || {}) }, ngay = bk.tong?.ngay || goi.dh?.den, tk = ten_kv || bk.tong?.ten_kv || '';
   const g = new Giay(PDFDocument, phong, { anh, tieu: bc.tieu_de || `Báo cáo khu vực ${tk}`, nho: `Báo cáo khu vực ${tk} ngày ${ngay}` });
   g.ngayBc = String(ngay || '').slice(8, 10); dauBao(g, { ten_kv: tk, ngay, chot: goi.chot_luc ? gioVN(goi.chot_luc) : '', tieu_de: bc.tieu_de || `Tình hình khu vực ${tk}`, mot_cau: bc.mot_cau });
   const co = THU_TU.filter((p) => (p.bao ? (bc.de_xuat || []).length || (bc.nhin_lai || []).length : p.co.some((k) => bk[k] && Object.keys(bk[k]).length))); let cho = null; g.soPhan = Object.fromEntries(co.map((p, i) => [p.k, i + 1]));
