@@ -41,11 +41,11 @@ export const kyChu = (tu, den) => (!den ? '' : !tu || tu === den ? `${thuCua(den
 // k: tien (tỷ / triệu) · nghin (nghìn đồng) · so (nguyên) · le (1 số lẻ) · gio · pt
 // nguoc = tăng là xấu
 export const CHI_SO = {
-  // 3b: dt = quầy cửa hàng; dt_doi = đội sale đứng tại cửa hàng; dt_diem = cả điểm bán (mọi phép tính có giờ công dùng số này)
-  dt_diem: ['Doanh thu điểm bán', 'tien'], dt_doi: ['Đội sale tại cửa hàng', 'tien'], don_diem: ['Số đơn điểm bán', 'so', 'đơn'], don_doi: ['Đơn của đội sale', 'so', 'đơn'], so_ngay_doi: ['Ngày có đội sale', 'so', 'ngày'],
-  dt_gio_doi: ['Đội sale, doanh thu mỗi giờ công', 'nghin'], dt_gio_quay: ['Quầy, doanh thu mỗi giờ công', 'nghin'], gio_doi: ['Giờ công đội sale', 'so', 'giờ'], gio_quay: ['Giờ công tại quầy', 'so', 'giờ'], nv_doi: ['Người của đội sale', 'so', 'lượt người'], nv_quay: ['Người tại quầy', 'so', 'lượt người'],
-  gtd_diem: ['Giá trị mỗi đơn, cả điểm bán', 'nghin'], so_ch_doi: ['Cửa hàng có đội sale', 'so', 'cửa hàng'], dt_diem_moc: ['Điểm bán, mốc', 'tien'], dt_doi_moc: ['Đội sale, mốc', 'tien'],
-  dt: ['Doanh thu', 'tien'], don: ['Số đơn', 'so', 'đơn'], sl: ['Số sản phẩm', 'so', 'sản phẩm'], gtd: ['Giá trị mỗi đơn', 'nghin'],
+  // 3b: dt = cửa hàng; dt_doi = đội sale đứng tại cửa hàng; dt_diem = cửa hàng cộng đội sale (mọi phép tính có giờ công dùng số này)
+  dt_diem: ['Tổng cửa hàng và đội sale', 'tien'], dt_doi: ['Đội sale tại cửa hàng', 'tien'], don_diem: ['Số đơn cửa hàng và đội sale', 'so', 'đơn'], don_doi: ['Đơn của đội sale', 'so', 'đơn'], so_ngay_doi: ['Ngày có đội sale', 'so', 'ngày'],
+  dt_gio_doi: ['Đội sale bán mỗi giờ công', 'nghin'], dt_gio_quay: ['Nhân viên cửa hàng bán mỗi giờ công', 'nghin'], gio_doi: ['Giờ công đội sale', 'so', 'giờ'], gio_quay: ['Giờ công nhân viên cửa hàng', 'so', 'giờ'], nv_doi: ['Người của đội sale', 'so', 'lượt người'], nv_quay: ['Nhân viên cửa hàng', 'so', 'lượt người'],
+  gtd_diem: ['Giá trị mỗi đơn, gồm đội sale', 'nghin'], so_ch_doi: ['Cửa hàng có đội sale', 'so', 'cửa hàng'], dt_diem_moc: ['Cửa hàng và đội sale, trung bình cùng thứ', 'tien'], dt_doi_moc: ['Đội sale, trung bình cùng thứ', 'tien'],
+  dt: ['Doanh thu cửa hàng', 'tien'], don: ['Số đơn', 'so', 'đơn'], sl: ['Số sản phẩm', 'so', 'sản phẩm'], gtd: ['Giá trị mỗi đơn', 'nghin'],
   spd: ['Sản phẩm mỗi đơn', 'le2', 'sản phẩm'], gia: ['Giá bán bình quân', 'nghin'], gio: ['Giờ công', 'so', 'giờ'], gio_duyet: ['Giờ công đã duyệt', 'so', 'giờ'],
   gio_cho: ['Giờ công chờ duyệt', 'so', 'giờ'], gio_chua: ['Giờ chưa giải trình', 'so', 'giờ'], nv: ['Nhân sự có mặt', 'so', 'lượt người'], dt_gio: ['Doanh thu mỗi giờ công', 'nghin'],
   don_gio: ['Đơn mỗi giờ công', 'le2', 'đơn'], so_ch: ['Cửa hàng', 'so', 'cửa hàng'], so_ch_ban: ['Cửa hàng có bán', 'so', 'cửa hàng'], dt_pk: ['Doanh thu phụ kiện', 'tien'],
@@ -57,10 +57,17 @@ export const CHI_SO = {
   lech_gio: ['Giờ công chênh lệch', 'so', 'giờ', 1], gio_xua: ['Giờ công trước đây', 'so', 'giờ'], gio_lech: ['Giờ công chênh lệch', 'so', 'giờ', 1],
   lech_pt: ['Mức chênh lệch', 'pt'], lech: ['Chênh lệch doanh thu', 'tien'], diem: ['Điểm hoạt động', 'so', 'điểm'], sale_pt: ['Tỷ trọng doanh thu sale', 'pt'], sale_sl_pt: ['Tỷ trọng sản phẩm sale', 'pt'], bh_pt: ['Tỷ trọng mũ bảo hiểm', 'pt'],
   het: ['Mã bán chạy đang hết', 'so', 'mã', 1], phien: ['Lượt khách ghi nhận', 'so', 'lượt'], mua: ['Khách mua', 'so', 'lượt'],
-  dt_moc: ['Doanh thu mốc', 'tien'], dt_truoc: ['Doanh thu kỳ trước', 'tien'], dt_tb7: ['Doanh thu TB 7 ngày', 'tien'], dt_t11: ['Doanh thu TB tháng 11', 'tien'], gio_moc: ['Giờ công mốc', 'so', 'giờ'],
-  dt_gio_moc: ['Doanh thu mỗi giờ công, mốc', 'nghin'], don_moc: ['Số đơn mốc', 'so', 'đơn'], gtd_moc: ['Giá trị mỗi đơn, mốc', 'nghin'], nv_moc: ['Nhân sự mốc', 'so', 'lượt người'],
+  dt_moc: ['Doanh thu trung bình cùng thứ', 'tien'], dt_truoc: ['Doanh thu kỳ trước', 'tien'], dt_tb7: ['Doanh thu trung bình 7 ngày', 'tien'], dt_t11: ['Doanh thu trung bình tháng 11', 'tien'], gio_moc: ['Giờ công trung bình cùng thứ', 'so', 'giờ'],
+  dt_gio_moc: ['Doanh thu mỗi giờ công, trung bình cùng thứ', 'nghin'], don_moc: ['Số đơn trung bình cùng thứ', 'so', 'đơn'], gtd_moc: ['Giá trị mỗi đơn, trung bình cùng thứ', 'nghin'], nv_moc: ['Nhân sự trung bình cùng thứ', 'so', 'lượt người'],
 };
-export const TEN_MOC = { cung_thu: 'TB 4 tuần cùng thứ', truoc: 'kỳ liền trước', tb7: 'TB 7 ngày trước', t11: 'TB tháng 11', tu_sale: 'TB từ 08/12' };
+// tên khoảng so sánh: đầy đủ (lần đầu) và gọn (các lần sau); kỳ nhiều ngày thì so 4 kỳ trước cùng các thứ trong tuần
+export const TEN_MOC = { cung_thu: 'Trung bình 4 tuần cùng thứ', truoc: 'Hôm trước', tb7: 'Trung bình 7 ngày trước', t11: 'Trung bình tháng 11', tu_sale: 'Trung bình từ 08/12' };
+const MOC_GON = { cung_thu: 'trung bình cùng thứ', truoc: 'hôm trước', tb7: 'trung bình 7 ngày trước', t11: 'trung bình tháng 11', tu_sale: 'trung bình từ 08/12' };
+export function tenMoc(dh, m = 'cung_thu', gon = false) {
+  if (Number(dh?.n) > 1 && m === 'truoc') return gon ? 'kỳ liền trước' : 'Kỳ liền trước';
+  if (Number(dh?.n) > 1 && m === 'cung_thu') return gon ? 'trung bình cùng kỳ' : 'Trung bình 4 kỳ trước, cùng các thứ';
+  return (gon ? MOC_GON : TEN_MOC)[m] || '';
+}
 
 // định dạng 1 giá trị theo khoá chỉ số → { so, dv, chu }
 export function dinhDang(khoa, v) {
@@ -93,6 +100,7 @@ export function lay(goi, duong) {
   return o;
 }
 // giờ công, số người tăng giảm không tự nó là tốt hay xấu → không tô xanh đỏ
+const TY_SO = /^(dt_gio|don_gio|gtd|spd|gia)|_pt$|ty_le/;   // tỷ số: không thêm chữ 'mỗi ngày'
 const TRUNG = /^(gio|nv)(_doi|_quay|_duyet|_moc)?$/;
 // khoá chỉ số trong mốc ứng với đường dẫn của kỳ ('tb.bh.dt' → 'bh_dt')
 const SANG_MOC = { 'bh.dt': 'bh_dt', 'nv_.dt': 'nv_dt', 'chinh.dt': 'chinh_dt', 'sale.dt': 'sale_dt', 'chinh.sl': 'chinh_sl', 'sale.sl': 'sale_sl' };
@@ -110,7 +118,7 @@ export function oSo(goi, o) {
     khoa = p.slice(2).join('.');
     const c = lay(goi, 'ch.' + p[1]) || {};
     const km = { dt: { cung_thu: 'dt_moc', truoc: 'dt_truoc', tb7: 'dt_tb7', t11: 'dt_t11' }[d.moc || 'cung_thu'], gio: 'gio_moc', dt_gio: 'dt_gio_moc', don: 'don_moc', gtd: 'gtd_moc', nv: 'nv_moc' }[khoa];
-    if (km && coSo(c[km])) { mocV = c[km]; mocTen = khoa === 'dt' ? TEN_MOC[d.moc || 'cung_thu'] : TEN_MOC.cung_thu; }
+    if (km && coSo(c[km])) { mocV = c[km]; mocTen = tenMoc(goiDh(goi), khoa === 'dt' ? d.moc || 'cung_thu' : 'cung_thu', true); }
     const f = dinhDang(khoa, v);
     return { ten: d.ten || `${f.ten}, ${tenGon(c.ten || p[1])}`, so: f.so, dv: f.dv, chu: f.chu, v: Number(v), khoa, moc: mocV != null ? { ten: mocTen, v: mocV, pt: ptLech(v, mocV), nguoc: f.nguoc, trung: TRUNG.test(khoa), chu: dinhDang(khoa, mocV).chu } : null };
   }
@@ -120,12 +128,11 @@ export function oSo(goi, o) {
   if (p[0] === 'tb' || (p[0] === 'tong' && !nhieuNgay)) {
     const m = d.moc === null || d.moc === '' ? null : dh.moc?.[d.moc || 'cung_thu'];
     const km = SANG_MOC[khoa] || khoa;
-    if (m && coSo(m[km])) { mocV = m[km]; mocTen = m.ten || TEN_MOC[d.moc || 'cung_thu']; }
+    if (m && coSo(m[km])) { mocV = m[km]; mocTen = tenMoc(dh, d.moc || 'cung_thu', true); }
   }
-  const ten = d.ten || (f.ten + (p[0] === 'tb' && nhieuNgay ? ' mỗi ngày' : ''));
-  return { ten, so: f.so, dv: f.dv, chu: f.chu, v: Number(v), khoa, moc: mocV != null ? { ten: thuong(mocTen), v: mocV, pt: ptLech(v, mocV), nguoc: f.nguoc, trung: TRUNG.test(khoa), chu: dinhDang(khoa, mocV).chu } : null };
+  const ten = d.ten || (f.ten + (p[0] === 'tb' && nhieuNgay && !TY_SO.test(khoa) ? ' mỗi ngày' : ''));
+  return { ten, so: f.so, dv: f.dv, chu: f.chu, v: Number(v), khoa, moc: mocV != null ? { ten: mocTen, v: mocV, pt: ptLech(v, mocV), nguoc: f.nguoc, trung: TRUNG.test(khoa), chu: dinhDang(khoa, mocV).chu } : null };
 }
-const thuong = (s) => String(s || '').replace(/^(Hôm|Kỳ|Cùng)/, (x) => x.toLowerCase());
 
 // 4–5 số trang đầu theo kiểu báo cáo: lấy số AI chọn (khối 'so' đầu tiên) rồi bù cho đủ từ bộ mặc định
 const SO_MAC_DINH = ['tb.dt', 'tb.dt_diem', 'tb.dt_gio', 'tb.gio', 'tb.don', 'tb.gtd', 'tb.sale.dt'];
@@ -142,7 +149,7 @@ export function soTrangDau(goi, bc, toi = 5) {
 }
 
 /* ---------- cửa hàng ---------- */
-// tên gọn trong hình / bảng hẹp: bỏ tiền tố 'HCM ' và phần mã đứng trước dấu gạch của điểm bán
+// tên gọn trong hình / bảng hẹp: bỏ tiền tố 'HCM ' và phần mã đứng trước dấu gạch
 export function tenGon(ten) {
   let s = String(ten || '').trim();
   s = s.replace(/^DB\s+(Hồ Chí Minh|Hà Nội)\s+\d+\s*-\s*/i, 'DB ');

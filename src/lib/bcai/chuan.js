@@ -13,8 +13,8 @@ const COT_DOI = { cua_hang: 'ten', doanh_thu: 'dt', gio_cong: 'gio', nhan_su: 'n
 const DOI_KT = [[/(\d[^\s→⇒➜➔]*)\s*[→⇒➜➔]\s*(?=[\d−-])/g, '$1 còn/lên '], [/\s*[→⇒➜➔]\s*/g, ' sang '], [/≥\s*/g, 'từ '], [/≤\s*/g, 'tối đa '], [/≈\s*|~\s*(?=\d)/g, 'khoảng '], [/≠/g, 'khác'], [/[\u2011\u2010]/g, '-'], [/[\u2009\u202f\u2007]/g, '\u00a0'], [/[\u200b-\u200d\ufeff\ufe0f]/g, ''],
   [/[Δ∆]\s*/g, 'chênh lệch '], [/€/g, 'EUR '], [/[■◆●○□★☆▪▫✓✔✅❌⚠▲▼△▽]\s*/g, '']];
 export function sach(v, { toi = 4000, dam = true } = {}) {
-  if (v == null) return '';
-  if (typeof v === 'object') v = Array.isArray(v) ? v.map((x) => sach(x, { toi, dam })).join(' ') : v.chu ?? v.text ?? v.noi_dung ?? '';
+  if (v == null || typeof v === 'boolean' || (typeof v === 'number' && !Number.isFinite(v))) return '';
+  if (typeof v === 'object') return Array.isArray(v) ? sach(v.slice(0, 40).map((x) => sach(x, { toi, dam })).filter(Boolean).join(' '), { toi, dam }) : sach(v.chu ?? v.text ?? v.noi_dung ?? '', { toi, dam });
   let s = String(v).normalize('NFC').replace(/<\/?[a-z][^<>]{0,200}>/gi, '').replace(/^\s{0,3}#{1,6}\s+/gm, '').replace(/`+/g, '').replace(/\[([^\]]+)\]\((?:https?:)?[^)]*\)/g, '$1');
   for (const [a, b] of DOI_KT) s = s.replace(a, b);
   s = s.replace(/ còn\/lên /g, ' sang ').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').replace(/__([^_]+)__/g, '**$1**').replace(/[ \t]{2,}/g, ' ').replace(/\s+([,.;:!?])(?=\s|$)/g, '$1').trim();
@@ -70,7 +70,7 @@ function khoi1(k, goi, canh) {
     }
     case 'bang_rieng': {
       const cot = mang(k.cot).map((c) => sach(c, { toi: 40, dam: false })).slice(0, 7);
-      const dong = mang(k.dong).filter(Array.isArray).slice(0, 24).map((r) => cot.map((_, i) => (r[i] == null || r[i] === '' ? '—' : typeof r[i] === 'number' ? r[i] : sach(r[i], { toi: 160 }))));
+      const dong = mang(k.dong).filter(Array.isArray).slice(0, 24).map((r) => cot.map((_, i) => (typeof r[i] === 'number' && Number.isFinite(r[i]) ? r[i] : sach(r[i], { toi: 160 }) || '—')));
       if (cot.length < 2 || !dong.length) return bo('bảng riêng không đủ cột hoặc dòng');
       return { k: 'bang_rieng', tieu, cot, dong, nguon: sach(k.nguon, { toi: 300, dam: false }) };
     }
@@ -86,6 +86,13 @@ function khoi1(k, goi, canh) {
       if (k.chu) { canh.push('Khối lạ ' + loai + ' chuyển thành đoạn văn'); return { k: 'van', chu: sach(k.chu) }; }
       return bo('không nhận ra loại khối');
   }
+}
+
+// gói số liệu: bảo đảm các danh sách đúng là danh sách, bỏ phần tử rỗng (gói cũ hoặc thiếu phần vẫn đọc được)
+const dsOk = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
+export function chuanGoi(goi) {
+  const g = goi && typeof goi === 'object' && !Array.isArray(goi) ? goi : {}, dh = goiDh(g), h = g.hg && typeof g.hg === 'object' ? g.hg : {};
+  return { ...g, dh: { ...dh, ch: dsOk(dh.ch).filter((c) => c.ma), ngay: dsOk(dh.ngay), gio: dsOk(dh.gio) }, hg: { ...h, top_chinh: dsOk(h.top_chinh ?? h.top?.chinh), top_sale: dsOk(h.top_sale ?? h.top?.sale) } };
 }
 
 export function chuan(bao_cao, goi) {
