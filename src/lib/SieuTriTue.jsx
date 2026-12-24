@@ -9,7 +9,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { IcBrain, IcCheck, IcAlert, IcClock, IcGear, IcMoRong, IcThuNho, IcRefresh, IcSpark, IcBox } from './icons.jsx';
 import { Sel } from './ui.jsx';
 import { layCau, choCau, datMo } from './sttCau.js';
-import { goiLuong, goiJson, aiQuyen, aiLichSu, aiViecCt, aiPhienTin, aiDuyet, aiXong, aiHuy, aiCauHinh, aiCauHinhLuu, aiLuuKhoa, aiDsPhien, aiPhienSua, aiDoiChieu, aiBaoSai, aiDsBaoSai, aiTriThucDs, aiTriThucLuu, aiNguoiDs, aiVanDe, aiHocXem, aiHocCauHinh } from './sttApi.js';
+import { goiLuong, goiJson, aiQuyen, aiLichSu, aiViecCt, aiPhienTin, aiDuyet, aiXong, aiHuy, aiCauHinh, aiCauHinhLuu, aiLuuKhoa, aiLuuKhoa2, aiDsPhien, aiPhienSua, aiDoiChieu, aiBaoSai, aiDsBaoSai, aiTriThucDs, aiTriThucLuu, aiNguoiDs, aiVanDe, aiHocXem, aiHocCauHinh } from './sttApi.js';
 import { useGiong } from './sttGiong.js';   // NEW - 3.129 giọng nói nói dài, bấm nhiều lần
 
 const fmt = (n) => (n == null || n === '' ? '—' : Number(n).toLocaleString('vi'));
@@ -1007,6 +1007,7 @@ function CaiDat({ token, onDoi, baoToast, onCt }) {
   const [d, setD] = useState(null);
   const [cfg, setCfg] = useState(null);
   const [khoa, setKhoa] = useState('');
+  const [khoa2, setKhoa2] = useState('');   // NEW - 3.242.4: khoá thứ hai
   const [thu, setThu] = useState(null);
   const [dang, setDang] = useState('');
   const [loi, setLoi] = useState('');
@@ -1022,6 +1023,12 @@ function CaiDat({ token, onDoi, baoToast, onCt }) {
     try { const r = await aiLuuKhoa(token, khoa); setKhoa(''); baoToast?.(`Đã lưu khoá (…${r.khoa_cuoi})`); await tai(); onDoi?.(); } catch (e) { baoToast?.('Chưa lưu khoá: ' + e.message); }
     setDang('');
   };
+  const luuKhoa2 = async () => {
+    setDang('khoa2');
+    try { const r = await aiLuuKhoa2(token, khoa2); setKhoa2(''); baoToast?.(`Đã lưu khoá thứ hai (…${r.khoa_cuoi})`); await tai(); } catch (e) { baoToast?.('Chưa lưu khoá thứ hai: ' + e.message); }
+    setDang('');
+  };
+  const k1 = (d?.khoa || []).find((k) => k.ten === 'ai_fable_key'), k2 = (d?.khoa || []).find((k) => k.ten === 'ai_fable_key_2');
   const thuNoi = async () => { setDang('thu'); setThu(null); setThu(await goiJson({ token, hanh_dong: 'thu' })); setDang(''); };
   // NEW - 3.132 đối chiếu số liệu AI với công thức màn hình
   const [dc, setDc] = useState(null);
@@ -1037,11 +1044,18 @@ function CaiDat({ token, onDoi, baoToast, onCt }) {
   return (
     <div className="stt-khung stt-cai">
       <section>
-        <h4 className="stt-h-khoa">Khoá FableAI {d?.khoa_cuoi ? <span className="stt-chip c-xong">…{d.khoa_cuoi}</span> : <span className="stt-chip c-loi">chưa có</span>}</h4>
+        <h4 className="stt-h-khoa">Khoá FableAI chính {k1?.hong ? <span className="stt-chip c-loi">…{k1.cuoi} đang lỗi</span> : d?.khoa_cuoi ? <span className="stt-chip c-xong">…{d.khoa_cuoi}</span> : <span className="stt-chip c-loi">chưa có</span>}</h4>
         <div className="stt-hang">
           <input type="password" autoComplete="off" value={khoa} onChange={(e) => setKhoa(e.target.value)} placeholder="Dán khoá mới (sk-…)" />
           <button className="btn btn-ai" disabled={khoa.trim().length < 20 || dang === 'khoa'} onClick={luuKhoa}>{dang === 'khoa' ? 'Đang lưu…' : 'Lưu khoá'}</button>
         </div>
+        {/* NEW - 3.242.4: khoá thứ hai — khoá chính lỗi thì mọi phần AI tự chuyển sang khoá này; Báo cáo AI dùng cả hai cùng lúc */}
+        <h4 className="stt-h-khoa">Khoá thứ hai {k2 ? <span className={'stt-chip ' + (k2.hong ? 'c-loi' : 'c-xong')}>…{k2.cuoi}{k2.hong ? ' đang lỗi' : ''}</span> : <span className="stt-chip">chưa có</span>}</h4>
+        <div className="stt-hang">
+          <input type="password" autoComplete="off" value={khoa2} onChange={(e) => setKhoa2(e.target.value)} placeholder="Dán khoá thứ hai (sk-…)" aria-label="Khoá FableAI thứ hai" />
+          <button className="btn btn-ai" disabled={khoa2.trim().length < 20 || dang === 'khoa2'} onClick={luuKhoa2}>{dang === 'khoa2' ? 'Đang lưu…' : 'Lưu khoá'}</button>
+        </div>
+        <p className="stt-nho">Khoá chính lỗi hoặc hết hạn thì hệ thống tự chuyển sang khoá thứ hai. Báo cáo AI dùng cả hai khoá cùng lúc để viết nhanh hơn.</p>
         <button className="btn btn-ghost" onClick={thuNoi} disabled={dang === 'thu' || !d?.khoa_cuoi}><IcSpark /> {dang === 'thu' ? 'Đang thử 2 kiểu API…' : 'Thử kết nối'}</button>
         {thu && (
           <div className="stt-thu">
