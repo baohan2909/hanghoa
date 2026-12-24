@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom';
 import { Sel, DateBox } from '../../../lib/ui.jsx';
 import { NHOM_CH, congNgay, ddmm, fmt, n0, ngayVN, thuCua, useTaiPt } from '../chung.js';
 import { AnhNv, DaiLech, Dang, Khung, Lech, Loi, Nhom, XEP, XepChip, chucVu } from './bo.jsx';
-import { buocDep, coDau, lechPt, so1, tenDoi, tenGon, thuDai, thuGiua, tr, useRong, useSap } from './hs_chung.jsx';
+import { NGAY_THAT, buocDep, coDau, ghiUoc, lechPt, so1, tenDoi, tenGon, thuDai, thuGiua, tr, useRong, useSap } from './hs_chung.jsx';
 import DongNgay from './hs_dong.jsx';
 import { HetHang, LuoiSp, NganSp } from './hs_sp.jsx';
 import './nchs.css';
@@ -92,7 +92,7 @@ function NoiDung({ d, ctx, toi, doiNgay, moSp }) {
       <HangHoa d={d} moSp={moSp} />
       <SoSanh d={d} toi={toi} doiNgay={doiNgay} />
       <Khac d={d} />
-      <footer className="nchs-chan">Doanh thu là thành tiền Mũ bảo hiểm và Nón vải tại cửa hàng, không tính túi và phụ kiện{n0(d.tong.dt_pk) > 0 ? ` (phụ kiện trong ngày ${tr(d.tong.dt_pk)})` : ''}. Giờ công là số tạm tính, gồm giờ đã duyệt và giờ đã gửi chờ duyệt.{d.ton_luc ? ` Tồn kho lúc ${gioNgay(d.ton_luc)}.` : ''}{d.cap_nhat ? ` Số bán cập nhật ${gioNgay(d.cap_nhat)}.` : ''}</footer>
+      <footer className="nchs-chan">Doanh thu là thành tiền Mũ bảo hiểm và Nón vải tại cửa hàng, không tính túi và phụ kiện{n0(d.tong.dt_pk) > 0 ? ` (phụ kiện trong ngày ${tr(d.tong.dt_pk)})` : ''}. Giờ công là số tạm tính, gồm giờ đã duyệt và giờ đã gửi chờ duyệt.{ghiUoc(d.ngay)}{d.ton_luc ? ` Tồn kho lúc ${gioNgay(d.ton_luc)}.` : ''}{d.cap_nhat ? ` Số bán cập nhật ${gioNgay(d.cap_nhat)}.` : ''}</footer>
     </>);
 }
 const gioNgay = (iso) => { const x = new Date(new Date(iso).getTime() + 7 * 3600000).toISOString(); return x.slice(11, 16) + ' ' + ddmm(x.slice(0, 10)); };
@@ -120,7 +120,7 @@ function TongQuan({ d }) {
     <section id="nchs-tq" className="nchs-tq">
       <div className="nchs-so">
         <span className="nchs-so-ngay">{thuDai(d.ngay)}, {ngayVN(d.ngay)}{(d.su_kien || []).filter((e) => e.ngay <= d.ngay && e.den >= d.ngay).map((e) => ' · ' + e.ten).join('')}</span>
-        <span className="nchs-so-nhan">Doanh thu cửa hàng{d.tam_tinh ? ` tới ${d.nhip?.den_gio}` : ''}</span>
+        <span className="nchs-so-nhan">Doanh thu cửa hàng{d.tam_tinh ? ` tới ${d.nhip?.den_gio}` : ''}{d.ngay < NGAY_THAT ? ' (ước tính)' : ''}</span>
         <b className="nchs-so-lon">{n0(t.dt) >= 1e6 ? fmt(t.dt / 1e6, 2) : fmt(n0(t.dt) / 1000)}<i>{n0(t.dt) >= 1e6 ? 'triệu đồng' : n0(t.dt) > 0 ? 'nghìn đồng' : 'đồng'}</i></b>
         {doi && <div className="nchs-diem">
           <div className="nchs-diem-thanh" aria-hidden="true"><i style={{ flexGrow: n0(t.dt) || 0.001 }} /><i className="doi" style={{ flexGrow: n0(t.dt_doi) }} /></div>
@@ -172,7 +172,7 @@ function NhanSu({ d, doiNgay }) {
         {d.co_ns ? <BangNs d={d} gon={it} /> : <p className="nchs-khong">Đang chờ dữ liệu từng người. Tổng giờ công đã duyệt: {so1(t.gio)} giờ, {fmt(t.nv)} người.</p>}
       </Khung>
       <div className="nchs-cot">
-        <Khung ten="Doanh thu mỗi giờ công" giup="Lấy doanh thu của cửa hàng cộng đội sale đứng tại đó, chia cho tổng giờ công, vì người của đội cũng chấm công tại cửa hàng. Ngày có đội sale chỉ so với ngày có đội sale, ngày không có chỉ so với ngày không có.">
+        <Khung ten="Doanh thu mỗi giờ công" giup={"Lấy doanh thu của cửa hàng cộng đội sale đứng tại đó, chia cho tổng giờ công, vì người của đội cũng chấm công tại cửa hàng. Ngày có đội sale chỉ so với ngày có đội sale, ngày không có chỉ so với ngày không có." + ghiUoc(congNgay(d.ngay, -28))}>
           {n0(t.gio) > 0 && thanh.length > 0 ? <div className="nchs-thanh">
             {thanh.map((x) => <div key={x.ten} className={x.chinh ? 'chinh' : ''}><span>{x.ten}{x.phu ? <small>{x.phu}</small> : null}</span><i><u style={{ width: n0(x.v) > 0 ? Math.max(1.5, (n0(x.v) / maxT) * 100) + '%' : 2 }} /></i><b>{tr(x.v)}</b></div>)}
             {doi && t.dt_gio_quay != null && t.dt_gio_doi != null && <p>Tính riêng: nhân viên cửa hàng bán <b>{tr(t.dt_gio_quay)}</b> mỗi giờ công ({so1(t.gio_quay)} giờ), {tenDoi(t.doi).toLowerCase()} bán <b>{tr(t.dt_gio_doi)}</b> ({so1(t.gio_doi)} giờ).</p>}
@@ -231,7 +231,7 @@ function DoiChung({ d, dc, doiNgay }) {
     : `60 ngày trước chưa có đủ ngày${doi ? ' có đội sale' : ''} bán ngang mức này; dưới đây là những ngày có doanh thu gần nhất.`;
   const maxG = Math.max(1, n0(dc.gio), ...ds.map((x) => n0(x.gio)));
   return (
-    <Khung ten="Những ngày bán tương tự dùng mấy người" y={y} giup={`Lấy các ngày ${doi ? 'có' : 'không có'} đội sale của chính cửa hàng trong 60 ngày trước, doanh thu${doi ? ' cửa hàng và đội sale' : ''} chênh không quá ${dc.muc || 25}%, rồi lấy số nằm giữa của giờ công. Có ${dc.so_ngay} ngày phù hợp. Bấm một ngày để mở hồ sơ ngày đó.`}>
+    <Khung ten="Những ngày bán tương tự dùng mấy người" y={y} giup={`Lấy các ngày ${doi ? 'có' : 'không có'} đội sale của chính cửa hàng trong 60 ngày trước, doanh thu${doi ? ' cửa hàng và đội sale' : ''} chênh không quá ${dc.muc || 25}%, rồi lấy số nằm giữa của giờ công. Có ${dc.so_ngay} ngày phù hợp. Bấm một ngày để mở hồ sơ ngày đó.${ghiUoc([...ds.map((x) => x.ngay)].sort()[0])}`}>
       {ds.length > 0 ? <div className="nchs-dc">
         <div className="nchs-dc-d nay"><span>Ngày này</span><b>{tr(d.tong.dt_diem)}</b><i><u style={{ width: (n0(dc.gio) / maxG) * 100 + '%' }} /></i><em>{so1(dc.gio)} giờ · {fmt(dc.nv)} người</em></div>
         {ds.map((x) => <button key={x.ngay} type="button" className="nchs-dc-d" onClick={() => doiNgay(x.ngay)}><span>{thuCua(x.ngay)} {ddmm(x.ngay)}</span><b>{tr(x.dt_diem)}</b><i><u style={{ width: (n0(x.gio) / maxG) * 100 + '%' }} /></i><em>{so1(x.gio)} giờ · {fmt(x.nv)} người</em></button>)}
@@ -263,7 +263,7 @@ function HangHoa({ d, moSp }) {
           </table>
         </Khung>
         {!hs && coDq && <DoiQuay d={d} />}
-        {hs && <Khung ten={`Vì sao khác bốn ${thu} trước`} giup="Chia phần chênh lệch doanh thu cửa hàng cho ba nguyên nhân: số hóa đơn, số sản phẩm mỗi hóa đơn và giá trung bình mỗi sản phẩm. Ba phần cộng lại đúng bằng chênh lệch."
+        {hs && <Khung ten={`Vì sao khác bốn ${thu} trước`} giup={"Chia phần chênh lệch doanh thu cửa hàng cho ba nguyên nhân: số hóa đơn, số sản phẩm mỗi hóa đơn và giá trung bình mỗi sản phẩm. Ba phần cộng lại đúng bằng chênh lệch." + ghiUoc(congNgay(d.ngay, -28))}
           y={d.tam_tinh ? 'Ngày chưa kết thúc nên phần này còn thay đổi.' : cauViSao(hs, vs)}>
           <div className="nchs-cau">
             {hs.map((x) => { const v = n0(x.v), w = (Math.abs(v) / maxH) * 50; return (
@@ -283,7 +283,7 @@ function HangHoa({ d, moSp }) {
 function DoiQuay({ d }) {
   const q = d.doi_ct, a = n0(q.quay_co), b = n0(q.quay_khong), m = Math.max(1, a, b, n0(q.doi_tb)), v = lechPt(a, b);
   return (
-    <Khung ten="Có đội sale thì cửa hàng bán ra sao" giup="So doanh thu trung bình của riêng cửa hàng giữa các ngày có và không có đội sale đứng tại đây, trong 60 ngày trước. Chênh lệch có thể còn do ngày lễ hoặc cách bán thay đổi cùng lúc."
+    <Khung ten="Có đội sale thì cửa hàng bán ra sao" giup={"So doanh thu trung bình của riêng cửa hàng giữa các ngày có và không có đội sale đứng tại đây, trong 60 ngày trước. Chênh lệch có thể còn do ngày lễ hoặc cách bán thay đổi cùng lúc." + ghiUoc(congNgay(d.ngay, -60))}
       y={v == null ? null : `Ngày có đội sale, cửa hàng bán ${v < 0 ? 'thấp hơn' : 'cao hơn'} ${fmt(Math.abs(v))}%; có thể đội sale ${v < 0 ? 'hút khách của cửa hàng' : 'kéo thêm khách cho cửa hàng'}.`}>
       <div className="nchs-thanh">
         <div className="chinh"><span>Cửa hàng, ngày có đội sale<small>{fmt(q.n_co)} ngày</small></span><i><u style={{ width: Math.max(1, (a / m) * 100) + '%' }} /></i><b>{tr(a)}</b></div>
@@ -311,9 +311,9 @@ function SoSanh({ d, toi, doiNgay }) {
   const hon = (d.canh || []).filter((c) => n0(c.dt) > n0(d.tong.dt)).length, nc = (d.canh || []).length;
   return (
     <section id="nchs-ss" className="nchs-khoi">
-      <Khung ten="35 ngày gần đây" y={y35} phai={coDoi ? <Nhom nhan="Doanh thu" v={cd} chon={setCd} ds={[['dt', 'Riêng cửa hàng'], ['dt_diem', 'Cả đội sale']]} /> : null}>
+      <Khung ten="35 ngày gần đây" y={y35} giup={'Mỗi cột là một ngày, bấm vào cột để mở hồ sơ ngày đó.' + ghiUoc(congNgay(d.ngay, -34))} phai={coDoi ? <Nhom nhan="Doanh thu" v={cd} chon={setCd} ds={[['dt', 'Riêng cửa hàng'], ['dt_diem', 'Cả đội sale']]} /> : null}>
         <Bd35 d={d} cd={cd} chon={doiNgay} />
-        {Array.isArray(d.vi_sao?.he_so) && n0(dct.n_co) >= 5 && n0(dct.n_khong) >= 5 && <p className="nchs-ghi">Trong 60 ngày trước, cửa hàng bán trung bình {tr(dct.quay_co)} vào {fmt(dct.n_co)} ngày có đội sale và {tr(dct.quay_khong)} vào {fmt(dct.n_khong)} ngày không có đội sale. Chênh lệch có thể còn do ngày lễ hoặc cách bán thay đổi cùng lúc.</p>}
+        {Array.isArray(d.vi_sao?.he_so) && n0(dct.n_co) >= 5 && n0(dct.n_khong) >= 5 && <p className="nchs-ghi">Trong 60 ngày trước, cửa hàng bán trung bình {tr(dct.quay_co)} vào {fmt(dct.n_co)} ngày có đội sale và {tr(dct.quay_khong)} vào {fmt(dct.n_khong)} ngày không có đội sale. Chênh lệch có thể còn do ngày lễ hoặc cách bán thay đổi cùng lúc.{ghiUoc(congNgay(d.ngay, -60))}</p>}
       </Khung>
       <Khung ten="Cửa hàng bán ngang tầm" giup={`Năm cửa hàng cùng nhóm (${d.la_sale ? 'trong' : 'ngoài'} chiến dịch sale) có doanh thu trung bình 28 ngày gần với cửa hàng này nhất.`}
         y={nc ? `${hon === 0 ? 'Bán cao nhất' : hon === nc ? 'Bán thấp nhất' : `Đứng thứ ${hon + 1}`} trong ${nc + 1} cửa hàng bán ngang tầm${x.hg ? `; doanh thu mỗi giờ công đứng thứ ${x.hg} trong ${x.so} cửa hàng khu vực` : ''}.` : null}>
