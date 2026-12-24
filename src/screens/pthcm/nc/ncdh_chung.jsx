@@ -9,6 +9,9 @@ export const tenDoi = (t) => { const m = /^DOI\s*SALE\s*0*(\d+)$/i.exec(String(t
 export const nghin = (d, le = 0) => (d == null || !isFinite(d) ? '—' : n0(d) >= 1e6 ? fmt(n0(d) / 1e6, n0(d) % 1e6 ? 2 : 0) + ' tr' : fmt(n0(d) / 1000, le) + 'k');
 export const dau = (v, f) => (v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + f(Math.abs(v)));
 export const trTien = (d) => (d == null ? '—' : Math.abs(n0(d)) >= 1e9 ? tienNgan(d) : trieu(d) + ' tr');
+// dùng trong câu: viết đủ chữ triệu / nghìn
+export const trChu = (d) => trTien(d).replace(/ tr$/, ' triệu');
+export const nghinChu = (d) => nghin(d).replace(/k$/, ' nghìn').replace(/ tr$/, ' triệu');
 export const lechPt = (a, b) => (n0(b) > 0 && a != null ? (a / b - 1) * 100 : null);
 export const chuPt = (v) => (v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '±') + fmt(Math.abs(v), Math.abs(v) < 10 ? 1 : 0) + '%');
 
@@ -63,11 +66,9 @@ export function cungGio(d) {
 }
 // mốc của cửa hàng đã quy về cùng giờ (ngày đang chạy) — nhân tỷ phần của khu vực
 export const quyMoc = (v, cg) => (v == null ? null : cg ? (cg.phan > 0 ? v * cg.phan : null) : v);
-// cả khối đã nói rõ mốc so sánh, bỏ phần lặp lại trong từng lý do
-export const rutLd = (s) => String(s || '').replace(/ so với (mức )?(trung bình|TB) 4 tuần( gần nhất| liền trước| trước)?( cùng thứ)?/i, '');
 
 export const Mui = ({ xuong }) => <svg className="ncdh-mui" viewBox="0 0 16 16" aria-hidden="true"><path d={xuong ? 'M3.5 6l4.5 4.5L12.5 6' : 'M6 3.5l4.5 4.5L6 12.5'} /></svg>;
 // dấu nhỏ: cửa hàng đang có đội sale đứng bán
 export const DauDoi = ({ doi, chu }) => (doi ? <span className="ncdh-doi" title={`${tenDoi(doi)} đang bán tại cửa hàng`}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.6 7.4a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4zM1.8 13c.2-2.4 1.8-3.9 3.8-3.9s3.6 1.5 3.8 3.9M10.7 7.6a1.9 1.9 0 1 0-.5-3.7M11.4 9.3c1.6.2 2.7 1.6 2.8 3.7" /></svg>{chu || 'Đội sale'}</span> : null);
 // đội sale vừa tới / vừa rời: hai chế độ vận hành khác nhau, không coi là hiệu suất thay đổi
-export const CHE_DO = { doi_toi: ['đội mới tới', 'Đội sale mới tới bán tại cửa hàng: không so hiệu suất với giai đoạn chưa có đội.'], doi_roi: ['đội đã rời', 'Đội sale đã rời cửa hàng: hiệu suất không so được với giai đoạn còn đội.'] };
+export const CHE_DO = { doi_toi: ['đội sale mới tới', 'Đội sale mới tới cửa hàng: số người và doanh thu khác hẳn ngày không có đội sale, nên không so doanh thu mỗi giờ công với trước.'], doi_roi: ['đội sale đã rời', 'Đội sale đã rời cửa hàng: số người và doanh thu khác hẳn ngày còn đội sale, nên không so doanh thu mỗi giờ công với trước.'] };

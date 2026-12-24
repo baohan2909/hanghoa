@@ -37,7 +37,7 @@
 .ncch-ten > button { min-width: 0; padding: 0; border: 0; background: none; font: 600 13px/1.35 var(--font-body); color: var(--ink); text-align: left; cursor: pointer; } .ncch-ten > button:hover { color: #1E5F63; text-decoration: underline; text-underline-offset: 3px; }
 .ncch-ten .nc-xep { height: 20px; font-size: 11px; padding: 0 7px; }
 .ncch-hai { display: inline-flex; flex-direction: column; line-height: 1.25; } .ncch-hai b { font-weight: 700; } .ncch-hai.p { align-items: flex-end; } .ncch-bang .p .ncch-hai { align-items: flex-end; }
-.ncch-hai small, .ncch-hai .nc-lech { font: 600 11.5px/1.35 var(--font-body); } .ncch-hai small { color: #5B7F81; white-space: nowrap; }
+.ncch-hai small, .ncch-hai .nc-lech { font: 600 11.5px/1.35 var(--font-body); } .ncch-hai small { color: #5B7F81; white-space: nowrap; } .ncch-hai small.cd { white-space: normal; text-wrap: balance; }
 .ncch-hai.g { font-weight: 600; } .ncch-th2 { white-space: nowrap; display: inline-flex; flex-direction: column; align-items: flex-end; gap: 1px; } .ncch-th2 .ncch-th + .ncch-th { font-size: 11.5px; font-weight: 500; }
 .ncch-so { width: 26px; height: 26px; padding: 0; border: 1.5px solid transparent; border-radius: 7px; background: none; font: 600 12px var(--font-body); color: #7A838D; cursor: pointer; }
 .ncch-so svg { display: none; width: 14px; height: 14px; margin: auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -66,7 +66,7 @@
 .ncch-the > article { padding: 11px 0 9px; border-bottom: 1px solid #ECEAE3; display: flex; flex-direction: column; gap: 7px; } .ncch-the > article.chon { background: #EEF6F5; margin: 0 -8px; padding-left: 8px; padding-right: 8px; border-radius: 8px; }
 .ncch-the .d1 { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 6px; align-items: center; } .ncch-the .d1 .ncch-ten > button { font-size: 14.5px; font-weight: 700; } .ncch-the .d1 .ncch-hai b { font-size: 16px; }
 .ncch-the .d2 { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 10px; align-items: center; padding-left: 32px; } .ncch-the .d2 .nc-xep { justify-self: start; }
-.ncch-the .d3 { display: grid; grid-template-columns: 88px 1fr 1fr 1fr 28px; gap: 6px; align-items: center; padding-left: 32px; font: 500 13px var(--font-body); } .ncch-the .d3 .ncch-hai { align-items: center; text-align: center; }
+.ncch-the .d3 { display: grid; grid-template-columns: 62px 1fr 1fr 1fr 26px; gap: 5px; align-items: center; padding-left: 32px; font: 500 13px var(--font-body); } .ncch-the .d3 .ncch-hai { align-items: center; text-align: center; } .ncch-the .d3 .ncch-gio b { white-space: nowrap; }
 
 /* theo nhóm */
 .ncch-nhom { display: flex; flex-direction: column; gap: 22px; } .ncch-nhom > section { display: flex; flex-direction: column; gap: 10px; }

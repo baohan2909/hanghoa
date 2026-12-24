@@ -86,7 +86,7 @@ export function BdKy({ ds, tu, den, muc, chinh, phu, tamTinh, cao = 286, bam }) 
 /* ---------- 2. Cầu tăng giảm: đi từ mức thường lệ tới kỳ này; mỗi bước dương sang phải, âm sang trái ---------- */
 export function CauLech({ tu, den, buoc, tenTu, tenDen }) {
   const [ref, W] = useRong();
-  const hep = W < 560, cotTen = hep ? 0 : 196, R = Math.max(50, Math.round(300 / Math.max(1, buoc.length))), H = 24, dauC = 46, cao = dauC + buoc.length * R;
+  const hep = W < 560, cotTen = hep ? 0 : 196, R = Math.max(50, Math.round(350 / Math.max(1, buoc.length))), H = 24, dauC = 46, cao = dauC + buoc.length * R;
   let c = tu; const cac = buoc.map((b) => { const a = c; c += b.v; return { ...b, a, b: c }; });
   const gt = [tu, den, ...cac.flatMap((x) => [x.a, x.b])], mi = Math.min(...gt), ma = Math.max(...gt), rong = ma - mi || 1;
   const x0 = cotTen + 20, x1 = W - 14, X = (v) => x0 + ((v - mi) / rong) * (x1 - x0);
@@ -124,10 +124,10 @@ export function CauLech({ tu, den, buoc, tenTu, tenDen }) {
 
 /* ---------- 4. Ma trận: tăng trưởng (ngang) × doanh thu mỗi giờ công (dọc, thang nhân) ---------- */
 export const VUNG = {
-  tp: { ten: 'Tăng, giờ công hiệu quả', viec: 'Nên xem cách làm để nhân rộng.' },
-  tt: { ten: 'Giảm, giờ công vẫn hiệu quả', viec: 'Thiếu khách hoặc thiếu hàng, không phải thừa người.' },
-  dp: { ten: 'Tăng, còn tốn giờ công', viec: 'Đà bán tốt; cân lại số giờ công.' },
-  dt: { ten: 'Giảm và tốn giờ công', viec: 'Cần xem lại lịch làm và hàng bán trước tiên.' },
+  tp: { ten: 'Tăng, bán tốt mỗi giờ công', viec: 'Nên xem cách làm ở đây để áp dụng cho cửa hàng khác.' },
+  tt: { ten: 'Giảm, vẫn bán tốt mỗi giờ công', viec: 'Không phải do thừa người; nên xem lượng khách và hàng còn đủ không.' },
+  dp: { ten: 'Tăng, còn tốn giờ công', viec: 'Bán tốt lên nhưng nên xem lại số giờ công.' },
+  dt: { ten: 'Giảm và tốn giờ công', viec: 'Nên xem lịch làm và hàng bán ở những cửa hàng này trước.' },
 };
 export const vungCua = (x, y, tb) => (y >= tb ? 't' : 'd') + (x >= 0 ? 'p' : 't');
 export function MaTran({ ds, tb, vung, datVung, moCh }) {
@@ -168,7 +168,7 @@ export function MaTran({ ds, tb, vung, datVung, moCh }) {
   return (
     <div className="ncdh-mt" ref={ref}>
       {W > 0 && (
-        <svg ref={svg} width={W} height={cao} role="group" aria-label="Ma trận tăng trưởng và hiệu suất giờ công của từng cửa hàng" style={{ cursor: 'pointer' }}
+        <svg ref={svg} width={W} height={cao} role="group" aria-label="Doanh thu tăng giảm và doanh thu mỗi giờ công của từng cửa hàng" style={{ cursor: 'pointer' }}
           onPointerMove={(e) => setO(gan(e))} onPointerLeave={() => setO(null)} onClick={(e) => { const c = gan(e); if (c) moCh(c.ma); else datVung(vungXY(e)); }}>
           {O(vung).width > 0 && <rect {...O(vung)} className="ncdh-mt-vung" rx="8" />}
           {ys.map((v) => <g key={v}><line x1={trai} x2={phai} y1={Y(v)} y2={Y(v)} className="ncdh-luoi" /><text x={trai - 7} y={Y(v) + 4} textAnchor="end" className="ncdh-tk">{nghin(v)}</text></g>)}
@@ -176,8 +176,8 @@ export function MaTran({ ds, tb, vung, datVung, moCh }) {
           {xs.map((v) => <text key={v} x={X(v)} y={duoi + 17} textAnchor="middle" className="ncdh-tk">{v === 0 ? '0%' : chuPt(v)}</text>)}
           <line x1={X0} x2={X0} y1={tren - 4} y2={duoi} className="ncdh-truc dam" />
           <line x1={trai} x2={phai} y1={Yb} y2={Yb} className="ncdh-moc" /><text x={trai - 7} y={Yb + 4} textAnchor="end" className="ncdh-tk dam">{nghin(tb)}</text>
-          <text x={trai} y="13" className="ncdh-tk">Doanh thu mỗi giờ công (thang nhân)</text>
-          <text x={phai} y={cao - 8} textAnchor="end" className="ncdh-tk">Tổng điểm bán so với mức thường lệ</text>
+          <text x={trai} y="13" className="ncdh-tk">Doanh thu mỗi giờ công</text>
+          <text x={phai} y={cao - 8} textAnchor="end" className="ncdh-tk">Tổng cửa hàng và đội sale, so với trung bình cùng thứ</text>
           {nut.map((c) => <g key={c.ma} opacity={o && o.ma !== c.ma ? 0.45 : 1}><path d={hinhXep(c.xep, c.X, c.Y, c.r)} fill={MAU_XEP[c.xep]} fillOpacity=".82" stroke="#fff" strokeWidth="1.5" />
             {c.ngoai !== 0 && <path d={c.ngoai > 0 ? `M${c.X - 2.5} ${c.Y - 4}l4 4-4 4` : `M${c.X + 2.5} ${c.Y - 4}l-4 4 4 4`} className="ncdh-mt-mui" />}</g>)}
           {nut.map((c) => c.nhan && (!o || o.ma === c.ma) && <text key={c.ma} x={c.nhan[0]} y={c.nhan[1]} className="ncdh-mt-nh">{tenGon(c.ten)}</text>)}
@@ -185,7 +185,7 @@ export function MaTran({ ds, tb, vung, datVung, moCh }) {
         </svg>)}
       {o && (
         <div className="ncdh-tt" style={{ top: Math.max(0, Math.min(cao - 120, o.Y - 40)), ...(o.X > W * 0.55 ? { right: W - o.X + o.r + 10 } : { left: o.X + o.r + 10 }) }}>
-          <b>{tenGon(o.ten)}</b><span>Tổng điểm bán <em>{trTien(o.dt)}</em></span><span>So với thường lệ <em>{chuPt(o.x)}</em></span><span>Mỗi giờ công <em>{nghin(o.y)}</em></span>{CHE_DO[o.che_do] && <span>{CHE_DO[o.che_do][0]}</span>}<small>Bấm để mở hồ sơ</small>
+          <b>{tenGon(o.ten)}</b><span>Cửa hàng và đội sale <em>{trTien(o.dt)}</em></span><span>So với trung bình cùng thứ <em>{chuPt(o.x)}</em></span><span>Mỗi giờ công <em>{nghin(o.y)}</em></span>{CHE_DO[o.che_do] && <span>{CHE_DO[o.che_do][0]}</span>}<small>Bấm để mở hồ sơ</small>
         </div>)}
     </div>);
 }
@@ -224,7 +224,7 @@ export function NhipGio({ g, tb, doan }) {
         </svg>)}
       {i != null && g[i] && (
         <div className="ncdh-tt" style={X(i) > W * 0.6 ? { right: W - X(i) + 18 } : { left: X(i) + 18 }}>
-          <b>{g[i].h} – {g[i].h + 1} giờ</b><span>Người có mặt <em>{fmt(g[i].ng, 0)}</em></span><span>Thường lệ <em>{fmt(g[i].ngMoc, 0)}</em></span><span>Doanh thu <em>{trTien(g[i].dt)}</em></span><span>Mỗi giờ công <em>{nghin(g[i].g)}</em></span>
+          <b>{g[i].h} – {g[i].h + 1} giờ</b><span>Người có mặt <em>{fmt(g[i].ng, 0)}</em></span><span>Trung bình cùng thứ <em>{fmt(g[i].ngMoc, 0)}</em></span><span>Doanh thu <em>{trTien(g[i].dt)}</em></span><span>Mỗi giờ công <em>{nghin(g[i].g)}</em></span>
         </div>)}
     </div>);
 }
