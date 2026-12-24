@@ -1,11 +1,10 @@
-// NEW - SQL 386: khung bản đồ Leaflet (nền CARTO Positron) cho thẻ "Bản đồ" — vẽ vòng tròn cửa hàng, vòng 1/2/3 km.
+// NEW - SQL 386: khung bản đồ Leaflet cho thẻ "Bản đồ" — vẽ vòng tròn cửa hàng, vòng 1/2/3 km.
+// NEW - 3.241.0: nền mặc định là ảnh vệ tinh Esri World Imagery (+ đường, tên địa danh); nút chuyển Vệ tinh / Đường phố.
 // Tạo bản đồ một lần khi mở thẻ, dọn hẳn (map.remove) khi rời thẻ.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-
-const NEN = 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
-const GHI = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>';
+import { NEN, datNen, nenDaLuu, luuNen } from './nenBanDo.js';
 
 // ds: [{ ma, lat, lng, ... }] · kieu(c) -> kiểu circleMarker · tip(c) -> HTML chú thích khi rê chuột
 // chon: mã cửa hàng đang xem (vẽ vòng 1/2/3 km) · vung: { lan, ds } yêu cầu thu phóng vừa nhóm cửa hàng
@@ -17,11 +16,12 @@ export default function KhungBanDo({ ds, kieu, tip, chon, onChon, vung, children
   const fitRef = useRef('');
   const onChonRef = useRef(onChon);
   onChonRef.current = onChon;
+  const nenRef = useRef(null);
+  const [nen, setNen] = useState(nenDaLuu);
 
   useEffect(() => {
-    const map = L.map(elRef.current, { preferCanvas: true, zoomControl: true, attributionControl: true, minZoom: 8, maxZoom: 18, zoomSnap: 0.5 });
+    const map = L.map(elRef.current, { preferCanvas: true, zoomControl: true, attributionControl: true, minZoom: 5, maxZoom: 20, zoomSnap: 0.5 });
     map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
-    L.tileLayer(NEN, { subdomains: 'abcd', maxZoom: 19, attribution: GHI }).addTo(map);
     map.setView([10.79, 106.66], 11);
     gRef.current = L.layerGroup().addTo(map);
     vRef.current = L.layerGroup().addTo(map);
@@ -29,8 +29,16 @@ export default function KhungBanDo({ ds, kieu, tip, chon, onChon, vung, children
     mRef.current = map;
     let ro = null;
     if (typeof ResizeObserver !== 'undefined') { ro = new ResizeObserver(() => map.invalidateSize()); ro.observe(elRef.current); }
-    return () => { ro?.disconnect(); map.remove(); mRef.current = null; gRef.current = null; vRef.current = null; };
+    return () => { ro?.disconnect(); map.remove(); mRef.current = null; gRef.current = null; vRef.current = null; nenRef.current = null; };
   }, []);
+
+  // nền bản đồ (vệ tinh / đường phố)
+  useEffect(() => {
+    const map = mRef.current;
+    if (!map) return;
+    nenRef.current = datNen(map, nenRef.current, nen);
+    luuNen(nen);
+  }, [nen]);
 
   // vòng tròn cửa hàng
   useEffect(() => {
@@ -87,6 +95,9 @@ export default function KhungBanDo({ ds, kieu, tip, chon, onChon, vung, children
   return (
     <div className="ptbd-map">
       <div ref={elRef} className="ptbd-map-o" />
+      <div className="ptbd-nen" role="group" aria-label="Nền bản đồ">
+        {NEN.map(([k, t]) => <button key={k} type="button" className={nen === k ? 'on' : ''} onClick={() => setNen(k)}>{t}</button>)}
+      </div>
       {children}
     </div>
   );
