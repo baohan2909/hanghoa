@@ -83,3 +83,12 @@
 }
 .nsm-chip span { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 12px; font: 600 12px var(--font-body); white-space: nowrap; }
 .nsm-chip .giam { background: #FDECEC; color: #C23A3F; } .nsm-chip .teal { background: #E6F4F2; color: #1E5F63; } .nsm-chip .xam { background: #F1F0EC; color: var(--ink-2); }
+
+/* NEW - 3.241.1: NS-MAP — địa chỉ, cảnh báo lệch toạ độ, vòng 200/500/700 m, đo khoảng cách */
+.nsm-dc { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink); line-height: 1.45; }
+.nsm-dc span { flex: 1; min-width: 0; }
+.nsm-dc input { flex: 1; min-width: 0; height: 34px; padding: 0 10px; border: 1.5px solid #3FB6A8; border-radius: 9px; font: 500 13px var(--font-body); color: var(--ink); }
+.nsm-dc button, .nsm-canh button, .nsm-lk { flex: none; height: 28px; padding: 0 10px; border: 1.5px solid var(--sc5-vien, #E3E7EE); border-radius: 8px; background: #fff; font: 600 12px var(--font-body); color: #1E5F63; cursor: pointer; }
+.nsm-canh { padding: 8px 10px; border-radius: 9px; background: #FDECEC; border: 1px solid #F4C2C4; font-size: 12.5px; color: #8C1D22; line-height: 1.5; }
+.nsm-vong span { display: inline-block; padding: 1px 6px; border-radius: 8px; background: rgba(20,33,58,.78); color: #FFE08A; font: 700 10.5px var(--font-body); white-space: nowrap; }
+.nsm-do span { display: inline-block; padding: 2px 8px; border-radius: 8px; background: #FFFFFF; color: #14213A; font: 700 12px var(--font-body); white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.3); }

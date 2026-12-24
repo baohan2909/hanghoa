@@ -2,6 +2,8 @@
 // Danh sách cửa hàng lấy thẳng từ app (cua_hang + nhóm cửa hàng): cửa hàng đóng / mở mới tự cập nhật, không phải sửa tay ở nơi khác.
 // Nền ảnh vệ tinh Esri (chuyển Đường phố được) · tìm cửa hàng · lọc khu vực · doanh thu hôm qua + TB/ngày 7 ngày (Mũ BH + Nón vải)
 // · 3 cửa hàng gần nhất · Chỉ đường Google Maps · Quản trị kéo thả sửa vị trí (có nhật ký pt_map_nk).
+// NEW - 3.241.1: gộp NS-MAP (SQL 391 pt_ch_ho_so): địa chỉ cửa hàng, vòng 200 / 500 / 700 m, bấm bản đồ để đo khoảng cách,
+//   Street View, cảnh báo toạ độ lệch với NS-MAP, Quản trị sửa địa chỉ.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -23,6 +25,9 @@ const boDau = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g
 const tr = (v) => (v == null ? '—' : trieu(v, 2) + ' tr');
 const ggChiDuong = (c) => `https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}`;
 const ggXem = (c) => `https://www.google.com/maps/search/?api=1&query=${c.lat},${c.lng}`;
+const ggPano = (c) => `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${c.lat},${c.lng}`;
+const VONG = [700, 500, 200];   // vòng bán kính quanh cửa hàng đang xem (như NS-MAP)
+const mChu = (m) => (m == null ? '—' : m < 1000 ? fmt(m) + ' m' : fmt(m / 1000, 2) + ' km');
 
 export default function BanDoCuaHang() {
   const { user, baoToast } = useApp();
@@ -43,6 +48,8 @@ export default function BanDoCuaHang() {
   const [chon, setChon] = useState(null);
   const [dangSua, setDangSua] = useState(null);   // { lat, lng } vị trí tạm khi kéo thả
   const [luu, setLuu] = useState(false);
+  const [do_, setDo] = useState(null);           // điểm đo khoảng cách { lat, lng }
+  const [suaDc, setSuaDc] = useState(null);      // địa chỉ đang sửa (Quản trị)
 
   const dsKv = useMemo(() => {
     const m = {};
@@ -68,18 +75,25 @@ export default function BanDoCuaHang() {
   const [nen, setNen] = useState(nenDaLuu);
   const chonRef = useRef(setChon); chonRef.current = setChon;
   const suaRef = useRef(null); suaRef.current = dangSua;
+  const coChonRef = useRef(false); coChonRef.current = !!chon;
+  const vRef = useRef(null);
   useEffect(() => {
     const map = L.map(elRef.current, { preferCanvas: true, minZoom: 5, maxZoom: 20, zoomSnap: 0.5 });
     map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
     map.setView([14.2, 106.5], 6);
     gRef.current = L.layerGroup().addTo(map);
+    vRef.current = L.layerGroup().addTo(map);
     const nhan = () => elRef.current?.classList.toggle('nsm-nhan-an', map.getZoom() < 13.5);
     map.on('zoomend', nhan); nhan();
-    map.on('click', (e) => { if (suaRef.current) setDangSua({ lat: e.latlng.lat, lng: e.latlng.lng }); else chonRef.current(null); });
+    map.on('click', (e) => {
+      if (suaRef.current) setDangSua({ lat: e.latlng.lat, lng: e.latlng.lng });
+      else if (coChonRef.current) setDo({ lat: e.latlng.lat, lng: e.latlng.lng });
+      else chonRef.current(null);
+    });
     mRef.current = map;
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => map.invalidateSize()) : null;
     ro?.observe(elRef.current);
-    return () => { ro?.disconnect(); map.remove(); mRef.current = null; gRef.current = null; nenRef.current = null; keoRef.current = null; };
+    return () => { ro?.disconnect(); map.remove(); mRef.current = null; gRef.current = null; vRef.current = null; nenRef.current = null; keoRef.current = null; };
   }, []);
   useEffect(() => { const map = mRef.current; if (!map) return; nenRef.current = datNen(map, nenRef.current, nen); luuNen(nen); }, [nen]);
 
@@ -131,7 +145,25 @@ export default function BanDoCuaHang() {
     k.on('dragend', () => { const p = k.getLatLng(); setDangSua({ lat: p.lat, lng: p.lng }); });
     keoRef.current = k;
   }, [dangSua]);
-  useEffect(() => { setDangSua(null); }, [chon]);
+  useEffect(() => { setDangSua(null); setDo(null); setSuaDc(null); }, [chon]);
+
+  // vòng 200 / 500 / 700 m + đường đo khoảng cách quanh cửa hàng đang xem
+  useEffect(() => {
+    const v = vRef.current;
+    if (!v) return;
+    v.clearLayers();
+    if (!c?.lat) return;
+    VONG.forEach((m) => {
+      L.circle([c.lat, c.lng], { radius: m, color: '#FFE08A', weight: 1.4, dashArray: '6 5', fillColor: '#FFE08A', fillOpacity: m === 200 ? 0.10 : 0.03, interactive: false }).addTo(v);
+      L.marker([c.lat + m / 111200, c.lng], { interactive: false, icon: L.divIcon({ className: 'nsm-vong', html: `<span>${m} m</span>`, iconSize: [48, 18], iconAnchor: [24, 9] }) }).addTo(v);
+    });
+    if (do_) {
+      const km = kmCach(c, do_);
+      L.polyline([[c.lat, c.lng], [do_.lat, do_.lng]], { color: '#FFFFFF', weight: 2.5, dashArray: '2 6', interactive: false }).addTo(v);
+      L.circleMarker([do_.lat, do_.lng], { radius: 5, color: '#14213A', weight: 2, fillColor: '#FFFFFF', fillOpacity: 1, interactive: false }).addTo(v);
+      L.marker([do_.lat, do_.lng], { interactive: false, icon: L.divIcon({ className: 'nsm-do', html: `<span>${mChu(km * 1000)}</span>`, iconSize: [80, 22], iconAnchor: [-6, 11] }) }).addTo(v);
+    }
+  }, [c?.ma, c?.lat, c?.lng, do_]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const luuViTri = async () => {
     if (!c || !dangSua || luu) return;
@@ -142,6 +174,15 @@ export default function BanDoCuaHang() {
       setDangSua(null);
       baoToast('Đã lưu vị trí mới của ' + c.ten);
     } catch (e) { baoToast(e.message); } finally { setLuu(false); }
+  };
+  const luuDiaChi = async () => {
+    if (!c || suaDc == null) return;
+    try {
+      const r = await goiPt('fn_pt_map_dia_chi', { p_token: user.token, p_ma: c.ma, p_dia_chi: suaDc });
+      setSua((x) => ({ ...x, [c.ma]: { ...(x[c.ma] || {}), dia_chi: r.dia_chi } }));
+      setSuaDc(null);
+      baoToast('Đã lưu địa chỉ ' + c.ten);
+    } catch (e) { baoToast(e.message); }
   };
   const chepToa = () => {
     if (!c) return;
@@ -192,6 +233,14 @@ export default function BanDoCuaHang() {
                 {c.moi && <span className="pt-chip teal">Mới mở {ngayVN(c.dau)}</span>}
                 {c.sale && <span className="pt-chip xam">Cửa hàng Sale{c.bat_dau ? ` từ ${ngayVN(c.bat_dau)}` : ''}</span>}
               </div>
+              <div className="nsm-dc">
+                {suaDc == null
+                  ? <><span>{c.dia_chi || 'Chưa có địa chỉ'}</span>{admin && <button onClick={() => setSuaDc(c.dia_chi || '')}>Sửa</button>}</>
+                  : <><input value={suaDc} onChange={(e) => setSuaDc(e.target.value)} aria-label="Địa chỉ cửa hàng" autoFocus />
+                      <button onClick={luuDiaChi}>Lưu</button><button onClick={() => setSuaDc(null)}>Huỷ</button></>}
+              </div>
+              {n0(c.lech_m) > 150 && (
+                <div className="nsm-canh">Toạ độ trong app lệch {mChu(c.lech_m)} so với hồ sơ NS-MAP.{admin && <> <button onClick={() => setDangSua({ lat: n0(c.lat_ns), lng: n0(c.lng_ns) })}>Xem vị trí theo NS-MAP</button></>}</div>)}
               <div className="nsm-so">
                 <div><span>Doanh thu hôm qua</span><b>{tr(c.dt_hq)}</b><small>{fmt(c.don_hq)} đơn</small></div>
                 <div><span>TB/ngày 7 ngày</span><b>{tr(c.dt7_ngay)}</b><small>{fmt(c.don7_ngay, 1)} đơn/ngày</small></div>
@@ -200,8 +249,10 @@ export default function BanDoCuaHang() {
               <div className="nsm-nut">
                 <a className="btn btn-ai odn-nut-chinh" href={ggChiDuong(c)} target="_blank" rel="noopener noreferrer">Chỉ đường</a>
                 <a className="btn btn-ghost" href={ggXem(c)} target="_blank" rel="noopener noreferrer">Mở Google Maps</a>
+                <a className="btn btn-ghost" href={ggPano(c)} target="_blank" rel="noopener noreferrer">Street View</a>
                 <button className="btn btn-ghost" onClick={chepToa}>Sao chép toạ độ</button>
               </div>
+              <p className="nsm-mo">{do_ ? <>Điểm vừa bấm cách cửa hàng <b>{mChu(kmCach(c, do_) * 1000)}</b>. <button className="nsm-lk" onClick={() => setDo(null)}>Bỏ đo</button></> : 'Bấm vào một điểm bất kỳ trên bản đồ để đo khoảng cách tới cửa hàng. Vòng vàng: 200 / 500 / 700 m.'}</p>
               {admin && (
                 <div className="nsm-sua">
                   {!dangSua
