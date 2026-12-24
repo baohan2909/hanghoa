@@ -22,7 +22,7 @@ import { ddmm, n0 } from "./pt-bcai-so.ts";
 import { chonTra, lapSuThat, lapViec, type SuThat, suThatTra } from "./pt-bcai-su-that.ts";
 import { baiLuat } from "./pt-bcai-luat.ts";
 import { baiLuat2 } from "./pt-bcai-v2-luat.ts";
-const laV2 = (b: J) => b.kieu === "ngay";   // báo cáo toàn diện (khuôn v2)
+import { boCho, laV2, luatSach } from "./pt-bcai-v2.ts";   // báo cáo toàn diện (khuôn v2)
 import { luc, luu, phucVu, tra } from "./pt-bcai-chung.ts";
 import { che, goiHam, type J, kiemKhoa, nghi, rpc, taiKho, tele } from "./pt-bcai-khoa.ts";
 
@@ -47,12 +47,14 @@ async function buocCong(b: J): Promise<string | null> {
   if (k?.dat) { await luu(b.id, { buoc: "pdf", lan_moi: true, mo: true, nhat: [ghi] }); return "pdf"; }
   if (k?.can_lap_lai_goi && !b.nhap?.lap_lai && !b.qua_han) { await luu(b.id, { buoc: "goi", nhap: { cfg: b.nhap?.cfg, lap_lai: true, dao_tam: b.nhap?.phat_hien?.length ? { phat_hien: b.nhap.phat_hien, goi_y: b.nhap.goi_y, bac_bo: b.nhap.bac_bo, tra: (b.goi?.tra_cuu || []).filter((x: J) => x.dao).map((x: J) => ({ id: x.id, ten: x.ten, tham_so: x.tham_so })), st: (b.nhap.su_that || []).map((x: J) => ({ id: x.id, dau: String(x.chu).slice(0, 30) })) } : undefined }, lan_moi: true, mo: true, nhat: [{ ...ghi, viec: "cong: số nguồn đã đổi, lập lại gói" }] }); return "goi"; }
   if (b.nguon !== "luat" && !k?.can_lap_lai_goi && n0(b.nhap?.sua_cong?.lan) < (laV2(b) ? 2 : 1) && !b.qua_han && (k?.loi || []).length) { await luu(b.id, { buoc: "sua_cong", lan_moi: true, mo: true, nhat: [ghi] }); return "sua_cong"; }
+  if (b.nguon === "luat" && laV2(b) && b.bao_cao && !k?.ky_thuat && n0(b.nhap?.sua_luat) < 3) {   // bản theo luật: bỏ đúng câu bị nêu rồi qua cổng lại
+    const bc = structuredClone(b.bao_cao), n = boCho(b, bc, (k?.loi || []).filter((x: J) => x?.nang !== false).map((x: J) => String(x.duong || ""))); if (n) { await luu(b.id, { buoc: "cong", bao_cao: bc, nhap_ghep: { sua_luat: n0(b.nhap?.sua_luat) + 1 }, lan_moi: true, mo: true, nhat: [{ ...ghi, bo_cau: n }] }); return "cong"; } }
   if (b.nguon !== "luat" && !k?.ky_thuat) { await luu(b.id, { buoc: "luat", nhap_ghep: { ly_luat: "Bài AI viết không qua cổng kiểm số" }, lan_moi: true, mo: true, nhat: [ghi] }); return "luat"; }
   await luu(b.id, { buoc: "loi", loi: `Không phát hành: ${(k?.loi || []).length} con số chưa khớp số nguồn. ${(k?.loi || []).slice(0, 3).map((x: J) => `"${x.so}" (${x.vi})`).join("; ") || k?.ly || ""}`, mo: true, nhat: [ghi] }); return null;
 }
 // ---------- bản theo luật: AI không dùng được, hết token, quá hạn ----------
 async function luat(b: J, ly: string) {
-  if (laV2(b)) { await luu(b.id, { buoc: "cong", nguon: "luat", loi: ly, bao_cao: baiLuat2(b, ly), lan_moi: true, mo: true }); return; }
+  if (laV2(b)) { await luu(b.id, { buoc: "cong", nguon: "luat", loi: ly, bao_cao: await luatSach(b, ly), lan_moi: true, mo: true }); return; }
   const bc = baiLuat(b, b.nhap?.su_that || lapSuThat(b.goi || {}, b.kieu), ly); bc.phan = bc.phan.map(({ cd: _c, ...x }: J) => x);
   await luu(b.id, { buoc: "cong", nguon: "luat", loi: ly, bao_cao: bc, lan_moi: true, mo: true });
 }

@@ -34,7 +34,7 @@ const DEM = { type: "ephemeral" };
 const GIA = (m: string): number[] => (/fable/.test(m) ? [8, 10, 0.2, 40] : [4, 5, 0.2, 20]);
 // vai 'chinh' = NGƯỜI VIẾT: khóa chính hãng đứng đầu, rồi khóa mở mô hình viết, rồi khóa còn lại làm dự phòng · 'phu' = NHÁP PHỤ, PHẢN BIỆN: khóa cổng trung gian mở mô hình phản biện trước, khóa chính hãng đứng cuối · 'soat' = SO BẢN, PHẢN BIỆN: như 'phu', hoặc khóa chính hãng đứng đầu khi cfg.soat_chinh = true
 const mhCua = (c: Ctx, vai: string) => String((vai === "chinh" ? c.cfg.mh_viet : c.cfg.mh_phan) || c.ai.mo_hinh || "claude-opus-5-6");
-export async function goiAI(c: Ctx, viec: string, o: { sys: string; cc?: J[]; msgs: J[]; toi: number; ep?: string; muc?: string; vai?: Vai; mhCu?: string; gioi?: number; mh?: string }): Promise<Kq> {
+export async function goiAI(c: Ctx, viec: string, o: { sys: string; cc?: J[]; msgs: J[]; toi: number; ep?: string; muc?: string; vai?: Vai; mhCu?: string; gioi?: number; mh?: string; khongDem?: boolean }): Promise<Kq> {
   c.khoa ||= await dsKhoa(rpc, c.ai.url, "bao_cao"); if (!c.khoa.length) throw new LoiAI("Chưa có khóa AI");
   const vai = o.vai || "chinh", mh = o.mh || mhCua(c, vai), chinhTruoc = vai === "chinh" || (vai === "soat" && c.cfg.soat_chinh === true), diem = (k: Khoa) => (k.chinh_hang ? (chinhTruoc ? -4 : 4) : 0) + (moHinhCua(k, mh) === mh ? 0 : 1), hetTien = c.tien >= (Number(c.cfg.tran_tien_bao) || 8);   // vượt trần tiền của một báo cáo: phần còn lại chỉ dùng cổng trung gian
   const re = c.khoa.filter((k) => !(hetTien && k.chinh_hang)), ds = [...(re.length ? re : c.khoa)].sort((a, b) => diem(a) - diem(b)), dau = [...ds];
@@ -44,7 +44,7 @@ export async function goiAI(c: Ctx, viec: string, o: { sys: string; cc?: J[]; ms
     return await quaKhoa(rpc, ds, {}, mh, Math.max(1000, con() - 60000), async (k, m0) => {
       const m = k.chinh_hang && vai === "chinh" && c.cfg.mh_chinh_hang ? String(c.cfg.mh_chinh_hang) : m0, noi = `${k.ten}|${m}`, ms = Math.min(con() - 8000, o.gioi || 1e9); if (ms < 15000) throw new LoiAI("Hết giờ cho lượt gọi AI");
       let msgs = o.mhCu && o.mhCu !== noi ? boKhoiNghi(o.msgs) : o.msgs;   // đổi khóa hoặc mô hình giữa chừng: bỏ phần suy nghĩ của nơi cũ (chữ ký không dùng lẫn được)
-      msgs = msgs.map((x, i) => (i !== msgs.length - 1 || !Array.isArray(x.content) || !x.content.length ? x : { ...x, content: x.content.map((y: J, q: number) => (q === x.content.length - 1 ? { ...y, cache_control: DEM } : y)) }));
+      if (!o.khongDem) msgs = msgs.map((x, i) => (i !== msgs.length - 1 || !Array.isArray(x.content) || !x.content.length ? x : { ...x, content: x.content.map((y: J, q: number) => (q === x.content.length - 1 ? { ...y, cache_control: DEM } : y)) }));
       const body: J = { model: m, max_tokens: o.toi, system: [{ type: "text", text: o.sys, cache_control: DEM }], messages: msgs };
       if (o.cc?.length) body.tools = o.cc.map((t, i) => (i === o.cc!.length - 1 ? { ...t, cache_control: DEM } : t));
       if (o.ep && c.cfg.ep === "ep") body.tool_choice = { type: "tool", name: o.ep };   // mặc định không ép: AI được suy nghĩ rồi mới nộp, thiếu thì goiCoCauTruc nhắc lại
@@ -68,7 +68,7 @@ function docJson(s: string): J | null { const i = s.indexOf("{"), j = s.lastInde
 export async function goiCoCauTruc(c: Ctx, viec: string, o: { sys: string; cc: J[]; msgs: J[]; toi: number; muc?: string; vai?: Vai; lan?: number; gioi?: number; mh?: string }, ten: string, kiem?: (r: J) => string[] | Promise<string[]>, nhan?: (r: J) => boolean): Promise<J> {
   let msgs = o.msgs, cuoi: J | null = null, mhCu: string | undefined, vi = ""; const lan = o.lan || 3;
   for (let i = 0; i < lan; i++) {
-    const kq = await goiAI(c, i ? `${viec}#${i + 1}` : viec, { ...o, msgs, ep: ten, mhCu }); mhCu = kq.noi;
+    const kq = await goiAI(c, i ? `${viec}#${i + 1}` : viec, { ...o, msgs, ep: ten, mhCu, khongDem: !kiem }); mhCu = kq.noi;
     if (kq.cat && i < lan - 1) { c.nhat.push({ luc: new Date().toISOString(), viec, tra_lai: `chạm trần ${o.toi} chữ, gọi lại với trần gấp đôi` }); o = { ...o, toi: Math.min(o.toi * 2, 128000) }; continue; }   // cổng báo "tool_use" cả khi bị cắt: không tin stop_reason
     let r = congCu(kq, ten) as J | null | undefined, tuChu = false; if (!r || !Object.keys(r).length) { const j = docJson(chuCua(kq)); r = j && Object.keys(j).length > 1 ? j : null; tuChu = !!r; }
     if (r) { cuoi = r; const loi = kiem ? await kiem(r) : []; if (!loi.length) return r; vi = loi.slice(0, 8).join("; "); c.nhat.push({ luc: new Date().toISOString(), viec, tra_lai: vi.slice(0, 400) }); }

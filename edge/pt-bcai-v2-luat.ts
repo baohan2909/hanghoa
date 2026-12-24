@@ -27,11 +27,11 @@ const LAM: Record<string, (bk: J) => Phan> = {
       ket: cau(co(t.n7, t.pt) && `Tổng khu vực trung bình 7 ngày ${tien(t.n7)} mỗi ngày, ${hon(t.pt)}.`, 160), y: cau(co(t.dt, t.n7, t.pt) && `Tổng khu vực ngày ${d} bán ${tien(t.dt)}; trung bình 7 ngày ${tien(t.n7)}, ${hon(t.pt)}.`, 160) };
   },
   ch: (bk) => {
-    const c = bk.ch || {}, t = c.tong || {}, x = ((c.ch || []) as J[]).filter((z) => co(z.lech_xep)).sort((a, b) => n0(b.lech_xep) - n0(a.lech_xep)), o = c.o || {}, tang = x.filter((z) => n0(z.lech_xep) > 0), giam = x.filter((z) => n0(z.lech_xep) < 0).reverse(), so = n0(t.so_giam) + n0(t.so_tang);
+    const c = bk.ch || {}, t = c.tong || {}, x = ((c.ch || []) as J[]).filter((z) => co(z.lech_xep) && !z.sao).sort((a, b) => n0(b.lech_xep) - n0(a.lech_xep)).map((z) => ({ ten: z.ten, lech: z.lech_xep })), o = c.o || {}, tang: J[] = c.tang_nhieu || x.filter((z) => n0(z.lech) > 0), giam: J[] = c.giam_nhieu || x.filter((z) => n0(z.lech) < 0).reverse(), so = n0(t.so_giam) + n0(t.so_tang);
     return { nhan: loc([
       cau(co(t.so_giam, t.so_tang, t.giam_tien, t.tang_tien) && `${t.so_tang} cửa hàng bán cao hơn tháng 11, cộng lại thêm ${duong(t.tang_tien)} mỗi ngày. ${t.so_giam} cửa hàng thấp hơn, bớt ${duong(t.giam_tien)}.`),
-      cau(tang.length > 2 && `Tăng nhiều nhất so với tháng 11: ${ten(tang, 3, (z) => `${z.ten} thêm ${tien(z.lech_xep)}`)} mỗi ngày.`),
-      cau(giam.length > 2 && `Giảm nhiều nhất so với tháng 11: ${ten(giam, 3, (z) => `${z.ten} bớt ${duong(z.lech_xep)}`)} mỗi ngày.`),
+      cau(tang.length > 2 && `Tăng nhiều nhất so với tháng 11: ${ten(tang, 3, (z) => `${z.ten} thêm ${tien(z.lech)}`)} mỗi ngày.`),
+      cau(giam.length > 2 && `Giảm nhiều nhất so với tháng 11: ${ten(giam, 3, (z) => `${z.ten} bớt ${duong(z.lech)}`)} mỗi ngày.`),
       cau(co(o.cao_giam?.so, o.thap_giam?.so) && `${o.cao_giam.so} cửa hàng doanh thu cao nhưng đang thấp hơn tháng 11, ${o.thap_giam.so} cửa hàng vừa thấp vừa giảm.`)]),
       ket: cau(co(t.so_giam) && so > 0 && `${t.so_giam} trong ${so} cửa hàng đang bán thấp hơn tháng 11.`, 160), y: cau(co(t.so_giam) && giam.length > 1 && `${t.so_giam} cửa hàng bán thấp hơn tháng 11, nhiều nhất là ${giam[0].ten} và ${giam[1].ten}.`, 160) };
   },
@@ -50,7 +50,7 @@ const LAM: Record<string, (bk: J) => Phan> = {
       cau(co(t.doi7, t.pt_doi) && `Đội sale bán trung bình ${tien(t.doi7)} mỗi ngày trong 7 ngày qua, ${hon(t.pt_doi)}.`),
       cau(co(m.n7, m.t11) && `Mỗi ngày có ${s(n0(m.n7), 1)} cửa hàng có đội sale, tháng 11 là ${s(n0(m.t11), 1)}.`),
       cau(a != null && b != null && `Tính trên 1 cửa hàng có đội sale, mỗi ngày đội bán ${tien(a)}, tháng 11 là ${tien(b)}.`),
-      cau(ch.length > 2 && `Tổng cửa hàng và đội sale cao nhất 7 ngày qua: ${ten(ch, 3, (z) => `${z.ten} ${tien(z.tong7)}`)} mỗi ngày.`)]),
+      cau(ch.length > 2 && `Tổng cửa hàng và đội sale cao nhất 7 ngày qua: ${ten(ch, 3, (z) => `${z.ten} (${tien(z.tong7)})`)} mỗi ngày.`)]),
       ket: cau(co(t.pt_tong) && `Tổng doanh thu tại các cửa hàng có đội sale ${hon(t.pt_tong)}.`, 160), y: cau(co(t.doi7, t.pt_doi) && `Đội sale tại cửa hàng bán ${tien(t.doi7)} mỗi ngày, ${hon(t.pt_doi)}.`, 160) };
   },
   online: (bk) => {
@@ -112,7 +112,7 @@ const LAM: Record<string, (bk: J) => Phan> = {
       ket: cau(co(p.gio, p.dt_gio) && `Giờ công ${hon(p.gio)}, còn doanh thu mỗi giờ công ${hon(p.dt_gio)}.`, 160), y: cau(co(a.dt_gio, p.dt_gio, a.live_gio) && `Mỗi giờ công bán ${tien(a.dt_gio)}, ${hon(p.dt_gio)}; mỗi ngày có ${s(n0(a.live_gio), 1)} giờ livestream.`, 160) };
   },
   ngoai: (bk) => {
-    const y = ((bk.ngoai?.y || []) as unknown[]).map(String), m = bk.ngoai?.muc || {}, tach = y.flatMap((x) => (x.length <= 200 ? [x] : x.split(/(?<=[.;])\s+/).filter((q) => q.length <= 200 && q.length > 25))).map((x) => x.replace(/;$/, "."));
+    const y = ((bk.ngoai?.y || []) as unknown[]).map((x) => String(x).replace(/\s*(Không có|Chưa có) số liệu thời tiết[^.]*\./, "").trim()).filter(Boolean), m = bk.ngoai?.muc || {}, tach = y.flatMap((x) => (x.length <= 200 ? [x] : x.split(/(?<=[.;])\s+/).filter((q) => q.length <= 200 && q.length > 25))).map((x) => x.replace(/;$/, "."));
     return { nhan: loc(tach.map((x) => cau(x))), ket: cau(m.chu, 160) || cau(co(m.thuc, m.muc) && `Doanh thu cửa hàng ${tien(m.thuc)}, mức thường của ngày như vậy là ${tien(m.muc)}.`, 160) || cau(tach[0], 160) };
   },
 };
@@ -122,7 +122,7 @@ function deXuat(bk: J, ngay: string): J[] {
   const maCh = (a: unknown[]) => [...new Set(a.map(String).filter((x) => /^(CH|DB)\d+$/.test(x)))].slice(0, 12);
   if (het.length) r.push({ viec: `Xuất kho ${het.length} mã đang hết ở nhiều cửa hàng: ${het.map((x) => x.mm).join(", ")}`, can_cu: `${het.map((x) => `${x.mm} hết ở ${x.so_ch} cửa hàng, kho tổng còn ${s(n0(x.kho))}`).join("; ")}.`, dieu_kien: "Kho tổng còn hàng, chỉ cần xuất và giao.", ai: "Điều phối hàng hóa", do: `Số cửa hàng còn hết các mã này, tới ngày ${ddmm(han(3))}`, phan: "ton", sp: het.map((x) => x.mm), ma_ch: maCh(het.flatMap((x) => (x.noi || []).map((y: J) => y.ma))), han: han(3) });
   if (n0(cho.sl) > 0) r.push({ viec: `Xuất kho ${s(n0(cho.sl))} sản phẩm của ${s(n0(cho.phieu))} phiếu đang chờ, ưu tiên cửa hàng thiếu hàng`, can_cu: `Phiếu đã lập nhưng kho chưa xuất: ${s(n0(cho.sl))} sản phẩm.${n0(bk.ton?.tong?.thieu) ? ` ${bk.ton.tong.thieu} cửa hàng đang thiếu hàng.` : ""}`, dieu_kien: "Phiếu đã lập sẵn, kho cần xếp thứ tự xuất.", ai: "Điều phối hàng hóa", do: `Số sản phẩm còn chờ xuất, tới ngày ${ddmm(han(4))}`, phan: "luan", sp: [], ma_ch: [], han: han(4) });
-  if (nl.length) r.push({ viec: `Thu hồi hàng chính còn nằm ở ${nl.length} cửa hàng đã chuyển hẳn sang bán sale`, can_cu: `Còn ${s(nl.reduce((a, x) => a + n0(x.sl), 0))} sản phẩm; nhiều nhất là ${nl.slice(0, 2).map((x) => `${x.ten} ${s(n0(x.sl))}`).join(", ")}.`, dieu_kien: "Các cửa hàng này không còn bán hàng chính.", ai: "Điều phối hàng hóa", do: `Số hàng chính còn lại ở các cửa hàng này, tới ngày ${ddmm(han(7))}`, phan: "luan", sp: [], ma_ch: maCh(nl.map((x) => x.ma)), han: han(7) });
+  if (nl.length) r.push({ viec: `Thu hồi hàng chính còn nằm ở ${nl.length} cửa hàng đã chuyển hẳn sang bán sale`, can_cu: `Còn ${s(nl.reduce((a, x) => a + n0(x.sl), 0))} sản phẩm; nhiều nhất là ${nl.slice(0, 2).map((x) => `${x.ten} (${s(n0(x.sl))})`).join(", ")}.`, dieu_kien: "Các cửa hàng này không còn bán hàng chính.", ai: "Điều phối hàng hóa", do: `Số hàng chính còn lại ở các cửa hàng này, tới ngày ${ddmm(han(7))}`, phan: "luan", sp: [], ma_ch: maCh(nl.map((x) => x.ma)), han: han(7) });
   if (gy.length && n0(g.sl)) r.push({ viec: `Chuyển ${s(n0(g.sl))} sản phẩm từ nơi dư sang nơi thiếu trong khu vực theo danh sách gợi ý`, can_cu: `Ví dụ ${gy.slice(0, 2).map((x) => `${x.mm} từ ${x.tu_ten} sang ${x.den_ten}${n0(x.km) ? `, cách ${s(n0(x.km), 1)} km` : ""}`).join("; ")}.`, dieu_kien: "Nơi chuyển còn dư, nơi nhận đang bán được mã đó.", ai: "Điều phối hàng hóa", do: `Số sản phẩm đã chuyển, tới ngày ${ddmm(han(5))}`, phan: "luan", sp: [...new Set(gy.map((x) => String(x.mm)))], ma_ch: maCh(gy.map((x) => x.den)), han: han(5) });
   if (chua.length) r.push({ viec: `Xem lại hàng trưng bày và mã đang có ở ${chua.length} cửa hàng chưa hiệu quả của chương trình sale`, can_cu: `So với tháng 11: ${chua.slice(0, 3).map((x) => `${x.ten} ${muc(x.pt_xep) || "ngang"}`).join("; ")}.`, dieu_kien: "Quản lý khu vực đến tận nơi, chưa cần thêm người hay thêm hàng.", ai: "Quản lý khu vực", do: `Doanh thu cửa hàng trung bình 7 ngày so với tháng 11, tới ngày ${ddmm(han(7))}`, phan: "sale", sp: [], ma_ch: maCh(chua.map((x) => x.ma)), han: han(7) });
   const cq = bk.cong?.chua || {}; if (r.length < 5 && n0(cq.gio) + n0(cq.gio_cho) > 0) r.push({ viec: "Duyệt và giải trình hết giờ công còn treo trong ngày", can_cu: `Còn ${s(n0(cq.gio_cho), 1)} giờ chờ duyệt ở ${n0(cq.so_ch_cho)} cửa hàng và ${s(n0(cq.gio), 1)} giờ chưa giải trình ở ${n0(cq.so_ch)} cửa hàng.`, dieu_kien: "Làm ngay trên App Chấm công.", ai: "Quản lý khu vực", do: `Số giờ còn treo, tới ngày ${ddmm(han(2))}`, phan: "cong", sp: [], ma_ch: [], han: han(2) });
@@ -131,16 +131,32 @@ function deXuat(bk: J, ngay: string): J[] {
 export const nhinLai2 = (v: J[]): J[] => { const da = new Set<string>(); return (v || []).filter((x) => { const k = String(x.viec || "").slice(0, 40); if (!x.viec || da.has(k) || !["dat", "chua"].includes(x.ket_qua) || /dời|vào ca|bớt|nhân viên/i.test(x.viec)) return false; da.add(k); return true; }).slice(0, 4).map((x) => ({ viec: String(x.viec).slice(0, 290), ket_qua: `${x.ket_qua === "dat" ? "Đạt" : "Chưa đạt"}, đo tới ngày ${ddmm(x.han || "")}.` })); };
 export function ghiChu2(bk: J): string[] {
   const g: string[] = [], c = bk.cong?.chua || {}, thieu = Object.keys(bk._thieu || {}).filter((k) => TEN2[k]); if (thieu.length) g.push(`Chưa lấy được số liệu của phần: ${thieu.map((k) => TEN2[k]).join(", ")}.`);
-  g.push("Trung bình 7 ngày là 7 ngày gần nhất, gồm cả ngày báo cáo. Tháng 11 là trung bình mỗi ngày từ 01/11 đến 30/11."); if (n0(c.gio) || n0(c.gio_cho)) g.push("Giờ công là số sơ bộ, gồm cả giờ chờ duyệt và chưa giải trình.");
+  g.push(bk.tuan?.nhan ? `Tuần này là ${bk.tuan.nhan.nay}, tuần trước là ${bk.tuan.nhan.truoc}, mọi số là trung bình mỗi ngày. Tháng 11 là trung bình mỗi ngày từ 01/11 đến 30/11.` : "Trung bình 7 ngày là 7 ngày gần nhất, gồm cả ngày báo cáo. Tháng 11 là trung bình mỗi ngày từ 01/11 đến 30/11."); if (n0(c.gio) || n0(c.gio_cho)) g.push("Giờ công là số sơ bộ, gồm cả giờ chờ duyệt và chưa giải trình.");
   if (bk.online) g.push("Doanh thu online tính riêng, không nằm trong doanh thu cửa hàng và đội sale. Đơn online mới đặt còn có thể hủy."); if (bk.ton?.ton_kieu === "hien_tai") g.push("Số tồn kho là số hiện tại lúc lập báo cáo."); return g.slice(0, 5);
+}
+export const Y_CHUNG = ["Số liệu chi tiết nằm trong bảng của từng phần.", "Phần nào chưa lấy được số liệu thì có ghi ở cuối báo cáo.", "Mức so sánh chính là trung bình tháng 11.", "Trung bình 7 ngày gồm cả ngày báo cáo.", "Đề xuất nằm ở cuối báo cáo."];
+// ---------- BẢN TUẦN: câu so tuần này với tuần trước đứng đầu từng phần, bỏ câu nói riêng ngày cuối tuần ----------
+const honT = (p: unknown) => (p == null ? "" : muc(p) ? muc(p) + " so với tuần trước" : "ngang tuần trước"), dong = (a: unknown, k: string): J => ((a || []) as J[]).find((x) => x.k === k) || {}, them = (v: unknown) => (n0(v) >= 0 ? "thêm " : "bớt ") + duong(v);
+const TUAN: Record<string, (t: J) => (string | false)[]> = {
+  tong: (t) => { const k = dong(t.kenh, "tong"), ds = ((t.kenh || []) as J[]).filter((x) => !["tong", "lon"].includes(x.k) && co(x.lech)).sort((a, b) => Math.abs(n0(b.lech)) - Math.abs(n0(a.lech))); return [co(k.nay, k.pt) && `Tuần này tổng khu vực bán ${tien(k.nay)} mỗi ngày, ${honT(k.pt)}.`, ds.length > 1 && `Thay đổi nhiều nhất so với tuần trước: ${ds.slice(0, 3).map((x) => `${thuong(x.ten)} ${them(x.lech)}`).join(", ")} mỗi ngày.`]; },
+  ch: (t) => { const a = ((t.ch || []) as J[]).filter((x) => co(x.lech)), g = a.filter((x) => n0(x.lech) > 0), h = a.filter((x) => n0(x.lech) < 0).reverse(); return [a.length > 0 && `So với tuần trước, ${g.length} cửa hàng bán cao hơn, ${h.length} cửa hàng thấp hơn.`, g.length > 1 && h.length > 1 && `Tăng nhiều nhất trong tuần: ${g.slice(0, 2).map((x) => `${x.ten} ${them(x.lech)}`).join(", ")}. Giảm nhiều nhất: ${h.slice(0, 2).map((x) => `${x.ten} ${them(x.lech)}`).join(", ")} mỗi ngày.`]; },
+  hang: (t) => { const a = ((t.nhom || []) as J[]).filter((x) => co(x.pt)); return [a.length > 1 && `So với tuần trước: ${a.map((x) => `${thuong(x.ten)} ${muc(x.pt) || "không đổi"}`).join(", ")}.`]; },
+  online: (t) => { const k = dong(t.online, "dt_onl"), l = dong(t.online, "live"); return [co(k.nay, k.pt) && `Tuần này bán online ${tien(k.nay)} mỗi ngày, ${honT(k.pt)}${co(l.nay, l.pt) ? `; riêng livestream ${tien(l.nay)}, ${honT(l.pt)}` : ""}.`]; },
+  doi: (t) => { const k = dong(t.doi, "doi7"), s1 = dong(t.doi, "so_ch"); return [co(k.nay, k.pt) && `Tuần này đội sale bán ${tien(k.nay)} mỗi ngày, ${honT(k.pt)}${co(s1.nay, s1.truoc) ? `; mỗi ngày có mặt ở ${s(n0(s1.nay), 1)} cửa hàng, tuần trước ${s(n0(s1.truoc), 1)}` : ""}.`]; },
+  cong: (t) => { const g = dong(t.cong, "gio"), d = dong(t.cong, "dt_gio"); return [co(g.nay, g.pt, d.nay, d.pt) && `Tuần này dùng ${s(Math.round(n0(g.nay)))} giờ công mỗi ngày, ${honT(g.pt)}; mỗi giờ công bán ${tien(d.nay)}, ${honT(d.pt)}.`]; },
+};
+function theoTuan(k: string, p: Phan, bk: J, ngay: string): Phan {
+  const rieng = new RegExp(`(ngày|đến) ${ddmm(ngay)}|^${ddmm(ngay)} là|ngày này|một ngày như vậy`, "i"), bo = (x: string) => !rieng.test(x), t = bk.tuan ? loc((TUAN[k]?.(bk.tuan) || []).map((x) => cau(x))) : [], con = p.nhan.filter(bo), ngan = t.find((x) => x.length <= 160);
+  return { nhan: [...t, ...con].slice(0, 4), ket: p.ket && bo(p.ket) ? p.ket : ngan || con.find((x) => x.length <= 160) || null, y: ngan || (p.y && bo(p.y) ? p.y : null) };
 }
 // bản theo luật trọn vẹn; lyDo: vì sao không có phần AI viết (null = chỉ dùng làm câu dự phòng)
 export function baiLuat2(b: J, lyDo?: string | null): J {
   const bk = b.goi?.bk || {}, nhan: J = {}, ket: J = {}, yP: J = {};
   for (const k of KHOA2) { if (!bk[k]) continue; let p: Phan = { nhan: [], ket: null }; try { p = LAM[k](bk); } catch (e) { console.error("luật v2", k, (e as Error).message); }
+    if (b.kieu === "tuan") p = theoTuan(k, p, bk, String(b.ngay));
     if (!p.nhan.length) p.nhan = ["Số liệu của phần này nằm trong bảng bên trên."]; nhan[k] = p.nhan; ket[k] = p.ket || p.nhan.find((x) => x.length <= 160) || "Xem số liệu trong bảng bên trên."; yP[k] = p.y; }
   const y = [...new Set([...["tong", "ch", "sale", "hang", "ton", "cong", "online"].map((k) => yP[k]), yP.luan, yP.doi, ...Object.values(ket)].filter((x) => x && String(x).length <= 160).map(String))].slice(0, 7);
-  while (y.length < 5) y.push(["Số liệu chi tiết nằm trong bảng của từng phần.", "Phần nào chưa lấy được số liệu thì có ghi ở cuối báo cáo.", "Mức so sánh chính là trung bình tháng 11.", "Trung bình 7 ngày gồm cả ngày báo cáo.", "Đề xuất nằm ở cuối báo cáo."][y.length]);
-  const t = bk.kenh?.tong || {}, c = bk.ch?.tong || {}, dx = deXuat(bk, String(b.ngay));
-  return { v: 2, tieu_de: co(t.n7, t.pt) ? `Tổng khu vực 7 ngày qua bán ${tien(t.n7)} mỗi ngày, ${hon(t.pt)}` : `Báo cáo khu vực ngày ${ddmm(String(b.ngay))}`, mot_cau: cau(co(c.so_giam, c.so_tang) && `${c.so_tang} cửa hàng bán cao hơn tháng 11, ${c.so_giam} cửa hàng thấp hơn.`, 160) || "Số liệu chi tiết của từng phần nằm trong các bảng bên dưới.", y_chinh: y, nhan, ket, de_xuat: dx, nhin_lai: nhinLai2(b.viec_cu || []), ghi_chu: [...(lyDo ? ["Phần nhận xét của bản này do máy ghép từ số liệu, chưa có AI viết."] : []), ...ghiChu2(bk)] };
+  while (y.length < 5) y.push(Y_CHUNG[y.length]);
+  const t = bk.kenh?.tong || {}, c = bk.ch?.tong || {}, dx = deXuat(bk, String(b.ngay)), tuan = b.kieu === "tuan", kt = dong(bk.tuan?.kenh, "tong"), ky = `${ddmm(String(b.tu))}–${ddmm(String(b.ngay))}`;
+  return { v: 2, tieu_de: tuan ? (co(kt.nay, kt.pt) ? `Tuần ${ky} khu vực bán ${tien(kt.nay)} mỗi ngày, ${honT(kt.pt)}` : `Báo cáo tuần ${ky} của khu vực`) : co(t.n7, t.pt) ? `Tổng khu vực 7 ngày qua bán ${tien(t.n7)} mỗi ngày, ${hon(t.pt)}` : `Báo cáo khu vực ngày ${ddmm(String(b.ngay))}`, mot_cau: cau(co(c.so_giam, c.so_tang) && `${c.so_tang} cửa hàng bán cao hơn tháng 11, ${c.so_giam} cửa hàng thấp hơn.`, 160) || "Số liệu chi tiết của từng phần nằm trong các bảng bên dưới.", y_chinh: y, nhan, ket, de_xuat: dx, nhin_lai: nhinLai2(b.viec_cu || []), ghi_chu: [...(lyDo ? ["Phần nhận xét của bản này do máy ghép từ số liệu, chưa có AI viết."] : []), ...ghiChu2(bk)] };
 }
