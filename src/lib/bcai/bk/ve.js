@@ -6,7 +6,7 @@ export const M = {
   teal: '#1E5F63', tealSang: '#7FB0AF', tealNhat: '#CFE2E1', vang: '#B98A32', vangNhat: '#EAD9B2', hong: '#D6006C',
   xanh: '#1B7A4B', xanhNhat: '#CFE9DB', do: '#B4232A', doNhat: '#F6D5D3', xam: '#8C97A3', xamNhat: '#CDD4DA',
 };
-export const KHO = { rong: 595.28, cao: 841.89, le: 36, tren: 50, duoi: 40 };
+export const KHO = { rong: 595.28, cao: 841.89, le: 36, tren: 47, duoi: 36 };
 export const R = KHO.rong - 2 * KHO.le;
 const n2 = (v) => (Math.round(v * 100) / 100).toString();
 const mau = (h) => { const v = parseInt(h.slice(1), 16); return [v >> 16, (v >> 8) & 255, v & 255].map((x) => n2(x / 255)).join(' '); };
@@ -17,7 +17,7 @@ export class Giay {
   constructor(PDFDocument, phong, { anh = new Map(), tieu = '', nho = '' } = {}) {
     this.doc = new PDFDocument({ size: [KHO.rong, KHO.cao], margin: 0, autoFirstPage: false, bufferPages: true, compress: true, info: { Title: tieu, Author: 'Nón Sơn', Subject: nho, Creator: 'Điều phối hàng hóa Nón Sơn' } });
     this.f = {}; for (const [k, b] of Object.entries(phong)) { this.doc.registerFont(k, b); this.doc.font(k); this.f[k] = { o: this.doc._font, c: new Map() }; }
-    this.anh = anh; this.anhMo = new Map(); this.tr = []; this.y = KHO.tren; this.muc = [];
+    this.anh = anh; this.anhMo = new Map(); this.tr = []; this.y = KHO.tren; this.muc = []; this.canh = [];   // canh = cảnh báo số không khớp, trả về nơi gọi
     this.them();
   }
   get cuoi() { return KHO.cao - KHO.duoi; }

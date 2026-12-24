@@ -5,9 +5,9 @@ export const n0 = (v) => (coSo(v) ? Number(v) : 0);
 export const so = (v, le = 0) => { if (!coSo(v)) return '—'; const a = Math.abs(Number(v)).toFixed(le).split('.'), g = a[0].replace(/\B(?=(\d{3})+$)/g, '.'); const am = Number(v) < 0 && Number(Math.abs(v).toFixed(le)) !== 0; return (am ? '−' : '') + g + (le ? ',' + a[1] : ''); };
 export const tr = (v, le = 1) => (coSo(v) ? so(Number(v) / 1e6, le) : '—');            // triệu
 export const ng = (v) => (coSo(v) ? so(Number(v) / 1e3) : '—');                        // nghìn
-export const gio1 = (v) => (coSo(v) ? so(v, 1).replace(/,0$/, '') : '—');
+export const gio1 = (v) => (coSo(v) ? so(v, 1) : '—');
 export const pt = (v, le = 0) => { if (!coSo(v)) return '—'; const x = Number(v); if (x >= 200) return `gấp ${so((x + 100) / 100)} lần`; const t = so(Math.abs(x), Math.abs(x) < 10 && le === 0 && Math.abs(x) >= 0.05 ? 1 : le).replace(/,0$/, ''); return t === '0' ? '0%' : (x > 0 ? '+' : '−') + t + '%'; };   // có dấu
-export const duNgay = (v, dv = '') => (!coSo(v) ? '—' : v > 365 ? 'trên 1 năm' : so(v) + dv);
+export const duNgay = (v, dv = '') => (!coSo(v) ? '—' : v > 365 ? '>1 năm' : so(v) + dv);
 export const phan = (v, le = 0) => (coSo(v) ? so(v, le).replace(/,0$/, '') + '%' : '—');  // tỷ lệ, không dấu
 export const ptTu = (a, b) => (coSo(a) && coSo(b) && Number(b) > 0 ? (Number(a) / Number(b) - 1) * 100 : null);
 export const mauPt = (v, nguoc) => (!coSo(v) || Math.abs(v) < 0.5 ? M.chu2 : (nguoc ? v < 0 : v > 0) ? M.xanh : M.do);
@@ -20,13 +20,13 @@ export const mang = (v) => (Array.isArray(v) ? v : []);
 /* ---------- chương ---------- */
 export function chuong(g, so_, t, { can = 170, moi = false } = {}) {   // moi = luôn sang trang mới
   if (moi ? g.y > KHO.tren + 1 : g.con() < can) g.them();
-  if (g.y > KHO.tren + 1) g.y += 16;
+  if (g.y > KHO.tren + 1) g.y += 12;
   g.muc.push([so_, t, g.tr.length, g.y]);
   g.ke(KHO.le, g.y, KHO.le + R, g.y, M.chu, 0.7); g.hop(KHO.le, g.y, 34, 2.6, M.teal);
   g.chu(String(so_), KHO.le, g.y + 22, { c: 15, k: 'B', m: M.teal }); g.chu(t, KHO.le + g.rong(String(so_), 15, 'B') + 9, g.y + 22, { c: 15, k: 'B' });
   g.y += 32;
 }
-export function tieu(g, t, phu, { x = KHO.le, r = R, can = 60 } = {}) {   // tiêu đề nhỏ của bảng / hình
+export function tieu(g, t, phu, { x = KHO.le, r = R, can = 104 } = {}) {   // tiêu đề nhỏ của bảng / hình
   g.can(can); const ds = g.ngat(t, r, 10.4, 'B'); ds.forEach((d, i) => g.dong(d, x, g.y + 10 + i * 13, { c: 10.4 })); g.y += ds.length * 13 + 1.5;
   if (phu) g.y += g.doan(phu, x, g.y, r, { c: 8.8, m: M.chu3, lh: 1.3 }); g.y += 3;
 }
@@ -44,15 +44,16 @@ export function bang(g, cot, dong, { x = KHO.le, r = R, cao = 12.6, c = 9, soc =
   const cd = cot.reduce((s, k) => s + (typeof k.w === 'number' ? k.w : 0), 0), sao = cot.filter((k) => typeof k.w !== 'number'), ws = cot.map((k) => (typeof k.w === 'number' ? k.w : (r - cd) / sao.length));
   if (!sao.length && cd < r - 1) { const them = (r - cd) / cot.length; ws.forEach((w, i) => { ws[i] = w + them; }); }
   const xs = []; ws.reduce((s, w, i) => { xs[i] = s; return s + w; }, x); const P = 3;
-  const dauD = cot.map((k, i) => String(k.t || '').split('\n').flatMap((t) => g.ngat(t, ws[i] - (i ? P : 0), cDau, 'S').map((d) => d.map((q) => q[0]).join('')))), nD = Math.max(1, ...dauD.map((d) => d.length)), coN = cot.some((k) => k.nhom), hD = nD * 10.4 + 5 + (coN ? 12.5 : 0);
+  const cD = cot.map((k, i) => { const w = Math.max(0, ...String(k.t || '').split(/\s+/).map((t) => g.rong(t, cDau, 'S'))), r0 = ws[i] - (i ? P : 0); return w > r0 ? Math.max(6.8, (cDau * r0) / w) : cDau; });   // từ dài hơn cột thì co chữ của riêng cột đó
+  const dauD = cot.map((k, i) => String(k.t || '').split('\n').flatMap((t) => g.ngat(t, ws[i] - (i ? P : 0), cD[i], 'S').map((d) => d.map((q) => q[0]).join('')))), nD = Math.max(1, ...dauD.map((d) => d.length)), coN = cot.some((k) => k.nhom), hD = nD * 10.4 + 5 + (coN ? 12.5 : 0);
   const dau = () => {
     const y0 = g.y; if (coN) { let i = 0; while (i < cot.length) { let j = i; while (j + 1 < cot.length && cot[j + 1].nhom === cot[i].nhom) j++; if (cot[i].nhom) { const a = xs[i] + (i ? P : 0), b = xs[j] + ws[j]; g.chu(g.vua(cot[i].nhom, b - a, cDau, 'S'), (a + b) / 2, y0 + 8.6, { c: cDau, k: 'S', m: M.teal, a: 'g' }); g.ke(a, y0 + 11.4, b, y0 + 11.4, M.tealSang, 0.5); } i = j + 1; } }
-    cot.forEach((k, i) => dauD[i].forEach((t, j) => { const yy = y0 + hD - 5 - (dauD[i].length - 1 - j) * 10.4; g.chu(t, k.a === 'r' ? xs[i] + ws[i] : k.a === 'g' ? xs[i] + ws[i] / 2 : xs[i] + (i ? P : 0), yy, { c: cDau, k: 'S', m: M.chu2, a: k.a || 'l' }); }));
+    cot.forEach((k, i) => dauD[i].forEach((t, j) => { const yy = y0 + hD - 5 - (dauD[i].length - 1 - j) * 10.4; g.chu(t, k.a === 'r' ? xs[i] + ws[i] : k.a === 'g' ? xs[i] + ws[i] / 2 : xs[i] + (i ? P : 0), yy, { c: cD[i], k: 'S', m: M.chu2, a: k.a || 'l' }); }));
     g.y = y0 + hD; g.ke(x, g.y, x + r, g.y, M.chu, 0.8);
   };
   // cột nhieu: true thì chữ xuống dòng, hàng tự cao theo
   const nhieu = cot.some((k) => k.nhieu), dongO = (d, i) => cot.map((k, j) => { if (!k.nhieu || d._nhom) return null; let v = k.v?.(d, i); if (v == null || v === '') return []; if (typeof v !== 'object') v = { s: v }; const ds = String(v.s).split('\n').flatMap((s) => g.ngat(s, ws[j] - (j ? P : 0), v.c || k.c || c, v.k || k.k || 'R')).slice(0, k.toi || 8); ds.m = v.m || k.m || M.chu; ds.c = v.c || k.c || c; return ds; });
-  const caoD = (d, o) => { const h = typeof cao === 'function' ? cao(d) : cao; return o ? Math.max(h, ...o.map((ds) => (ds?.length ? ds.length * ds.c * 1.27 + 4.4 : 0))) : h; };
+  const caoD = (d, o) => { const h = typeof cao === 'function' ? cao(d) : cao; return o ? Math.max(h, ...o.map((ds) => (ds?.length ? ds.length * ds.c * 1.27 + (ds.length > 1 ? 4.4 : 2.2) : 0))) : h; };
   const od = nhieu ? dong.map(dongO) : null;
   g.can(hD + dong.slice(0, canDau).reduce((s, d, i) => s + caoD(d, od?.[i]), 0)); dau();
   dong.forEach((d, i) => {
@@ -63,7 +64,7 @@ export function bang(g, cot, dong, { x = KHO.le, r = R, cao = 12.6, c = 9, soc =
       if (k.ve && !(laTong && k.v && !k.veTong)) { k.ve(g, d, xs[j] + (j ? P : 0), g.y, ws[j] - (j ? P : 0), h, i); return; }
       if (od?.[i][j]) { const ds = od[i][j], lh = ds.c * 1.27, y1 = g.y + (h - ds.length * lh) / 2 + ds.c * 0.97; ds.forEach((q, n) => g.dong(q, k.a === 'r' ? xs[j] + ws[j] - q.reduce((s, z) => s + g.rong(z[0], ds.c, z[1]), 0) : xs[j] + (j ? P : 0), y1 + n * lh, { c: ds.c, m: ds.m })); return; }
       let v = k.v?.(d, i); if (v === null || v === undefined || v === '') return; if (typeof v !== 'object') v = { s: v }; const ph = v.k || (laTong ? 'B' : k.k || 'R'); let cc = v.c || k.c || c;
-      const rO = ws[j] - (j ? P : 0), laSo = k.a === 'r' || k.a === 'g'; if (laSo) { const w = g.rong(v.s, cc, ph); if (w > rO) cc = Math.max(7, (cc * rO) / w); }
+      const rO = ws[j] - (j ? P : 0), laSo = k.a === 'r' || k.a === 'g' || k.co; if (laSo) { const w = g.rong(v.s, cc, ph); if (w > rO) cc = Math.max(7, (cc * rO) / w); }
       g.chu(laSo ? v.s : g.vua(v.s, rO, cc, ph), k.a === 'r' ? xs[j] + ws[j] : k.a === 'g' ? xs[j] + ws[j] / 2 : xs[j] + (j ? P : 0), g.y + h / 2 + cc * 0.345, { c: cc, k: ph, m: v.m || k.m || M.chu, a: k.a || 'l' });
     });
     g.y += h; g.ke(x, g.y, x + r, g.y, laTong ? M.keDam : M.ke, 0.4); sauDong?.(d, i);
@@ -89,7 +90,7 @@ export function chuGiai(g, ds, { x = KHO.le } = {}) { let a = x; g.can(12); for 
 // các dòng "tên: giá trị" xếp hai cột
 export function thanhChong(g, ds, x, y, w, h, tong) { const s = tong || ds.reduce((a, d) => a + n0(d[0]), 0); let a = x; if (!(s > 0)) return; for (const [v, m] of ds) { const q = (w * n0(v)) / s; if (q > 0.3) { g.hop(a, y, Math.max(0.3, q - 0.6), h, m); a += q; } } }
 
-/* ---------- khuôn chung của mỗi phần: (a) ô số chính → (b) bảng, hình → (c) nhận xét → (d) Kết luận ---------- */
+/* ---------- khuôn chung của mỗi phần: (a) ô số chính → (b) 1 dòng Kết luận → (c) nhận xét 2–4 câu → (d) bảng, hình làm bằng chứng ---------- */
 // ô: { t tên, s số, dv đơn vị, p % so tháng 11, pn đảo màu, m1 dòng mốc 1, m2 dòng mốc 2 }
 const vuaCo = (g, s, x, y, r, m, c = 8.8) => { const w = g.rong(s, c); g.chu(s, x, y, { c: w > r ? Math.max(7.2, (c * r) / w) : c, m }); };
 export function oSo(g, ds, { x = KHO.le, r = R, c = 18, cot } = {}) {
@@ -99,7 +100,7 @@ export function oSo(g, ds, { x = KHO.le, r = R, c = 18, cot } = {}) {
     if (!k) g.ke(x, g.y, x + r, g.y, M.keDam, 0.6);
     hang.forEach((o, i) => {
       const a = x + i * w + (i ? 9 : 0), rO = w - (i ? 9 : 0) - 5; if (i) g.ke(x + i * w, g.y + 5, x + i * w, g.y + cao - 5, M.ke, 0.6);
-      g.chu(g.vua(o.t, rO, 8.9, 'M'), a, g.y + 13, { c: 8.9, k: 'M', m: M.chu2 });
+      { const wt = g.rong(o.t, 8.9, 'M'); g.chu(o.t, a, g.y + 13, { c: wt > rO ? Math.max(7.4, (8.9 * rO) / wt) : 8.9, k: 'M', m: M.chu2 }); }
       const ws = g.chu(o.s, a, g.y + 31, { c, k: 'B', m: o.m || M.chu }); if (o.dv) g.chu(o.dv, a + ws + 3, g.y + 31, { c: 9, m: M.chu2 });
       let y = g.y + 43; if (o.m1) { let b = a; if (coSo(o.p)) b += g.chu(pt(o.p), a, y, { c: 9, k: 'B', m: mauPt(o.p, o.pn) }) + 3; vuaCo(g, o.m1, b, y, rO - (b - a), M.chu2); y += 11.6; }
       for (const [m, q] of [[o.m2, o.p2], [o.m3, null]]) if (m) { let b = a; if (coSo(q)) b += g.chu(pt(q), a, y, { c: 8.8, k: 'S', m: mauPt(q, o.pn) }) + 3; vuaCo(g, m, b, y, rO - (b - a), M.chu3); y += 11.6; }
@@ -113,10 +114,8 @@ export function ketLuan(g, s, { ten: t = 'Kết luận', x = KHO.le, r = R } = {
   g.hop(x, g.y, r, h, M.nen2); g.hop(x, g.y, 3, h, M.teal); g.chu(t, x + 11, g.y + 14.4, { c: 9.8, k: 'B', m: M.teal }); ds.forEach((d, i) => g.dong(d, x + 11 + wt, g.y + 14.4 + i * 13.2, { c: 9.8 })); g.y += h + 6;
 }
 // phần: { so, ten, o: [ô số], ve: () => bảng và hình, nhan: [câu], ket: câu, can, moi }
-export function phanKhung(g, { so: n, ten: t, o, ve, nhan: nx, ket, can, moi, cot }) {
-  chuong(g, n, t, { can: can || 210, moi }); if (o?.length) oSo(g, o, { cot }); ve?.();
-  if (mang(nx).length || ket) { g.y += 2; const ds = mang(nx).filter(Boolean); if (ds.length) { g.can(40); g.chu('Nhận xét', KHO.le, g.y + 9, { c: 10.4, k: 'B' }); g.y += 15; nhan(g, ds); g.y -= 3; } ketLuan(g, ket); }
-}
+export function loiPhan(g, nx, ket) { const ds = mang(nx).filter(Boolean); ketLuan(g, ket); if (ds.length) nhan(g, ds); }
+export function phanKhung(g, { so: n, ten: t, o, ve, nhan: nx, ket, can, moi, cot }) { chuong(g, n, t, { can: can || 210, moi }); if (o?.length) oSo(g, o, { cot }); loiPhan(g, nx, ket); ve?.(); }
 /* ---------- hình ---------- */
 const buoc = (mx, n = 4) => { const t = mx / n, p = 10 ** Math.floor(Math.log10(t || 1)); return [1, 2, 2.5, 5, 10].map((k) => k * p).find((k) => k >= t) || t; };
 // đường theo ngày: ds = [{ ngay, … }], loat = [{ k: khóa, t: tên, m: màu, w, dut, moc }]; giá trị tính bằng triệu
@@ -135,8 +134,17 @@ export function cotChong(g, ds, loat, { x = KHO.le, r = R, h = 118, chia = 1e6 }
   ds = mang(ds); if (ds.length < 3) return; chuGiai(g, loat.map((l) => [l.t, l.m]), { x }); g.can(h + 14);
   const tg = ds.map((d) => loat.reduce((s, l) => s + n0(d[l.k]), 0) / chia), mx0 = Math.max(...tg, 0.1), b = buoc(mx0), mx = Math.ceil(mx0 / b) * b, y0 = g.y + 4, H = h - 18, tx = x + 24, W = r - 26, o = W / ds.length;
   for (let v = 0; v <= mx + 1e-9; v += b) { const y = y0 + H - (v / mx) * H; g.ke(tx, y, tx + W, y, v ? M.ke : M.keDam, 0.5); g.chu(so(v, b < 1 ? 1 : 0), tx - 5, y + 3, { c: 8.6, m: M.chu3, a: 'r' }); }
-  const nh = Math.max(1, Math.round(ds.length / 9)); ds.forEach((d, i) => { let y = y0 + H; for (const l of loat) { const q = (n0(d[l.k]) / chia / mx) * H; if (q > 0.2) { g.hop(tx + i * o + o * 0.14, y - q, o * 0.72, Math.max(0.3, q - 0.4), l.m); y -= q; } } if ((ds.length - 1 - i) % nh === 0) g.chu(ddmm(d.ngay), tx + i * o + o / 2, y0 + H + 11.5, { c: 8.6, m: i === ds.length - 1 ? M.hong : M.chu3, k: i === ds.length - 1 ? 'B' : 'R', a: 'g' }); });
+  const nh = Math.max(1, Math.round(ds.length / 9)); ds.forEach((d, i) => { let y = y0 + H; for (const l of loat) { const q = (n0(d[l.k]) / chia / mx) * H; if (q > 0.2) { g.hop(tx + i * o + o * 0.14, y - q, o * 0.72, Math.max(0.3, q - 0.4), l.m); y -= q; } } if ((ds.length - 1 - i) % nh === 0) g.chu(ddmm(d.ngay), Math.min(tx + i * o + o / 2, x + r - 13), y0 + H + 11.5, { c: 8.6, m: i === ds.length - 1 ? M.hong : M.chu3, k: i === ds.length - 1 ? 'B' : 'R', a: 'g' }); });
   g.y = y0 + H + 19;
 }
 // thanh lệch hai bên trục giữa (tăng phải, giảm trái), vẽ trong ô bảng
 export const thanhLech = (g, v, mx, x, y, w, h) => { const c = x + w / 2; g.ke(c, y, c, y + h, M.keDam, 0.5); if (!coSo(v) || !(mx > 0)) return; const q = (Math.min(Math.abs(v), mx) / mx) * (w / 2 - 1); if (q > 0.2) g.hop(v > 0 ? c : c - q, y + h * 0.24, q, h * 0.52, v > 0 ? '#7CC39B' : '#EE9C96'); };
+
+// thanh cộng dồn từ mức đầu tới mức cuối: ph = [{ ten, v, phu }]; wT bề rộng cột tên. Trả về mức gốc của trục
+export function congDon(g, ph, dauT, dauV, cuoiT, cuoiV, { x = KHO.le, r = R, wT = 236, wP = 34, H = 13.2 } = {}) {
+  let c = dauV; const moc = [dauV, cuoiV]; ph.forEach((p) => { c += p.v; moc.push(c); }); const mn = Math.min(...moc), mx = Math.max(...moc), goc = Math.max(0, mn - (mx - mn) * 0.35), x0 = x + wT + wP, W = r - wT - wP - 46, X = (v) => x0 + ((v - goc) / (mx - goc || 1)) * W;
+  const hang = (t, a, b, m, s, k, dam) => { const y = g.y, l = Math.min(X(a), X(b)); g.chu(g.vua(t, wT - 4, 9, dam ? 'B' : 'R'), x, y + 9.4, { c: 9, k: dam ? 'B' : 'R' }); if (k) g.chu(k, x + wT + wP - 5, y + 9.4, { c: 8.6, m: M.chu3, a: 'r' }); g.hop(l, y + 2.2, Math.max(0.8, Math.abs(X(b) - X(a))), H - 4.4, m); g.chu(s, x + r, y + 9.4, { c: 9, k: 'B', m: dam ? M.chu : m === '#EE9C96' ? M.do : M.xanh, a: 'r' }); g.y += H; g.ke(x, g.y, x + r, g.y, M.ke, 0.35); };
+  hang(dauT, goc, dauV, M.xam, tr(dauV), '', true); c = dauV;
+  for (const p of ph) { const b = c + p.v; g.ke(X(c), g.y - 2, X(c), g.y + 2.4, M.chu3, 0.6); hang(p.ten, c, b, p.v < 0 ? '#EE9C96' : '#7CC39B', (p.v > 0 ? '+' : '') + tr(p.v), p.phu); c = b; }
+  hang(cuoiT, goc, cuoiV, M.teal, tr(cuoiV), '', true); return goc;
+}

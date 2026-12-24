@@ -21,6 +21,8 @@ export const THU_TU = [
   { k: 'ngoai', co: ['ngoai'], ve: phanNgoai },
   { k: 'de_xuat', bao: 1, ve: phanDeXuat },   // lấy từ lời người viết, không cần gói số
 ];
+// mọi mã hàng có trong gói và trong đề xuất, để nơi gọi lấy ảnh một lượt
+export function maAnh(goi, bc) { const s = new Set(), di = (o) => { if (Array.isArray(o)) o.forEach(di); else if (o && typeof o === 'object') { if (typeof o.mm === 'string') s.add(o.mm); Object.values(o).forEach((v) => { if (v && typeof v === 'object') di(v); }); } }; di(goi?.bk); (bc?.de_xuat || []).forEach((v) => (v?.sp || []).forEach((m) => s.add(m))); return [...s]; }
 export const laBan2 = (goi, bc) => Number(bc?.v) === 2 && !!goi?.bk;
 const gioVN = (iso) => { const d = new Date(new Date(iso).getTime() + 7 * 3600e3); if (Number.isNaN(d.getTime())) return ''; const s = d.toISOString(); return `${s.slice(11, 16)} ngày ${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}`; };
 // { goi, bao_cao, ten_kv }, PDFDocument, phong: { R, M, S, B }, anh: Map → { doc (pdfkit, chưa end), trang }
@@ -31,5 +33,5 @@ export function dungBk({ goi, bao_cao, ten_kv }, PDFDocument, phong, { anh, baoL
   const co = THU_TU.filter((p) => (p.bao ? (bc.de_xuat || []).length || (bc.nhin_lai || []).length : p.co.some((k) => bk[k] && Object.keys(bk[k]).length))); let cho = null;
   co.forEach((p, i) => { for (const f of [p.ve, p.tiep]) if (f) { try { const r = f(g, bk, bc, i + 1, co.length); if (r?.o) cho = r; } catch (e) { baoLoi?.(p.k, e); } } });   // một phần hỏng không làm mất cả báo cáo
   if (cho) vietMuc(g, cho);
-  return { doc: g.ghi(chanTrang({ ten_kv: tk, ngay })), trang: g.tr.length };
+  return { doc: g.ghi(chanTrang({ ten_kv: tk, ngay })), trang: g.tr.length, canh: g.canh };
 }
