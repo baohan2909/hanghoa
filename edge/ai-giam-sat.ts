@@ -176,6 +176,44 @@ function goiNhan(bao: J): string {
 }
 
 // ---------------------------------------------------------------------------
+// BẢN THEO LUẬT (AI lỗi / quá trần): vẫn đủ số liệu + tín hiệu + đề xuất
+// ---------------------------------------------------------------------------
+const e = (s: unknown) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const tr = (n: number, le = 1) => B.so((Number(n) || 0) / 1000, le);
+export function banLuat(d: J, sang: boolean, lyDo: string): string {
+  const T = d.tong || {}, Hg = d.hang || {}, Dc = d.doi_chung || {};
+  const dsTh = ((d.tin_hieu || []) as J[]).filter((x) => sang || x.moi !== false);
+  const ngay = String(d.ngay || "").split("-").reverse().join("/");
+  const dong: string[] = [];
+  if (sang) {
+    const hq = T.tb_ch_truoc_tk ? (T.tb_ch_sau_tk / T.tb_ch_truoc_tk - 1) * 100 : 0;
+    dong.push("<b>🧠 TÓM TẮT</b> <i>(bản tự động theo luật — AI tạm lỗi)</i>");
+    dong.push(`Doanh thu ngày ${ngay}: <b>${tr(T.dt)} triệu đ</b> · ${B.so(T.so_ch_co_ban)}/${B.so(T.so_ch)} cửa hàng có bán`);
+    dong.push(`TB/cửa hàng/ngày: <b>${tr(T.tb_ch, 2)} triệu đ</b> (TB 7 ngày ${tr(T.tb_ch_7ngay, 2)}) · cửa hàng không sale ${tr(Dc.tb_ch, 2)}`);
+    dong.push(`Từ khi triển khai: ${tr(T.tb_ch_truoc_tk, 2)} → ${tr(T.tb_ch_sau_tk, 2)} triệu đ/CH/ngày (${hq >= 0 ? "+" : ""}${B.so(hq, 0)}%)`);
+    dong.push(`Bán ra: BH sale ${B.so(T.bh_sale)} · BH chính ${B.so(T.bh_chinh)} · NV sale ${B.so(T.nv_sale)} · NV chính ${B.so(T.nv_chinh)} sp`);
+    dong.push(`Hàng sale: hết ${B.so(Hg.ma_het)} mã · sắp hết ${B.so(Hg.ma_sap_het)} mã · cần bổ sung ${B.so(Hg.can_bo_sung)} sp · kho sale ${B.so(Hg.kho_sale_kd)} sp`);
+  } else {
+    dong.push(`<b>⚡ CẢNH BÁO SALE CỬA HÀNG · ${e(d.gio || gioVN())}</b>`);
+    dong.push(`<i>Bản tự động theo luật (AI tạm lỗi)</i> · hôm nay đến giờ: ${tr(T.dt)} triệu đ · TB ${tr(T.tb_ch, 2)} triệu đ/CH`);
+  }
+  const MUC = [["KHAN", "🔴 KHẨN CẤP"], ["CANH_BAO", "🟠 CẢNH BÁO"], ["THONG_TIN", "🔵 THÔNG TIN"], ["TICH_CUC", "🟢 TÍCH CỰC"]];
+  for (const [k, ten] of MUC) {
+    const ds = dsTh.filter((x) => x.muc === k);
+    if (!ds.length || (!sang && (k === "THONG_TIN" || k === "TICH_CUC"))) continue;
+    const toiDa = k === "KHAN" ? 10 : 7;
+    dong.push("", `<b>${ten} (${ds.length})</b>`);
+    ds.slice(0, toiDa).forEach((x) => {
+      dong.push(`• <b>${e(x.tieu_de)}</b>`);
+      if (x.de_xuat) dong.push(`  <i>Đề xuất:</i> ${e(x.de_xuat)}`);
+    });
+    if (ds.length > toiDa) dong.push(`  … và ${ds.length - toiDa} tín hiệu khác (xem trong app)`);
+  }
+  dong.push("", `<i>Lý do: ${e(lyDo).slice(0, 160)}</i>`);
+  return dong.join("\n");
+}
+
+// ---------------------------------------------------------------------------
 // TELEGRAM
 // ---------------------------------------------------------------------------
 export function sachHtml(s: string): string {
@@ -236,18 +274,26 @@ async function xuLy(id: number, khoaNoiBo: string) {
   const mo_hinh = String(sgs.mo_hinh || ai.mo_hinh || "claude-opus-5-5");
   const sang = bao.kieu === "SANG";
 
-  // 1) AI viết nhận định (có trần token/ngày)
-  if (ai.bat === false) throw new Error("AI đang tắt trong tham số 'ai'");
-  const daDung = Number(await rpc("fn_ai_bd_token", { p_nguoi: NGUOI, p_mo_hinh: mo_hinh, p_vao: 0, p_ra: 0 })) || 0;
-  const tran = Number(ai.tran_token_ngay) || 0;
-  if (tran > 0 && daDung >= tran) throw new Error(`Vượt trần token/ngày (${daDung}/${tran})`);
-  const khoa = await layKhoa();
-  if (!khoa) throw new Error("Chưa có khoá FableAI");
-  const kq = await goiAI(ai, khoa, mo_hinh, sang ? DAN_SANG : DAN_GIO, goiNhan(bao), sang ? 3200 : 1200);
-  await rpc("fn_ai_bd_token", { p_nguoi: NGUOI, p_mo_hinh: kq.mo_hinh, p_vao: kq.vao, p_ra: kq.ra }).catch(() => {});
-  let html = sachHtml(kq.text);
-  if (html.length < 80) throw new Error("AI trả nội dung rỗng/quá ngắn");
-  if (!sang && !/^<b>⚡/.test(html)) html = `<b>⚡ CẢNH BÁO SALE CỬA HÀNG · ${d.gio || gioVN()}</b>\n` + html;
+  // 1) AI viết nhận định (có trần token/ngày). Lỗi -> bản theo luật, vẫn gửi kèm biểu đồ
+  let html = "", loiAi = "", kq: J = { mo_hinh: "LUAT", vao: 0, ra: 0 };
+  try {
+    if (ai.bat === false) throw new Error("AI đang tắt trong tham số 'ai'");
+    const daDung = Number(await rpc("fn_ai_bd_token", { p_nguoi: NGUOI, p_mo_hinh: mo_hinh, p_vao: 0, p_ra: 0 })) || 0;
+    const tran = Number(ai.tran_token_ngay) || 0;
+    if (tran > 0 && daDung >= tran) throw new Error(`Vượt trần token/ngày (${daDung}/${tran})`);
+    const khoa = await layKhoa();
+    if (!khoa) throw new Error("Chưa có khoá FableAI");
+    kq = await goiAI(ai, khoa, mo_hinh, sang ? DAN_SANG : DAN_GIO, goiNhan(bao), sang ? 3200 : 1200);
+    await rpc("fn_ai_bd_token", { p_nguoi: NGUOI, p_mo_hinh: kq.mo_hinh, p_vao: kq.vao, p_ra: kq.ra }).catch(() => {});
+    html = sachHtml(kq.text);
+    if (html.length < 80) throw new Error("AI trả nội dung rỗng/quá ngắn");
+    if (!sang && !/^<b>⚡/.test(html)) html = `<b>⚡ CẢNH BÁO SALE CỬA HÀNG · ${d.gio || gioVN()}</b>\n` + html;
+  } catch (er) {
+    loiAi = String((er as Error)?.message || er).slice(0, 300);
+    if (/khoá|key|expired|401|403/i.test(loiAi)) loiAi = "Khoá FableAI hết hạn hoặc sai — cập nhật ở SIÊU TRÍ TUỆ › Cài đặt. " + loiAi;
+    html = banLuat(d, sang, loiAi);
+    kq = { mo_hinh: "LUAT", vao: kq.vao || 0, ra: kq.ra || 0 };
+  }
 
   // 2) ảnh (chỉ báo cáo sáng)
   const anh: Uint8Array[] = []; const loiAnh: string[] = [];
@@ -279,7 +325,7 @@ async function xuLy(id: number, khoaNoiBo: string) {
     loi.push(...await guiChu(String(dich.token), String(dich.chat), html));
     gui = `${dich.ten || dich.chat} · ${anh.length} ảnh` + (loi.length ? " · lỗi: " + loi.join(" | ").slice(0, 400) : " · OK");
   }
-  await rpc("_fn_sgs_bao_xong", { p_id: id, p_noi_dung: html, p_telegram: html, p_mo_hinh: kq.mo_hinh, p_vao: kq.vao, p_ra: kq.ra, p_ms: Date.now() - t0, p_gui_tg: gui });
+  await rpc("_fn_sgs_bao_ket", { p_id: id, p_kq: { noi_dung: html, mo_hinh: kq.mo_hinh, vao: kq.vao, ra: kq.ra, ms: Date.now() - t0, gui_tg: gui, loi: loiAi, ...(sang ? { chuoi: bao.chuoi || [] } : {}) } });
 }
 
 // ---------------------------------------------------------------------------
