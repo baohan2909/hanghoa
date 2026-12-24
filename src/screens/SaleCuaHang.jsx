@@ -21,6 +21,7 @@ import HieuQua from './salech/HieuQua.jsx';
 import SanPhamBc from './salech/SanPhamBc.jsx';
 import QuanLy from './salech/QuanLy.jsx';
 import HoSoCh from './salech/HoSoCh.jsx';
+import AiGiamSat from './salech/AiGiamSat.jsx';   // NEW - 3.239.0
 
 const LS = 'ns_salech_v2';   // NEW - 3.212.0: khoá mới → mặc định 7 ngày gần nhất + cửa hàng đã triển khai
 const docLs = () => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch { return {}; } };
@@ -28,7 +29,7 @@ const ghiLs = (o) => { try { localStorage.setItem(LS, JSON.stringify(o)); } catc
 const congNgay = (iso, k) => { const x = new Date(iso + 'T00:00:00'); x.setDate(x.getDate() + k); return isoVN(x); };
 const ddmm = (s) => (s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '');
 const fmt = (n) => Number(n || 0).toLocaleString('vi-VN');
-const THE = [['dt', 'Doanh thu'], ['hq', 'Hiệu quả chiến dịch'], ['sp', 'Sản phẩm'], ['ql', 'Quản lý']];
+const THE = [['dt', 'Doanh thu'], ['hq', 'Hiệu quả chiến dịch'], ['sp', 'Sản phẩm'], ['ai', 'AI giám sát'], ['ql', 'Quản lý']];
 const KY = [['tk', 'Từ ngày triển khai'], ['hn', 'Hôm nay'], ['hq', 'Hôm qua'], ['7', '7 ngày gần nhất'], ['30', '30 ngày gần nhất'], ['thang', 'Tháng này']];
 // [từ, đến] của từng kỳ có sẵn — từ = null nghĩa là từ ngày triển khai của từng cửa hàng
 function tinhKy(k, hn) {
@@ -149,7 +150,7 @@ export default function SaleCuaHang({ chiXem = false, dangXuat = null }) {   // 
           <nav className="sc5-the" aria-label="Mục báo cáo">
             {dsThe.map(([k, t]) => <button key={k} className={the === k ? 'on' : ''} aria-current={the === k ? 'page' : undefined} onClick={() => setThe(k)}>{t}</button>)}
           </nav>
-          {the !== 'ql' && (
+          {the !== 'ql' && the !== 'ai' && (
             <NutXuat sanSang={coCh}
               taoBaoCao={async (bao) => (await import('./salech/xuat.js')).taoPdf({ sb, token: user.token, tu, den, ds: dsLoc, the: { dt: dt.dung ? dt.d : null, hq: hq.dung ? hq.d : null, sp: sp.dung ? sp.d : null } },
                 { pham: phamVi, ky: kyChu, nguoi: user.ten || user.ma_dang_nhap }, bao)}
@@ -158,7 +159,7 @@ export default function SaleCuaHang({ chiXem = false, dangXuat = null }) {   // 
               ghiChu="Xuất đúng thời gian và các cửa hàng đang xem" />)}
         </div>
 
-        {the !== 'ql' && (
+        {the !== 'ql' && the !== 'ai' && (
           <section className="sc5-loc" aria-label="Bộ lọc">
             <div className="sc5-loc-hang">
               <div className="sc5-ky" role="group" aria-label="Thời gian">
@@ -189,7 +190,8 @@ export default function SaleCuaHang({ chiXem = false, dangXuat = null }) {   // 
         {loiKhung && <div className="odn-bao do"><IcAlert /> Không tải được: {loiKhung} <button onClick={() => setLan((x) => x + 1)}>Thử lại</button></div>}
         {hienTai?.loi && <div className="odn-bao do"><IcAlert /> Không tải được: {hienTai.loi} <button onClick={() => setLan((x) => x + 1)}>Thử lại</button></div>}
 
-        {the === 'ql' && !chiXem ? <QuanLy user={user} baoToast={baoToast} doi={() => setLan((x) => x + 1)} />
+        {the === 'ai' ? <AiGiamSat user={user} baoToast={baoToast} lan={lan} />
+          : the === 'ql' && !chiXem ? <QuanLy user={user} baoToast={baoToast} doi={() => setLan((x) => x + 1)} />
           : !khung ? <div className="sc5-cho">{loiKhung ? '' : 'Đang tải…'}</div>
             : !dsLoc.length ? <div className="sc5-cho">Không có cửa hàng nào khớp bộ lọc. <button className="sc5-nut phu" onClick={xoaLoc}>Xóa bộ lọc</button></div>
               : !hienTai.d ? <div className="sc5-cho">Đang tải số liệu…</div>

@@ -11480,3 +11480,81 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
 /* NEW - 3.238.1: thẻ Giá bán TB / sản phẩm — dòng BH / NV Chính/Sale */
 .sc5-k em.sc5-gtb b { font: 700 12.5px var(--font-mono); color: var(--ink); }
 .sc5-k em.sc5-gtb b.sale { color: var(--magenta); }
+
+/* ===== NEW - 3.239.0: AI GIÁM SÁT SALE CỬA HÀNG (.sgs-*) ===== */
+.sgs { display: flex; flex-direction: column; gap: 14px; }
+.sgs h2 { margin: 0; font: 700 16px var(--font-body); color: var(--ink); }
+.sgs-dau { position: relative; overflow: hidden; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 16px 20px; border-radius: 14px; background: #fff; border: 1px solid var(--sc5-vien); }
+.sgs-dau::after { content: ''; position: absolute; right: -30px; top: -30px; width: 120px; height: 120px; border-radius: 50%; background: rgba(63,182,168,.07); pointer-events: none; }
+.sgs-dau-chu { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.sgs-dau-chu > b { font: 700 16px var(--font-body); color: var(--ink); }
+.sgs-dau-chu > span { font-size: 13px; color: var(--ink-2); line-height: 1.45; }
+.sgs-dau-chu > span b { color: #1E5F63; font-weight: 700; }
+.sgs-dau-phai { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; position: relative; z-index: 1; }
+.sgs-trang { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 15px; font: 600 12.5px var(--font-body); }
+.sgs-trang i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.sgs-trang.bat { background: #E7F6EE; color: #1B7A4B; } .sgs-trang.tat { background: #F1F0EC; color: var(--ink-2); }
+.sgs-quet { font-size: 12.5px; color: var(--ink-2); }
+.sgs-dau .btn-ai { height: 36px; }
+
+.sgs-bc { display: flex; flex-direction: column; gap: 14px; padding: 18px 20px; border-radius: 14px; background: #fff; border: 1px solid var(--sc5-vien); }
+.sgs-bc-dau { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.sgs-bc-dau > div:first-child { display: flex; flex-direction: column; gap: 4px; }
+.sgs-bc-dau span { font-size: 13px; color: var(--ink-2); }
+.sgs-bc-chip { display: flex; gap: 8px; flex-wrap: wrap; }
+.sgs-chip { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 14px; font: 600 12.5px var(--font-body); white-space: nowrap; }
+.sgs-chip.teal { background: #E6F4F2; color: #1E5F63; } .sgs-chip.cam { background: #FBF0E0; color: #9A5B00; } .sgs-chip.xam { background: #F1F0EC; color: var(--ink-2); }
+.sgs-loi { margin: 0; }
+.sgs-hinh { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.sgs-hinh-o { display: flex; flex-direction: column; gap: 8px; padding: 0; border: 0; background: none; cursor: zoom-in; text-align: left; }
+.sgs-hinh-svg { display: block; border-radius: 12px; overflow: hidden; background: #0A1520; max-height: 420px; transition: transform 160ms ease, box-shadow 160ms ease;
+  -webkit-mask-image: linear-gradient(to bottom, #000 82%, rgba(0,0,0,.25)); mask-image: linear-gradient(to bottom, #000 82%, rgba(0,0,0,.25)); }
+.sgs-hinh-svg svg { display: block; width: 100%; height: auto; }
+.sgs-hinh-o:hover .sgs-hinh-svg { transform: translateY(-2px); box-shadow: 0 0 16px rgba(63,182,168,.35); }
+.sgs-hinh-o:focus-visible .sgs-hinh-svg { outline: 2px solid #3FB6A8; outline-offset: 2px; }
+.sgs-hinh-o em { font: 600 12.5px var(--font-body); font-style: normal; color: var(--ink-2); padding-left: 2px; }
+.sgs-nd { font-size: 14px; line-height: 1.6; color: var(--ink); max-width: 980px; }
+.sgs-nd-h { margin-top: 6px; font-size: 14.5px; color: #14213A; display: flex; align-items: center; gap: 8px; }
+.sgs-nd-l { padding-left: 0; } .sgs-nd-l.phu { padding-left: 18px; color: var(--ink-2); }
+.sgs-nd-cach { height: 8px; }
+.sgs-nd .sgs-cham { margin-right: 8px; }
+.sgs-nd code { font-family: inherit; background: #F1F0EC; padding: 1px 6px; border-radius: 5px; font-size: 13px; }
+.sgs-cham { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; font-style: normal; }
+.sgs-cham.do { background: #E5484D; } .sgs-cham.cam { background: #F2A01E; } .sgs-cham.lam { background: #4C9BE8; } .sgs-cham.xanh { background: #2FB36B; }
+
+.sgs-th { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; border-radius: 14px; background: #fff; border: 1px solid var(--sc5-vien); }
+.sgs-th-dau { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.sgs-muc { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; border: 1px solid var(--sc5-vien); background: #fff; flex-wrap: wrap; }
+.sgs-muc button { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent; font: 600 13px var(--font-body); color: var(--ink-2); cursor: pointer; white-space: nowrap; transition: background 160ms ease, color 160ms ease; }
+.sgs-muc button b { font-weight: 700; color: var(--ink); }
+.sgs-muc button:hover:not(.on) { background: #F4F3EF; color: var(--ink); }
+.sgs-muc button.on { background: #1E5F63; color: #fff; } .sgs-muc button.on b { color: #fff; }
+.sgs-th-loc { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sgs-th-loc .sel { min-width: 170px; }
+.sgs-th-so { font-size: 13px; color: var(--ink-2); margin-right: auto; }
+.sgs-ds { display: flex; flex-direction: column; gap: 8px; }
+.sgs-tin { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid #ECEAE3; background: #FBFAF7; }
+.sgs-tin > .sgs-cham { margin-top: 5px; }
+.sgs-tin.do { border-left: 4px solid #E5484D; } .sgs-tin.cam { border-left: 4px solid #F2A01E; } .sgs-tin.lam { border-left: 4px solid #4C9BE8; } .sgs-tin.xanh { border-left: 4px solid #2FB36B; }
+.sgs-tin.xong { opacity: .62; }
+.sgs-tin-nd { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.sgs-tin-nd b { font-size: 14px; color: var(--ink); line-height: 1.4; }
+.sgs-tin-nd p { margin: 0; font-size: 13px; color: var(--ink-2); line-height: 1.45; word-break: break-word; }
+.sgs-tin-nd p.dx { color: var(--ink); } .sgs-tin-nd p.dx span { font-weight: 700; color: #1E5F63; }
+.sgs-tin-nd small { font-size: 12px; color: #8A8F98; }
+.sgs-tin .sc5-nut { flex: none; height: 32px; }
+.sgs-trong { padding: 28px; text-align: center; color: var(--ink-2); font-size: 13.5px; }
+.sgs-cb { display: flex; flex-direction: column; gap: 8px; padding: 18px 20px; border-radius: 14px; background: #fff; border: 1px solid var(--sc5-vien); }
+.sgs-cb-o { border: 1px solid #ECEAE3; border-radius: 12px; background: #FBFAF7; }
+.sgs-cb-o summary { display: flex; align-items: center; gap: 12px; padding: 10px 14px; cursor: pointer; font-size: 13px; color: var(--ink-2); list-style: none; }
+.sgs-cb-o summary b { color: var(--ink); font-size: 14px; }
+.sgs-cb-o[open] summary { border-bottom: 1px solid #ECEAE3; }
+.sgs-cb-o .sgs-nd { padding: 10px 14px; }
+.modal-nen.sgs-phong { display: flex; align-items: center; justify-content: center; }
+.sgs-phong-hop { display: flex; flex-direction: column; width: min(760px, 96vw); max-height: 94vh; border-radius: 16px; overflow: hidden; background: #0A1520; }
+.sgs-phong-dau { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #fff; }
+.sgs-phong-dau b { font-size: 14.5px; } .sgs-phong-dau span { font-size: 12.5px; color: var(--ink-2); margin-right: auto; }
+.sgs-phong-dau .sc5-nut { height: 32px; }
+.sgs-phong-than { overflow: auto; }
+.sgs-phong-than svg { display: block; width: 100%; height: auto; }
+@media (max-width: 1100px) { .sgs-hinh { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
