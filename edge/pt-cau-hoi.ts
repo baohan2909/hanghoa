@@ -86,7 +86,7 @@ async function goiAI(sys: string, user: string, maxTok: number, loai: "viet" | "
   const daDung = Number(await rpc("fn_ai_bd_token", { p_nguoi: NGUOI, p_mo_hinh: mo_hinh, p_vao: 0, p_ra: 0 })) || 0;
   const tran = Number(cfg.tran_token_ngay) || 0;
   if (tran > 0 && daDung >= tran) throw new Error(`Vượt trần token/ngày (${daDung}/${tran})`);
-  const khoa = await dsKhoa(rpc, cfg.url);
+  const khoa = await dsKhoa(rpc, cfg.url, "cau_hoi");
   if (!khoa.length) throw new Error("Chưa có khoá AI");
   const nghi = nghiCua(cfg, "cau_hoi", { muc: loai === "viet" ? "medium" : "high", them: 12000 });
   const kq: J = await quaKhoa(rpc, khoa, cfg, mo_hinh, 120000, (k, mh) => goiMot(cfg, k, mh, sys, user, maxTok, nghi));

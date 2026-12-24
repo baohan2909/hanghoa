@@ -42,7 +42,7 @@ async function rpc(fn: string, body: unknown): Promise<any> {   // eslint-disabl
 let khoaNho: { v: Khoa[]; luc: number } = { v: [], luc: 0 };
 async function layKhoa(url: unknown): Promise<Khoa[]> {   // danh sách khoá, khoá tốt trước; mỗi khoá đi kèm địa chỉ của nó
   if (khoaNho.v.length && Date.now() - khoaNho.luc < 300000) return khoaNho.v;
-  khoaNho = { v: await dsKhoa(rpc, url).catch(() => []), luc: Date.now() };
+  khoaNho = { v: await dsKhoa(rpc, url, "tro_ly").catch(() => []), luc: Date.now() };
   return khoaNho.v;
 }
 

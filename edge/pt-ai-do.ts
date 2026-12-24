@@ -17,7 +17,7 @@ async function rpc(fn: string, a: unknown): Promise<any> {   // eslint-disable-l
 }
 const SINH = Date.now();
 let KHOA: J[] = [];   // mỗi khoá đi kèm đúng địa chỉ của nó; khoá chính hãng mà địa chỉ không phải anthropic.com thì bỏ
-async function napKhoa() { KHOA = ((await rpc("fn_ai_khoa_ds2", {})) || []).filter((k: J) => k.khoa && /^https:\/\//.test(k.url || "") && (!k.chinh_hang || new URL(k.url).hostname === "api.anthropic.com")); }
+async function napKhoa() { KHOA = ((await rpc("fn_ai_khoa_ds2", { p_viec: "bao_cao" })) || []).filter((k: J) => k.khoa && /^https:\/\//.test(k.url || "") && (!k.chinh_hang || new URL(k.url).hostname === "api.anthropic.com")); }
 
 // một lời gọi, đọc theo dòng để không bị cắt khi suy nghĩ lâu; đo lúc có chữ đầu tiên
 async function goi(tenKhoa: string, body: J, ms: number, beta = ""): Promise<J> {

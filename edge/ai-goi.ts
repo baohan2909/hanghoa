@@ -123,9 +123,10 @@ export async function goiMessages(o: { url: string; khoa: string; body: J; nghi:
 export type Khoa = { ten: string; khoa: string; url: string; chinh_hang: boolean; dung_mh: string[] | null };
 type Rpc = (fn: string, b: unknown) => Promise<any>;   // eslint-disable-line @typescript-eslint/no-explicit-any
 const GOC = "https://api.fableaiapi.com";
-export async function dsKhoa(rpc: Rpc, urlChung: unknown): Promise<Khoa[]> {
+// viec: giam_sat · cau_hoi · tro_ly · bao_cao. Máy chủ quyết định việc nào được dùng khoá chính hãng (tham_so 'ai' → chinh_hang_cho)
+export async function dsKhoa(rpc: Rpc, urlChung: unknown, viec: string): Promise<Khoa[]> {
   try {
-    const d = await rpc("fn_ai_khoa_ds2", {});
+    const d = await rpc("fn_ai_khoa_ds2", { p_viec: viec });
     if (Array.isArray(d)) {
       const ds = d.map((k: J) => ({ ten: String(k.ten || ""), khoa: String(k.khoa || ""), url: String(k.url || urlChung || GOC), chinh_hang: !!k.chinh_hang, dung_mh: Array.isArray(k.dung_mh) && k.dung_mh.length ? k.dung_mh : null, tot: k.tot !== false }))
         .filter((k) => k.khoa.length >= 20 && (!k.chinh_hang || chinhHang(k.url)));   // khoá chính hãng mà địa chỉ không phải anthropic.com thì bỏ, không gọi

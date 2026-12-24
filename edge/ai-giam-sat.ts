@@ -241,7 +241,7 @@ async function xuLy(id: number, khoaNoiBo: string) {
     const daDung = Number(await rpc("fn_ai_bd_token", { p_nguoi: NGUOI, p_mo_hinh: mo_hinh, p_vao: 0, p_ra: 0 })) || 0;
     const tran = Number(ai.tran_token_ngay) || 0;
     if (tran > 0 && daDung >= tran) throw new Error(`Vượt trần token/ngày (${daDung}/${tran})`);
-    const khoa = await dsKhoa(rpc, ai.url);
+    const khoa = await dsKhoa(rpc, ai.url, "giam_sat");
     if (!khoa.length) throw new Error("Chưa có khoá AI");
     kq = await goiAI(ai, khoa, mo_hinh, sang ? DAN_SANG : DAN_GIO, goiNhan(bao), sang ? 3200 : 1200);
     await rpc("fn_ai_bd_token", { p_nguoi: NGUOI, p_mo_hinh: kq.mo_hinh, p_vao: kq.vao, p_ra: kq.ra }).catch(() => {});
