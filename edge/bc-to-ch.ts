@@ -2,6 +2,7 @@
 //   · App gọi  {token, kv, den, n, ch}  → số liệu _fn_tch_app (tự kiểm quyền khu vực theo token) → ảnh sản phẩm → vẽ PDF
 //     → lưu kho riêng tư `pt-bao-cao-ai` (tch/<khu vực>/<năm-tháng>/…) → link tải ký 10 phút {ok, url, xem, ten, trang, so_ch, canh}
 //     ch rỗng = cả khu vực. Thiếu ảnh nào thì vẫn vẽ, không chờ.
+//   · Máy chủ gọi {kv, den, n, ch} + đầu x-bcai-khoa → cùng việc, số liệu lấy thẳng _fn_tch, trả thêm thời gian từng bước
 // Tắt kiểm JWT ở cổng (tự xác thực như trên). Phần vẽ (src/lib/bcai/tch/*) nạp theo đúng một commit của repo công khai, gói vào hàm lúc triển khai.
 // TRIỂN KHAI: đẩy commit → thay __COMMIT__ bằng mã commit đầy đủ → triển khai index.ts, verify_jwt = false. Sửa phần vẽ thì phải triển khai lại.
 // deno-lint-ignore-file no-explicit-any
@@ -44,9 +45,9 @@ async function napAnh(mm: string[]) {
 const NGAY_HOM_NAY = () => new Date(Date.now() + 7 * 36e5).toISOString();
 type Vao = { token: string; kv: string; den: string; n: number; ch: string[] | null };
 // kiểm dữ liệu gửi lên; sai thì trả câu báo cho người dùng
-function kiem(b: any): Vao | string {
-  const token = String(b?.token || ""), kv = String(b?.kv || ""), den = String(b?.den || ""), n = Number(b?.n), ch = b?.ch == null ? [] : b.ch;
-  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(token)) return "Phiên đăng nhập không hợp lệ";
+function kiem(b: any, may = false): Vao | string {
+  const token = may ? "" : String(b?.token || ""), kv = String(b?.kv || ""), den = String(b?.den || ""), n = Number(b?.n), ch = b?.ch == null ? [] : b.ch;
+  if (!may && !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(token)) return "Phiên đăng nhập không hợp lệ";
   if (!["MB", "TTN", "HCM", "DNB", "TNB"].includes(kv)) return "Chưa chọn khu vực";
   const d = /^\d{4}-\d{2}-\d{2}$/.test(den) ? new Date(den + "T12:00:00Z") : null; if (!d || isNaN(+d) || d.toISOString().slice(0, 10) !== den) return "Ngày không hợp lệ";
   if (den > NGAY_HOM_NAY().slice(0, 10)) return "Ngày chọn chưa tới";
@@ -57,7 +58,7 @@ function kiem(b: any): Vao | string {
 }
 async function lam(v: Vao) {
   const t0 = performance.now(), cho = napPhong(); cho.catch(() => {});
-  const goi = await rpc("_fn_tch_app", { p_token: v.token, p_kv: v.kv, p_den: v.den, p_n: v.n, p_ch: v.ch }, 1), so_ch = goi?.ch?.length || 0; if (!so_ch) throw new LoiSo("Không có cửa hàng nào để in", "P0001");
+  const goi = await rpc(v.token ? "_fn_tch_app" : "_fn_tch", { ...(v.token ? { p_token: v.token } : {}), p_kv: v.kv, p_den: v.den, p_n: v.n, p_ch: v.ch }, 1), so_ch = goi?.ch?.length || 0; if (!so_ch) throw new LoiSo("Không có cửa hàng nào để in", "P0001");
   const t1 = performance.now(), mm = [...new Set((maAnhTo(goi) || []) as string[])], [F, anh] = await Promise.all([cho, napAnh(mm)]), t2 = performance.now();
   const x = dungTo(goi, PDFDocument, F, { anh }), manh: Uint8Array[] = []; await new Promise<void>((ok, hong) => { x.doc.on("data", (c: Uint8Array) => manh.push(c)); x.doc.on("end", () => ok()); x.doc.on("error", hong); x.doc.end(); });
   const tep = Buffer.concat(manh as any), t3 = performance.now(), luc = NGAY_HOM_NAY(), duong = `tch/${v.kv}/${v.den.slice(0, 7)}/${v.den}-${v.n}-${luc.slice(11, 19).replace(/:/g, "")}-${crypto.randomUUID().slice(0, 4)}.pdf`;   // 4 ký tự cuối: hai người cùng tạo một giây không ghi đè nhau
@@ -65,12 +66,13 @@ async function lam(v: Vao) {
   const k = await fetch(`${SB_URL}/storage/v1/object/sign/${KHO}/${duong}`, { method: "POST", headers: { ...AUTH, "Content-Type": "application/json" }, body: JSON.stringify({ expiresIn: 600 }) }), j = await k.json().catch(() => ({})); if (!k.ok || !j.signedURL) throw new Error("Không tạo được đường tải");
   const ten = tenTepTo(goi), xem = `${SB_URL}/storage/v1${j.signedURL}`, canh = x.canh || []; for (const c of canh.slice(0, 20)) console.warn("bc-to-ch", v.kv, c);
   console.log("bc-to-ch", JSON.stringify({ kv: v.kv, n: v.n, so_ch, trang: x.trang, byte: tep.length, anh: anh.size, thieu_anh: mm.length - anh.size, canh: canh.length, ms: { so: Math.round(t1 - t0), anh: Math.round(t2 - t1), ve: Math.round(t3 - t2) } }));
-  return { url: `${xem}&download=${encodeURIComponent(ten)}`, xem, ten, trang: x.trang, so_ch, canh: canh.length };
+  return { url: `${xem}&download=${encodeURIComponent(ten)}`, xem, ten, trang: x.trang, so_ch, canh: canh.length, ...(v.token ? {} : { byte: tep.length, anh: anh.size, thieu_anh: mm.length - anh.size, canh_ds: canh.slice(0, 5), ms: [t1 - t0, t2 - t1, t3 - t2].map(Math.round) }) };
 }
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors }); if (req.method !== "POST") return tra({ ok: false }, 405);
   let b: any = {}; try { b = await req.json(); } catch { /* */ }
-  const v = kiem(b); if (typeof v === "string") return tra({ ok: false, loi: v }, v.startsWith("Phiên") ? 401 : 400);
+  const khoa = req.headers.get("x-bcai-khoa") || ""; if (khoa && (await rpc("_fn_bcai_khoa_dung", { p_khoa: khoa }).catch(() => false)) !== true) return tra({ ok: false }, 401);
+  const v = kiem(b, !!khoa); if (typeof v === "string") return tra({ ok: false, loi: v }, v.startsWith("Phiên") ? 401 : 400);
   try { return tra({ ok: true, ...(await lam(v)) }); } catch (e) {
     const ma = e instanceof LoiSo ? e.ma : "", m = che((e as Error)?.message || String(e)).slice(0, 300); console.error("bc-to-ch", v.kv, v.den, v.n, ma, m);
     // câu do hàm số liệu tự báo (không có quyền, hết phiên…) thì đưa nguyên văn; lỗi kỹ thuật thì nói gọn cho người dùng
