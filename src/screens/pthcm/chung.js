@@ -1,4 +1,4 @@
-// NEW - 3.240.0: PHÂN TÍCH KHU VỰC (TP.HCM) — hàm dùng chung cho mọi thẻ (src/screens/pthcm/*)
+// NEW - 3.240.0: PHÂN TÍCH KHU VỰC — hàm dùng chung cho mọi thẻ (src/screens/pthcm/*)
 // Quy ước: mọi RPC của phân hệ có tiền tố fn_pt_ (SQL 383+), luôn truyền p_token; tiền tính bằng đồng (thành tiền).
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { sb } from '../../lib/supabase.js';
@@ -34,16 +34,24 @@ export const NHOM_CH = { SALE: 'Cửa hàng Sale', CHINH: 'Cửa hàng chính', 
 
 // NEW - SQL 399: 5 khu vực mới (MB = Khu vực Hà Nội + Khu vực Bắc Trung Bộ) — app gửi mã mới cho p_kv
 // máy chủ vẫn nhận tên cũ; báo cáo / sự kiện cũ lưu theo tên ngắn cũ ('Hồ Chí Minh') hoặc 'Miền Bắc'
-export const KV_TEN = { MB: 'Miền Bắc', TTN: 'Trung Tây Nguyên', HCM: 'TP.HCM', DNB: 'Đông Nam Bộ', TNB: 'Tây Nam Bộ' };
+// NEW - SQL 444: TAT = Toàn hệ thống (gộp 5 khu vực), chỉ tài khoản được xem đủ 5 khu vực
+export const KV_TEN = { MB: 'Miền Bắc', TTN: 'Trung Tây Nguyên', HCM: 'TP.HCM', DNB: 'Đông Nam Bộ', TNB: 'Tây Nam Bộ', TAT: 'Toàn hệ thống' };
+export const KV_MAU = { MB: '#E5484D', TTN: '#CBA45A', HCM: '#D6006C', DNB: '#4D8FD6', TNB: '#2FB36B' };   // cùng màu với Báo cáo doanh thu
 const KV_CU = {
   'Hồ Chí Minh': 'HCM', 'Khu vực Hồ Chí Minh': 'HCM', 'TP.HCM': 'HCM', 'Hà Nội': 'MB', 'Bắc Trung Bộ': 'MB', 'Miền Bắc': 'MB',
   'Khu vực Hà Nội': 'MB', 'Khu vực Bắc Trung Bộ': 'MB', 'Trung Tây Nguyên': 'TTN', 'Khu vực Trung Tây Nguyên': 'TTN',
-  'Đông Nam Bộ': 'DNB', 'Khu vực Đông Nam Bộ': 'DNB', 'Tây Nam Bộ': 'TNB', 'Khu vực Tây Nam Bộ': 'TNB',
+  'Đông Nam Bộ': 'DNB', 'Khu vực Đông Nam Bộ': 'DNB', 'Tây Nam Bộ': 'TNB', 'Khu vực Tây Nam Bộ': 'TNB', 'Toàn hệ thống': 'TAT',
 };
 // tên cũ / mã -> mã mới ('' nếu không nhận ra)
 export const kvMa = (v) => (KV_TEN[v] ? v : KV_CU[v] || '');
 // tên hiển thị: mã mới hoặc tên lưu cũ -> 'TP.HCM', 'Miền Bắc'…; tên gốc khác giữ nguyên ('Hà Nội' vẫn là 'Hà Nội')
 export const kvTen = (v) => (KV_TEN[v] || (v === 'Hồ Chí Minh' ? 'TP.HCM' : v || ''));
+
+// NEW - SQL 444: xem Toàn hệ thống thì tên khu vực đi kèm từng cửa hàng; khung đặt bảng tra { mã cửa hàng: mã khu vực }, xem một khu vực thì null
+let KV_CH = null;
+export const datKvCh = (m) => { KV_CH = m; };
+export const kvCh = (ma) => (KV_CH ? KV_TEN[KV_CH.get(ma)] || '' : '');
+export const maCh = (ma) => (kvCh(ma) ? kvCh(ma) + ' · ' + ma : ma);
 
 export const thongBao = (e) => {
   const m = e?.message || String(e || '');

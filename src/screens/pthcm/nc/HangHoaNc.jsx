@@ -5,7 +5,7 @@
 // Dữ liệu: fn_nc_hg gọi 3 phần song song (a bán hàng · b tồn, đơn hàng · c sale và đội sale) — SQL 405. Bấm sản phẩm mở ngăn kéo chi tiết.
 import { useState } from 'react';
 import { Sel } from '../../../lib/ui.jsx';
-import { useTaiPt, useNho, useHep, fmt, n0, tyLe, tienNgan, tienChu, ddmm, MAU } from '../chung.js';
+import { useTaiPt, useNho, useHep, fmt, n0, tyLe, tienNgan, tienChu, ddmm, MAU, maCh, kvCh } from '../chung.js';
 import { BdCot } from '../BieuDo.jsx';
 import { Khung, Nhom, Spark, Dang, KhungCho, Loi, CoCau4, O4 } from './bo.jsx';
 import { Hinh, Thanh, Chac, SoMoc, NganKeoSP, tr, k1, dau, tenGon, mauDong } from './HgSanPham.jsx';
@@ -264,7 +264,7 @@ function ChuyenHang({ b, mo, moCh, ma }) {
         {hien.map((x) => (
           <div className="nchg-lc" key={x.mm + x.size + x.den}>
             <button type="button" className="nchg-lc-sp" onClick={() => mo(x.mm)}><Hinh src={x.hinh} ten={x.ten} co={40} /><span className="nchg-ten"><b>{x.mm}{x.size ? ` · ${x.size}` : ''}</b><small>{mauDong(x)}{x.cs === 'S' ? ' · hàng sale' : ''}</small></span></button>
-            <span className="nchg-ten"><button type="button" className="nchg-ch" onClick={() => moCh(x.tu)}>{tenGon(x.tu_ten)}</button><small>dư {fmt(x.du)} · {NGUON[x.nguon]}</small></span>
+            <span className="nchg-ten"><button type="button" className="nchg-ch" onClick={() => moCh(x.tu)}>{tenGon(x.tu_ten)}</button><small>{kvCh(x.tu) ? kvCh(x.tu) + ' · ' : ''}dư {fmt(x.du)} · {NGUON[x.nguon]}</small></span>
             <span className="nchg-mui"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M1 6h20M17 2l4 4-4 4" /></svg><small>{x.km != null ? fmt(x.km, 1) + ' km' : ''}</small></span>
             <span className="nchg-ten"><button type="button" className="nchg-ch" onClick={() => moCh(x.den)}>{tenGon(x.den_ten)}</button><small>{x.can === 'het' ? `đang hết · cần ${fmt(Math.ceil(x.them_28))} cái / 28 ngày` : `chưa có hàng · ${fmt(x.so_ch_ban)} nơi khác bán tốt`}</small></span>
             <span className="nchg-cot"><b>{tienNgan(x.dt_them)}</b></span>
@@ -341,7 +341,7 @@ export default function HangHoaNc({ ctx }) {
   return (
     <div className="nc-trang nchg">
       <div className="nchg-dau">
-        <Sel value={ma} onChange={setMa} timKiem options={[{ value: '', label: 'Cả khu vực ' + ctx.tenKv, sub: `${fmt(ctx.dsChTat.length)} cửa hàng` }, ...ctx.dsChTat.map((x) => ({ value: x.ma, label: tenGon(x.ten), sub: x.ma }))]} />
+        <Sel value={ma} onChange={setMa} timKiem options={[{ value: '', label: ctx.laTat ? 'Toàn hệ thống' : 'Cả khu vực ' + ctx.tenKv, sub: `${fmt(ctx.dsChTat.length)} cửa hàng` }, ...ctx.dsChTat.map((x) => ({ value: x.ma, label: tenGon(x.ten), sub: maCh(x.ma) }))]} />
         <p>{a ? `So với ${a.moc.ten}${a.moc.uoc_tinh ? ' (ước tính)' : ''}` : ''}{a?.che_do === 'sale' ? ' · cửa hàng có bán sale' : a?.che_do === 'doi' ? ' · có đội sale đứng trong thời gian so sánh' : ''}</p>
         {ma && <button type="button" className="nchg-them" onClick={() => moCh(ma)}>Mở hồ sơ cửa hàng</button>}
       </div>

@@ -1,6 +1,6 @@
 // NEW - Phân tích khu vực · thẻ VẬN HÀNH — bảng xếp hạng ĐIỂM SỨC KHỎE cửa hàng (fn_pt_sk_bang)
 import { useMemo, useState } from 'react';
-import { fmt, ngayVN, ddmm, NHOM_CH, tenGon } from '../chung.js';
+import { fmt, ngayVN, ddmm, NHOM_CH, tenGon, maCh } from '../chung.js';
 import { MUC, THU_TU_MUC, mucCua, useSapXep } from './chung.js';
 import { Th, Duong14, ChipMuc } from './Phu.jsx';
 
@@ -86,7 +86,7 @@ export default function BangSucKhoe({ sk, dsMa, xem, chonXem, dang, loi }) {
               {ds.map((r, i) => (
                 <tr key={r.ma} className={xem === r.ma ? 'ptvh-dong-chon' : ''} onClick={() => chonXem(r.ma)}>
                   <td className="dinh d0 hang">{i + 1}</td>
-                  <td className="ten trai"><b>{tenGon(r.ten)}</b><small>{r.ma} · {NHOM_CH[r.nhom] || r.nhom || ''}</small>{r.ly_do?.[0] && <em className="ptvh-lydo-gon">{r.ly_do[0]}</em>}</td>
+                  <td className="ten trai"><b>{tenGon(r.ten)}</b><small>{maCh(r.ma)} · {NHOM_CH[r.nhom] || r.nhom || ''}</small>{r.ly_do?.[0] && <em className="ptvh-lydo-gon">{r.ly_do[0]}</em>}</td>
                   <td className="ptvh-diem"><b style={{ color: MUC[mucCua(r.diem)]?.chu }}>{fmt(r.diem, 1)}</b><ChipMuc diem={r.diem} nho /></td>
                   {TP.map(([k, , toi]) => <OThanh key={k} v={r[k]} toi={toi} cls="an-nho" />)}
                   <SoBay r={r} />

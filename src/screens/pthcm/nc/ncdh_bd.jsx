@@ -19,7 +19,7 @@ export function BdKy({ ds, tu, den, muc, chinh, phu, tamTinh, bam }) {
     return o;
   }, [ds]);
   if (!n) return null;
-  const hep = W < 520, trai = hep ? 32 : 40, phai = W - (hep ? 10 : 14), tren = 18;
+  const hep = W < 520, trai = (hep ? 32 : 40) + (ds.some((x) => diem(x) >= 1e9) ? 11 : 0), phai = W - (hep ? 10 : 14), tren = 18;
   const X = (k) => (n <= 1 ? phai : trai + (k * (phai - trai)) / (n - 1));
   // xếp nhãn sự kiện vào tối đa 2 hàng, ưu tiên sự kiện gần nhất; không đủ chỗ thì chỉ còn vạch
   const hang = [[], []], nhanSk = [];
@@ -128,7 +128,7 @@ export function CauLech({ tu, den, buoc, tenTu, tenDen }) {
 export const VUNG = {
   tp: { ten: 'Tăng, bán tốt mỗi giờ công', viec: 'Nên xem cách làm ở đây để áp dụng cho cửa hàng khác.' },
   tt: { ten: 'Giảm, vẫn bán tốt mỗi giờ công', viec: 'Nên xem lượng khách và hàng còn đủ không.' },
-  dp: { ten: 'Tăng, còn tốn giờ công', viec: 'Doanh thu đang lên; mỗi giờ công còn thấp hơn mức chung của khu vực.' },
+  dp: { ten: 'Tăng, còn tốn giờ công', viec: 'Doanh thu đang lên; mỗi giờ công còn thấp hơn mức chung.' },
   dt: { ten: 'Giảm và tốn giờ công', viec: 'Nên xem hàng bán và chương trình sale ở những cửa hàng này trước.' },
   ptt: { ten: 'Có phát trực tiếp, chưa thể nói là kém', viec: 'Chỉ một trong hai cách tính cho thấy giảm và tốn giờ công, vì một phần giờ công dùng cho phát trực tiếp.' },
 };

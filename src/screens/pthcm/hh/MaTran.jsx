@@ -74,7 +74,7 @@ export default function MaTran({ d, ctx }) {
           {DIM.map(([k, t]) => <button key={k} type="button" className={dim === k ? 'on' : ''} onClick={() => setDim(k)}>{t}</button>)}
         </div>
       </div>
-      <p className="pthh-ghi">Chỉ số = tỷ trọng tại cửa hàng ÷ tỷ trọng khu vực. Lớn hơn 1,3 (ô đậm): cửa hàng chuộng hơn khu vực; nhỏ hơn 0,7 (ô nhạt): ít chọn hơn.
+      <p className="pthh-ghi">Chỉ số = tỷ trọng tại cửa hàng ÷ tỷ trọng chung của các cửa hàng đang xem. Lớn hơn 1,3 (ô đậm): cửa hàng chuộng hơn mức chung; nhỏ hơn 0,7 (ô nhạt): ít chọn hơn.
         Chỉ tính cửa hàng bán từ {nguong.sl_ch} cái trở lên và ô có kỳ vọng từ {nguong.ky_vong} cái trở lên. Bấm ô để lọc theo cửa hàng.</p>
       {dim === 'mau' && <div className="pthh-mt-mau">{bang.cot.map((c) => <span key={c.k}><OMau hex={c.hex} />{c.ten} <em>{fmt(n0(c.tt) * 100, 1)}%</em></span>)}</div>}
       {dim !== 'mau' && <div className="pthh-mt-mau">{bang.cot.map((c) => <span key={c.k}>{nhanCot(c)} <em>{fmt(n0(c.tt) * 100, 1)}%</em></span>)}</div>}
@@ -87,13 +87,13 @@ export default function MaTran({ d, ctx }) {
       {nhom && nhom.length > 1 && (
         <>
           <h3 className="pthh-h3">Nhóm cửa hàng có thị hiếu giống nhau</h3>
-          <p className="pthh-ghi">Gom cửa hàng bán từ 30 cái trở lên theo cơ cấu màu và dòng sản phẩm; số trong ngoặc là chỉ số TB của nhóm so với khu vực.</p>
+          <p className="pthh-ghi">Gom cửa hàng bán từ 30 cái trở lên theo cơ cấu màu và dòng sản phẩm; số trong ngoặc là chỉ số TB của nhóm so với mức chung.</p>
           <div className="pthh-nhom">
             {nhom.map((g, i) => (
               <div key={i} className="pthh-nhom-the">
                 <b>Nhóm {i + 1} · {g.ds.length} cửa hàng</b>
                 <span className="pthh-nhom-dt">
-                  {g.cao.length ? <>Chuộng: {g.cao.map((x) => <em key={x.dim + x.j} className="pthh-cao">{x.dim === 'mau' && <OMau hex={x.hex} />}{x.ten} ({fmt(x.cs, 2)})</em>)}</> : <>Gần giống khu vực</>}
+                  {g.cao.length ? <>Chuộng: {g.cao.map((x) => <em key={x.dim + x.j} className="pthh-cao">{x.dim === 'mau' && <OMau hex={x.hex} />}{x.ten} ({fmt(x.cs, 2)})</em>)}</> : <>Gần giống mức chung</>}
                 </span>
                 {g.thap.length > 0 && <span className="pthh-nhom-dt">Ít chọn: {g.thap.map((x) => <em key={x.dim + x.j} className="pthh-thap">{x.dim === 'mau' && <OMau hex={x.hex} />}{x.ten} ({fmt(x.cs, 2)})</em>)}</span>}
                 <span className="pthh-nhom-ch">{g.ds.map((c) => <button key={c.ma} type="button" onClick={() => ctx.setChon(c.ma)}>{tenCh(ctx, c.ma)}</button>)}</span>

@@ -1,6 +1,6 @@
 // NEW - 3.243.0: hàm + hình dùng chung cho hai trang Điều hành và Cửa hàng (luồng dhu)
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { fmt, n0, trieu, tienNgan, tenGon, tenDoi } from '../chung.js';
+import { fmt, n0, trieu, tienNgan, tenGon, tenDoi, kvCh } from '../chung.js';
 export { tenGon, tenDoi };
 
 export const nghin = (d, le = 0) => (d == null || !isFinite(d) ? '—' : n0(d) >= 1e6 ? fmt(n0(d) / 1e6, n0(d) % 1e6 ? 2 : 0) + ' tr' : fmt(n0(d) / 1000, le) + 'k');
@@ -89,6 +89,9 @@ export const chuaKem = (x) => x?.gio_kl === 'tt' || x?.gio_kl === 'giam';
 export const gioThua = (x, tu = 2) => n0(x?.gio_lech) >= tu && !chuaKem(x) && (!laTT(x) || n0(x.gio_lech_ca) >= tu);
 export const CHU_TT = 'Có phát trực tiếp: nhân viên phát trực tiếp chấm công tại cửa hàng, nên một phần giờ công dùng cho việc này.';
 export const DauTT = () => <span className="ncdh-dtt" role="img" aria-label="Có phát trực tiếp" title={CHU_TT}><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true"><circle cx="8" cy="8" r="1.6" fill="currentColor" stroke="none" /><path d="M5.2 10.8a4 4 0 0 1 0-5.6M10.8 5.2a4 4 0 0 1 0 5.6M3.1 12.9a6.9 6.9 0 0 1 0-9.8M12.9 3.1a6.9 6.9 0 0 1 0 9.8" /></svg></span>;
+
+// NEW - SQL 444: xem Toàn hệ thống thì tên khu vực nằm ngay dưới tên cửa hàng
+export const KvO = ({ ma }) => (kvCh(ma) ? <small className="nc-kvc">{kvCh(ma)}</small> : null);
 
 export const Mui = ({ xuong }) => <svg className="ncdh-mui" viewBox="0 0 16 16" aria-hidden="true"><path d={xuong ? 'M3.5 6l4.5 4.5L12.5 6' : 'M6 3.5l4.5 4.5L6 12.5'} /></svg>;
 // dấu nhỏ: cửa hàng đang có đội sale đứng bán

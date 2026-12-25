@@ -158,7 +158,7 @@ function NoiDung({ d, ctx }) {
         <section className="pt-the">
           <div className="pt-the-dau"><h2>Đóng góp từng cửa hàng so với tháng 11</h2><span>Chênh doanh thu TB/ngày · bấm để xem riêng</span></div>
           {coT11 ? <>
-            <div className="ptdt-pr-dau"><b className={tongDg >= 0 ? 'pt-tang' : 'pt-giam'}>{tienDau(tongDg)}/ngày</b><span>cộng {fmt(dg.length)} cửa hàng = chênh TB/ngày của khu vực đang lọc</span></div>
+            <div className="ptdt-pr-dau"><b className={tongDg >= 0 ? 'pt-tang' : 'pt-giam'}>{tienDau(tongDg)}/ngày</b><span>cộng {fmt(dg.length)} cửa hàng = chênh TB/ngày của các cửa hàng đang lọc</span></div>
             <BdDongGop ds={dgHien} fmtGt={(v) => tienDau(v)} onBam={ctx.setChon} />
             {dg.length > 20 && <button type="button" className="sc5-nut phu ptdt-them" onClick={() => setMoDg((x) => !x)}>
               {moDg ? 'Chỉ xem 10 cao nhất và 10 thấp nhất' : `Xem đủ ${dg.length} cửa hàng`}</button>}

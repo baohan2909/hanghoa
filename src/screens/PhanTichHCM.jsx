@@ -1,13 +1,14 @@
 // NEW - 3.240.0: PHÂN TÍCH KHU VỰC (mặc định TP.HCM) — SQL 383+
 // NEW - SQL 399: chạy cho cả 5 khu vực mới (MB = Hà Nội + Bắc Trung Bộ, TTN, HCM, DNB, TNB), mở theo quyền khu vực (_fn_bcq_u):
 //   chỉ hiện khu vực được xem (khoá khi chỉ 1), tài khoản XEM_BAN trợ lý dùng được; lựa chọn cũ 'Hồ Chí Minh' tự chuyển 'HCM'.
+// NEW - SQL 444: thêm Toàn hệ thống (mã TAT, gộp 5 khu vực) khi tài khoản được xem đủ 5 khu vực; bấm một khu vực ở trang Điều hành thì chuyển sang khu vực đó.
 // Khung chung: tiêu đề, chọn khu vực, 8 thẻ, bộ lọc thời gian / nhóm / cửa hàng dùng chung cho các thẻ.
 // Mỗi thẻ là 1 tệp riêng trong src/screens/pthcm/ (tải khi mở), nhận props ctx bên dưới.
 import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../App.jsx';
 import { Sel, DateBox } from '../lib/ui.jsx';
 import { IcRefresh, IcIn } from '../lib/icons.jsx';
-import { useTaiPt, useDangTai, useHep, xoaKho, ngayVN, ddmm, congNgay, isoNgay, soNgay, NHOM_CH, fmt, kvMa, kvTen, tenGon } from './pthcm/chung.js';
+import { useTaiPt, useDangTai, useHep, xoaKho, ngayVN, ddmm, congNgay, isoNgay, soNgay, NHOM_CH, fmt, kvMa, kvTen, tenGon, datKvCh, maCh } from './pthcm/chung.js';
 import './pthcm/pthcm.css';
 import './pthcm/nc/nc.css';
 
@@ -31,6 +32,8 @@ const PHU = [
   ['ch', 'Câu hỏi cửa hàng', () => import('./pthcm/CauHoi.jsx')],
   ['bc', 'Báo cáo tự soạn', () => import('./pthcm/BaoCao.jsx')],
 ];
+// Toàn hệ thống: bỏ các màn chỉ có nghĩa với từng khu vực
+const AN_TAT = new Set(['tt', 'ch', 'bc']);
 const THE = [...CHINH, ...PHU];
 const LA_CHINH = new Set(CHINH.map(([k]) => k));
 const MAN = Object.fromEntries(THE.map(([k, , f]) => [k, lazy(f)]));
@@ -48,7 +51,7 @@ const RONG = typeof window !== 'undefined' && window.matchMedia ? window.matchMe
 export default function PhanTichHCM() {
   const { user, baoToast } = useApp();
   const luu = (() => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch { return {}; } })();
-  const [the, setThe] = useState(luu.nc && MAN[luu.the] ? luu.the : 'dh');   // 3.243.0: lần đầu mở bản mới vào thẳng Điều hành
+  const [the0, setThe] = useState(luu.nc && MAN[luu.the] ? luu.the : 'dh');   // 3.243.0: lần đầu mở bản mới vào thẳng Điều hành
   const [moPhu, setMoPhu] = useState(false);
   // NEW - 3.243.0: MỘT kỳ xem dùng chung cho trang chính và màn tra cứu (trước đây hai bộ riêng, chuyển màn là mất ngày đang xem).
   //   Ngày tự chọn chỉ nhớ trong ngày: sáng hôm sau mở lại vẫn vào "Hôm qua", không kẹt ở ngày cũ.
@@ -60,6 +63,8 @@ export default function PhanTichHCM() {
   const [moIn, setMoIn] = useState(false);      // NEW - 3.247.0
   const [hs, setHs] = useState(null);           // { ma, ngay } hồ sơ cửa hàng trong ngày
   const [kv, setKv] = useState(kvMa(luu.kv) || 'HCM');   // NEW - SQL 399: mã khu vực mới; 'Hồ Chí Minh' cũ -> 'HCM'
+  const laTat = kv === 'TAT', the = laTat && AN_TAT.has(the0) ? 'dh' : the0;   // NEW - SQL 444
+  const [tuTat, setTuTat] = useState(false);    // vừa bấm một khu vực từ Toàn hệ thống: hiện nút quay lại
   const [nhom, setNhom] = useState(luu.nhom || '');
   const [chon, setChon] = useState('');
   const [lan, setLan] = useState(0);
@@ -67,7 +72,7 @@ export default function PhanTichHCM() {
   const hep = useHep(), dangTai = useDangTai();
   const [rong, setRong] = useState(!!RONG?.matches);
   useEffect(() => { const f = () => setRong(!!RONG?.matches); RONG?.addEventListener?.('change', f); return () => RONG?.removeEventListener?.('change', f); }, []);
-  useEffect(() => { try { localStorage.setItem(LS, JSON.stringify({ nc: 1, the, kv, ky, tuy, luc: homNay, nhom })); } catch { /* */ } }, [the, kv, ky, tuy, nhom, homNay]);
+  useEffect(() => { try { localStorage.setItem(LS, JSON.stringify({ nc: 1, the: the0, kv, ky, tuy, luc: homNay, nhom })); } catch { /* */ } }, [the0, kv, ky, tuy, nhom, homNay]);
   const setKy = (k) => { setKy0(k); setKyTruoc(null); setMoO(''); };
   // chạm kính lúp là mở luôn danh sách cửa hàng, khỏi chạm hai lần
   useEffect(() => { if (moO === 'ch') document.querySelector('.nc-loc .nc-tim .sel-btn')?.click(); }, [moO]);
@@ -119,8 +124,11 @@ export default function PhanTichHCM() {
   const dsCh = tat.filter((c) => (!nhom || c.nhom === nhom) && (!chon || c.ma === chon));
   const dsMa = dsCh.map((c) => c.ma);
   const nhomCo = [...new Set(tat.map((c) => c.nhom).filter(Boolean))];
-  const ctx = { user, kv, tenKv, ql, tu, den, ky, nhom, chon, dsCh, dsMa, dsChTat: tat, moi: chDs.d?.moi, lan, baoToast, setThe, setChon, homNay, homQua, tkTu };
-  const ctxM = { user, kv, tenKv, ql, tu, den, n, motNgay: n === 1, lan, baoToast, setThe, homNay, homQua, moi: chDs.d?.moi, dsChTat: tat,
+  const doiKv = (ma, quaTat) => { setKv(ma); setChon(''); setTuTat(!!quaTat); cuonDau(); };
+  datKvCh(laTat ? new Map(tat.map((c) => [c.ma, c.kv])) : null);
+  const phamVi = laTat ? 'toàn hệ thống' : 'cả khu vực';
+  const ctx = { laTat, phamVi, user, kv, tenKv, ql, tu, den, ky, nhom, chon, dsCh, dsMa, dsChTat: tat, moi: chDs.d?.moi, lan, baoToast, setThe, setChon, homNay, homQua, tkTu };
+  const ctxM = { laTat, phamVi, doiKv: (ma) => doiKv(ma, true), user, kv, tenKv, ql, tu, den, n, motNgay: n === 1, lan, baoToast, setThe, homNay, homQua, moi: chDs.d?.moi, dsChTat: tat,
     moCh: (ma, ngay) => setHs({ ma, ngay: ngay || den }),
     datNgay: (d) => { if (tu === d && den === d) return; const t = kyTruoc || { ky, tuy, chu: KY.find(([k]) => k === ky)?.[1].toLowerCase() || chuKy(tu, den) }; if (d === homQua) setKy('hq'); else datKy(d, d); setKyTruoc(t); cuonDau(); } };
   const Man = MAN[the];
@@ -141,19 +149,19 @@ export default function PhanTichHCM() {
   const oCh = (
     <div className="nc-tim">
       <Sel value="" onChange={(v) => { if (v) { setHs({ ma: v, ngay: den }); setMoO(''); } }} timKiem
-        options={[{ value: '', label: 'Mở hồ sơ cửa hàng', sub: ddmm(den) }, ...tat.map((c) => ({ value: c.ma, label: tenGon(c.ten), sub: c.ma }))]} />
+        options={[{ value: '', label: 'Mở hồ sơ cửa hàng', sub: ddmm(den) }, ...tat.map((c) => ({ value: c.ma, label: tenGon(c.ten), sub: maCh(c.ma) }))]} />
     </div>);
 
   return (
     <>
       <div className="cmdbar dh-cmd nc-cmd">
         <div className="dh-cmd-chu">
-          <h1>Phân tích khu vực <span>{tenKv}</span></h1>
-          <div className="sub">{kv === 'MB' ? 'Khu vực Hà Nội + Khu vực Bắc Trung Bộ · ' : ''}{fmt(tat.length)} cửa hàng đang hoạt động{chDs.d?.moi ? ` · số liệu bán đến ${ngayVN(chDs.d.moi)}` : ''}</div>
+          <h1>{laTat ? 'Phân tích' : 'Phân tích khu vực'} <span>{tenKv}</span></h1>
+          <div className="sub">{kv === 'MB' ? 'Khu vực Hà Nội + Khu vực Bắc Trung Bộ · ' : laTat ? 'Gộp 5 khu vực · ' : ''}{fmt(tat.length)} cửa hàng đang hoạt động{chDs.d?.moi ? ` · số liệu bán đến ${ngayVN(chDs.d.moi)}` : ''}</div>
         </div>
         <div className="dh-cmd-nut">
           {dsKv.length > 1
-            ? <div className="pt-kv"><Sel value={kv} onChange={(v) => { setKv(v); setChon(''); }}
+            ? <div className="pt-kv"><Sel value={kv} onChange={(v) => doiKv(v)}
                 options={dsKv.map((k) => ({ value: k.ma, label: k.ten, sub: `${fmt(k.so_ch)} cửa hàng` }))} /></div>
             : <div className="pt-kv pt-kv-khoa" title="Tài khoản chỉ được xem khu vực này"><span>{tenKv}</span><small>{kvChon ? `${fmt(kvChon.so_ch)} cửa hàng` : ''}</small></div>}
           <button className="dh-nut-trang" aria-label="In doanh thu cửa hàng" onClick={() => setMoIn(true)}><IcIn /> <span>In doanh thu</span></button>
@@ -173,7 +181,7 @@ export default function PhanTichHCM() {
         </div>
         {(moPhu || tenPhu) && (
           <div className="nc-muc-phu" role="navigation" aria-label="Màn tra cứu chuyên sâu" data-cuon>
-            {PHU.map(([k, t]) => <button key={k} className={the === k ? 'on' : ''} aria-current={the === k ? 'page' : undefined} onClick={() => setThe(k)}>{t}</button>)}
+            {PHU.filter(([k]) => !(laTat && AN_TAT.has(k))).map(([k, t]) => <button key={k} className={the === k ? 'on' : ''} aria-current={the === k ? 'page' : undefined} onClick={() => setThe(k)}>{t}</button>)}
           </div>)}
 
         {coNgay && (
@@ -188,6 +196,7 @@ export default function PhanTichHCM() {
                 {KY_M.map(([k, t]) => <button key={k} className={ky === k ? 'on' : ''} aria-pressed={ky === k} onClick={() => setKy(k)}>{t}</button>)}
               </div>
               {kyTruoc && <button type="button" className="nc-tro-lai" onClick={() => { setTuy(kyTruoc.tuy); setKy0(kyTruoc.ky); setKyTruoc(null); }}><Mui />Trở lại {kyTruoc.chu}</button>}
+              {tuTat && !laTat && <button type="button" className="nc-tro-lai" onClick={() => doiKv('TAT')}><Mui />Trở lại Toàn hệ thống</button>}
               {(!hep || moO === 'ngay') && oNgay}
               {(hep ? moO === 'ch' : rong) && oCh}
             </div>
@@ -210,7 +219,7 @@ export default function PhanTichHCM() {
                   ...nhomCo.map((k) => ({ value: k, label: NHOM_CH[k] || k, sub: `${tat.filter((c) => c.nhom === k).length} cửa hàng` }))]} />
               <Sel value={chon} onChange={setChon} timKiem
                 options={[{ value: '', label: 'Tất cả cửa hàng', sub: `${tat.filter((c) => !nhom || c.nhom === nhom).length} cửa hàng` },
-                  ...tat.filter((c) => !nhom || c.nhom === nhom).map((c) => ({ value: c.ma, label: tenGon(c.ten), sub: c.ma }))]} />
+                  ...tat.filter((c) => !nhom || c.nhom === nhom).map((c) => ({ value: c.ma, label: tenGon(c.ten), sub: maCh(c.ma) }))]} />
               <span className="pt-pham">{ddmm(tu)}{tu !== den ? ` – ${ddmm(den)}` : ''} · {soNgay(tu, den)} ngày · {fmt(dsMa.length)} cửa hàng</span>
             </div>
           </section>)}
@@ -224,7 +233,7 @@ export default function PhanTichHCM() {
             {!tat.length && CO_LOC.has(the) && !chDs.loi && <div className="pt-dang">Đang tải danh sách cửa hàng…</div>}
           </Suspense>)}
         {!kvOk && !kvDs.loi && (!kvDs.d || dsKv.length > 0) && <div className="pt-dang">Đang tải khu vực…</div>}
-        {moIn && <Suspense fallback={null}><InDoanhThu user={user} kv={kv} kvDs={dsKv} tu={tu} den={den} homNay={homNay} baoToast={baoToast} dong={() => setMoIn(false)} /></Suspense>}
+        {moIn && <Suspense fallback={null}><InDoanhThu user={user} kv={laTat ? '' : kv} kvDs={dsKv.filter((k) => k.ma !== 'TAT')} tu={tu} den={den} homNay={homNay} baoToast={baoToast} dong={() => setMoIn(false)} /></Suspense>}
         {hs && <Suspense fallback={null}><HoSoNgay key={hs.ma + hs.ngay} ma={hs.ma} ngay={hs.ngay} ctx={ctxM} dong={() => setHs(null)} /></Suspense>}
       </div>
     </>
