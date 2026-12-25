@@ -5,8 +5,8 @@ const THU = ['Chủ nhật', 'thứ Hai', 'thứ Ba', 'thứ Tư', 'thứ Năm',
 export const TEN_KV = { MB: 'Miền Bắc', TTN: 'Trung Tây Nguyên', HCM: 'TP.HCM', DNB: 'Đông Nam Bộ', TNB: 'Tây Nam Bộ', TAT: 'Toàn hệ thống' };
 const KY = ['t11', 'tb7', 'truoc', 'n7', 'hom', 'nay'];
 
-// tên cửa hàng dài: bỏ phần đuôi "(CH)" và phần tên phố sau dấu gạch
-const gonCh = (t) => { t = String(t || '').replace(/\s*\((CH|DB)\)$/i, ''); return t.length > 19 && t.includes(' - ') ? t.split(' - ')[0] : t; };
+// tên cửa hàng dài: bỏ đuôi "(CH)"; nơi có mã tỉnh ba chữ giữ phần đầu (HPG Hải Phòng 2), điểm bán đánh số theo tỉnh thì lấy tên địa điểm (Đồng Nai 03 - Nhơn Trạch → Nhơn Trạch)
+const gonCh = (t) => { t = String(t || '').replace(/\s*\((CH|DB)\)$/i, ''); const [a, b] = t.split(/\s*-\s+/); return !b || !/[A-Za-zÀ-ỹ]{2}/.test(b) ? t : /^[A-ZĐ]{3} /.test(a) ? (t.length > 19 ? a : t) : b; };
 function thayTen(o, m) { if (Array.isArray(o)) return o.map((x) => (typeof x === 'string' ? m.get(x) || x : thayTen(x, m))); if (o && typeof o === 'object') { const r = {}; for (const k in o) r[k] = typeof o[k] === 'string' ? m.get(o[k]) || o[k] : thayTen(o[k], m); return r; } return o; }
 
 export function dungSo(goi, kieu) {

@@ -1,6 +1,6 @@
 // NS FLOW — Edge Function: bc-b3 (NEW - 3.250.0, SQL 448): báo cáo khu vực mẫu 3 (ngày, tuần; 5 khu vực và toàn hệ thống), không dùng AI.
 //   · Máy chủ gọi  {id}                + đầu x-bcai-khoa → lấy gói số bc3.goi, ảnh sản phẩm, vẽ PDF, lưu kho riêng tư `pt-bao-cao-ai`, ghi bc3
-//   · Máy chủ gọi  {viec:'gui', ids}   + đầu x-bcai-khoa → một tin tóm tắt và các tệp PDF vào nhóm Telegram đã chọn trong tham_so 'b3'
+//   · Máy chủ gọi  {viec:'gui', ids, thu} + đầu x-bcai-khoa → một tin tóm tắt và các tệp PDF vào nhóm Telegram đã chọn trong tham_so 'b3'
 //   · App gọi      {token, id}         → kiểm quyền khu vực (_fn_b3_quyen) → link tải ký 10 phút
 // Tắt kiểm JWT ở cổng (tự xác thực như trên). Phần vẽ (src/lib/bcai/b3/*) nạp theo đúng một commit của repo công khai, gói vào hàm lúc triển khai.
 // TRIỂN KHAI: đẩy commit → thay __COMMIT__ bằng mã commit đầy đủ → triển khai index.ts, verify_jwt = false. Sửa phần vẽ thì phải triển khai lại.
@@ -42,11 +42,11 @@ async function ve(id: number) {
 }
 const so = (v: number, n = 0) => { const [p, l] = Math.abs(v).toFixed(n).split("."); return (v < 0 ? "−" : "") + p.replace(/\B(?=(\d{3})+$)/g, ".") + (l ? "," + l : ""); };
 const pt = (a: number, b: number) => (b > 0 ? `${a >= b ? "tăng" : "giảm"} ${so(Math.abs(a / b - 1) * 100, 1)}%` : "");
-async function gui(ids: number[]) {
+async function gui(ids: number[], thu: boolean) {
   const g = await rpc("_fn_b3_gui_lay", { p_ids: ids }); if (!g?.bot || !g.chat || !g.ds?.length) throw new Error("Thiếu nhóm nhận hoặc chưa có tệp");
   const d0 = g.ds[0], ngay = String(d0.ngay).split("-").reverse().join("/"), tuan = d0.kieu === "tuan", tat = g.ds.find((x: any) => x.kv === "TAT"), kv = g.ds.filter((x: any) => x.kv !== "TAT"), tu = new Date(Date.parse(d0.ngay + "T12:00:00Z") - 6 * 864e5).toISOString().slice(8, 10) + "/" + new Date(Date.parse(d0.ngay + "T12:00:00Z") - 6 * 864e5).toISOString().slice(5, 7);
   const dong = (x: any, dam = false) => `${dam ? "<b>" : ""}${TEN_KV[x.kv]}: ${so(x.tom.dt / 1e6, 1)} triệu${tuan ? " mỗi ngày" : ""}${dam ? "</b>" : ""}, ${pt(x.tom.dt, x.tom.t11)}`;
-  const chu = [`<b>${d0.thu ? "[Bản thử] " : ""}Báo cáo ${tuan ? `tuần ${tu} đến ${ngay}` : `ngày ${ngay}`}</b>`, "Doanh thu bán tại cửa hàng, so với trung bình tháng 11.", "", ...(tat ? [dong(tat, true)] : []), ...kv.map((x: any) => dong(x)), "", `Chi tiết trong ${g.ds.length} tệp bên dưới.`].join("\n");
+  const chu = [`<b>${thu ? "[Bản thử] " : ""}Báo cáo ${tuan ? `tuần ${tu} đến ${ngay}` : `ngày ${ngay}`}</b>`, "Doanh thu bán tại cửa hàng, so với trung bình tháng 11.", "", ...(tat ? [dong(tat, true)] : []), ...kv.map((x: any) => dong(x)), "", g.ds.length > 1 ? `Chi tiết trong ${g.ds.length} tệp bên dưới.` : "Chi tiết trong tệp bên dưới."].join("\n");
   const tele = (m: string, body: BodyInit, h = {}) => fetch(`https://api.telegram.org/bot${g.bot}/${m}`, { method: "POST", headers: h, body, signal: AbortSignal.timeout(120000) });
   const tep = await Promise.all(g.ds.map(async (x: any) => { const r = await fetch(`${SB_URL}/storage/v1/object/${KHO}/${x.duong}`, { headers: AUTH }); if (!r.ok) throw new Error("Không đọc được tệp " + x.kv); return new File([await r.arrayBuffer()], tenTep(x.kv, x.ngay, x.kieu), { type: "application/pdf" }); }));
   const kq: any = { ok: false, luc: new Date().toISOString() };
@@ -62,7 +62,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors }); if (req.method !== "POST") return tra({ ok: false }, 405);
   let b: any = {}; try { b = await req.json(); } catch { /* */ } const khoa = req.headers.get("x-bcai-khoa") || "", id = Number(b.id) || 0;
   try {
-    if (khoa) { if ((await rpc("_fn_bcai_khoa_dung", { p_khoa: khoa })) !== true) return tra({ ok: false }, 401); if (b.viec === "gui") return tra(await gui((b.ids || []).map(Number).filter(Boolean))); return tra({ ok: true, id, ...(await ve(id)) }); }
+    if (khoa) { if ((await rpc("_fn_bcai_khoa_dung", { p_khoa: khoa })) !== true) return tra({ ok: false }, 401); if (b.viec === "gui") return tra(await gui((b.ids || []).map(Number).filter(Boolean), b.thu === true)); return tra({ ok: true, id, ...(await ve(id)) }); }
     if (!id || !/^[0-9a-f-]{36}$/i.test(String(b.token || ""))) return tra({ ok: false, loi: "Phiên đăng nhập không hợp lệ" }, 401);
     let q: any; try { q = await rpc("_fn_b3_quyen", { p_token: b.token, p_id: id }); } catch (e) { return tra({ ok: false, loi: String((e as Error).message).slice(0, 200) }, 403); }
     const ten = tenTep(q.kv, q.ngay, q.kieu), r = await fetch(`${SB_URL}/storage/v1/object/sign/${KHO}/${q.duong}`, { method: "POST", headers: { ...AUTH, "Content-Type": "application/json" }, body: JSON.stringify({ expiresIn: 600 }) }), j = await r.json().catch(() => ({})); if (!r.ok || !j.signedURL) throw new Error("Không tạo được đường tải");

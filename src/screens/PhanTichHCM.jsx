@@ -18,7 +18,7 @@ const CHINH = [
   ['cuah', 'Cửa hàng', () => import('./pthcm/nc/CuaHang.jsx')],
   ['ns', 'Nhân sự và giờ công', () => import('./pthcm/nc/NhanSu.jsx')],
   ['hg', 'Hàng hóa', () => import('./pthcm/nc/HangHoaNc.jsx')],
-  ['bcai', 'Báo cáo AI', () => import('./pthcm/nc/BaoCaoAI.jsx')],
+  ['bcai', 'Báo cáo', () => import('./pthcm/nc/BaoCaoB3.jsx')],
 ];
 const HoSoNgay = lazy(() => import('./pthcm/nc/HoSoNgay.jsx'));
 const InDoanhThu = lazy(() => import('./bcdt/in/InDoanhThu.jsx'));   // NEW - 3.247.0: in doanh thu cửa hàng (A4 dọc)

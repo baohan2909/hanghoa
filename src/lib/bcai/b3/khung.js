@@ -31,7 +31,7 @@ export class To extends Giay {
     let y = 44;
     const w = this.chu('Nón Sơn', X0, y, { c: 11, k: 'B', m: C.hong }), n = this.rong(this.kieu, 9, 'S') + 14;
     this.hopTron(X0 + w + 10, y - 10, n, 14, 2, C.chu); this.chu(this.kieu, X0 + w + 17, y, { c: 9, k: 'S', m: C.trang });
-    this.chu(muc, X0 + w + n + 20, y, { c: 9, k: 'S' }); this.chu(this.noi, X0 + W, y, { c: 9, m: C.chu2, a: 'r' });
+    this.chuVua(muc, X0 + w + n + 20, y, W - w - n - 30 - this.rong(this.noi, 9), { c: 9, k: 'S' }); this.chu(this.noi, X0 + W, y, { c: 9, m: C.chu2, a: 'r' });
     y = 60; tieu = dinh(tieu); let ds = this.ngat(tieu, W, 23, 'B', 'B');
     if (ds.length > 1) for (let r = W * 0.62; r < W; r += 6) { const d = this.ngat(tieu, r, 23, 'B', 'B'); if (d.length === ds.length) { ds = d; break; } }
     ds.forEach((d) => { this.dong(d, X0, y + 20, { c: 23, m: C.chu }); y += 27.6; });
