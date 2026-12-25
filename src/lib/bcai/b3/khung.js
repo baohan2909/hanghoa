@@ -9,6 +9,7 @@ export const MAU_O = { t1: '#DDF0E5', t2: '#A5D6BA', t3: '#1B7A4B', g1: '#FBE4E2
 export const so = (v, n = 0) => { const a = Math.abs(v || 0).toFixed(n), [p, l] = a.split('.'); return (v < 0 && Number(a) ? '−' : '') + p.replace(/\B(?=(\d{3})+$)/g, '.') + (l ? ',' + l : ''); };
 export const tr = (v) => so((v || 0) / 1e6, 1);
 export const nghin = (v) => so((v || 0) / 1000) + ' nghìn';
+export const tien = (v) => so((v || 0) / 1000);   // NEW - mẫu 4: tiền chỉ một kiểu, bỏ 3 số 0 cuối (nghìn đồng)
 export const lech = (a, b) => (b > 0 ? (a / b - 1) * 100 : null);
 export const pt = (p) => (p == null || !isFinite(p) ? 'mới bán' : p >= 100 ? 'gấp ' + so(1 + p / 100, 1) + ' lần' : (p > 0 ? '+' : p < 0 ? '−' : '') + so(Math.abs(p), 1) + '%');
 export const mauLech = (p) => (p == null ? C.xanh : p > 0 ? C.xanh : p < 0 ? C.do : C.chu2);
@@ -60,7 +61,7 @@ export class To extends Giay {
     if (phai) this.chu(phai, x + r, y0 + 10, { c: 9.5, m: C.chu2, a: 'r' }); if (y == null) this.y += 21; return 21;
   }
   // hai thanh: nay (đậm, số to) trên, cũ (xám, số nhỏ) dưới
-  cap(x, y, r, nay, cu, mx, m, { h = 17, h0 = 10, c = 13, c0 = 9, f = tr } = {}) {
+  cap(x, y, r, nay, cu, mx, m, { h = 17, h0 = 10, c = 13, c0 = 9, f = tien } = {}) {
     const w = Math.max(nay, 0) / mx * r * 0.86; this.thanh(x, y, w, h, m); this.chu(f(nay), x + Math.max(w, 1.5) + 6, y + h / 2 + c * 0.36, { c, k: 'B' }); let y1 = y + h;
     if (cu > 0 && cu / mx > 0.004) { const w0 = cu / mx * r * 0.86; this.thanh(x, y1 + 3, w0, h0, C.cu); this.chu(f(cu), x + w0 + 6, y1 + 3 + h0 / 2 + c0 * 0.36, { c: c0, m: C.chu3 }); y1 += 3 + h0; } return y1 - y;
   }
