@@ -65,3 +65,6 @@
 .idt-nhac { margin: -6px 0 0; font: 500 12.5px var(--font-body); color: var(--ink-2); }
 .idt-nhom { display: flex; flex-direction: column; gap: 6px; }
 .idt-nhom > span { font: 600 12px var(--font-body); color: #8A94A8; }
+
+.idt-bang td.hq1 { color: #1F7A45; font-weight: 700; } .idt-bang td.hq2 { color: #9A5B00; font-weight: 700; } .idt-bang td.hq3 { color: #35536E; font-weight: 700; } .idt-bang td.hq4 { color: #C6373C; font-weight: 700; }   /* NEW - 3.253.0: đánh giá hiệu quả giờ công */
+.idt-bang.nhieu { font-size: 12px; } .idt-bang.nhieu th, .idt-bang.nhieu td { padding: 6px 4px; } .idt-bang.nhieu th { font-size: 11px; } .idt-bang.nhieu th.so { min-width: 46px; }

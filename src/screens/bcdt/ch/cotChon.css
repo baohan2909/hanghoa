@@ -1,0 +1,24 @@
+/* NEW - 3.253.0: nút chọn cột (cotc-) và ô đánh giá hiệu quả (hqo-) */
+.cotc { position: relative; display: inline-flex; }
+.cotc-nut { display: inline-flex; align-items: center; gap: 7px; } .cotc-nut svg { width: 17px; height: 17px; } .cotc-nut b { min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: #E3F3F1; font: 700 12px/20px var(--font-body); text-align: center; font-variant-numeric: tabular-nums; }
+.cotc.mo .cotc-nut { background: #1E5F63; color: #fff; } .cotc.mo .cotc-nut b { background: rgba(255, 255, 255, .2); }
+.cotc-nen { display: none; }
+.cotc-khung { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; width: min(620px, calc(100vw - 32px)); max-height: min(70vh, 640px); display: flex; flex-direction: column; background: #fff; border: 1px solid var(--sc5-vien); border-radius: 14px; box-shadow: 0 18px 44px rgba(20, 33, 58, .18); }
+.cotc-khung header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 16px 10px; } .cotc-khung h3 { margin: 0; font: 700 15px/1.4 var(--font-body); color: var(--ink); } .cotc-khung header p { margin: 1px 0 0; font: 500 12.5px/1.5 var(--font-body); color: var(--ink-2); }
+.cotc-xong { height: 34px; padding: 0 14px; border: 0; border-radius: 9px; background: #1E5F63; color: #fff; font: 600 13px var(--font-body); cursor: pointer; }
+.cotc-than { overflow-y: auto; padding: 0 16px 12px; display: flex; flex-direction: column; gap: 14px; overscroll-behavior: contain; }
+.cotc-ten { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 7px; } .cotc-ten span { font: 700 13px var(--font-body); color: var(--ink); } .cotc-ten button, .cotc-khung footer button { border: 0; background: none; padding: 4px 0; font: 600 12.5px var(--font-body); color: #1E5F63; cursor: pointer; }
+.cotc-chip { display: flex; flex-wrap: wrap; gap: 6px; } .cotc-chip button { min-height: 32px; padding: 4px 12px; border-radius: 16px; border: 1.5px solid var(--sc5-vien); background: #fff; font: 600 12.5px/1.3 var(--font-body); color: var(--ink-2); cursor: pointer; }
+.cotc-chip button:hover { border-color: #9CC5C1; } .cotc-chip button.on { background: #E3F3F1; border-color: #1E5F63; color: #1E5F63; }
+.cotc-khung footer { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-top: 1px solid var(--sc5-vien); } .cotc-khung footer span { font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.cotc button:focus-visible, .hqo-loc button:focus-visible { outline: 2px solid #3FB6A8; outline-offset: 2px; }
+.hqo { display: inline-block; padding: 3px 9px; border-radius: 8px; font: 600 12.5px/1.35 var(--font-body); white-space: nowrap; } .hqo.tot { background: #E4F5EC; color: #17693F; } .hqo.vua { background: #FFF1D6; color: #8A5300; } .hqo.nhe { background: #EAF1F6; color: #35536E; } .hqo.xau { background: #FCE8EC; color: #AF1F3C; }
+.hqo-loc { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: -2px 0 12px; } .hqo-loc > span { font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.hqo-loc button { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 0 12px; border-radius: 9px; border: 1.5px solid var(--sc5-vien); background: #fff; font: 600 12.5px var(--font-body); color: var(--ink); cursor: pointer; } .hqo-loc button b { font-weight: 700; font-variant-numeric: tabular-nums; } .hqo-loc button i { width: 9px; height: 9px; border-radius: 3px; }
+.hqo-loc button.on { border-color: #1E5F63; background: #E3F3F1; } .hqo-loc .tot i { background: #2A9A5F; } .hqo-loc .vua i { background: #E09A1A; } .hqo-loc .nhe i { background: #7FA0BA; } .hqo-loc .xau i { background: #D3405C; }
+@media (max-width: 760px) {
+  .cotc-nen { display: block; position: fixed; inset: 0; z-index: 90; background: rgba(20, 33, 58, .4); }
+  .cotc-khung { position: fixed; left: 0; right: 0; top: auto; bottom: 0; z-index: 91; width: 100%; max-height: 82vh; border-radius: 18px 18px 0 0; border: 0; padding-bottom: env(safe-area-inset-bottom); }
+  .cotc-chip button { min-height: 38px; } .cotc-xong { height: 40px; }
+}
+@media (max-width: 760px) { .hqo-loc { display: grid; grid-template-columns: 1fr 1fr; } .hqo-loc > span { grid-column: 1 / -1; } .hqo-loc button { padding: 0 7px; gap: 5px; font-size: 11.5px; letter-spacing: -0.1px; min-height: 36px; text-align: left; } .hqo-loc button b { margin-left: auto; } }

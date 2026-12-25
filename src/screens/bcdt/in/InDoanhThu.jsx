@@ -1,7 +1,7 @@
 // NEW - 3.247.0, 3.248.0: IN DOANH THU TỪNG CỬA HÀNG — bảng giống "Doanh thu từng cửa hàng theo ngày" + cột Số ngày sale, tiền ghi nghìn đồng, khổ A4 dọc.
 // Mở từ bảng nào thì giữ đúng ngày, kênh, bộ lọc, cách sắp xếp của bảng đó (props dau); chỉnh thêm trong hộp rồi in.
 // Dùng ở: Báo cáo doanh thu & hàng hóa (thẻ Doanh thu của Hệ thống cửa hàng) và Phân tích khu vực. Quyền xem do fn_bc_ch kiểm ở máy chủ.
-// Props: user, kv (mã khu vực đang xem, '' = tất cả), kvDs [{ma, ten, so_ch}], tu, den, homNay, dau { kenh, sx, tuan, nhom, chon, tenLoc }, baoToast(chu), dong().
+// Props: user, kv (mã khu vực đang xem, '' = tất cả), kvDs [{ma, ten, so_ch}], tu, den, homNay, dau { kenh, sx, tuan, nhom, chon, tenLoc, cot, chia, loc, moc }, baoToast(chu), dong().
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { sb } from '../../../lib/supabase.js';
 import { Sel, DateBox } from '../../../lib/ui.jsx';
@@ -9,8 +9,9 @@ import { IcIn } from '../../../lib/icons.jsx';
 import { tenGon } from '../../pthcm/chung.js';
 import { fmt, congNgay, soNgay, isoNgay, thongBao, KV_TEN } from '../chung.js';
 import { dsMoc, dsCot, gomIn, xepIn, kyChu, ghiChu, dauTen, COT_DAU, COT_NS, NHOM_COT, NHOM_IN, LOC_IN } from './dtIn.js';
-import { docDoanhThu, soPhan } from './pdfDoanhThu.js';
+import { docDoanhThu, khoIn } from './pdfDoanhThu.js';
 import { tenKenh } from '../ch/tienIch.js';
+import { useNs } from '../ch/dungNs.js';
 import { laIos, laChromeMay, taiVe, inThang } from './moTep.js';
 import './in.css';
 import './inDoanhThu.css';
@@ -30,25 +31,6 @@ function useSo(args, khoa) {
   }, [khoa]);   // eslint-disable-line react-hooks/exhaustive-deps
   return st.khoa === khoa ? st : { d: null, loi: '' };
 }
-// nhân sự, giờ công theo chấm công: fn_nc_ns từng khu vực (mỗi lần tối đa 93 ngày), chỉ tải khi có bật cột nhân sự
-function useNs(bat, token, dsKv, tu, den) {
-  const [st, setSt] = useState({ khoa: '', m: null, loi: '' });
-  const qua = soNgay(tu, den) > 93, khoa = bat && !qua && dsKv.length ? [tu, den, ...dsKv].join('|') : '';
-  useEffect(() => {
-    if (!khoa || st.khoa === khoa) return undefined;
-    let con = true;
-    Promise.all(dsKv.map((k) => sb.rpc('fn_nc_ns', { p_token: token, p_kv: k, p_tu: tu, p_den: den }))).then((kq) => {
-      if (!con) return;
-      const l = kq.find((x) => x.error);
-      setSt({ khoa, m: new Map(kq.flatMap((x) => x.data?.ch || []).map((c) => [c.ma, c])), loi: l ? thongBao(l.error) : '' });
-    }, (e) => { if (con) setSt({ khoa, m: null, loi: thongBao(e) }); });
-    return () => { con = false; };
-  }, [khoa]);   // eslint-disable-line react-hooks/exhaustive-deps
-  if (!bat) return { m: null, loi: '', dang: false };
-  if (qua) return { m: null, loi: 'Cột nhân sự, giờ công chỉ lấy được tối đa 93 ngày một lần.', dang: false };
-  return st.khoa === khoa ? { m: st.m, loi: st.loi, dang: false } : { m: null, loi: '', dang: true };
-}
-
 export default function InDoanhThu({ user, kv: kvDau = '', kvDs = [], tu: tuDau, den: denDau, homNay = isoNgay(), dau = {}, baoToast = () => {}, dong }) {
   const luu = useMemo(docLs, []);
   const homQua = congNgay(homNay, -1);
@@ -56,16 +38,16 @@ export default function InDoanhThu({ user, kv: kvDau = '', kvDs = [], tu: tuDau,
   const [kv, setKv] = useState(kvDau || (kvDs.length === 1 ? kvDs[0].ma : ''));
   const kenh = dau.kenh || 'CH';   // theo đúng bảng đang xem; mặc định bán tại cửa hàng
   const [tuan, setTuan] = useState(!!dau.tuan);   // các cột theo tuần thay vì theo ngày
-  const [mocK, setMocK] = useState(luu.moc || 'ky0');
-  const [chia, setChia] = useState(NHOM_IN.some(([k]) => k === luu.chia) ? luu.chia : '');
-  const [loc, setLoc] = useState('');
+  const [mocK, setMocK] = useState(dau.moc || luu.moc || 'ky0');
+  const [chia, setChia] = useState(dau.chia ?? (NHOM_IN.some(([k]) => k === luu.chia) ? luu.chia : ''));
+  const [loc, setLoc] = useState(dau.loc || '');
   const [boTrong, setBoTrong] = useState(false);
-  const [cotK, setCotK] = useState(Array.isArray(luu.cot) && luu.cot.length ? luu.cot : COT_DAU);
+  const [cotK, setCotK] = useState(dau.cot?.length ? dau.cot : Array.isArray(luu.cot) && luu.cot.length ? luu.cot : COT_DAU);   // mở từ một bảng thì in đúng các cột bảng đó đang hiện
   const [sx, setSx] = useState(dau.sx?.k ? dau.sx : luu.sx?.k ? luu.sx : { k: 'dtn', tang: false });
   const [dang, setDang] = useState('');
   const tep = useRef({ khoa: '', f: null });
   const { tu, den } = ky;
-  useEffect(() => { try { localStorage.setItem(LS, JSON.stringify({ moc: mocK, chia, cot: cotK, sx })); } catch { /* bỏ qua */ } }, [mocK, chia, cotK, sx]);
+  useEffect(() => { if (dau.cot?.length) return; try { localStorage.setItem(LS, JSON.stringify({ moc: mocK, chia, cot: cotK, sx })); } catch { /* bỏ qua */ } }, [mocK, chia, cotK, sx]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { import('../../../lib/bao-cao/pdf.js').then((m) => m.napPdfMake()).catch(() => {}); }, []);   // nạp sẵn để bấm In là có ngay
   useEffect(() => { const f = (e) => { if (e.key === 'Escape') dong(); }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, [dong]);
 
@@ -79,10 +61,10 @@ export default function InDoanhThu({ user, kv: kvDau = '', kvDs = [], tu: tuDau,
   const goi = (a, b) => ({ p_token: user.token, p_tu: a, p_den: b, p_kv: kv, p_nhom: dau.nhom || '', p_ch: dau.chon || '' });
   const s1 = useSo(goi(tu, den), quaDai ? '' : [tu, den, kv].join('|'));
   const s0 = useSo(goi(moc.tu, moc.den), quaDai ? '' : [moc.tu, moc.den, kv].join('|'));
-  const cotTat = useMemo(() => dsCot({ tu, den, moc, tuan }), [tu, den, moc, tuan]);
+  const cotTat = useMemo(() => dsCot({ tu, den, moc, tuan, tat: kenh === 'TAT', nhieuKv: !kv && kvDs.length > 1 }), [tu, den, moc, tuan, kenh, kv, kvDs.length]);
   const cot = useMemo(() => cotTat.filter((c) => cotK.includes(c.nhom || c.k)), [cotTat, cotK]);
-  const chip = useMemo(() => { const o = []; cotTat.forEach((c) => { if (c.nhom) { if (!o.some((x) => x.k === c.nhom)) o.push({ k: c.nhom, o: c.o, ten: tuan ? 'Từng tuần' : 'Từng ngày' }); } else o.push({ k: c.k, o: c.o, ten: c.ten }); }); return o; }, [cotTat, tuan]);
-  const ns = useNs(COT_NS.some((k) => cotK.includes(k)), user.token, kv ? [kv] : kvDs.map((k) => k.ma), tu, den);
+  const chip = useMemo(() => { const o = []; cotTat.forEach((c) => { if (c.nhom) { if (!o.some((x) => x.k === c.nhom)) o.push({ k: c.nhom, o: c.o, ten: tuan ? 'Từng tuần' : 'Từng ngày' }); } else o.push({ k: c.k, o: c.o, ten: c.tenDai || c.ten }); }); return o; }, [cotTat, tuan]);
+  const ns = useNs(!quaDai && (chia === 'hq' || loc.startsWith('hq') || COT_NS.some((k) => cotK.includes(k))), user.token, { tu, den, tu0: moc.tu, den0: moc.den, kv, nhom: dau.nhom, chon: dau.chon });
   const gom = useMemo(() => (s1.d && s0.d ? gomIn(s1.d, s0.d, { kenh, tu, den, moc, ns: ns.m }) : null), [s1.d, s0.d, kenh, tu, den, moc, ns.m]);
   const nhieuKv = !kv && kvDs.length > 1;
   const chiaDung = chia === 'kv' && !nhieuKv ? '' : chia;
@@ -92,8 +74,8 @@ export default function InDoanhThu({ user, kv: kvDau = '', kvDs = [], tu: tuDau,
   const tieuDe = kv ? `Doanh thu cửa hàng ${kvDs.find((k) => k.ma === kv)?.ten || KV_TEN[kv] || kv}` : 'Doanh thu hệ thống cửa hàng';
   const kenhTen = tenKenh(kenh) + (dau.tenLoc ? ` · ${dau.tenLoc}` : '');
   const tenCh = (r) => (nhieuKv && r.kv === 'HCM' ? 'HCM ' : '') + tenGon(r.ten);   // xem nhiều khu vực thì giữ mã tỉnh đứng trước
-  const phan = useMemo(() => (kq?.so ? soPhan(cot, kq, tenCh) : 1), [kq, cot, nhieuKv]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const tenSx = sxDung.k === 'ten' ? 'tên cửa hàng' : ((c) => (c?.nhom ? `${tuan ? 'tuần' : 'ngày'} ${c.dv}` : c?.k === 'dtn' ? (tu === den ? 'doanh thu' : 'trung bình / ngày') : (c?.ten || '').toLowerCase()))(cotTat.find((c) => c.k === sxDung.k));
+  const { phan, ngang } = useMemo(() => (kq?.so ? khoIn(cot, kq, tenCh) : { phan: 1 }), [kq, cot, nhieuKv]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const tenSx = sxDung.k === 'ten' ? 'tên cửa hàng' : ((c) => (c?.nhom ? `${tuan ? 'tuần' : 'ngày'} ${c.dv}` : c?.k === 'dtn' ? (tu === den ? 'doanh thu' : 'doanh thu trung bình / ngày') : (c?.ten || '').toLowerCase()))(cotTat.find((c) => c.k === sxDung.k));
   const sxChu = `Xếp theo ${tenSx}, ${sxDung.k === 'ten' ? (sxDung.tang ? 'A đến Z' : 'Z đến A') : sxDung.tang ? 'thấp đến cao' : 'cao đến thấp'}.`;
   const ghiThem = den >= homNay ? ['Kỳ này có hôm nay, số còn tăng đến hết ngày.'] : [];
 
@@ -137,7 +119,7 @@ export default function InDoanhThu({ user, kv: kvDau = '', kvDs = [], tu: tuDau,
   };
 
   const T = kq?.tong;
-  const lopSo = (c, v) => (c.giua ? 'so giua' : 'so') + (c.dam ? ' dam' : '') + (v === 0 ? ' khong' : '') + (c.mau && v != null ? (v > 0 ? ' tang' : v < 0 ? ' giam' : '') : '');
+  const lopSo = (c, v) => (c.giua ? 'so giua' : 'so') + (c.dam ? ' dam' : '') + (v === 0 ? ' khong' : '') + (c.mau && v != null ? (v > 0 ? ' tang' : v < 0 ? ' giam' : '') : c.k === 'hq' && v ? ` hq${5 - v}` : '');
   const hang = (r) => cot.map((c) => { const v = c.lay(r); return <td key={c.k} className={lopSo(c, v)}>{c.in(v)}</td>; });
   const nutSx = (k, ten, dv) => (
     <button type="button" onClick={() => doiSx(k)}>{ten}{sxDung.k === k && <i>{sxDung.tang ? '▲' : '▼'}</i>}{dv ? <small>{dv}</small> : null}</button>);
@@ -164,7 +146,7 @@ export default function InDoanhThu({ user, kv: kvDau = '', kvDs = [], tu: tuDau,
               <label className="idt-tich"><input type="checkbox" checked={boTrong} onChange={(e) => setBoTrong(e.target.checked)} /> Bỏ cửa hàng không có doanh thu trong kỳ</label>
             </section>
             <section className="bcin-the">
-              <div className="bcin-the-dau"><h3>Cột in ra</h3><button type="button" className="idt-lai" onClick={() => { setCotK(COT_DAU); setSx({ k: 'dtn', tang: false }); }}>Về mặc định</button></div>
+              <div className="bcin-the-dau"><h3>Cột in ra</h3><button type="button" className="idt-lai" onClick={() => { setCotK(dau.cot?.length ? dau.cot : COT_DAU); setSx(dau.sx?.k ? dau.sx : { k: 'dtn', tang: false }); }}>Về mặc định</button></div>
               <p className="idt-nhac">Bấm để thêm hoặc bỏ cột</p>
               {NHOM_COT.map(([g, t]) => (
                 <div key={g} className="idt-nhom"><span>{t}</span>
@@ -181,9 +163,9 @@ export default function InDoanhThu({ user, kv: kvDau = '', kvDs = [], tu: tuDau,
                     <article className="idt-giay">
                       <h3>{tieuDe}</h3>
                       <p className="idt-ky">{kyChu(tu, den)} · {kenhTen} · so với {kyChu(moc.tu, moc.den)} · <b>đơn vị: nghìn đồng</b></p>
-                      <p className="idt-cau"><b className="tang">{fmt(kq.tang)}</b> cửa hàng tăng, <b className="giam">{fmt(kq.giam)}</b> cửa hàng giảm. {sxChu}</p>
+                      <p className="idt-cau"><b className="tang">{fmt(kq.tang)}</b> cửa hàng tăng, <b className="giam">{fmt(kq.giam)}</b> cửa hàng giảm.{cot.some((c) => c.k === 'hq') && kq.hq ? ` ${kq.hq}` : ''} {sxChu}</p>
                       <div className="idt-cuon">
-                        <table className="idt-bang">
+                        <table className={'idt-bang' + (cot.length > 9 ? ' nhieu' : '')}>
                           <thead><tr><th className="stt">#</th><th className="ten">{nutSx('ten', 'Cửa hàng')}</th>{cot.map((c) => <th key={c.k} className={(c.giua ? 'so giua' : 'so') + (c.cuoi ? ' cuoi' : '')} aria-sort={sxDung.k === c.k ? (sxDung.tang ? 'ascending' : 'descending') : 'none'}>{c.trong ? c.ten : nutSx(c.k, c.ten, c.dv)}</th>)}</tr></thead>
                           <tbody><tr className="tong"><td className="stt" /><td className="ten">Tổng {fmt(kq.so)} cửa hàng</td>{hang(T)}</tr></tbody>
                           {kq.nhom.map((g) => (
@@ -198,7 +180,7 @@ export default function InDoanhThu({ user, kv: kvDau = '', kvDs = [], tu: tuDau,
           </div>
         </div>
         <footer className="idt-chan">
-          <span>{kq?.so ? `${fmt(kq.so)} cửa hàng · A4 dọc${phan > 1 ? ` · nhiều cột, in thành ${phan} phần` : ''}` : ''}{ns.dang ? ' · đang lấy giờ công…' : ''}</span>
+          <span>{kq?.so ? `${fmt(kq.so)} cửa hàng · A4 ${ngang ? 'ngang' : 'dọc'}${phan > 1 ? ` · nhiều cột, in thành ${phan} phần` : ''}` : ''}{ns.dang ? ' · đang lấy giờ công…' : ''}</span>
           <button type="button" className="bcin-nut" disabled={!kq?.so || !!dang || ns.dang} onClick={() => chay('tai')}>{dang === 'tai' ? 'Đang tạo…' : 'Tải PDF'}</button>
           <button type="button" className="btn btn-ai odn-nut-chinh idt-in-nut" disabled={!kq?.so || !!dang || ns.dang} onClick={() => chay('in')}><IcIn /> {dang === 'in' ? 'Đang tạo…' : 'In'}</button>
         </footer>

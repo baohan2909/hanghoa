@@ -147,7 +147,7 @@ export default function PhanCuaHang({ ctx }) {
           : !hien?.d ? (!hien?.loi && <div className="bcdt-dang">Đang tải số liệu…</div>)
             : (
               <div className={hien.dang ? 'sc5-mo-dan' : ''}>
-                {theHt === 'dt' && <DoanhThu d={dt.d} kenh={kenh} moHoSo={moHoSo} moIn={setMoIn} />}
+                {theHt === 'dt' && <DoanhThu d={dt.d} kenh={kenh} moHoSo={moHoSo} moIn={setMoIn} token={user.token} pham={{ kv: ctx.kv || '', nhom, chon }} lan={ctx.lan} homNay={ctx.homNay} />}
                 {theHt === 'hh' && <HangHoa h={hh.d} chMap={chMap} moHoSo={moHoSo} />}
                 {theHt === 'ch' && <CuaHang x={xh.d} kenh={kenh} cheDo="tat" moHoSo={moHoSo} />}
               </div>)}
