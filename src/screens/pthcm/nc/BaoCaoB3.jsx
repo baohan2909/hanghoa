@@ -82,7 +82,8 @@ export default function BaoCaoB3({ ctx }) {
         <section className="ncb3-tao">
           <h3>Tạo báo cáo</h3>
           <DateBox label="Ngày" value={ngay} max={homNay} onChange={(v) => { if (v) setNgay(v > homNay ? homNay : v); }} />
-          <div><button type="button" className="ncb3-phu" disabled={!!ban} onClick={() => tao('ngay')}>Báo cáo ngày</button><button type="button" className="ncb3-phu" disabled={!!ban} onClick={() => tao('tuan')}>7 ngày đến ngày này</button></div>
+          <div><button type="button" className="ncb3-phu" disabled={!!ban} onClick={() => tao('ngay')}>Báo cáo ngày</button><button type="button" className="ncb3-phu" disabled={!!ban} onClick={() => tao('tuan')}>Báo cáo tuần</button></div>
+          <small>Báo cáo tuần tính 7 ngày, đến hết ngày đã chọn.</small>
           {ngay === homNay && <small>Hôm nay chưa bán xong, số liệu tính đến lúc tạo.</small>}
           {lam.map((b) => <p key={b.id} className="ncb3-lam" role="status"><i aria-hidden="true" />Đang tạo {TEN[b.kieu].toLowerCase()} {ddmm(b.ngay)}</p>)}
           {hong && <p className="ncb3-hong">Báo cáo {ddmm(hong.ngay)} chưa tạo được: {hong.loi || 'không rõ nguyên nhân'}</p>}
