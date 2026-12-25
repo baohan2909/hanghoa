@@ -151,3 +151,4 @@
 /* NEW - 3.247.0: nút In doanh thu cạnh hàng thẻ */
 .bcch-in { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; height: 40px; }
 .bcch-in svg { width: 17px; height: 17px; }
+.sc5-khung-dau .bcch-in { margin-left: 0; height: 36px; }

@@ -6,12 +6,13 @@ import { Fragment, useMemo, useState } from 'react';
 import { n0, fmt, tienNgan, ddmm, ngayVN, dsNgay, thuCua, MAU, KV_MAU, KV_TEN, KV_THU_TU } from '../chung.js';
 import { BdCot } from '../../pthcm/BieuDo.jsx';
 import { useSx, DauSx } from '../../pthcm/bd/Bang.jsx';
+import { IcIn } from '../../../lib/icons.jsx';
 import { gopCuaHang, tongCua, theoKv, theoNgay, cuaHangNgay, sapXep, tr, ng, chia, pt, ptChu, lech, lop, lechChu, tenKenh, tenNhom } from './tienIch.js';
 
 const Doi = ({ moi, cu, nho }) => { const v = lech(moi, cu); return <span className={'sc5-doi ' + lop(v) + (nho ? ' nho' : '')}>{lechChu(v)}</span>; };
 const Kpi = ({ ten, so, phu, lop: l }) => <div className={'sc5-k' + (l ? ' ' + l : '')}><span>{ten}</span><b>{so}</b><em>{phu}</em></div>;
 
-export default function DoanhThu({ d, kenh, moHoSo }) {
+export default function DoanhThu({ d, kenh, moHoSo, moIn }) {   // moIn({ sx, tuan }): mở hộp in theo bảng đang xem (3.248.0)
   const n = n0(d?.n) || 1;
   const ds = useMemo(() => gopCuaHang(d, kenh), [d, kenh]);
   const T = useMemo(() => tongCua(ds), [ds]);
@@ -40,7 +41,7 @@ export default function DoanhThu({ d, kenh, moHoSo }) {
       <DienBien nt={nt} T={T} n={n} kenh={kenh} />
       <CoCau T={T} n={n} />
       <BangKv ds={ds} T={T} n={n} kenh={kenh} moHoSo={moHoSo} />
-      <BangNgay d={d} ds={ds} T={T} n={n} kenh={kenh} ngayKy={ngayKy} nt={nt} moHoSo={moHoSo} />
+      <BangNgay d={d} ds={ds} T={T} n={n} kenh={kenh} ngayKy={ngayKy} nt={nt} moHoSo={moHoSo} moIn={moIn} />
     </div>
   );
 }
@@ -182,7 +183,7 @@ function BangKv({ ds, T, n, kenh, moHoSo }) {
 }
 
 /* ---------- doanh thu từng cửa hàng theo ngày (KHÔNG cộng dồn); kỳ > 31 ngày gộp tuần ---------- */
-function BangNgay({ d, ds, T, n, kenh, ngayKy, nt, moHoSo }) {
+function BangNgay({ d, ds, T, n, kenh, ngayKy, nt, moHoSo, moIn }) {
   const [sx, doi] = useSx('tb');
   const [kieu, setKieu] = useState(n > 31 ? 'tuan' : 'ngay');
   const cn = useMemo(() => cuaHangNgay(d, kenh, n), [d, kenh, n]);
@@ -202,6 +203,7 @@ function BangNgay({ d, ds, T, n, kenh, ngayKy, nt, moHoSo }) {
       <div className="sc5-khung-dau">
         <h2>Doanh thu từng cửa hàng theo {kieu === 'tuan' ? 'tuần' : 'ngày'} <small>triệu đồng · mỗi ô là số của riêng ngày đó, không cộng dồn · {tenKenh(kenh)}</small></h2>
         <div className="sc5-seg"><button className={kieu === 'ngay' ? 'on' : ''} onClick={() => setKieu('ngay')}>Theo ngày</button><button className={kieu === 'tuan' ? 'on' : ''} onClick={() => setKieu('tuan')}>Theo tuần</button></div>
+        {moIn && <button type="button" className="sc5-nut on bcch-in" onClick={() => moIn({ sx: { ...sx, k: sx.k === 'tb' ? 'dtn' : sx.k }, tuan: kieu === 'tuan' })}><IcIn /> In bảng này</button>}
       </div>
       <div className="sc5-bang-o keo">
         <table className={'sc5-bang sc5-ngay bcch-ngay' + (nhieu ? ' nhieu' : '')} style={{ '--n': cot.length }}>

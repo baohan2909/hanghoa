@@ -54,7 +54,7 @@ export default function PhanCuaHang({ ctx }) {
   const [nhom, setNhom] = useState(NHOM_CHON.some(([k]) => k === luu.nhom) ? luu.nhom : '');
   const [chon, setChon] = useState('');
   const [hs, setHs] = useState(null);
-  const [moIn, setMoIn] = useState(false);   // NEW - 3.247.0
+  const [moIn, setMoIn] = useState(null);   // NEW - 3.247.0: null = đóng; { sx, tuan } = mở theo đúng bảng đang xem
   const sale = cheDo === 'sale';
   const laAdmin = !!q?.admin;   // Quản lý chiến dịch: chỉ Quản trị (máy chủ fn_sale_ch_ql* vẫn kiểm quyền riêng)
   const dsThe = sale ? THE_SALE.filter(([k]) => k !== 'ql' || laAdmin) : THE_TAT;
@@ -131,8 +131,9 @@ export default function PhanCuaHang({ ctx }) {
         </div>
       </section>
 
-      <div className="sc5-thanh">{nav}{theHt === 'dt' && <button type="button" className="sc5-nut bcch-in" onClick={() => setMoIn(true)}><IcIn /> In doanh thu</button>}</div>
-      {moIn && <Suspense fallback={null}><InDoanhThu user={user} kv={ctx.kv || ''} kvDs={ctx.kvDs || []} tu={ctx.tu} den={ctx.den} homNay={ctx.homNay} baoToast={ctx.baoToast} dong={() => setMoIn(false)} /></Suspense>}
+      <div className="sc5-thanh">{nav}{theHt === 'dt' && <button type="button" className="sc5-nut bcch-in" onClick={() => setMoIn({})}><IcIn /> In doanh thu</button>}</div>
+      {moIn && <Suspense fallback={null}><InDoanhThu user={user} kv={ctx.kv || ''} kvDs={ctx.kvDs || []} tu={ctx.tu} den={ctx.den} homNay={ctx.homNay} baoToast={ctx.baoToast} dong={() => setMoIn(null)}
+        dau={{ ...moIn, kenh, nhom, chon, tenLoc: chon ? chMap.get(chon)?.ten || chon : nhom ? tenNhom(nhom) : '' }} /></Suspense>}
 
       {hien?.loi && <div className="odn-bao do"><IcAlert /> Không tải được: {hien.loi}</div>}
       {dm.loi && <div className="odn-bao do"><IcAlert /> Không tải được danh mục cửa hàng: {dm.loi}</div>}
@@ -142,7 +143,7 @@ export default function PhanCuaHang({ ctx }) {
           : !hien?.d ? (!hien?.loi && <div className="bcdt-dang">Đang tải số liệu…</div>)
             : (
               <div className={hien.dang ? 'sc5-mo-dan' : ''}>
-                {theHt === 'dt' && <DoanhThu d={dt.d} kenh={kenh} moHoSo={moHoSo} />}
+                {theHt === 'dt' && <DoanhThu d={dt.d} kenh={kenh} moHoSo={moHoSo} moIn={setMoIn} />}
                 {theHt === 'hh' && <HangHoa h={hh.d} chMap={chMap} moHoSo={moHoSo} />}
                 {theHt === 'ch' && <CuaHang x={xh.d} kenh={kenh} cheDo="tat" moHoSo={moHoSo} />}
               </div>)}

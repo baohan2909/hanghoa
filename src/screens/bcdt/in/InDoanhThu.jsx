@@ -1,17 +1,19 @@
-// NEW - 3.247.0: IN DOANH THU CỬA HÀNG — chọn từ ngày đến ngày, mốc so sánh, cột cần in, sắp xếp ngay trên bảng xem trước rồi in khổ A4 dọc.
+// NEW - 3.247.0, 3.248.0: IN DOANH THU TỪNG CỬA HÀNG — bảng giống "Doanh thu từng cửa hàng theo ngày" + cột Số ngày sale, tiền ghi nghìn đồng, khổ A4 dọc.
+// Mở từ bảng nào thì giữ đúng ngày, kênh, bộ lọc, cách sắp xếp của bảng đó (props dau); chỉnh thêm trong hộp rồi in.
 // Dùng ở: Báo cáo doanh thu & hàng hóa (thẻ Doanh thu của Hệ thống cửa hàng) và Phân tích khu vực. Quyền xem do fn_bc_ch kiểm ở máy chủ.
-// Props: user, kv (mã khu vực đang xem, '' = tất cả), kvDs [{ma, ten, so_ch}], tu, den, homNay, baoToast(chu), dong().
+// Props: user, kv (mã khu vực đang xem, '' = tất cả), kvDs [{ma, ten, so_ch}], tu, den, homNay, dau { kenh, sx, tuan, nhom, chon, tenLoc }, baoToast(chu), dong().
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { sb } from '../../../lib/supabase.js';
 import { Sel, DateBox } from '../../../lib/ui.jsx';
 import { IcIn } from '../../../lib/icons.jsx';
 import { tenGon } from '../../pthcm/chung.js';
 import { fmt, congNgay, soNgay, isoNgay, thongBao, KV_TEN } from '../chung.js';
-import { dsMoc, dsCot, gomIn, xepIn, kyChu, ghiChu, dauTen, COT_DAU, TOI_DA_COT, KENH_IN, NHOM_IN, LOC_IN } from './dtIn.js';
+import { dsMoc, dsCot, gomIn, xepIn, kyChu, ghiChu, dauTen, COT_DAU, KENH_IN, NHOM_IN, LOC_IN } from './dtIn.js';
+import { docDoanhThu, soPhan } from './pdfDoanhThu.js';
 import './in.css';
 import './inDoanhThu.css';
 
-const LS = 'ns_in_dt';
+const LS = 'ns_in_dt2';
 const docLs = () => { try { return JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch { return {}; } };
 const laIos = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const laChromeMay = () => /Chrome\//.test(navigator.userAgent) && !/Android|Mobile/.test(navigator.userAgent);
@@ -44,18 +46,19 @@ function inThang(blob) {
   });
 }
 
-export default function InDoanhThu({ user, kv: kvDau = '', kvDs = [], tu: tuDau, den: denDau, homNay = isoNgay(), baoToast = () => {}, dong }) {
+export default function InDoanhThu({ user, kv: kvDau = '', kvDs = [], tu: tuDau, den: denDau, homNay = isoNgay(), dau = {}, baoToast = () => {}, dong }) {
   const luu = useMemo(docLs, []);
   const homQua = congNgay(homNay, -1);
   const [ky, setKy] = useState(() => ({ tu: tuDau || homQua, den: denDau || homQua }));
   const [kv, setKv] = useState(kvDau || (kvDs.length === 1 ? kvDs[0].ma : ''));
-  const [kenh, setKenh] = useState(KENH_IN.some(([k]) => k === luu.kenh) ? luu.kenh : 'CH');
-  const [mocK, setMocK] = useState(luu.moc || 't11');
+  const [kenh, setKenh] = useState(dau.kenh || (KENH_IN.some(([k]) => k === luu.kenh) ? luu.kenh : 'TAT'));
+  const [tuan, setTuan] = useState(!!dau.tuan);   // các cột theo tuần thay vì theo ngày
+  const [mocK, setMocK] = useState(luu.moc || 'ky0');
   const [chia, setChia] = useState(NHOM_IN.some(([k]) => k === luu.chia) ? luu.chia : '');
   const [loc, setLoc] = useState('');
   const [boTrong, setBoTrong] = useState(false);
   const [cotK, setCotK] = useState(Array.isArray(luu.cot) && luu.cot.length ? luu.cot : COT_DAU);
-  const [sx, setSx] = useState(luu.sx?.k ? luu.sx : { k: 'dtn', tang: false });
+  const [sx, setSx] = useState(dau.sx?.k ? dau.sx : luu.sx?.k ? luu.sx : { k: 'dtn', tang: false });
   const [dang, setDang] = useState('');
   const tep = useRef({ khoa: '', f: null });
   const { tu, den } = ky;
@@ -70,12 +73,12 @@ export default function InDoanhThu({ user, kv: kvDau = '', kvDs = [], tu: tuDau,
   const quaDai = soNgay(tu, den) > 366;
   const mocDs = useMemo(() => dsMoc(tu, den), [tu, den]);
   const moc = mocDs.find((m) => m.k === mocK) || mocDs[0];
-  const goi = (a, b) => ({ p_token: user.token, p_tu: a, p_den: b, p_kv: kv, p_nhom: '', p_ch: '' });
+  const goi = (a, b) => ({ p_token: user.token, p_tu: a, p_den: b, p_kv: kv, p_nhom: dau.nhom || '', p_ch: dau.chon || '' });
   const s1 = useSo(goi(tu, den), quaDai ? '' : [tu, den, kv].join('|'));
   const s0 = useSo(goi(moc.tu, moc.den), quaDai ? '' : [moc.tu, moc.den, kv].join('|'));
-  const cotTat = useMemo(() => dsCot({ tu, den, moc }), [tu, den, moc]);
+  const cotTat = useMemo(() => dsCot({ tu, den, moc, tuan }), [tu, den, moc, tuan]);
   const cot = useMemo(() => cotTat.filter((c) => cotK.includes(c.nhom || c.k)), [cotTat, cotK]);
-  const chip = useMemo(() => { const o = []; cotTat.forEach((c) => { if (c.nhom) { if (!o.some((x) => x.k === c.nhom)) o.push({ k: c.nhom, ten: 'Từng ngày' }); } else o.push({ k: c.k, ten: c.ten }); }); return o; }, [cotTat]);
+  const chip = useMemo(() => { const o = []; cotTat.forEach((c) => { if (c.nhom) { if (!o.some((x) => x.k === c.nhom)) o.push({ k: c.nhom, ten: tuan ? 'Từng tuần' : 'Từng ngày' }); } else o.push({ k: c.k, ten: c.ten }); }); return o; }, [cotTat, tuan]);
   const gom = useMemo(() => (s1.d && s0.d ? gomIn(s1.d, s0.d, { kenh, tu, den, moc }) : null), [s1.d, s0.d, kenh, tu, den, moc]);
   const nhieuKv = !kv && kvDs.length > 1;
   const chiaDung = chia === 'kv' && !nhieuKv ? '' : chia;
@@ -83,24 +86,25 @@ export default function InDoanhThu({ user, kv: kvDau = '', kvDs = [], tu: tuDau,
   const kq = useMemo(() => (gom ? xepIn(gom, { loc, boTrong, sx: sxDung, cot: cotTat, chia: chiaDung }) : null), [gom, loc, boTrong, sxDung.k, sxDung.tang, cotTat, chiaDung]);   // eslint-disable-line react-hooks/exhaustive-deps
   const loi = quaDai ? 'Chỉ in được tối đa 1 năm một lần.' : s1.loi || s0.loi;
   const tieuDe = kv ? `Doanh thu cửa hàng ${kvDs.find((k) => k.ma === kv)?.ten || KV_TEN[kv] || kv}` : 'Doanh thu hệ thống cửa hàng';
-  const kenhTen = KENH_IN.find(([k]) => k === kenh)[1];
-  const tenSx = sxDung.k === 'ten' ? 'tên cửa hàng' : (cotTat.find((c) => c.k === sxDung.k)?.ten || '').toLowerCase();
+  const kenhTen = KENH_IN.find(([k]) => k === kenh)[1] + (dau.tenLoc ? ` · ${dau.tenLoc}` : '');
+  const tenCh = (r) => (nhieuKv && r.kv === 'HCM' ? 'HCM ' : '') + tenGon(r.ten);   // xem nhiều khu vực thì giữ mã tỉnh đứng trước
+  const phan = useMemo(() => (kq?.so ? soPhan(cot, kq, tenCh) : 1), [kq, cot, nhieuKv]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const tenSx = sxDung.k === 'ten' ? 'tên cửa hàng' : ((c) => (c?.nhom ? `${tuan ? 'tuần' : 'ngày'} ${c.dv}` : c?.k === 'dtn' ? (tu === den ? 'doanh thu' : 'trung bình / ngày') : (c?.ten || '').toLowerCase()))(cotTat.find((c) => c.k === sxDung.k));
   const sxChu = `Xếp theo ${tenSx}, ${sxDung.k === 'ten' ? (sxDung.tang ? 'A đến Z' : 'Z đến A') : sxDung.tang ? 'thấp đến cao' : 'cao đến thấp'}.`;
   const ghiThem = den >= homNay ? ['Kỳ này có hôm nay, số còn tăng đến hết ngày.'] : [];
 
   const batCot = (k) => {
     if (cotK.includes(k)) { if (cot.length > 1 || k === 'ngay') setCotK(cotK.filter((x) => x !== k)); return; }
-    if (cotTat.filter((c) => (c.nhom || c.k) === k || cotK.includes(c.nhom || c.k)).length > TOI_DA_COT) { baoToast(`Khổ dọc vừa tối đa ${TOI_DA_COT} cột, bỏ bớt cột khác trước.`); return; }
     setCotK([...cotK, k]);
   };
   const doiSx = (k) => setSx((s) => ({ k, tang: s.k === k ? !s.tang : k === 'ten' }));
   const datNgay = (a, b) => setKy({ tu: a > homNay ? homNay : a, den: b > homNay ? homNay : b });
 
   const dungTep = async () => {
-    const khoa = JSON.stringify([tu, den, kv, kenh, moc.k, chiaDung, loc, boTrong, sxDung, cot.map((c) => c.k)]);
+    const khoa = JSON.stringify([tu, den, kv, kenh, moc.k, chiaDung, loc, boTrong, sxDung, cot.map((c) => c.k), tuan]);
     if (tep.current.khoa === khoa && tep.current.goc === gom) return tep.current.f;
-    const [{ docDoanhThu }, { taoPdfBlob }] = await Promise.all([import('./pdfDoanhThu.js'), import('../../../lib/bao-cao/pdf.js')]);
-    const blob = await taoPdfBlob(docDoanhThu({ tieuDe, kenhTen, tu, den, moc, cot, cotTat, kq, tenCh: (r) => tenGon(r.ten), sxChu, ghiThem, nguoi: user.ten || '', luc: new Date().toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }) }));
+    const { taoPdfBlob } = await import('../../../lib/bao-cao/pdf.js');
+    const blob = await taoPdfBlob(docDoanhThu({ tieuDe, kenhTen, tu, den, moc, cot, kq, tenCh, sxChu, ghiThem, nguoi: user.ten || '', luc: new Date().toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }) }));
     const d = (s) => s.split('-').reverse().join('-');
     const f = { blob, ten: `${tieuDe} ${tu === den ? d(tu) : d(tu) + ' den ' + d(den)}.pdf`.replace(/[^\p{L}\p{N} ._-]/gu, '') };
     tep.current = { khoa, goc: gom, f }; return f;
@@ -128,8 +132,8 @@ export default function InDoanhThu({ user, kv: kvDau = '', kvDs = [], tu: tuDau,
     } catch (e) { w?.close(); baoToast('Không tạo được bản in: ' + (e?.message || e)); } finally { setDang(''); }
   };
 
-  const T = kq?.tong, o = (k) => cotTat.find((c) => c.k === k);
-  const lopSo = (c, v) => 'so' + (c.dam ? ' dam' : '') + (c.mau && v != null ? (v > 0 ? ' tang' : v < 0 ? ' giam' : '') : '');
+  const T = kq?.tong;
+  const lopSo = (c, v) => (c.giua ? 'so giua' : 'so') + (c.dam ? ' dam' : '') + (v === 0 ? ' khong' : '') + (c.mau && v != null ? (v > 0 ? ' tang' : v < 0 ? ' giam' : '') : '');
   const hang = (r) => cot.map((c) => { const v = c.lay(r); return <td key={c.k} className={lopSo(c, v)}>{c.in(v)}</td>; });
   const nutSx = (k, ten, dv) => (
     <button type="button" onClick={() => doiSx(k)}>{ten}{sxDung.k === k && <i>{sxDung.tang ? '▲' : '▼'}</i>}{dv ? <small>{dv}</small> : null}</button>);
@@ -137,7 +141,7 @@ export default function InDoanhThu({ user, kv: kvDau = '', kvDs = [], tu: tuDau,
   return (
     <div className="bcin-nen" role="dialog" aria-modal="true" aria-label="In doanh thu cửa hàng" onMouseDown={(e) => { if (e.target === e.currentTarget) dong(); }}>
       <div className="bcin-hop idt">
-        <header className="bcin-dau"><div className="bcin-dau-chu"><h2>In doanh thu</h2><span>Chọn ngày, chọn cột, bấm tên cột để sắp xếp rồi in</span></div><button className="bcin-dong" onClick={dong}>Đóng</button></header>
+        <header className="bcin-dau"><div className="bcin-dau-chu"><h2>In doanh thu từng cửa hàng</h2><span>Chọn ngày, chọn cột, bấm tên cột để sắp xếp rồi in</span></div><button className="bcin-dong" onClick={dong}>Đóng</button></header>
         <div className="bcin-than">
           <div className="bcin-trai">
             <section className="bcin-the">
@@ -146,6 +150,7 @@ export default function InDoanhThu({ user, kv: kvDau = '', kvDs = [], tu: tuDau,
                 <DateBox label="Đến" value={den} max={homNay} onChange={(v) => { if (v) datNgay(tu > v ? v : tu, v); }} />
               </div>
               <div className="bcin-chon idt-nhanh">{kyNhanh.map(([t, a, b]) => <button key={t} type="button" className={a === tu && b === den ? 'on' : ''} onClick={() => datNgay(a, b)}>{t}</button>)}</div>
+              {tu !== den && <div className="bcin-chon idt-nhanh"><button type="button" className={!tuan ? 'on' : ''} onClick={() => setTuan(false)}>Cột theo ngày</button><button type="button" className={tuan ? 'on' : ''} onClick={() => setTuan(true)}>Cột theo tuần</button></div>}
               <div className="idt-doi">
                 <div className="bcin-truong"><span>So với</span><Sel value={moc.k} onChange={setMocK} options={mocDs.map((m) => ({ value: m.k, label: m.ten, sub: kyChu(m.tu, m.den) }))} /></div>
                 <div className="bcin-truong"><span>Chia nhóm</span><Sel value={chiaDung} onChange={setChia} options={NHOM_IN.filter(([k]) => k !== 'kv' || nhieuKv).map(([k, t]) => ({ value: k, label: t }))} /></div>
@@ -167,28 +172,25 @@ export default function InDoanhThu({ user, kv: kvDau = '', kvDs = [], tu: tuDau,
                   : (
                     <article className="idt-giay">
                       <h3>{tieuDe}</h3>
-                      <p className="idt-ky">{kyChu(tu, den)} · {kenhTen} · so với {moc.ten.toLowerCase()}</p>
-                      <div className="idt-kpi">
-                        {[[tu === den ? 'Doanh thu' : 'Doanh thu / ngày', 'dtn'], [`Trung bình ${moc.cot.toLowerCase()}`, 'moc'], ['Chênh lệch', 'chenh'], ['Tăng giảm', 'lech']].map(([t, k]) => { const v = o(k).lay(T); return <div key={k}><span>{t}</span><b className={lopSo(o(k), v)}>{o(k).in(v)}</b>{k !== 'lech' && <small>triệu</small>}</div>; })}
-                      </div>
+                      <p className="idt-ky">{kyChu(tu, den)} · {kenhTen} · so với {kyChu(moc.tu, moc.den)} · <b>đơn vị: nghìn đồng</b></p>
                       <p className="idt-cau"><b className="tang">{fmt(kq.tang)}</b> cửa hàng tăng, <b className="giam">{fmt(kq.giam)}</b> cửa hàng giảm. {sxChu}</p>
                       <div className="idt-cuon">
                         <table className="idt-bang">
-                          <thead><tr><th className="stt">#</th><th className="ten">{nutSx('ten', 'Cửa hàng')}</th>{cot.map((c) => <th key={c.k} className="so" aria-sort={sxDung.k === c.k ? (sxDung.tang ? 'ascending' : 'descending') : 'none'}>{c.trong ? c.ten : nutSx(c.k, c.ten, c.dv)}</th>)}</tr></thead>
+                          <thead><tr><th className="stt">#</th><th className="ten">{nutSx('ten', 'Cửa hàng')}</th>{cot.map((c) => <th key={c.k} className={(c.giua ? 'so giua' : 'so') + (c.cuoi ? ' cuoi' : '')} aria-sort={sxDung.k === c.k ? (sxDung.tang ? 'ascending' : 'descending') : 'none'}>{c.trong ? c.ten : nutSx(c.k, c.ten, c.dv)}</th>)}</tr></thead>
+                          <tbody><tr className="tong"><td className="stt" /><td className="ten">Tổng {fmt(kq.so)} cửa hàng</td>{hang(T)}</tr></tbody>
                           {kq.nhom.map((g) => (
                             <tbody key={g.ten || 'tat'}>
                               {g.ten && <tr className="nhom"><td className="stt" /><td className="ten">{g.ten} ({fmt(g.ds.length)})</td>{hang(g.tong)}</tr>}
-                              {g.ds.map((r) => { stt += 1; return <tr key={r.ma}><td className="stt">{stt}</td><td className="ten">{tenGon(r.ten)}<sup>{dauTen(r)}</sup></td>{hang(r)}</tr>; })}
+                              {g.ds.map((r) => { stt += 1; return <tr key={r.ma}><td className="stt">{stt}</td><td className="ten">{tenCh(r)}<sup>{dauTen(r)}</sup></td>{hang(r)}</tr>; })}
                             </tbody>))}
-                          <tfoot><tr><td className="stt" /><td className="ten">Tổng {fmt(kq.so)} cửa hàng</td>{hang(T)}</tr></tfoot>
                         </table>
                       </div>
-                      <ul className="idt-ghi">{[...ghiChu(kq.nhom.flatMap((g) => g.ds), moc), ...ghiThem].map((x) => <li key={x}>{x}</li>)}</ul>
+                      <ul className="idt-ghi">{[...ghiChu(kq.nhom.flatMap((g) => g.ds), moc, { cot, den, kenhTen }), ...ghiThem].map((x) => <li key={x}>{x}</li>)}</ul>
                     </article>)}
           </div>
         </div>
         <footer className="idt-chan">
-          <span>{kq?.so ? `${fmt(kq.so)} cửa hàng · ${fmt(cot.length)} cột · A4 dọc` : ''}</span>
+          <span>{kq?.so ? `${fmt(kq.so)} cửa hàng · A4 dọc${phan > 1 ? ` · kỳ dài, in thành ${phan} phần ngày` : ''}` : ''}</span>
           <button type="button" className="bcin-nut" disabled={!kq?.so || !!dang} onClick={() => chay('tai')}>{dang === 'tai' ? 'Đang tạo…' : 'Tải PDF'}</button>
           <button type="button" className="btn btn-ai odn-nut-chinh idt-in-nut" disabled={!kq?.so || !!dang} onClick={() => chay('in')}><IcIn /> {dang === 'in' ? 'Đang tạo…' : 'In'}</button>
         </footer>
