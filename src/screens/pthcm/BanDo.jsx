@@ -58,7 +58,7 @@ function ChuGiaiLop({ lop, d }) {
   if (lop === 'tang') ds = [tron(MAU.xanh, null, 'Tăng so tháng 11'), tron(MAU.do, null, 'Giảm so tháng 11'), <span key="c" className="ptbd-cg-phu">Vòng càng to, thay đổi càng lớn</span>];
   if (lop === 'th') ds = [<span key="c" className="ptbd-cg-phu">Chấm tô đúng màu bán nhiều nhất trong kỳ (Mũ bảo hiểm + Nón vải)</span>];
   if (lop === 'rui') ds = [tron(MAU.hong, null, 'Có mã hết hàng'), tron(MAU.cam, null, 'Chỉ có mã sắp hết (dưới 3 ngày bán)'), tron('#D5DCE2', null, 'Đủ hàng')];
-  if (lop === 'tt') ds = [...MUC_MUA.map((m) => tron(m.mau, null, m.ten)), <span key="c" className="ptbd-cg-phu">{d?.co_tt === false ? 'Chưa thu thập dữ liệu thời tiết cho khu vực này (hiện thu thập cho TP.HCM)' : d?.tt_cap_nhat ? `Giờ ${gioVN(d.gio_tt)} – ${gioVN(new Date(new Date(d.gio_tt).getTime() + 3600000).toISOString())} · cập nhật ${gioVN(d.tt_cap_nhat)} · Dữ liệu thời tiết: MET Norway` : 'Chưa có số liệu thời tiết'}</span>];
+  if (lop === 'tt') ds = [...MUC_MUA.map((m) => tron(m.mau, null, m.ten)), <span key="c" className="ptbd-cg-phu">{d?.co_tt === false ? 'Chưa thu thập dữ liệu thời tiết cho khu vực này' : d?.tt_cap_nhat ? `Giờ ${gioVN(d.gio_tt)} – ${gioVN(new Date(new Date(d.gio_tt).getTime() + 3600000).toISOString())} · cập nhật ${gioVN(d.tt_cap_nhat)} · Dữ liệu thời tiết: MET Norway` : 'Chưa có số liệu thời tiết'}</span>];
   if (lop === 'sc') ds = [tron(MAU.hong, null, 'Có tín hiệu khẩn / cảnh báo hoặc phiếu mới'), tron(MAU.cam, null, 'Có tín hiệu / phiếu khác'), tron('#D5DCE2', null, 'Không có')];
   return (
     <div className="ptbd-cg">
@@ -144,7 +144,7 @@ export default function BanDo({ ctx }) {
         </div>
         <div className="ptbd-luoi">
           <KhungBanDo ds={ch} kieu={kieu} tip={tip} chon={chon} onChon={onChon} vung={vung}>
-            <button className="sc5-nut phu ptbd-toan" onClick={() => { setChon(null); xemNhom(ch.map((x) => x.ma)); }}>Xem toàn khu vực</button>
+            <button className="sc5-nut phu ptbd-toan" onClick={() => { setChon(null); xemNhom(ch.map((x) => x.ma)); }}>Xem tất cả cửa hàng</button>
           </KhungBanDo>
           <aside className="ptbd-ben">
             {c ? <ChiTiet c={c} d={d} soNgay={soNgay} tatToa={tatToa} dsCo={ch} onChon={setChon} onDong={() => setChon(null)} />
@@ -230,7 +230,7 @@ export default function BanDo({ ctx }) {
             </table>
           </div>
           <div className="ptbd-ghi">
-            Tương quan biến động doanh thu ngày trong 28 ngày {ddmm(d.c_tu)} – {ddmm(d.c_den)}, đã loại yếu tố thứ trong tuần và biến động chung của toàn khu vực.
+            Tương quan biến động doanh thu ngày trong 28 ngày {ddmm(d.c_tu)} – {ddmm(d.c_den)}, đã loại yếu tố thứ trong tuần và biến động chung của các cửa hàng đang xem.
             Nghi khách dịch chuyển khi tương quan từ −0,4 trở xuống, tổng doanh thu của cặp dao động ít hơn từng cửa hàng và có ít nhất 4 ngày một bên giảm rõ đúng ngày bên kia tăng rõ.
             {' '}<button className="ptbd-lien" onClick={() => setCapTat((x) => !x)}>{capTat ? 'Chỉ xem cặp đáng chú ý' : `Xem tất cả ${fmt(cap.length)} cặp`}</button>
           </div>
@@ -271,7 +271,7 @@ function TongQuanLop({ lop, ch, onChon, d }) {
   return (
     <div className="ptbd-ben-o">
       <h3>{tieuDe}</h3>
-      {lop === 'tt' && <p className="ptbd-goi">{d.co_tt === false ? 'Chưa thu thập dữ liệu thời tiết cho khu vực này — hệ thống hiện lấy thời tiết theo giờ cho các cụm cửa hàng TP.HCM.' : d.tt_cap_nhat ? `Dữ liệu thời tiết: MET Norway · lưu từ ${ngayVN(ngayCuaVN(d.tt_tu))}` : 'Chưa có số liệu thời tiết. Hệ thống lấy mỗi giờ (phút thứ 5).'}</p>}
+      {lop === 'tt' && <p className="ptbd-goi">{d.co_tt === false ? 'Chưa thu thập dữ liệu thời tiết cho khu vực này.' : d.tt_cap_nhat ? `Dữ liệu thời tiết: MET Norway · lưu từ ${ngayVN(ngayCuaVN(d.tt_tu))}` : 'Chưa có số liệu thời tiết. Hệ thống lấy mỗi giờ (phút thứ 5).'}</p>}
       {ds.length === 0
         ? (lop === 'tt' && d.co_tt === false ? null : <p className="ptbd-goi">{lop === 'tt' ? 'Không cửa hàng nào có mưa trong giờ hiện tại và 3 giờ tới.' : 'Không có cửa hàng nào.'}</p>)
         : <ol className="ptbd-ds">{ds.slice(0, 10).map((c) => (

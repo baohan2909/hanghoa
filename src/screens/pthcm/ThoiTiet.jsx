@@ -92,7 +92,7 @@ export default function ThoiTiet({ ctx }) {
       {!coTT && (
         <div className="pt-chua" role="status">
           <b>Chưa thu thập dữ liệu thời tiết cho khu vực {tenKv}.</b>
-          <span>Hệ thống hiện lấy thời tiết theo giờ (MET Norway) cho các cụm cửa hàng TP.HCM. Doanh thu theo ngày và lịch sự kiện bên dưới vẫn là số của khu vực đang xem; lượng mưa, dự báo ngày mai và ảnh hưởng của mưa sẽ có khi bật thu thập cho khu vực này.</span>
+          <span>Doanh thu theo ngày và lịch sự kiện bên dưới vẫn là số của khu vực đang xem; lượng mưa, dự báo ngày mai và ảnh hưởng của mưa sẽ có khi bật thu thập cho khu vực này.</span>
         </div>)}
 
       <section className="pt-the">

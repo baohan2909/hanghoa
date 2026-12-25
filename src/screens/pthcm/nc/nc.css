@@ -26,6 +26,8 @@
 .nc-so-lech { display: flex; flex-wrap: wrap; gap: 2px 12px; }
 .nc-so > small { font: 500 12.5px var(--font-body); color: var(--ink-2); }
 .nc-so-sp { margin-top: 4px; }
+/* tên khu vực dưới tên cửa hàng khi xem Toàn hệ thống (SQL 444) */
+.nc-kvc { display: block; flex: 1 0 100%; font: 500 11.5px/1.3 var(--font-body); color: #646E79; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nc-spark { display: block; }
 .nc-dl { position: relative; display: block; height: 20px; min-width: 110px; }
 .nc-dl-tam { position: absolute; left: 58%; top: 1px; bottom: 1px; width: 1px; background: #C9D0D8; }

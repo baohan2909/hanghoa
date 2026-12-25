@@ -1,9 +1,10 @@
 // NEW - 3.243.0: TRANG ĐIỀU HÀNH — bản tin một trang của khu vực (nguồn: fn_nc_dh, xem hợp đồng 5.1)
+// NEW - SQL 444: xem Toàn hệ thống có thêm khối so sánh 5 khu vực ngay sau phần đầu, bấm một dòng thì chuyển sang khu vực đó.
 // Thứ tự đọc: kết luận + con số của kỳ → vì sao + việc cần để ý → ba nhóm cửa hàng (trục cân) → cửa hàng nào hiệu quả → giờ công đặt đúng giờ chưa → hàng bán.
 import { useMemo, useState } from 'react';
-import { useTaiPt, useNho, useHep, fmt, n0, ddmm, trieu } from '../chung.js';
+import { useTaiPt, useNho, useHep, fmt, n0, ddmm, trieu, KV_MAU } from '../chung.js';
 import { Khung, Nhom, Lech, TroGiup, Dang, Loi, XEP, CoCau4, MucLuc } from './bo.jsx';
-import { tenGon, nghin, nghinChu, dau, trTien, trChu, tenSo, lechPt, chuPt, cungGio, quyMoc, hinhXep, MAU_XEP, Mui, DauDoi, CHE_DO, cheDo, gonLy, dtDiem, dtCa, gioCa, laTT, coHai, gioThua, chuaKem, DauTT } from './ncdh_chung.jsx';
+import { tenGon, nghin, nghinChu, dau, trTien, trChu, tenSo, lechPt, chuPt, cungGio, quyMoc, hinhXep, MAU_XEP, Mui, DauDoi, CHE_DO, cheDo, gonLy, dtDiem, dtCa, gioCa, laTT, coHai, gioThua, chuaKem, DauTT, KvO } from './ncdh_chung.jsx';
 import { BdKy, CauLech, MaTran, NhipGio, VUNG, vungCua } from './ncdh_bd.jsx';
 import { Hinh, NganKeoSP, mauDong } from './HgSanPham.jsx';
 import './ncdh.css';
@@ -17,15 +18,16 @@ export default function DieuHanh({ ctx }) {
   const { d, loi, dang } = useTaiPt(true, 'fn_nc_dh', { p_token: user.token, p_kv: kv, p_tu: tu, p_den: den }, [kv, tu, den, lan, thu].join('|'));
   if (loi) return <div className="nc-trang"><Loi chu={loi} thuLai={() => setThu((x) => x + 1)} /></div>;
   if (!d) return <Cho />;
-  if (!d.ch?.length || !d.tb) return <div className="nc-trang"><Dang chu="Khu vực chưa có số liệu trong kỳ này. Chọn một ngày khác ở thanh thời gian." /></div>;
+  if (!d.ch?.length || !d.tb) return <div className="nc-trang"><Dang chu="Chưa có số liệu trong kỳ này. Chọn một ngày khác ở thanh thời gian." /></div>;
   const cg = cungGio(d);
   // chưa có mốc (ngày quá xa) hoặc đầu giờ sáng chưa bán được bao nhiêu: bỏ mọi khối so sánh thay vì vẽ chênh lệch sai
   const th = (d.tin_hieu || []).filter((t) => t.k !== 'tiktok');   // TikTok có báo cáo riêng: trang này chỉ nhắc khi xét giờ công
-  const coMoc = !!d.moc?.cung_thu && !(cg?.mot && !(cg.phan > 0.03)), coBan = n0(dtDiem(d.tb)) > 0;
+  const coMoc = !!d.moc?.cung_thu && !(cg?.mot && !(cg.phan > 0.03)), coBan = n0(dtDiem(d.tb)) > 0, coKv = ctx.laTat && d.kv5?.length > 0 && n0(d.tb.dt) > 0;
   return (
     <div className={'nc-trang ncdh' + (dang ? ' ncdh-mo' : '')} aria-busy={dang}>
-      <MucLuc ds={[['dh-tq', 'Tổng quan'], coMoc && ['dh-vs', 'Vì sao tăng giảm'], coMoc && ['dh-ch', 'Cửa hàng tăng, giảm'], coMoc && ['dh-hs', 'Giờ công hiệu quả'], coBan && ['dh-gio', 'Người theo giờ'], coBan && ['dh-hang', 'Hàng bán']].filter(Boolean)} />
+      <MucLuc ds={[['dh-tq', 'Tổng quan'], coKv && ['dh-kv', '5 khu vực'], coMoc && ['dh-vs', 'Vì sao tăng giảm'], coMoc && ['dh-ch', 'Cửa hàng tăng, giảm'], coMoc && ['dh-hs', 'Giờ công hiệu quả'], coBan && ['dh-gio', 'Người theo giờ'], coBan && ['dh-hang', 'Hàng bán']].filter(Boolean)} />
       <DauTrang d={d} ctx={ctx} cg={cg} />
+      {coKv && <NamKhuVuc d={d} ctx={ctx} cg={cg} />}
       {coMoc ? <div id="dh-vs" data-muc className={'ncdh-hai' + (th.length < 3 ? ' doc' : '')}><ViSao d={d} ctx={ctx} cg={cg} /><TinHieu ds={th} d={d} ctx={ctx} /></div> : th.length > 0 && <TinHieu ds={th} d={d} ctx={ctx} />}
       {coMoc && <TrucCan d={d} ctx={ctx} cg={cg} />}
       {coMoc && <TangHieuSuat d={d} ctx={ctx} cg={cg} />}
@@ -37,7 +39,7 @@ export default function DieuHanh({ ctx }) {
 
 // trạng thái tải lần đầu: giữ đúng khung của trang để nội dung không nhảy khi số về
 const Cho = () => (
-  <div className="nc-trang ncdh" role="status" aria-label="Đang tải số liệu khu vực">
+  <div className="nc-trang ncdh" role="status" aria-label="Đang tải số liệu">
     <section className="nc-khung nc-cho cao"><i style={{ width: '38%' }} /><i className="to" style={{ width: '72%' }} /><i className="hinh" /></section>
     <div className="ncdh-hai"><section className="nc-khung nc-cho"><i style={{ width: '30%' }} /><i className="hinh" /></section><section className="nc-khung nc-cho"><i style={{ width: '50%' }} /><i className="hinh" /></section></div>
   </div>);
@@ -109,6 +111,36 @@ function TamTinh({ d, cg }) {
   return <p className="ncdh-tam"><b>Tạm tính {gio}.</b>{cg.uoc ? ` Nếu tiếp tục bán như hiện tại, doanh thu cả ngày ước khoảng ${trChu(cg.uoc)}.` : ' Còn sớm để ước doanh thu cả ngày.'} Các so sánh bên dưới đều tính tới cùng giờ.</p>;
 }
 
+/* ================= 1b. NĂM KHU VỰC (chỉ khi xem Toàn hệ thống) ================= */
+// Doanh thu bán tại cửa hàng; giờ công và doanh thu mỗi giờ công chỉ của nhân viên cửa hàng, cùng cách tính với bản In doanh thu.
+function NamKhuVuc({ d, ctx, cg }) {
+  const t11 = d.kv5.every((k) => n0(k.dt_t11) > 0), mk = t11 ? 'dt_t11' : 'dt_moc', tenM = t11 ? 'trung bình tháng 11' : tenSo(d), ngay = d.mot_ngay ? '' : ' mỗi ngày';
+  const S = (f) => d.kv5.reduce((s, k) => s + n0(f(k)), 0), T = S((k) => k.dt) || 1, gio = S((k) => k.gio), coGio = gio > 0 && !cg?.mot;   // ngày đang chạy: giờ công chưa đủ, chưa chia
+  const ds = d.kv5.map((k) => ({ ...k, moc: quyMoc(k[mk], cg), lech: lechPt(k.dt, quyMoc(k[mk], cg)) })).sort((a, b) => b.dt - a.dt);
+  const tong = { dt: S((k) => k.dt), moc: quyMoc(S((k) => k[mk]), cg), gio, dt_gio: coGio ? S((k) => n0(k.dt_gio) * n0(k.gio)) / gio : null, gio_t11: S((k) => k.gio_t11), so_ch: S((k) => k.so_ch) };
+  tong.dt_gio_t11 = tong.gio_t11 > 0 ? S((k) => n0(k.dt_gio_t11) * n0(k.gio_t11)) / tong.gio_t11 : null;
+  const xl = ds.filter((k) => k.lech != null).sort((a, b) => b.lech - a.lech), dau1 = xl[0], cuoi = xl[xl.length - 1], mx = Math.max(1, ...ds.map((k) => k.dt));
+  const y = `${ds[0].ten} bán nhiều nhất, ${trChu(ds[0].dt)}${ngay}, chiếm ${fmt((ds[0].dt / T) * 100)}%.` + (dau1 && cuoi && dau1 !== cuoi ? ` So với ${tenM}${cg ? ' tính tới cùng giờ' : ''}, ${dau1.ten} ${dau1.lech >= 0 ? 'tăng nhiều nhất' : 'giảm ít nhất'} (${chuPt(dau1.lech)}), ${cuoi.ten} ${cuoi.lech >= 0 ? 'tăng ít nhất' : 'giảm nhiều nhất'} (${chuPt(cuoi.lech)}).` : '');
+  const O = (k, ten) => (
+    <>
+      <span className="ten">{ten || <><i style={{ background: KV_MAU[k.ma] }} />{k.ten}</>}<small>{fmt(k.so_ch)} cửa hàng{k.bao_dong > 0 ? `, ${fmt(k.bao_dong)} báo động` : ''}</small></span>
+      <span className="dt" data-t="Doanh thu"><b>{trTien(k.dt)}</b>{!ten && <i><i style={{ width: (k.dt / mx) * 100 + '%', background: KV_MAU[k.ma] }} /></i>}</span>
+      <span className="ss" data-t={t11 ? 'So với tháng 11' : 'So với kỳ trước'}><Lech a={k.dt} b={k.moc} /><small>{trTien(k.moc)}</small></span>
+      <span className="gc" data-t="Giờ công"><b>{n0(k.gio) > 0 ? fmt(k.gio) : '—'}</b>{t11 && coGio && n0(k.gio_t11) > 0 ? <small>tháng 11: {fmt(k.gio_t11)}</small> : null}</span>
+      <span className="mg" data-t="Mỗi giờ công"><b>{coGio ? nghin(k.dt_gio) : '—'}</b>{t11 && coGio && n0(k.dt_gio_t11) > 0 ? <small>tháng 11: {nghin(k.dt_gio_t11)}</small> : null}</span>
+    </>);
+  return (
+    <Khung id="dh-kv" ten="So sánh 5 khu vực" y={y} lop="ncdh-kv"
+      giup={`Doanh thu bán tại cửa hàng, không gồm đội sale và TikTok${d.mot_ngay ? '' : ', trung bình mỗi ngày'}. Giờ công ở bảng này chỉ tính nhân viên cửa hàng, không gồm đội sale, nên nhỏ hơn số giờ công ở phần đầu trang. Doanh thu mỗi giờ công lấy doanh thu bán tại cửa hàng chia cho số giờ công này.${cg?.mot ? ' Ngày chưa hết nên chưa tính doanh thu mỗi giờ công.' : ''} Bấm một khu vực để xem riêng khu vực đó.`}>
+      <div className="ncdh-kv5">
+        <div className="dau" aria-hidden="true"><span>Khu vực</span><span>Doanh thu cửa hàng{d.mot_ngay ? '' : ' mỗi ngày'}</span><span>So với {t11 ? 'trung bình tháng 11' : tenSo(d, true)}</span><span>Giờ công</span><span>Doanh thu mỗi giờ công</span></div>
+        <div className="tong">{O(tong, 'Toàn hệ thống')}</div>
+        {ds.map((k) => <button type="button" key={k.ma} onClick={() => ctx.doiKv(k.ma)} title={`Xem riêng ${k.ten}`}>{O(k)}<Mui /></button>)}
+      </div>
+      <p className="ncdh-kv5-ghi">Giờ công ở bảng này chỉ tính nhân viên cửa hàng, không gồm đội sale. Bấm một khu vực để xem riêng.</p>
+    </Khung>);
+}
+
 /* ================= 2. VÌ SAO ================= */
 const phuYt = (h) => (h.k === 'gio' ? `${fmt(h.tu)} → ${fmt(h.den)} giờ` : h.k === 'don_gio' ? `${fmt(h.tu, 2)} → ${fmt(h.den, 2)} đơn` : h.k === 'don' ? `${fmt(h.tu)} → ${fmt(h.den)} đơn` : `${nghin(h.tu)} → ${nghin(h.den)}`);
 const thuong = (s) => (s ? s[0].toLowerCase() + s.slice(1) : ''), Hoa = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
@@ -144,7 +176,7 @@ function ViSao({ d, ctx, cg }) {
       {x !== 'ch' ? <CauLech tu={truoc} den={sau} tenTu={Hoa(tenSo(d, true))} tenDen={d.mot_ngay ? 'Ngày này' : 'Kỳ này'}
         buoc={x === 'yt' ? hs.map((h) => ({ k: h.k, ten: h.ten, v: h.v, phu: phuYt(h) })) : hang.map((h) => ({ k: h.k, ten: h.ten, v: h.v, phu: `${trTien(h.dt_moc)} → ${trTien(h.dt)}` }))} />
         : <div className="ncdh-hai-phia">{[...tang, ...[...giam].reverse()].map((c) => (
-            <button type="button" key={c.ma} onClick={() => ctx.moCh(c.ma)}><span>{tenGon(c.ten)}</span><ThanhV v={c.v} max={mx} /></button>))}</div>}
+            <button type="button" key={c.ma} onClick={() => ctx.moCh(c.ma)}><span>{tenGon(c.ten)}<KvO ma={c.ma} /></span><ThanhV v={c.v} max={mx} /></button>))}</div>}
     </Khung>);
 }
 // thanh lệch hai phía theo TIỀN; nhãn nằm phía đối diện để không đè thanh
@@ -190,7 +222,7 @@ function TrucCan({ d, ctx, cg }) {
     const ld = (c.ly_do || []).filter((l) => (k === 'bao_dong' ? !l.tot : k === 'tot' ? l.tot : true)), cd = k !== 'bao_dong' && CHE_DO[c.che_do] && (c.che_do === 'doi_roi') === (c.v < 0) ? CHE_DO[c.che_do][1].split(':')[0] : '';
     return (
       <button type="button" key={c.ma} className="ncdh-hang" onClick={() => ctx.moCh(c.ma)} title={ld.map((l) => l.chu).join('\n') || undefined}>
-        <span className="ten">{tenGon(c.ten)}{c.doi ? <DauDoi doi={c.doi} chu=" " /> : null}{moi[c.ma] ? <em title={`Trước đó: ${XEP[moi[c.ma]]?.ngan || ''}`}>mới</em> : null}</span><span className="dt">{n0(diem ? dtDiem(c) : c.dt) ? trieu(diem ? dtDiem(c) : c.dt) : '0'}</span><ThanhV v={c.v} max={max} /><span className="ld">{cd || gonLy(ld[0]?.chu)}{k === 'bao_dong' && ld.length > 1 ? <u> · thêm {ld.length - 1} lý do</u> : null}</span>
+        <span className="ten">{tenGon(c.ten)}{c.doi ? <DauDoi doi={c.doi} chu=" " /> : null}{moi[c.ma] ? <em title={`Trước đó: ${XEP[moi[c.ma]]?.ngan || ''}`}>mới</em> : null}<KvO ma={c.ma} /></span><span className="dt">{n0(diem ? dtDiem(c) : c.dt) ? trieu(diem ? dtDiem(c) : c.dt) : '0'}</span><ThanhV v={c.v} max={max} /><span className="ld">{cd || gonLy(ld[0]?.chu)}{k === 'bao_dong' && ld.length > 1 ? <u> · thêm {ld.length - 1} lý do</u> : null}</span>
       </button>);
   };
   const Dai = (k) => {
@@ -211,7 +243,7 @@ function TrucCan({ d, ctx, cg }) {
           {an.length > 0 && (
             <button type="button" className="ncdh-soi" onClick={() => setMo((o) => ({ ...o, [k]: true }))}>
               <span className="ten">Mở {fmt(an.length)} cửa hàng{i + j > 0 ? ' còn lại' : ''}<Mui xuong /></span><span className="dt" />
-              <i className="ncdh-tv soi">{an.map((c) => <i key={c.ma} className={c.v >= 0 ? 'tang' : 'giam'} style={{ [c.v >= 0 ? 'marginLeft' : 'marginRight']: '50%', width: Math.max(0.5, (Math.min(Math.abs(c.v), max) / max) * 50) + '%', alignSelf: c.v >= 0 ? 'flex-start' : 'flex-end' }} />)}</i><span className="ld" />
+              <i className={'ncdh-tv soi' + (an.length > 40 ? ' day' : '')}>{an.map((c) => <i key={c.ma} className={c.v >= 0 ? 'tang' : 'giam'} style={{ [c.v >= 0 ? 'marginLeft' : 'marginRight']: '50%', width: Math.max(0.5, (Math.min(Math.abs(c.v), max) / max) * 50) + '%', alignSelf: c.v >= 0 ? 'flex-start' : 'flex-end' }} />)}</i><span className="ld" />
             </button>)}
           {ds.slice(n - j, n).map((c) => Hang(c, k))}
           {mo[k] && <button type="button" className="ncdh-them" onClick={() => setMo((o) => ({ ...o, [k]: false }))}>Thu gọn</button>}
@@ -250,7 +282,7 @@ function TangHieuSuat({ d, ctx, cg }) {
   return (
     <Khung id="dh-hs" gap="dh-hs" ten="Cửa hàng nào dùng giờ công hiệu quả" lop="ncdh-ma"
       y={v.dt.length ? `${fmt(v.dt.length)} cửa hàng vừa giảm doanh thu vừa tốn giờ công${coOnl ? ', kể cả khi tính TikTok' : ''}: dùng ${fmt((gioX / d.tb.gio) * 100)}% giờ công để tạo ${fmt((dtX / (ca ? dtCa(d.tb) : dtDiem(d.tb))) * 100)}% doanh thu.` : 'Không có cửa hàng nào vừa giảm doanh thu vừa tốn giờ công.'}
-      giup={"Mỗi hình là một cửa hàng, cỡ theo doanh thu. Đường nét đứt là mức trung bình khu vực, tính trên cửa hàng và đội sale. Nhân viên phát trực tiếp cũng chấm công tại cửa hàng, nên có hai cách tính: cửa hàng và đội sale, hoặc cộng thêm TikTok. Chỉ khi cả hai cách đều cho thấy kém (giảm và dưới trung bình khu vực, hoặc 7 ngày gần đây thấp hơn hẳn trước đó) thì cửa hàng mới xếp vào nhóm giảm và tốn giờ công. Hình viền cam là cửa hàng có phát trực tiếp. " + (d.tong?.gio_so_bo ? 'Ngày chưa qua nửa đêm nên giờ công còn sơ bộ, số cuối cùng thường cao hơn 2–7% và doanh thu mỗi giờ công sẽ thấp hơn một chút. ' : '') + "Cửa hàng có mũi tên tăng nhiều hơn mức vẽ được trong khung. Bấm vào một vùng để xem danh sách, bấm vào hình để mở hồ sơ."}
+      giup={"Mỗi hình là một cửa hàng, cỡ theo doanh thu. Đường nét đứt là mức trung bình chung, tính trên cửa hàng và đội sale. Nhân viên phát trực tiếp cũng chấm công tại cửa hàng, nên có hai cách tính: cửa hàng và đội sale, hoặc cộng thêm TikTok. Chỉ khi cả hai cách đều cho thấy kém (giảm và dưới trung bình chung, hoặc 7 ngày gần đây thấp hơn hẳn trước đó) thì cửa hàng mới xếp vào nhóm giảm và tốn giờ công. Hình viền cam là cửa hàng có phát trực tiếp. " + (d.tong?.gio_so_bo ? 'Ngày chưa qua nửa đêm nên giờ công còn sơ bộ, số cuối cùng thường cao hơn 2–7% và doanh thu mỗi giờ công sẽ thấp hơn một chút. ' : '') + "Cửa hàng có mũi tên tăng nhiều hơn mức vẽ được trong khung. Bấm vào một vùng để xem danh sách, bấm vào hình để mở hồ sơ."}
       phai={<>{coOnl && <Nhom nhan="Cách tính doanh thu mỗi giờ công" v={ca ? 'ca' : 'diem'} chon={setCach} ds={[['diem', 'Cửa hàng và đội sale'], ['ca', 'Tính cả TikTok']]} />}</>}>
       <div className="ncdh-ma-hai">
         <div className="ncdh-ma-hinh">
@@ -262,7 +294,7 @@ function TangHieuSuat({ d, ctx, cg }) {
             {v.ptt.length > 0 && <button type="button" className={'ptt' + (vung === 'ptt' ? ' on' : '')} aria-pressed={vung === 'ptt'} onClick={() => setVung('ptt')}><b>{fmt(v.ptt.length)}</b><span>{VUNG.ptt.ten}</span></button>}</div>
           <p>{VUNG[vung].viec}</p>
           <div className="ncdh-vung-ds"><table><thead><tr><th>Cửa hàng</th><th>Giờ công</th><th>Mỗi giờ</th><th>Tăng giảm</th></tr></thead>
-            <tbody>{chon.slice(0, het ? 99 : 7).map((c) => <tr key={c.ma} onClick={() => ctx.moCh(c.ma)}><td><button type="button">{tenGon(c.ten)}</button>{c.doi ? <DauDoi doi={c.doi} chu=" " /> : null}{c.tt ? <DauTT /> : null}{CHE_DO[c.che_do] && <small title={CHE_DO[c.che_do][1]}>{CHE_DO[c.che_do][0]}</small>}{c.truoc && <small className="kia">7 ngày qua, cả hai cách đều thấp hơn trước</small>}{c.giam && <small className="kia" title={c.giam === true ? undefined : c.giam}>Giảm so với trước ở cả hai cách, cần theo dõi</small>}</td><td>{fmt(c.gio, 0)}</td><td>{nghin(c.y)}{c.yKia != null && <small className="kia">{kia} {nghin(c.yKia)}</small>}</td><td className={c.x >= 0 ? 'tang' : 'giam'}>{chuPt(c.x)}</td></tr>)}</tbody></table>
+            <tbody>{chon.slice(0, het ? 99 : 7).map((c) => <tr key={c.ma} onClick={() => ctx.moCh(c.ma)}><td><button type="button">{tenGon(c.ten)}</button>{c.doi ? <DauDoi doi={c.doi} chu=" " /> : null}{c.tt ? <DauTT /> : null}{CHE_DO[c.che_do] && <small title={CHE_DO[c.che_do][1]}>{CHE_DO[c.che_do][0]}</small>}{c.truoc && <small className="kia">7 ngày qua, cả hai cách đều thấp hơn trước</small>}{c.giam && <small className="kia" title={c.giam === true ? undefined : c.giam}>Giảm so với trước ở cả hai cách, cần theo dõi</small>}<KvO ma={c.ma} /></td><td>{fmt(c.gio, 0)}</td><td>{nghin(c.y)}{c.yKia != null && <small className="kia">{kia} {nghin(c.yKia)}</small>}</td><td className={c.x >= 0 ? 'tang' : 'giam'}>{chuPt(c.x)}</td></tr>)}</tbody></table>
             {!chon.length && <p className="ncdh-trong">Không có cửa hàng nào ở vùng này.</p>}</div>
           {chon.length > 7 && <button type="button" className="ncdh-them" onClick={() => setHet((x) => !x)}>{het ? 'Thu gọn' : `Xem đủ ${fmt(chon.length)} cửa hàng`}<Mui xuong={!het} /></button>}
           {thieu > 0 && <small>{fmt(thieu)} cửa hàng chưa đủ số liệu để đặt vào hình.</small>}
@@ -328,7 +360,7 @@ function HangKhach({ d, ctx }) {
         <button type="button" className="ncdh-them" onClick={() => ctx.setThe('hg')}>Mở trang Hàng hóa<Mui /></button>
       </Khung>
       {coK && (
-        <Khung gap="dh-khach" ten="Lý do khách không mua" y={k.ly_do?.[0] ? `Lý do nhiều nhất: ${thuong(k.ly_do[0].ten)}.` : ''} giup={`Tính trên ${fmt(k.phien)} lượt khách tại ${fmt(k.so_ch)} cửa hàng có ghi nhận, không đại diện cho cả khu vực.`}>
+        <Khung gap="dh-khach" ten="Lý do khách không mua" y={k.ly_do?.[0] ? `Lý do nhiều nhất: ${thuong(k.ly_do[0].ten)}.` : ''} giup={`Tính trên ${fmt(k.phien)} lượt khách tại ${fmt(k.so_ch)} cửa hàng có ghi nhận, không đại diện cho ${ctx.phamVi}.`}>
           {/* 3.243.0: cửa hàng ghi thiếu lượt khách có mua (dưới 75% số đơn) -> không nêu tỷ lệ, chỉ nêu số lượt không mua */}
           {n0(d.tong.don) > 0 && k.mua < 0.75 * d.tong.don
             ? <p className="ncdh-chot"><b>{fmt(k.khong_mua)}</b><span>lượt khách không mua, ghi ở {fmt(k.so_ch)} cửa hàng. Chưa tính được tỷ lệ khách mua vì mới ghi {fmt((k.mua / d.tong.don) * 100)}% số đơn.</span></p>

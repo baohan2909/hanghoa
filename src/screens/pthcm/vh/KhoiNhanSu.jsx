@@ -1,6 +1,6 @@
 // NEW - Phân tích khu vực · thẻ VẬN HÀNH — KHỐI NHÂN SỰ (giờ công từ app Chấm công, đồng bộ 15 phút)
 import { useMemo } from 'react';
-import { fmt, tienNgan, n0, tenGon } from '../chung.js';
+import { fmt, tienNgan, n0, tenGon, maCh } from '../chung.js';
 import { useSapXep } from './chung.js';
 import { Th } from './Phu.jsx';
 
@@ -50,7 +50,7 @@ export default function KhoiNhanSu({ d, soNgay, chonXem }) {
                 {sx.ds.map((r, i) => (
                   <tr key={r.ma} onClick={() => chonXem(r.ma)}>
                     <td className="dinh d0 hang">{i + 1}</td>
-                    <td className="ten trai"><b>{tenGon(r.ten)}</b><small>{r.ma}</small></td>
+                    <td className="ten trai"><b>{tenGon(r.ten)}</b><small>{maCh(r.ma)}</small></td>
                     <td className="so">{r.gc_tb == null ? '—' : fmt(r.gc_tb, 1)}</td>
                     <td className="so">{r.nv_tb == null ? '—' : fmt(r.nv_tb, 1)}</td>
                     <td className="so an-nho">{tienNgan(r.dt_tb)}</td>

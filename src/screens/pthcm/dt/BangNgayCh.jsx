@@ -2,7 +2,7 @@
 // % so T11 · so hôm trước; ô tô nhạt theo mức chênh so với chính cửa hàng; dòng Tổng khớp; sắp xếp mọi cột; vừa bề rộng màn hình
 // (kỳ dài: xem từng trang cột ngày, hoặc gộp theo tuần — TB/ngày của tuần).
 import { useMemo, useState } from 'react';
-import { fmt, n0, ddmm, thuCua, dsNgay, NHOM_CH, tenGon } from '../chung.js';
+import { fmt, n0, ddmm, thuCua, dsNgay, NHOM_CH, tenGon, maCh } from '../chung.js';
 import { ptChu, sapXep, useRong } from './tienIch.js';
 
 const COT_O = 54, COT_TOM = 74, COT_SO = 34;
@@ -112,7 +112,7 @@ export default function BangNgayCh({ d, onChon }) {
               return (
                 <tr key={r.ma} onClick={() => onChon && onChon(r.ma)} title={`${r.ten} (${r.ma}) — bấm để xem riêng cửa hàng này`}>
                   <td className="dinh d1 hang">{i + 1}</td>
-                  <td className="trai dinh ptdt-d-ten ten"><b className="ptdt-ten-ch">{tenGon(r.ten)}</b><small>{r.ma} · {NHOM_CH[r.nhom] || r.nhom || ''}</small></td>
+                  <td className="trai dinh ptdt-d-ten ten"><b className="ptdt-ten-ch">{tenGon(r.ten)}</b><small>{maCh(r.ma)} · {NHOM_CH[r.nhom] || r.nhom || ''}</small></td>
                   {hien.map((k) => <td key={k.k} className={'so' + (r.v[k.k] === 0 ? ' ptdt-mo' : '')} style={to(r.v[k.k], nen)}>{r.v[k.k] === 0 ? '0' : tr1(r.v[k.k])}</td>)}
                   <td className="so dam">{tr1(r.tb)}</td>
                   <td className="so mo">{tr1(r.t11)}</td>

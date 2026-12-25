@@ -3,9 +3,9 @@
 // Bề rộng thật của khung quyết định hình thức: rộng = bảng đủ cột, vừa = bảng gộp cột, hẹp = thẻ — không cuộn ngang.
 import { useMemo, useState } from 'react';
 import { Sel } from '../../../lib/ui.jsx';
-import { useTaiPt, useNho, useHep, fmt, n0, trieu, ddmm, thuCua } from '../chung.js';
+import { useTaiPt, useNho, useHep, fmt, n0, trieu, ddmm, thuCua, KV_TEN } from '../chung.js';
 import { Khung, Nhom, Lech, DaiLech, Spark, XepChip, ChumAnh, TroGiup, Dang, Loi } from './bo.jsx';
-import { tenGon, tenDoi, nghin, nghinChu, tenSo, trTien, lechPt, cungGio, quyMoc, useRong, Mui, DauDoi, DauTT, CHU_TT, CHE_DO, cheDo, gonLy, dtCa, gioCa, laTT, coHai, gioThua, chuaKem } from './ncdh_chung.jsx';
+import { tenGon, tenDoi, nghin, nghinChu, tenSo, trTien, lechPt, cungGio, quyMoc, useRong, Mui, DauDoi, DauTT, CHU_TT, CHE_DO, cheDo, gonLy, dtCa, gioCa, laTT, coHai, gioThua, chuaKem, KvO } from './ncdh_chung.jsx';
 import './ncdh.css';
 import './ncch.css';
 
@@ -20,7 +20,7 @@ export default function CuaHang({ ctx }) {
   const { d, loi, dang } = useTaiPt(true, 'fn_nc_dh', { p_token: user.token, p_kv: kv, p_tu: tu, p_den: den }, [kv, tu, den, lan, thu].join('|'));
   if (loi) return <div className="nc-trang"><Loi chu={loi} thuLai={() => setThu((x) => x + 1)} /></div>;
   if (!d) return <div className="nc-trang ncch" role="status" aria-label="Đang tải danh sách cửa hàng"><section className="nc-khung nc-cho"><i style={{ width: '46%' }} /><i style={{ height: 34 }} /></section><section className="nc-khung nc-cho"><i style={{ width: '60%', height: 34 }} />{Array.from({ length: 10 }, (_, i) => <i key={i} style={{ height: 30 }} />)}</section></div>;
-  if (!d.ch?.length) return <div className="nc-trang"><Dang chu="Khu vực chưa có số liệu trong kỳ này. Chọn một ngày khác ở thanh thời gian." /></div>;
+  if (!d.ch?.length) return <div className="nc-trang"><Dang chu="Chưa có số liệu trong kỳ này. Chọn một ngày khác ở thanh thời gian." /></div>;
   return <Trong d={d} ctx={ctx} dang={dang} />;
 }
 
@@ -30,15 +30,17 @@ function Trong({ d, ctx, dang }) {
   const [cach, setCach] = useNho('ch|cach', 'ds');           // ds | nhom | so
   const [loc, setLoc] = useNho('ch|loc', '');               // '' | xep | 'doi' | 'tt'
   const [q, setQ] = useNho('ch|q', '');
+  const [lkv0, setLkv] = useNho('ch|kv', ''), lkv = ctx.laTat ? lkv0 : '';   // NEW - SQL 444: xem Toàn hệ thống thì lọc được theo khu vực
   const [mk0, setMk] = useNho('ch|moc', 'dt_moc'), mk = d.ch.some((c) => c[mk0] != null) ? mk0 : MOC.find(([k]) => d.ch.some((c) => c[k] != null))?.[0] || 'dt_moc';
   const [sap, setSap] = useNho('ch|sap', { k: 'dt', giam: true });
   const [chon, setChon] = useNho('ch|chon|' + ctx.kv, []);             // mã đang chọn để so
   const [mo, setMo] = useState({});
   // chuẩn hóa một lần: mốc theo lựa chọn, đã quy về cùng giờ nếu kỳ có hôm nay
-  const tat = useMemo(() => d.ch.map((c) => {
+  const tatDu = useMemo(() => d.ch.map((c) => {
     const moc = quyMoc(c[mk], cg);
     return { ...c, moc, lech: lechPt(c.dt, moc), dt_diem: c.dt_diem ?? n0(c.dt) + n0(c.dt_doi), du: cg?.mot ? null : c.gio_lech, dt_gio_moc: cg?.mot ? null : c.dt_gio_moc, che_do: cheDo(c, cg), thuXep: THU_TU[c.xep], tt: laTT(c), xauGio: !cg?.mot && gioThua(c) };
   }), [d, mk, cg?.phan]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const tat = useMemo(() => (lkv ? tatDu.filter((c) => c.kv === lkv) : tatDu), [tatDu, lkv]);
   const dem = useMemo(() => { const n = (f) => tat.filter(f).length; return { bao_dong: n((c) => c.xep === 'bao_dong'), thuong: n((c) => c.xep === 'thuong'), tot: n((c) => c.xep === 'tot'), doi: n((c) => c.doi), tt: n((c) => c.tt) }; }, [tat]);
   const ds = useMemo(() => {
     const t = boDau(q.trim()), a = tat.filter((c) => (!loc || (loc === 'doi' ? c.doi : loc === 'tt' ? c.tt : c.xep === loc)) && (!t || boDau(c.ten).includes(t) || boDau(c.ma).includes(t)));
@@ -47,7 +49,7 @@ function Trong({ d, ctx, dang }) {
   }, [tat, q, loc, sap]);
   const doiSap = (k) => setSap((s) => (s.k === k ? { k, giam: !s.giam } : { k, giam: !['ten', 'thuXep'].includes(k) }));
   const doiChon = (ma) => { if (!chon.includes(ma) && chon.length >= 4) { ctx.baoToast?.('Chỉ so tối đa 4 cửa hàng cùng lúc'); return; } setChon((a) => (a.includes(ma) ? a.filter((x) => x !== ma) : [...a, ma].slice(0, 4))); };
-  const p = { d, ds, tat, ctx, cg, sap, doiSap, chon, setChon, doiChon, mo, setMo };
+  const p = { d, ds, tat, tatDu, ctx, cg, sap, doiSap, chon, setChon, doiChon, mo, setMo };
   return (
     <div className={'nc-trang ncch' + (dang ? ' ncdh-mo' : '')} aria-busy={dang}>
       {cach !== 'so' && <TapTrung tat={tat} ctx={ctx} />}
@@ -55,6 +57,7 @@ function Trong({ d, ctx, dang }) {
         <div className="ncch-thanh">
           <Nhom nhan="Cách xem" v={cach} chon={setCach} ds={[['ds', 'Danh sách'], ['nhom', 'Theo nhóm'], ['so', chon.length ? `So sánh (${chon.length})` : 'So sánh']]} />
           {cach !== 'so' && <label className="sc5-tim ncch-tim"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm cửa hàng" aria-label="Tìm cửa hàng" />{q && <button type="button" aria-label="Xóa nội dung tìm" onClick={() => setQ('')}>×</button>}</label>}
+          {ctx.laTat && cach !== 'so' && <div className="ncch-lkv"><Sel value={lkv} onChange={setLkv} options={[{ value: '', label: 'Cả 5 khu vực', sub: `${fmt(tatDu.length)} cửa hàng` }, ...(d.kv5 || []).map((k) => ({ value: k.ma, label: KV_TEN[k.ma], sub: `${fmt(k.so_ch)} cửa hàng` }))]} /></div>}
           {cach === 'ds' && <div className="ncch-loc" data-cuon role="group" aria-label="Lọc theo nhóm">
             {[['', 'Tất cả', tat.length], ['bao_dong', 'Báo động', dem.bao_dong], ['thuong', 'Bình thường', dem.thuong], ['tot', 'Tốt', dem.tot], ['doi', 'Có đội sale', dem.doi], ['tt', 'Có phát trực tiếp', dem.tt]].filter(([k, , s]) => !k || s > 0).map(([k, t, s]) => (
               <button type="button" key={k} className={loc === k ? 'on' : ''} aria-pressed={loc === k} onClick={() => setLoc(k)}>{t}<i>{fmt(s)}</i></button>))}</div>}
@@ -67,7 +70,7 @@ function Trong({ d, ctx, dang }) {
       </Khung>
       {chon.length > 0 && cach !== 'so' && (
         <div className="ncch-khay" role="status">
-          <span>Đã chọn {chon.map((m) => tenGon(tat.find((c) => c.ma === m)?.ten)).join(', ')}</span>
+          <span>Đã chọn {chon.map((m) => tenGon(tatDu.find((c) => c.ma === m)?.ten)).join(', ')}</span>
           <button type="button" className="chinh" disabled={chon.length < 2} onClick={() => { setCach('so'); window.scrollTo({ top: 0 }); }}>{chon.length < 2 ? 'Chọn thêm để so' : 'So cạnh nhau'}</button>
           <button type="button" onClick={() => setChon([])}>Bỏ chọn</button>
         </div>)}
@@ -115,7 +118,7 @@ const ghiChu = (c) => {
   if (!c.ghi_chu || !chuaKem(c) && (c.ly_do || []).some((l) => /tiktok|phát trực tiếp/i.test(l.chu))) return '';
   return String(c.ghi_chu).replace(/\.?$/, '.') + (coHai(c) && !/giờ công/i.test(c.ghi_chu) ? ` Tính cả TikTok, mỗi giờ công bán ${nghinChu(gioCa(c))}.` : '');
 };
-const TenO = ({ c, ctx, chip }) => <span className="ncch-ten"><button type="button" onClick={(e) => { e.stopPropagation(); ctx.moCh(c.ma); }} title={c.ten}>{tenGon(c.ten)}</button>{c.doi ? <DauDoi doi={c.doi} chu=" " /> : null}{c.tt ? <DauTT /> : null}{chip && <XepChip xep={c.xep} gon />}</span>;
+const TenO = ({ c, ctx, chip }) => <span className="ncch-ten"><button type="button" onClick={(e) => { e.stopPropagation(); ctx.moCh(c.ma); }} title={c.ten}>{tenGon(c.ten)}</button>{c.doi ? <DauDoi doi={c.doi} chu=" " /> : null}{c.tt ? <DauTT /> : null}{chip && <XepChip xep={c.xep} gon />}<KvO ma={c.ma} /></span>;
 const SaleO = ({ v }) => <span className="ncch-sale">{v == null ? '—' : fmt(v) + '%'}<i><i style={{ width: Math.min(100, n0(v)) + '%' }} /></i></span>;
 const ChonO = ({ i, c, chon, doiChon }) => { const on = chon.includes(c.ma); return <button type="button" className={'ncch-so' + (on ? ' on' : '')} aria-pressed={on} title={on ? 'Bỏ khỏi so sánh' : 'Chọn để so sánh'} aria-label={`${i + 1}. ${on ? 'Bỏ' : 'Chọn'} ${tenGon(c.ten)} để so sánh`} onClick={(e) => { e.stopPropagation(); doiChon(c.ma); }}><span>{i + 1}</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d={on ? 'M3.5 8.5l3 3 6-7' : 'M8 3.5v9M3.5 8h9'} /></svg></button>; };
 const MoO = ({ c, mo, setMo }) => <button type="button" className={'ncch-mt' + (mo[c.ma] ? ' on' : '')} aria-expanded={!!mo[c.ma]} aria-label={`${mo[c.ma] ? 'Thu gọn' : 'Mở'} chi tiết ${tenGon(c.ten)}`} onClick={(e) => { e.stopPropagation(); setMo((m) => ({ ...m, [c.ma]: !m[c.ma] })); }}><Mui xuong /></button>;
@@ -135,9 +138,9 @@ function DanhSach(p) {
   const [ref, W] = useRong();
   return <div ref={ref}>{W === 0 ? null : !p.ds.length ? <p className="ncdh-trong ncch-rong">Không có cửa hàng nào khớp. Đổi nhóm lọc hoặc nội dung tìm.</p> : W < 640 ? <The {...p} /> : <Bang {...p} W={W} rong={W >= 1000} gon={W < 880} />}</div>;
 }
-function Bang({ d, ds, tat, ctx, sap, doiSap, chon, doiChon, mo, setMo, rong, gon }) {
-  // đủ mọi cửa hàng thì giờ công lấy đúng số của khu vực (trang Điều hành); cộng trung bình từng cửa hàng lệch vài giờ do có ngày không chấm công
-  const t = { ...gop(ds), ...(ds.length === tat.length && d.tb.gio > 0 ? { gio: d.tb.gio, nv: d.tb.nv, dt_gio: d.tb.dt_gio, dt_onl: d.tb.dt_onl, dt_ca: dtCa(d.tb) } : {}) }, n = Math.max(1, ds.length), mL = thangLech(ds), mG = thangGio(ds);
+function Bang({ d, ds, ctx, sap, doiSap, chon, doiChon, mo, setMo, rong, gon }) {
+  // đủ mọi cửa hàng thì giờ công lấy đúng số của trang Điều hành; cộng trung bình từng cửa hàng lệch vài giờ do có ngày không chấm công
+  const t = { ...gop(ds), ...(ds.length === d.ch.length && d.tb.gio > 0 ? { gio: d.tb.gio, nv: d.tb.nv, dt_gio: d.tb.dt_gio, dt_onl: d.tb.dt_onl, dt_ca: dtCa(d.tb) } : {}) }, n = Math.max(1, ds.length), mL = thangLech(ds), mG = thangGio(ds);
   const Th = (k, chu, giup) => <span className="ncch-th"><button type="button" onClick={() => doiSap(k)} aria-label={`Sắp xếp theo ${chu}`}>{chu}{sap.k === k && <svg viewBox="0 0 10 10" aria-hidden="true"><path d={sap.giam ? 'M2 3.5l3 3.5 3-3.5' : 'M2 6.5L5 3l3 3.5'} /></svg>}</button>{giup ? <TroGiup chu={giup} /> : null}</span>;
   const Hai = (a, b) => <span className="ncch-hai g"><span>{a}</span><small>{b}</small></span>;   // màn vừa: hai số liên quan chung một ô
   // cot: [khóa, bề rộng, đầu cột, ô, ô tổng, ô trung bình, lớp, khóa sắp xếp]
@@ -260,14 +263,14 @@ function capLech(cao) {
   for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) { if (a[i].tt !== a[j].tt || Math.abs(a[i].dt_diem / a[j].dt_diem - 1) > 0.1) continue; const r = Math.abs(Math.log(a[i].gio / a[j].gio)); if (r > m) { m = r; t = [a[i].ma, a[j].ma]; } }
   return t;
 }
-function SoSanh({ tat, chon, setChon, doiChon, ctx, d }) {
+function SoSanh({ tatDu: tat, chon, setChon, doiChon, ctx, d }) {
   const hep = useHep();
   const a = chon.map((m) => tat.find((c) => c.ma === m)).filter(Boolean);
   const { cao, goi } = useMemo(() => {
     const cao = [...tat].sort((x, y) => y.dt - x.dt), hs = tat.filter((c) => !c.tt && c.dt_gio > 0 && c.dt > 0).sort((x, y) => y.dt_gio - x.dt_gio), bd = cao.filter((c) => c.xep === 'bao_dong'), cung = capLech(cao);
     return { cao, goi: [cung && ['Cùng doanh thu, khác giờ công', cung], hs.length > 3 && ['Doanh thu mỗi giờ công cao nhất và thấp nhất', [hs[0].ma, hs[hs.length - 1].ma]], cao.length > 3 && ['Ba cửa hàng doanh thu cao nhất', cao.slice(0, 3).map((c) => c.ma)], bd.length > 1 && ['Hai cửa hàng báo động lớn nhất', bd.slice(0, 2).map((c) => c.ma)]].filter(Boolean) };
   }, [tat]);
-  const them = a.length < 4 && <Sel value="" timKiem onChange={(m) => m && doiChon(m)} options={[{ value: '', label: a.length ? 'Thêm cửa hàng' : 'Chọn cửa hàng' }, ...cao.filter((c) => !chon.includes(c.ma)).map((c) => ({ value: c.ma, label: tenGon(c.ten), sub: trTien(c.dt) }))]} />;
+  const them = a.length < 4 && <Sel value="" timKiem onChange={(m) => m && doiChon(m)} options={[{ value: '', label: a.length ? 'Thêm cửa hàng' : 'Chọn cửa hàng' }, ...cao.filter((c) => !chon.includes(c.ma)).map((c) => ({ value: c.ma, label: tenGon(c.ten), sub: [KV_TEN[c.kv], trTien(c.dt)].filter(Boolean).join(' · ') }))]} />;
   if (a.length < 2) return (
     <div className="ncch-sorong"><p>Chọn từ hai đến bốn cửa hàng để đặt cạnh nhau{a.length ? `. Đã có ${tenGon(a[0].ten)}` : ''}.</p><div className="ncch-sothem">{them}</div>
       {goi.length > 0 && <><p>Hoặc mở nhanh một phép so:</p><div className="ncch-goi">{goi.map(([t, ms]) => <button type="button" key={t} onClick={() => setChon(ms)}><b>{t}</b><span>{ms.map((m) => tenGon(tat.find((c) => c.ma === m).ten)).join(', ')}</span></button>)}</div></>}</div>);
