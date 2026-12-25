@@ -11,13 +11,12 @@ import { fmt, congNgay, soNgay, isoNgay, thongBao, KV_TEN } from '../chung.js';
 import { dsMoc, dsCot, gomIn, xepIn, kyChu, ghiChu, dauTen, COT_DAU, COT_NS, NHOM_COT, NHOM_IN, LOC_IN } from './dtIn.js';
 import { docDoanhThu, soPhan } from './pdfDoanhThu.js';
 import { tenKenh } from '../ch/tienIch.js';
+import { laIos, laChromeMay, taiVe, inThang } from './moTep.js';
 import './in.css';
 import './inDoanhThu.css';
 
 const LS = 'ns_in_dt3';
 const docLs = () => { try { return JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch { return {}; } };
-const laIos = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const laChromeMay = () => /Chrome\//.test(navigator.userAgent) && !/Android|Mobile/.test(navigator.userAgent);
 
 // tải 1 RPC theo khoá; số cũ không dùng cho khoá mới
 function useSo(args, khoa) {
@@ -48,21 +47,6 @@ function useNs(bat, token, dsKv, tu, den) {
   if (!bat) return { m: null, loi: '', dang: false };
   if (qua) return { m: null, loi: 'Cột nhân sự, giờ công chỉ lấy được tối đa 93 ngày một lần.', dang: false };
   return st.khoa === khoa ? { m: st.m, loi: st.loi, dang: false } : { m: null, loi: '', dang: true };
-}
-function taiVe({ blob, ten }) {
-  const u = URL.createObjectURL(blob), a = document.createElement('a');
-  a.href = u; a.download = ten; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(u), 120000);
-}
-// máy tính (Chrome, Edge, Cốc Cốc): mở thẳng hộp in của trình duyệt
-function inThang(blob) {
-  return new Promise((ok, loi) => {
-    document.getElementById('idt-in')?.remove();
-    const u = URL.createObjectURL(blob), f = document.createElement('iframe');
-    f.id = 'idt-in'; f.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;border:0;visibility:hidden';
-    f.onload = () => setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); ok(); } catch (e) { loi(e); } }, 200);
-    f.src = u; document.body.appendChild(f); setTimeout(() => URL.revokeObjectURL(u), 600000);
-  });
 }
 
 export default function InDoanhThu({ user, kv: kvDau = '', kvDs = [], tu: tuDau, den: denDau, homNay = isoNgay(), dau = {}, baoToast = () => {}, dong }) {

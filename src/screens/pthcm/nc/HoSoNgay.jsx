@@ -1,9 +1,10 @@
 // NEW - 3.243.0: HỒ SƠ CỬA HÀNG TRONG NGÀY — lớp phủ toàn màn, mở từ mọi trang bằng ctx.moCh(ma, ngay). RPC fn_nc_hs (SQL 404)
 //   Thứ tự đọc: nhận định và doanh thu · một ngày ở cửa hàng (đường leo doanh thu + ca từng người) · nhân sự · hàng hóa · so sánh · ghi nhận khác.
 //   Số chính = doanh thu cửa hàng (khớp mọi màn). Phép tính có giờ công dùng tổng cửa hàng và đội sale đứng tại đó, vì người của đội cũng chấm công tại cửa hàng.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Sel, DateBox } from '../../../lib/ui.jsx';
+import { IcIn } from '../../../lib/icons.jsx';
 import { NHOM_CH, congNgay, ddmm, donChu, fmt, n0, ngayVN, thuCua, tienChu, useHep, useLui, useTaiPt } from '../chung.js';
 import { AnhNv, CoCau4, DaiLech, Dang, Khung, Lech, Loi, Nhom, O4, XEP, XepChip, chucVu } from './bo.jsx';
 import { NGAY_THAT, buocDep, coDau, ghiUoc, lechPt, so1, tenDoi, tenGon, thuDai, tr, useRong, useSap } from './hs_chung.jsx';
@@ -11,6 +12,8 @@ import { CHU_TT, DauTT, coHai, gioCa, laTT } from './ncdh_chung.jsx';
 import DongNgay from './hs_dong.jsx';
 import { HetHang, LuoiSp, NganSp } from './hs_sp.jsx';
 import './nchs.css';
+
+const InToCuaHang = lazy(() => import('../../bcdt/in/InToCuaHang.jsx'));   // NEW: tờ A4 hai mặt của cửa hàng đang xem
 
 // cửa hàng có TikTok đáng kể: máy chủ xét trên 28 ngày (tong.co_tt), chưa có khóa thì xét trong ngày
 const phatTT = (d) => laTT({ ...d.tong, co_tt: d.tong?.co_tt ?? d.co_tt });
@@ -20,6 +23,7 @@ export default function HoSoNgay({ ma: ma0, ngay: ngay0, ctx, dong }) {
   const [xem, setXem] = useState({ ma: ma0, ngay: ngay0 });
   const [lui, setLui] = useState([]);              // các hồ sơ đã qua, để quay lại
   const [sp, setSp] = useState(null);
+  const [moTo, setMoTo] = useState(false);         // hộp In tờ này
   const [lan, setLan] = useState(0);
   const [muc, setMuc] = useState('tq');
   const cuon = useRef(null);
@@ -32,7 +36,7 @@ export default function HoSoNgay({ ma: ma0, ngay: ngay0, ctx, dong }) {
 
   // nút / cử chỉ quay lại của máy: đóng ngăn sản phẩm trước, rồi về hồ sơ trước đó, hết thì mới đóng hồ sơ
   const lui1 = () => { const c = lui[lui.length - 1]; if (!c) return false; setLui((l) => l.slice(0, -1)); setXem(c); setSp(null); return true; };
-  useLui(() => { if (lui1()) return true; dong(); return false; });
+  useLui(() => { if (moTo) { setMoTo(false); return true; } if (lui1()) return true; dong(); return false; });
   // khóa cuộn nền, trả tiêu điểm khi đóng
   useEffect(() => {
     const truoc = document.activeElement, cu = document.body.style.overflow;
@@ -41,6 +45,7 @@ export default function HoSoNgay({ ma: ma0, ngay: ngay0, ctx, dong }) {
   }, []);
   useEffect(() => {
     const k = (e) => {
+      if (moTo) return;   // hộp in tự nghe phím Esc của nó
       if (e.key === 'Escape' && document.querySelector('.nchs .sel-pop-fixed')) { cuon.current?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); return; }   // đang mở danh sách cửa hàng thì chỉ đóng danh sách
       if (e.key === 'Escape') { if (sp) setSp(null); else dong(); return; }
       if (e.target.closest?.('input, textarea, .sel') || e.metaKey || e.ctrlKey || e.altKey || sp) return;
@@ -48,7 +53,7 @@ export default function HoSoNgay({ ma: ma0, ngay: ngay0, ctx, dong }) {
       if (e.key === 'ArrowRight') doiNgay(congNgay(ngay, 1));
     };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
-  }, [sp, dong, doiNgay, ngay]);
+  }, [sp, dong, doiNgay, ngay, moTo]);
   // mục đang đọc
   useEffect(() => { const e = cuon.current?.querySelector('.nchs-muc button.on'), n = e?.parentElement; if (n && n.scrollWidth > n.clientWidth) n.scrollTo({ left: e.offsetLeft - 14 }); }, [muc]);
   const theoCuon = () => { const g = cuon.current; if (!g) return; let m = 'tq'; MUC.forEach(([k]) => { const e = g.querySelector('#nchs-' + k); if (e && e.offsetTop - g.scrollTop < 190) m = k; }); if (g.scrollTop + g.clientHeight > g.scrollHeight - 8) m = 'khac'; setMuc(m); };
@@ -56,6 +61,7 @@ export default function HoSoNgay({ ma: ma0, ngay: ngay0, ctx, dong }) {
 
   const tenCh = (m) => ctx.dsChTat?.find((c) => c.ma === m)?.ten || (d?.ma === m ? d.ten : m);
   const cuoi = lui[lui.length - 1];
+  const kvIn = ctx.laTat ? ctx.dsChTat?.find((c) => c.ma === ma)?.kv : ctx.kv;   // đang xem Toàn hệ thống: lấy khu vực của chính cửa hàng
 
   return createPortal(
     <div className="nchs sc5-hs" role="dialog" aria-modal="true" aria-label={'Hồ sơ cửa hàng ' + tenCh(ma)} tabIndex={-1} ref={cuon} onScroll={theoCuon}>
@@ -73,6 +79,7 @@ export default function HoSoNgay({ ma: ma0, ngay: ngay0, ctx, dong }) {
               <button type="button" aria-label="Ngày sau" title="Ngày sau (phím →)" disabled={ngay >= ctx.homNay} onClick={() => doiNgay(congNgay(ngay, 1))}><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5" /></svg></button>
             </div>
             <div className="nchs-sel"><Sel value={ma} onChange={(v) => v && v !== ma && toi(v, ngay)} timKiem options={(ctx.dsChTat?.some((c) => c.ma === ma) ? ctx.dsChTat : [{ ma, ten: tenCh(ma) }, ...(ctx.dsChTat || [])]).map((c) => ({ value: c.ma, label: tenGon(c.ten), sub: c.ma }))} /></div>
+            {kvIn && <button type="button" className="nchs-in" aria-label="In tờ này" title="In tờ A4 hai mặt của cửa hàng này" onClick={() => setMoTo(true)}><IcIn /><span>In tờ này</span></button>}
             <button type="button" className="nchs-dong" aria-label="Đóng hồ sơ" title="Đóng (Esc)" onClick={dong}><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" /></svg></button>
           </div>
         </div>
@@ -85,6 +92,7 @@ export default function HoSoNgay({ ma: ma0, ngay: ngay0, ctx, dong }) {
         {d && <NoiDung d={d} ctx={ctx} toi={toi} doiNgay={doiNgay} moSp={setSp} />}
       </main>
       {sp && d && <NganSp d={d} g={sp} token={ctx.user.token} dong={() => setSp(null)} moCh={(m) => toi(m, ngay)} />}
+      {moTo && <Suspense fallback={null}><InToCuaHang user={ctx.user} kv={kvIn} ma={ma} tenCh={tenCh(ma)} homNay={ctx.homNay} baoToast={ctx.baoToast} dong={() => setMoTo(false)} /></Suspense>}
     </div>, document.body);
 }
 

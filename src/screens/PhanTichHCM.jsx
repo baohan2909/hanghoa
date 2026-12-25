@@ -23,6 +23,7 @@ const CHINH = [
 ];
 const HoSoNgay = lazy(() => import('./pthcm/nc/HoSoNgay.jsx'));
 const InDoanhThu = lazy(() => import('./bcdt/in/InDoanhThu.jsx'));   // NEW - 3.247.0: in doanh thu cửa hàng (A4 dọc)
+const InToCuaHang = lazy(() => import('./bcdt/in/InToCuaHang.jsx'));   // NEW: mỗi cửa hàng một tờ A4 hai mặt
 const PHU = [
   ['dt', 'Doanh thu chi tiết', () => import('./pthcm/DoanhThu.jsx')],
   ['hh', 'Thị hiếu và phân bổ', () => import('./pthcm/HangHoa.jsx')],
@@ -61,6 +62,7 @@ export default function PhanTichHCM() {
   const [tuy, setTuy] = useState(nhoTuy ? luu.tuy : null);       // { tu, den } khi chọn ngày / lùi tới
   const [kyTruoc, setKyTruoc] = useState(null);                  // kỳ trước khi bấm một ngày trên biểu đồ, để quay lại
   const [moIn, setMoIn] = useState(false);      // NEW - 3.247.0
+  const [moTo, setMoTo] = useState(false);      // hộp In tờ cửa hàng
   const [hs, setHs] = useState(null);           // { ma, ngay } hồ sơ cửa hàng trong ngày
   const [kv, setKv] = useState(kvMa(luu.kv) || 'HCM');   // NEW - SQL 399: mã khu vực mới; 'Hồ Chí Minh' cũ -> 'HCM'
   const laTat = kv === 'TAT', the = laTat && AN_TAT.has(the0) ? 'dh' : the0;   // NEW - SQL 444
@@ -164,7 +166,8 @@ export default function PhanTichHCM() {
             ? <div className="pt-kv"><Sel value={kv} onChange={(v) => doiKv(v)}
                 options={dsKv.map((k) => ({ value: k.ma, label: k.ten, sub: `${fmt(k.so_ch)} cửa hàng` }))} /></div>
             : <div className="pt-kv pt-kv-khoa" title="Tài khoản chỉ được xem khu vực này"><span>{tenKv}</span><small>{kvChon ? `${fmt(kvChon.so_ch)} cửa hàng` : ''}</small></div>}
-          <button className="dh-nut-trang" aria-label="In doanh thu cửa hàng" onClick={() => setMoIn(true)}><IcIn /> <span>In doanh thu</span></button>
+          <button className="dh-nut-trang nc-in" aria-label="In doanh thu cửa hàng" onClick={() => setMoIn(true)}><IcIn /> <span>In doanh thu</span></button>
+          <button className="dh-nut-trang nc-in" onClick={() => setMoTo(true)}><IcIn /> <span>In tờ cửa hàng</span></button>
           <button className="dh-nut-trang" aria-label="Làm mới số liệu" onClick={() => { xoaKho(); setLan((x) => x + 1); }}><IcRefresh /> <span>Làm mới</span></button>
         </div>
       </div>
@@ -234,6 +237,7 @@ export default function PhanTichHCM() {
           </Suspense>)}
         {!kvOk && !kvDs.loi && (!kvDs.d || dsKv.length > 0) && <div className="pt-dang">Đang tải khu vực…</div>}
         {moIn && <Suspense fallback={null}><InDoanhThu user={user} kv={laTat ? '' : kv} kvDs={dsKv.filter((k) => k.ma !== 'TAT')} tu={tu} den={den} homNay={homNay} baoToast={baoToast} dong={() => setMoIn(false)} /></Suspense>}
+        {moTo && <Suspense fallback={null}><InToCuaHang user={user} kv={laTat ? '' : kv} kvDs={dsKv.filter((k) => k.ma !== 'TAT')} homNay={homNay} baoToast={baoToast} dong={() => setMoTo(false)} /></Suspense>}
         {hs && <Suspense fallback={null}><HoSoNgay key={hs.ma + hs.ngay} ma={hs.ma} ngay={hs.ngay} ctx={ctxM} dong={() => setHs(null)} /></Suspense>}
       </div>
     </>

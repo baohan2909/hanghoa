@@ -19,6 +19,7 @@
 .nchs-dk .datebox::before { content: none; }
 .nchs-sel { width: 236px; } .nchs-sel .sel-btn { width: 100%; height: 36px; min-width: 0; font-size: 13px; box-shadow: inset 0 0 0 1.5px #E6E3DC; }
 .nchs-sel .sel-btn span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.nchs-in { flex: none; height: 36px; padding: 0 13px; border-radius: 10px; border: 1.5px solid #1E5F63; background: #fff; color: #1E5F63; font: 600 13px var(--font-body); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap; } .nchs-in svg { width: 16px; height: 16px; } .nchs-in:hover { background: #1E5F63; color: #fff; }
 .nchs-dong { flex: none; width: 36px; height: 36px; border-radius: 10px; border: 1.5px solid #E6E3DC; background: #fff; color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
 .nchs-dong:hover { background: #1E5F63; border-color: #1E5F63; color: #fff; }
 .nchs-muc { max-width: 1400px; margin: 0 auto; padding: 0 24px; display: flex; gap: 22px; overflow-x: auto; scrollbar-width: none; }
@@ -182,7 +183,7 @@ button.nchs-dc-d { cursor: pointer; } button.nchs-dc-d span { color: #1E5F63; fo
 @media (max-width: 1080px) { .nchs-2, .nchs-2.deu { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) {
   .nchs-dau-1 { padding: 10px 14px 6px; flex-wrap: wrap; gap: 8px; position: relative; } .nchs-ten { flex: 1 1 100%; padding-right: 48px; } .nchs-ten h1 { font-size: 17.5px; }
-  .nchs-dk { flex: 1 1 100%; } .nchs-dk > .nchs-dong { position: absolute; right: 14px; top: 10px; } .nchs-sel { flex: 1; width: auto; min-width: 0; } .nchs-dk .datebox { padding: 0 9px; } .nchs-dk .datebox-l { display: none; }
+  .nchs-dk { flex: 1 1 100%; min-width: 0; } .nchs-dk > .nchs-dong { position: absolute; right: 14px; top: 10px; } .nchs-sel { flex: 1; width: auto; min-width: 0; } .nchs-dk .datebox { padding: 0 9px; } .nchs-dk .datebox-l { display: none; } .nchs-in { width: 38px; padding: 0; } .nchs-in span { display: none; }
   .nchs-muc { padding: 0 14px; gap: 18px; } .nchs-than { padding: 12px 12px 32px; gap: 12px; } .nchs-2, .nchs-3, .nchs-cot, .nchs-khoi { gap: 12px; } .nchs-3, .nchs-3.c2, .nchs-ns3 > .nchs-cot { grid-template-columns: minmax(0, 1fr); }
   .nchs-tq { grid-template-columns: minmax(0, 1fr); } .nchs-tq > div { padding: 16px; } .nchs-tq > div + div { border-left: 0; border-top: 1px solid #EFEDE7; } .nchs-moc { grid-template-columns: minmax(0, 1fr); } .nchs-so-lon { font-size: 40px; } .nchs-nd h2 { font-size: 17px; }
   .nchs-moc-d { grid-template-columns: 122px 54px minmax(0, 1fr); } .nchs-bang th button { min-height: 32px; } .nchs-lk { min-height: 32px; } .nchs-muc button { padding: 9px 0 10px; } button.nchs-dc-d { min-height: 36px; }

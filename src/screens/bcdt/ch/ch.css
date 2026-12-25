@@ -149,6 +149,8 @@
   .bcch-het col.c-ds { width: 260px; }
 }
 /* NEW - 3.247.0: nút In doanh thu cạnh hàng thẻ */
-.bcch-in { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; height: 40px; }
+.bcch-in-cum { margin-left: auto; display: flex; gap: 8px; }
+.bcch-in { display: inline-flex; align-items: center; gap: 7px; height: 40px; }
 .bcch-in svg { width: 17px; height: 17px; }
-.sc5-khung-dau .bcch-in { margin-left: 0; height: 36px; }
+.sc5-khung-dau .bcch-in { height: 36px; }
+@media (max-width: 760px) { .bcch-in-cum { width: 100%; } .bcch-in-cum .bcch-in { flex: 1 1 0; justify-content: center; padding: 0 8px; } }
