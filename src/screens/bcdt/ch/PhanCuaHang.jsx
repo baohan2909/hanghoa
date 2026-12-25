@@ -8,7 +8,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { sb } from '../../../lib/supabase.js';
 import { Sel } from '../../../lib/ui.jsx';
-import { IcAlert } from '../../../lib/icons.jsx';
+import { IcAlert, IcIn } from '../../../lib/icons.jsx';
 import { fmt, ddmm, KV_TEN, thongBao } from '../chung.js';
 import { KENH_CHON, NHOM_CHON, tenNhom } from './tienIch.js';
 import HoSoCuaHang from '../hoso/HoSoCuaHang.jsx';
@@ -20,6 +20,7 @@ const HangHoa = lazy(() => import('./HangHoa.jsx'));
 const CuaHang = lazy(() => import('./CuaHang.jsx'));
 const AiGiamSat = lazy(() => import('../../salech/AiGiamSat.jsx'));
 const SaleCuaHang = lazy(() => import('../../SaleCuaHang.jsx'));
+const InDoanhThu = lazy(() => import('../in/InDoanhThu.jsx'));   // NEW - 3.247.0: in doanh thu cửa hàng (A4 dọc)
 
 const LS = 'ns_bcdt_ch';
 const docLs = () => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch { return {}; } };
@@ -53,6 +54,7 @@ export default function PhanCuaHang({ ctx }) {
   const [nhom, setNhom] = useState(NHOM_CHON.some(([k]) => k === luu.nhom) ? luu.nhom : '');
   const [chon, setChon] = useState('');
   const [hs, setHs] = useState(null);
+  const [moIn, setMoIn] = useState(false);   // NEW - 3.247.0
   const sale = cheDo === 'sale';
   const laAdmin = !!q?.admin;   // Quản lý chiến dịch: chỉ Quản trị (máy chủ fn_sale_ch_ql* vẫn kiểm quyền riêng)
   const dsThe = sale ? THE_SALE.filter(([k]) => k !== 'ql' || laAdmin) : THE_TAT;
@@ -129,7 +131,8 @@ export default function PhanCuaHang({ ctx }) {
         </div>
       </section>
 
-      <div className="sc5-thanh">{nav}</div>
+      <div className="sc5-thanh">{nav}{theHt === 'dt' && <button type="button" className="sc5-nut bcch-in" onClick={() => setMoIn(true)}><IcIn /> In doanh thu</button>}</div>
+      {moIn && <Suspense fallback={null}><InDoanhThu user={user} kv={ctx.kv || ''} kvDs={ctx.kvDs || []} tu={ctx.tu} den={ctx.den} homNay={ctx.homNay} baoToast={ctx.baoToast} dong={() => setMoIn(false)} /></Suspense>}
 
       {hien?.loi && <div className="odn-bao do"><IcAlert /> Không tải được: {hien.loi}</div>}
       {dm.loi && <div className="odn-bao do"><IcAlert /> Không tải được danh mục cửa hàng: {dm.loi}</div>}

@@ -148,3 +148,6 @@
   .bcch-xh col.c-ly { width: 200px; }
   .bcch-het col.c-ds { width: 260px; }
 }
+/* NEW - 3.247.0: nút In doanh thu cạnh hàng thẻ */
+.bcch-in { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; height: 40px; }
+.bcch-in svg { width: 17px; height: 17px; }

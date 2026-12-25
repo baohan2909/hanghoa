@@ -228,7 +228,7 @@ export const FONT_BVP = { normal: 'BeVietnamPro-Regular.ttf', bold: 'BeVietnamPr
 
 /* ---------- dựng file (trình duyệt) ---------- */
 let sanSang = null;
-async function napPdfMake() {
+export async function napPdfMake() {
   if (!sanSang) sanSang = (async () => {
     const pdfMake = (await import('pdfmake/build/pdfmake')).default;
     const goc = (import.meta.env?.BASE_URL || '/') + 'fonts/';
