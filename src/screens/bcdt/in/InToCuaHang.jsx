@@ -122,7 +122,7 @@ export default function InToCuaHang({ user, kv: kvDau = '', kvDs = [], ma = '', 
         </div>
         <footer className="itc-chan">
           <div className={'itc-tt' + (tep.buoc ? ' itc-' + tep.buoc : '')} role="status">
-            {dang ? <><i aria-hidden="true" /><div><b>{tep.buoc === 'tai' ? 'Đang tải tệp về máy…' : giay < 12 ? 'Đang lấy số liệu…' : `Đang vẽ ${fmt(soTo * 2)} mặt giấy…`}</b><span>{soTo > 5 ? 'Thường mất 20 đến 40 giây' : 'Thường xong trong chưa đầy nửa phút'}, đã chạy {giay} giây.{mayTay ? ' Giữ nguyên màn hình này.' : ''}</span></div></>
+            {dang ? <><i aria-hidden="true" /><div><b>{tep.buoc === 'tai' ? 'Đang tải tệp về máy…' : giay < 4 ? 'Đang lấy số liệu…' : `Đang vẽ ${fmt(soTo * 2)} mặt giấy…`}</b><span>{soTo > 5 ? 'Thường mất khoảng 10 giây' : 'Thường mất vài giây'}, đã chạy {giay} giây.{mayTay ? ' Giữ nguyên màn hình này.' : ''}</span></div></>
               : tep.buoc === 'loi' ? <div><b>Chưa tạo được tệp</b><span>{tep.loi}</span></div>
                 : <div><b>{xong ? `Đã xong: ${tom(tep.so)}` : thieu || tom(soTo)}</b><span>{lech ? `Tệp có ${fmt(tep.trang)} trang, không đúng hai trang mỗi cửa hàng. Xem lại tệp trước khi in.` : 'Khi in, chọn in hai mặt và lật theo cạnh dài.'}</span></div>}
           </div>
