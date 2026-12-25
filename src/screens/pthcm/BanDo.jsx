@@ -291,7 +291,7 @@ function ChiTiet({ c, d, soNgay, tatToa, dsCo, onChon, onDong }) {
   const dongPhan = [
     ['Mũ bảo hiểm chính', c.bh_c, c.q_bh_c], ['Mũ bảo hiểm sale', c.bh_s, c.q_bh_s],
     ['Nón vải chính', c.nv_c, c.q_nv_c], ['Nón vải sale', c.nv_s, c.q_nv_s],
-    ['Phụ kiện', c.pk, null], ...(n0(c.khac) ? [['Chưa phân loại', c.khac, null]] : []),
+    ...(n0(c.khac) ? [['Chưa phân loại', c.khac, null]] : []),
   ];
   const tongPhan = dongPhan.reduce((a, r) => a + n0(r[1]), 0);
   return (
