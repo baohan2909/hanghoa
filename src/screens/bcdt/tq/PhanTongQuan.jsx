@@ -46,7 +46,7 @@ export default function PhanTongQuan({ ctx }) {
             <span>So với <b>{tenSs(ky, true)}</b>{ky.ss !== 't11' || n0(ky.ss_nd) !== 30 ? ` · ${fmt(ky.ss_nd)}/${fmt(ky.ss_n)} ngày có số` : ''}</span>
             {ss === 'thang' && ky.ss === 'truoc' && <span className="bctq-dau-luu">Kỳ dài hơn 31 ngày nên so với kỳ trước cùng độ dài.</span>}
             <span className="bctq-kiem-o">
-              <span className={'bctq-kiem ' + (lech.length ? 'lech' : 'khop')} title={lech.length ? lech.join('\n') : 'Tổng 4 kênh = tổng hệ thống · tổng 5 khu vực + không theo khu vực = tổng hệ thống · Mũ BH + Nón vải = tổng'}>
+              <span className={'bctq-kiem ' + (lech.length ? 'lech' : 'khop')} title={lech.length ? lech.join('\n') : 'Tổng 4 kênh = tổng hệ thống · tổng 5 khu vực + không theo khu vực = tổng hệ thống · Mũ bảo hiểm + Nón vải = tổng'}>
                 {lech.length ? `Số liệu lệch: ${lech.length} mục` : 'Số liệu đã kiểm khớp'}</span>
               <small>{dcChu(d.kiem)}</small>
             </span>
@@ -56,7 +56,7 @@ export default function PhanTongQuan({ ctx }) {
 
       {s.loi && <div className="bctq-bao do">Không tải được Tổng quan hệ thống: {s.loi}</div>}
       {!d && !s.loi && <div className="bcdt-dang">Đang tải Tổng quan hệ thống…</div>}
-      {d && n0(ky?.ss_nd) === 0 && <div className="bctq-bao">Kỳ so sánh ({ddmm(ky.ss_tu)} – {ddmm(ky.ss_den)}) chưa có số liệu — các ô % thay đổi để trống. Chọn cách so sánh khác.</div>}
+      {d && n0(ky?.ss_nd) === 0 && <div className="bctq-bao">Kỳ so sánh ({ddmm(ky.ss_tu)} – {ddmm(ky.ss_den)}) chưa có số liệu — các ô so sánh để trống. Chọn cách so sánh khác.</div>}
       {d && onlThieu && <div className="bctq-bao"><b>Số online chỉ đủ từ 01/10/2026.</b> {ky.tu < ONL_DU ? 'Kỳ đang xem' : 'Kỳ so sánh'}{ky.tu < ONL_DU && ky.ss_tu < ONL_DU ? ' và kỳ so sánh' : ''} có ngày trước mốc này nên doanh thu Online công ty, Online cửa hàng (và tổng hệ thống) của những ngày đó thấp hơn thực tế.</div>}
       {d && lech.length > 0 && (
         <div className="bctq-bao do"><b>Số liệu chưa khớp</b>

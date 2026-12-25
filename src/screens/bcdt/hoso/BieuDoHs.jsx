@@ -31,10 +31,10 @@ export function ChuGiaiHs({ ds }) {
 }
 
 // chong: [{ ten, mau, gt: [số] }] · moc: [{ gt, ten, mau }] · fmtY(v) nhãn trục · fmtTip(v) số trong ô xem
-export function CotChong({ nhan, chong, cao = 220, fmtY = (v) => fmt(v), fmtTip = fmtY, nhanX = (s) => s, nhanDai = nhanX, moc = [], tongTen = 'Tổng' }) {
+export function CotChong({ nhan, chong, cao = 220, fmtY = (v) => fmt(v), fmtTip = fmtY, nhanX = (s) => s, nhanDai = nhanX, moc = [], tongTen = 'Tổng', leTrai = 34 }) {
   const [ref, W] = useRong();
   const [i, setI] = useState(null);
-  const trai = 34, phai = W - 6, tren = 12, duoi = cao - 24;
+  const trai = leTrai, phai = W - 6, tren = 12, duoi = cao - 24;
   const n = nhan.length;
   const tong = nhan.map((_, k) => chong.reduce((s, c) => s + (c.gt[k] || 0), 0));
   const maxV = Math.max(1, ...tong, ...moc.map((m) => m.gt));

@@ -1,11 +1,12 @@
-// NEW - 3.242.x: PHẦN ONLINE — sản phẩm bán chạy (mã mẫu) theo ngành Mũ BH / Nón vải, đọc bcn_sp (top 30 / ngành + tổng ngành)
+// NEW - 3.242.x: PHẦN ONLINE — sản phẩm bán chạy (mã mẫu) theo ngành Mũ bảo hiểm / Nón vải, đọc bcn_sp (top 30 / ngành + tổng ngành)
 //   Dòng "Còn lại" + dòng "Tổng" để bảng cộng khớp tổng ngành. Phụ kiện không vào bảng sản phẩm.
 import { useMemo, useState } from 'react';
 import { fmt, n0 } from '../chung.js';
-import { tr, ptSo, tyPt } from './chung.js';
+import { TEN, ngh, moiNgay, tenSo } from '../ten.js';
+import { ptSo, tyPt } from './chung.js';
 import { Seg, ThSx, Pt, Hinh, useSx, sapXep } from './ui.jsx';
 
-const NG = [['BH', 'Mũ bảo hiểm'], ['NV', 'Nón vải']];
+const NG = [['BH', TEN.bh], ['NV', TEN.nv]];
 
 export default function SanPham({ d, n, tenTk = 'Tài khoản bán' }) {
   const [ng, setNg] = useState('BH');
@@ -26,7 +27,7 @@ export default function SanPham({ d, n, tenTk = 'Tài khoản bán' }) {
     <div className="bconl-sp">
       <div className="bconl-bd-thanh">
         <Seg nho ds={NG} v={ng} doi={setNg} nhan="Ngành hàng" />
-        <small>{fmt(tong.so)} mẫu có bán · {tr(n0(tong.dt) / n)}/ngày · {fmt(n0(tong.sl) / n, 0)} sản phẩm/ngày</small>
+        <small>{fmt(tong.so)} mẫu có bán · {moiNgay(TEN.dt, n === 1)} {ngh(n0(tong.dt) / n)} · {moiNgay(TEN.sl, n === 1)} {fmt(n0(tong.sl) / n, 0)}</small>
       </div>
       {!ds.length ? <div className="bconl-trong">Không có {ten.toLowerCase()} bán ra trong kỳ.</div> : (
         <div className="bconl-bang-khung">
@@ -34,12 +35,12 @@ export default function SanPham({ d, n, tenTk = 'Tài khoản bán' }) {
             <thead>
               <tr>
                 <ThSx k="hang" sx={sx} doi={doiSx} lop="hang">#</ThSx>
-                <ThSx k="ten" sx={sx} doi={doiSx} chu canh="trai" lop="ten">Mẫu</ThSx>
-                <ThSx k="sl" sx={sx} doi={doiSx} phu="TB/ngày">Số lượng</ThSx>
-                <ThSx k="dt" sx={sx} doi={doiSx} canh="phai" phu="TB/ngày">Doanh thu</ThSx>
-                <th className="giua"><span className="bconl-th-tinh"><b>Tỷ trọng</b><small>trong ngành</small></span></th>
-                <ThSx k="pt" sx={sx} doi={doiSx} phu="doanh thu">So kỳ trước</ThSx>
-                <ThSx k="sale" sx={sx} doi={doiSx} phu="tỷ trọng">Hàng sale</ThSx>
+                <ThSx k="ten" sx={sx} doi={doiSx} chu canh="trai" lop="ten">{TEN.mau}</ThSx>
+                <ThSx k="sl" sx={sx} doi={doiSx} >{moiNgay(TEN.sl, n === 1)}</ThSx>
+                <ThSx k="dt" sx={sx} doi={doiSx} canh="phai" >{moiNgay(TEN.dt, n === 1)}</ThSx>
+                <th className="giua"><span className="bconl-th-tinh"><b>{TEN.ty}</b></span></th>
+                <ThSx k="pt" sx={sx} doi={doiSx} >{tenSo(n)}</ThSx>
+                <ThSx k="sale" sx={sx} doi={doiSx} >{TEN.psale}</ThSx>
                 <ThSx k="tk" sx={sx} doi={doiSx} phu="trong kỳ">{tenTk}</ThSx>
               </tr>
             </thead>
@@ -54,7 +55,7 @@ export default function SanPham({ d, n, tenTk = 'Tài khoản bán' }) {
                     </div>
                   </td>
                   <td className="giua">{fmt(n0(x.sl) / n, n0(x.sl) / n < 10 ? 1 : 0)}</td>
-                  <td className="phai so-chinh">{tr(n0(x.dt) / n)}</td>
+                  <td className="phai so-chinh">{ngh(n0(x.dt) / n)}</td>
                   <td className="giua">{tyPt(x.dt, tong.dt)}</td>
                   <td className="giua"><Pt v={ptSo(x.dt, x.dt0)} /></td>
                   <td className="giua">{tyPt(x.dt_s, x.dt, 0)}</td>
@@ -65,7 +66,7 @@ export default function SanPham({ d, n, tenTk = 'Tài khoản bán' }) {
                   <td className="giua hang" />
                   <td className="trai ten"><div className="bconl-sp-ten"><span className="bconl-ten-chu"><b>Còn lại · {fmt(con.so)} mẫu</b></span></div></td>
                   <td className="giua">{fmt(con.sl / n, con.sl / n < 10 ? 1 : 0)}</td>
-                  <td className="phai so-chinh">{tr(con.dt / n)}</td>
+                  <td className="phai so-chinh">{ngh(con.dt / n)}</td>
                   <td className="giua">{tyPt(con.dt, tong.dt)}</td>
                   <td className="giua"><Pt v={ptSo(con.dt, con.dt0)} /></td>
                   <td className="giua">{tyPt(con.dt_s, con.dt, 0)}</td>
@@ -77,7 +78,7 @@ export default function SanPham({ d, n, tenTk = 'Tài khoản bán' }) {
                 <td className="giua hang" />
                 <td className="trai ten"><div className="bconl-sp-ten"><b>Tổng {ten.toLowerCase()} · {fmt(tong.so)} mẫu</b></div></td>
                 <td className="giua">{fmt(n0(tong.sl) / n, 0)}</td>
-                <td className="phai so-chinh">{tr(n0(tong.dt) / n)}</td>
+                <td className="phai so-chinh">{ngh(n0(tong.dt) / n)}</td>
                 <td className="giua">100%</td>
                 <td className="giua"><Pt v={ptSo(tong.dt, tongDt0)} /></td>
                 <td className="giua">{tyPt(tong.dt_s, tong.dt, 0)}</td>

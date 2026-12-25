@@ -1,9 +1,10 @@
 // NEW - 3.242.x: PHẦN ONLINE — diễn biến theo ngày: cột chồng (Online công ty: theo nguồn · Online cửa hàng: theo khu vực · Online tổng: theo kênh)
-//   + đường mốc TB/ngày kỳ trước. Chọn Doanh thu / Số đơn. Rê chuột / chạm cột xem số từng chuỗi.
+//   + đường mốc trung bình ngày của kỳ trước. Chọn Doanh thu / Số đơn. Rê chuột / chạm cột xem số từng chuỗi.
 import { useMemo, useState } from 'react';
 import { fmt, n0, ddmm, dsNgay, thuCua, KV_MAU, KV_TEN, KV_THU_TU, KENH_TEN, KENH_MAU } from '../chung.js';
 import { BdCot } from '../../pthcm/BieuDo.jsx';
-import { tr, ptSo, tyPt, CHUOI_CTY } from './chung.js';
+import { TEN, ngh, moiNgay, tenSo, tenKyTruoc } from '../ten.js';
+import { ptSo, tyPt, CHUOI_CTY } from './chung.js';
 import { Seg, Pt, ChamMau } from './ui.jsx';
 
 export default function BieuDoNgay({ d, n, phan }) {
@@ -24,24 +25,24 @@ export default function BieuDoNgay({ d, n, phan }) {
     return ds.filter((s) => s.dt.some((v) => v) || s.don.some((v) => v) || s.dt0 || s.don0);
   }, [d, ngay, phan]);
   const t = d.the?.['*']?.t || {};
-  const moc = n0(cs === 'dt' ? t.dt : t.don) > 0 ? [{ gt: n0(cs === 'dt' ? t.dt : t.don) / n, ten: 'TB/ngày kỳ trước', mau: '#8C9BAB' }] : [];
+  const moc = n0(cs === 'dt' ? t.dt : t.don) > 0 ? [{ gt: n0(cs === 'dt' ? t.dt : t.don) / n, ten: `Trung bình ${tenKyTruoc(n)}`, mau: '#8C9BAB' }] : [];
   const tong = chuoi.reduce((a, s) => ({ c: a.c + s[cs].reduce((x, v) => x + v, 0), t: a.t + s[cs + '0'] }), { c: 0, t: 0 });
   const ben = (
     <div className="bconl-bd-ben">
-      <div className="bconl-bd-ben-dau"><span>{cs === 'dt' ? 'Doanh thu' : 'Số đơn'} TB/ngày</span><span>Tỷ trọng</span><span>So kỳ trước</span></div>
+      <div className="bconl-bd-ben-dau"><span>{moiNgay(cs === 'dt' ? TEN.dt : TEN.don, n === 1)}</span><span>{TEN.ty}</span><span>{tenSo(n)}</span></div>
       {chuoi.map((s) => {
         const c = s[cs].reduce((x, v) => x + v, 0);
         return (
           <div key={s.k} className="bconl-bd-ben-dong">
             <span className="bconl-bd-ben-ten"><ChamMau mau={s.mau} /><em title={s.ten}>{s.ten}</em></span>
-            <b>{cs === 'dt' ? tr(c / n) : fmt(c / n, c / n < 10 ? 1 : 0)}</b>
+            <b>{cs === 'dt' ? ngh(c / n) : fmt(c / n, c / n < 10 ? 1 : 0)}</b>
             <span>{tyPt(c, tong.c, 0)}</span>
             <Pt v={ptSo(c, s[cs + '0'])} />
           </div>);
       })}
       <div className="bconl-bd-ben-dong tong">
         <span className="bconl-bd-ben-ten"><em>Tổng cộng</em></span>
-        <b>{cs === 'dt' ? tr(tong.c / n) : fmt(tong.c / n, 0)}</b>
+        <b>{cs === 'dt' ? ngh(tong.c / n) : fmt(tong.c / n, 0)}</b>
         <span>100%</span>
         <Pt v={ptSo(tong.c, tong.t)} />
       </div>
@@ -50,13 +51,13 @@ export default function BieuDoNgay({ d, n, phan }) {
   return (
     <div className="bconl-bd">
       <div className="bconl-bd-thanh">
-        <Seg nho ds={[['dt', 'Doanh thu'], ['don', 'Số đơn']]} v={cs} doi={setCs} nhan="Chỉ số" />
-        <small>{cs === 'dt' ? 'triệu đồng / ngày' : 'đơn / ngày'} · đường gạch: TB/ngày kỳ trước cùng độ dài</small>
+        <Seg nho ds={[['dt', TEN.dt], ['don', TEN.don]]} v={cs} doi={setCs} nhan="Chỉ số" />
+        <small>Đường gạch: trung bình ngày của {tenKyTruoc(n)}</small>
       </div>
       <div className="bconl-bd-luoi">
         <div className="bconl-bd-cuon"><div className="bconl-bd-trong">
           <BdCot nhan={ngay} chong={chuoi.map((s) => ({ ten: s.ten, mau: s.mau, gt: s[cs] }))} moc={moc} cao={250}
-            fmtY={(v, dai) => (cs === 'dt' ? (dai ? tr(v) : fmt(v / 1e6, 0)) : fmt(v))}
+            fmtY={(v) => (cs === 'dt' ? ngh(v) : fmt(v))}
             nhanX={(s, dai) => (dai ? `${thuCua(s)} ${ddmm(s)}` : ddmm(s))} />
         </div></div>
         {ben}

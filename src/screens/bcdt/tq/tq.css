@@ -336,3 +336,6 @@ button.bctq-mk:active { background: #F5FAF9; }
   .bctq-mau-h .ten { display: flex; flex-direction: column; line-height: 1.2; }
   .bctq-mau-h .ten small { margin-left: 0; }
 }
+/* NEW - 3.254.0: tên cột đầy đủ thì xuống dòng, không đẩy bảng rộng ra */
+.bctq-bang th, .bctq-bang th button { white-space: normal; } .bctq-th-chu b { min-width: 58px; }
+.bctq-mk-luoi small { white-space: normal !important; overflow: visible !important; }

@@ -6,10 +6,6 @@ import { fmt, n0, ddmm } from '../chung.js';
 
 export const MOC_ONL = '2026-10-01';   // số online chỉ đủ từ ngày này
 
-// tiền: triệu đồng ("308,9 tr"); tổng lớn hiện tỷ
-export const tr = (d, le = 1) => (d == null || !isFinite(Number(d)) ? '—' : fmt(n0(d) / 1e6, le) + ' tr');
-export const tyTy = (d) => (d == null ? '—' : Math.abs(n0(d)) >= 1e9 ? fmt(n0(d) / 1e9, 2) + ' tỷ' : tr(d));
-export const nghin = (d) => (d == null || !isFinite(Number(d)) ? '—' : fmt(Math.round(n0(d) / 1000)) + 'k');
 export const ptSo = (a, b) => (a == null || b == null || !(n0(b) > 0) ? null : (n0(a) / n0(b) - 1) * 100);
 export const ptChu = (v) => {
   if (v == null || !isFinite(v)) return '—';
@@ -29,7 +25,7 @@ export const NGUON_MAU = {
 };
 export const NGUON_NGAN = {
   tt_kenh: 'TikTok kênh công ty', tt_shop_phu: 'TikTok shop phụ', tt_kol: 'TikTok KOL', tt_doisale: 'TikTok đội sale',
-  tt_khac: 'TikTok chưa phân loại', shopee: 'Shopee', lazada: 'Lazada', website: 'Website', social: 'Mạng xã hội', khac: 'Kênh khác', tt_ch: 'TikTok cửa hàng',
+  tt_khac: 'TikTok chưa phân loại', shopee: 'Shopee', lazada: 'Lazada', website: 'Website', social: 'Mạng xã hội', khac: 'Kênh khác', tt_ch: 'Online cửa hàng',
 };
 export const NHOM_THU_TU = ['Sàn', 'Web', 'Mạng xã hội', 'Khác'];
 // chuỗi biểu đồ Online công ty (gộp nguồn nhỏ vào "Khác")

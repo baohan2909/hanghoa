@@ -8,7 +8,8 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { fmt, n0, ddmm, goiPt, KV_MAU, KV_TEN, KV_THU_TU, KENH_TEN, KENH_MAU } from '../chung.js';
 import '../../pthcm/pthcm.css';
 import './onl.css';
-import { MOC_ONL, NGUON_MAU, NHOM_THU_TU, SO0, cong, conSo, gomHuy, tr } from './chung.js';
+import { TEN, ngh, moiNgay } from '../ten.js';
+import { MOC_ONL, NGUON_MAU, NHOM_THU_TU, SO0, cong, conSo, gomHuy } from './chung.js';
 import { Khoi, Seg } from './ui.jsx';
 import TheSo from './TheSo.jsx';
 import BieuDoNgay from './BieuDoNgay.jsx';
@@ -176,7 +177,7 @@ function DauTin({ d, ctx, p, h, dang }) {
     </div>);
 }
 
-function NoiDungPhan({ d, h, hLoi, n, p, ctx, hs, setHs }) {
+function NoiDungPhan({ d, h, hLoi, n, p, ctx, hs, setHs }) {   // FIX - 3.254.0: hs, setHs, ctx chưa được truyền xuống nên thẻ Online cửa hàng bị lỗi
   const { cay, tong, tenCot } = useMemo(() => dungCay(d, h, p), [d, h, p]);
   const tk = useMemo(() => {
     if (p !== 'ch') return null;
@@ -193,20 +194,20 @@ function NoiDungPhan({ d, h, hLoi, n, p, ctx, hs, setHs }) {
         <BieuDoNgay d={d} n={n} phan={p} />
       </Khoi>
       <Khoi ten={p === 'cty' ? 'Doanh thu theo nhóm kênh, nguồn và shop' : p === 'ch' ? 'Doanh thu theo khu vực, cửa hàng và tài khoản' : 'Doanh thu theo kênh online'}
-        phu={p === 'cty' ? 'Sàn / Website / Mạng xã hội → nguồn → shop hoặc tài khoản. Huỷ · hoàn tính theo nguồn.' : p === 'ch' ? 'TikTok đã gắn mã cửa hàng. Đơn TikTok của cửa hàng không nằm trong số bán tại quầy nên cộng không trùng. Huỷ · hoàn tính theo khu vực.' : 'Online công ty → nguồn → shop / tài khoản · Online cửa hàng → khu vực → cửa hàng.'}>
-        {cay.length ? <BangCay key={p + '|' + (d.kv || '')} cay={cay} tong={tong} n={n} tenCot={tenCot} cotThem={['huy', 'tk']} tenTk={p === 'cty' ? 'Shop / TK' : 'Tài khoản'} moDau={p === 'ch' && cay.length > 1 ? 0 : 1} />
+        phu={p === 'cty' ? 'Sàn / Website / Mạng xã hội → nguồn → shop hoặc tài khoản. Huỷ · hoàn tính theo nguồn.' : p === 'ch' ? 'TikTok đã gắn mã cửa hàng. Đơn TikTok của cửa hàng không nằm trong số bán tại cửa hàng nên cộng không trùng. Huỷ · hoàn tính theo khu vực.' : 'Online công ty → nguồn → shop / tài khoản · Online cửa hàng → khu vực → cửa hàng.'}>
+        {cay.length ? <BangCay key={p + '|' + (d.kv || '')} cay={cay} tong={tong} n={n} tenCot={tenCot} cotThem={['huy', 'tk']} tenTk={p === 'cty' ? 'Shop, tài khoản' : 'Tài khoản'} moDau={p === 'ch' && cay.length > 1 ? 0 : 1} />
           : <div className="bconl-trong">Không có đơn online trong kỳ.</div>}
       </Khoi>
       {p === 'ch' && (
-        <Khoi ten="Xếp hạng tài khoản TikTok cửa hàng" phu="Ngày có đơn: số ngày tài khoản phát sinh đơn trong kỳ. LIVE / Video: tỷ trọng doanh thu theo nội dung bán.">
+        <Khoi ten="Xếp hạng tài khoản TikTok cửa hàng" phu="Số ngày có đơn: số ngày tài khoản phát sinh đơn trong kỳ. LIVE / Video: tỷ trọng doanh thu theo nội dung bán.">
           <XepHangTk d={d} h={h} n={n} moHoSo={setHs} />
           {hs && <Suspense fallback={null}><HoSoCuaHang ma={hs} ctx={ctx} dong={() => setHs(null)} /></Suspense>}
         </Khoi>)}
-      <Khoi ten="TikTok theo nội dung bán" phu="LIVE · Video · Trưng bày · Khác — doanh thu TB/ngày và tỷ trọng">
+      <Khoi ten="TikTok theo nội dung bán" phu="LIVE · Video · Trưng bày · Khác — doanh thu và tỷ trọng">
         <NoiDung h={h} d={d} n={n} phan={p} />
       </Khoi>
-      <Khoi ten="Sản phẩm bán chạy" phu="Theo mã mẫu, xếp theo doanh thu. Hàng sale: tỷ trọng doanh thu bán giá sale.">
-        <SanPham d={d} n={n} tenTk={p === 'ch' ? 'Tài khoản bán' : 'Shop / TK bán'} />
+      <Khoi ten="Sản phẩm bán chạy" phu="Theo mã mẫu, xếp theo doanh thu. Tỷ trọng sale: phần doanh thu bán giá sale.">
+        <SanPham d={d} n={n} tenTk={p === 'ch' ? 'Tài khoản bán' : 'Shop, tài khoản bán'} />
       </Khoi>
       {coCty && (
         <Khoi ten="Vận chuyển và hoàn" phu="Tính trên mọi đơn đặt (gồm cả đơn huỷ). Hoàn của các ngày gần đây còn tăng vì khách trả hàng sau vài ngày.">
@@ -220,13 +221,13 @@ function NoiDungPhan({ d, h, hLoi, n, p, ctx, hs, setHs }) {
           <NhanVien h={h} n={n} dtNguon={dtNguon} />
         </Khoi>)}
       {p === 'ch' && (
-        <Khoi ten="Điểm bán chưa có tài khoản hoặc không phát sinh đơn" phu={`Trong ${fmt(d.thieu?.so_ch || 0)} điểm bán cửa hàng / điểm bán (CH, DB) đang hoạt động${d.kv ? ' của khu vực đang chọn' : ''}`}>
-          <CuaHangThieu d={d} />
+        <Khoi ten="Điểm bán chưa có tài khoản hoặc không phát sinh đơn" phu={`Trong ${fmt(d.thieu?.so_ch || 0)} điểm bán (CH, DB) đang hoạt động${d.kv ? ' của khu vực đang chọn' : ''}`}>
+          <CuaHangThieu d={d} n={n} />
         </Khoi>)}
       <p className="bconl-ghi cuoi">
-        Doanh thu = thành tiền Mũ bảo hiểm + Nón vải (phụ kiện tính riêng, túi / bao bì không tính). Số đơn = đơn có ít nhất 1 Mũ BH / Nón vải, đã loại đơn huỷ / hoàn.
+        Doanh thu = thành tiền Mũ bảo hiểm + Nón vải (phụ kiện tính riêng, túi / bao bì không tính). Số đơn = đơn có ít nhất 1 Mũ bảo hiểm / Nón vải, đã loại đơn huỷ / hoàn.
         {' '}Đơn TikTok mà Nhanh.vn chép lại từ shop chính không tính lần thứ hai. Số liệu bán đến {d.moi ? ddmm(d.moi) : '—'}{h?.luc ? `; huỷ / hoàn cập nhật lúc ${String(h.luc).slice(11, 16)}` : ''}.
-        {' '}TB/ngày kỳ này: {tr(n0(tong.so.dt) / n)}.
+        {' '}{moiNgay(TEN.dt, n === 1)}: {ngh(n0(tong.so.dt) / n)}.
       </p>
     </>);
 }

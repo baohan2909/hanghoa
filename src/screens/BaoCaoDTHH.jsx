@@ -7,6 +7,7 @@ import { useApp } from '../App.jsx';
 import { DateBox } from '../lib/ui.jsx';
 import { IcRefresh, IcIn } from '../lib/icons.jsx';
 import { useTaiPt, ngayVN, ddmm, isoNgay, congNgay, soNgay, fmt, KY, tinhKy, KV_MAU, PHAM_VI_TEN } from './bcdt/chung.js';
+import { DON_VI } from './bcdt/ten.js';
 import './bcdt/bcdt.css';
 
 const PHAN = [
@@ -56,7 +57,7 @@ export default function BaoCaoDTHH({ dau, dangXuat, chuyenCu, moPhanTich }) {
       <div className="cmdbar dh-cmd">
         <div className="dh-cmd-chu">
           <h1>Báo cáo doanh thu &amp; hàng hóa</h1>
-          <div className="sub">{phamVi}{tt.d?.moi ? ` · số liệu bán đến ${ngayVN(tt.d.moi)}` : ''}{tt.d?.cap_nhat ? `, cập nhật ${String(tt.d.cap_nhat).slice(11, 16)}` : ''}</div>
+          <div className="sub">{phamVi}{tt.d?.moi ? ` · số liệu bán đến ${ngayVN(tt.d.moi)}` : ''}{tt.d?.cap_nhat ? `, cập nhật ${String(tt.d.cap_nhat).slice(11, 16)}` : ''}<em className="bcdt-dv">{DON_VI}</em></div>
         </div>
         <div className="dh-cmd-nut">
           {moPhanTich && q && (q.kv || []).length > 0 && <button className="dh-nut-trang" onClick={moPhanTich}>Phân tích khu vực</button>}

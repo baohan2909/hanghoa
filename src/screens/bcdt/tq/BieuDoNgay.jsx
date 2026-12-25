@@ -1,9 +1,10 @@
-// NEW - 3.242.x: Tổng quan hệ thống — Diễn biến theo ngày: cột chồng theo 4 kênh + đường mốc TB/ngày kỳ so sánh
-//   Rê chuột / chạm vào cột → dải số bên dưới hiện từng kênh của ngày đó (mặc định ngày cuối). Kỳ ≥ 21 ngày có thể gộp theo tuần (TB/ngày của tuần).
+// NEW - 3.242.x: Tổng quan hệ thống — Diễn biến theo ngày: cột chồng theo 4 kênh + đường mốc trung bình ngày của kỳ so sánh
+//   Rê chuột / chạm vào cột → dải số bên dưới hiện từng kênh của ngày đó (mặc định ngày cuối). Kỳ ≥ 21 ngày có thể gộp theo tuần (trung bình ngày của tuần).
 import { useMemo, useRef, useState } from 'react';
 import { fmt, n0, ddmm, KENH_TEN, KENH_MAU } from '../chung.js';
 import { useRong } from '../../pthcm/dt/tienIch.js';
-import { tr, ptSo, ptChu, lopPt, tenSs, thuTV, congNgayIso, KENH_THU_TU } from './chung.js';
+import { TEN, ngh } from '../ten.js';
+import { ptSo, ptChu, lopPt, tenSs, thuTV, congNgayIso, KENH_THU_TU } from './chung.js';
 import { Seg } from './ui.jsx';
 
 const buocDep = (max, n = 4) => {
@@ -37,10 +38,10 @@ export default function BieuDoNgay({ d }) {
   const b = coTuan ? buoc : 'ngay';
   const cot = useMemo(() => dung(ngay, chiSo, b), [ngay, chiSo, b]);
   const moc = chiSo === 'don' ? d.tb_ss?.don : d.tb_ss?.dt;
-  const fmtV = (v) => (chiSo === 'don' ? fmt(v, 0) + ' đơn' : tr(v));
+  const fmtV = (v) => (chiSo === 'don' ? fmt(v, 0) : ngh(v));
   const W = Math.max(320, rong || 760), hep = W < 560;
   const cao = hep ? 230 : 270;
-  const trai = hep ? 40 : 52, phai = W - 10, tren = 24, duoi = cao - (cot.length <= 16 && !hep ? 34 : 24);
+  const trai = hep ? 64 : 66, phai = W - 10, tren = 24, duoi = cao - (cot.length <= 16 && !hep ? 34 : 24);
   const n = cot.length;
   const o = (phai - trai) / Math.max(1, n);
   const bw = Math.max(2, Math.min(38, o * 0.68));
@@ -57,7 +58,7 @@ export default function BieuDoNgay({ d }) {
     const x = ((e.clientX - r.left) / r.width) * W;
     setI(Math.max(0, Math.min(n - 1, Math.floor((x - trai) / o))));
   };
-  const nhanY = (v) => (chiSo === 'don' ? fmt(v) : fmt(v / 1e6, 0));
+  const nhanY = (v) => (chiSo === 'don' ? fmt(v) : ngh(v));
   const c = cot[chon];
   const tongChon = c ? c.v.reduce((s, x) => s + x, 0) : 0;
   const tbKyNgay = (() => { const tong = ngay.reduce((s, r) => s + (chiSo === 'don' ? n0(r[5]) + n0(r[6]) + n0(r[7]) + n0(r[8]) : n0(r[1]) + n0(r[2]) + n0(r[3]) + n0(r[4])), 0); return ngay.length ? tong / ngay.length : 0; })();
@@ -67,16 +68,17 @@ export default function BieuDoNgay({ d }) {
   return (
     <section className="bctq-khoi">
       <div className="bctq-khoi-dau">
-        <div><h2>Diễn biến theo {b === 'tuan' ? 'tuần' : 'ngày'}</h2><span>Cột chồng theo kênh{b === 'tuan' ? ' · mỗi cột là TB/ngày của tuần' : ''} · đường vàng: {tenMoc}</span></div>
+        <div><h2>Diễn biến theo {b === 'tuan' ? 'tuần' : 'ngày'}</h2><span>Cột chồng theo kênh{b === 'tuan' ? ' · mỗi cột là trung bình ngày của tuần' : ''} · đường vàng: {tenMoc}</span></div>
         <div className="bctq-khoi-nut">
-          <Seg ds={[['dt', 'Doanh thu'], ['don', 'Số đơn']]} v={chiSo} doi={setChiSo} nhan="Chỉ số" nho />
+          <Seg ds={[['dt', TEN.dt], ['don', TEN.don]]} v={chiSo} doi={setChiSo} nhan="Chỉ số" nho />
           {coTuan && <Seg ds={[['ngay', 'Ngày'], ['tuan', 'Tuần']]} v={b} doi={(k) => { setBuoc(k); setI(null); }} nhan="Gộp theo" nho />}
         </div>
       </div>
       <div className="bctq-cg">
+        <span>{ngay.length > 1 ? 'Trung bình ngày:' : 'Trong ngày:'}</span>
         {KENH_THU_TU.map((k, j) => {
           const tb = ngay.length ? ngay.reduce((s, r) => s + n0(r[(chiSo === 'don' ? 5 : 1) + j]), 0) / ngay.length : 0;
-          return <span key={k}><i style={{ background: KENH_MAU[k] }} />{KENH_TEN[k]} <b>{fmtV(tb)}</b>/ngày</span>;
+          return <span key={k}><i style={{ background: KENH_MAU[k] }} />{KENH_TEN[k]} <b>{fmtV(tb)}</b></span>;
         })}
         {moc != null && <span><i className="net" />{tenMoc} <b>{fmtV(moc)}</b></span>}
       </div>
@@ -107,15 +109,14 @@ export default function BieuDoNgay({ d }) {
             <text x={X(k)} y={duoi + 14} textAnchor="middle" className={'bctq-bd-tk' + (k === chon && i != null ? ' on' : '')}>{ddmm(x.tu)}</text>
             {n <= 16 && !hep && b === 'ngay' && <text x={X(k)} y={duoi + 27} textAnchor="middle" className="bctq-bd-tk thu">{thuTV(x.tu)}</text>}
           </g>)}
-          <text x={trai - 6} y={11} textAnchor="end" className="bctq-bd-tk">{chiSo === 'don' ? 'đơn' : 'triệu'}</text>
         </svg>
       </div>
       {c && (
         <div className="bctq-bd-chon" aria-live="polite">
           <div className="bctq-bd-chon-dau">
-            <b>{b === 'tuan' ? `Tuần ${ddmm(c.tu)} – ${ddmm(c.den)} (TB/ngày, ${c.n} ngày)` : `${thuTV(c.tu)} ${ddmm(c.tu)}`}</b>
+            <b>{b === 'tuan' ? `Tuần ${ddmm(c.tu)} – ${ddmm(c.den)} (trung bình ngày, ${c.n} ngày)` : `${thuTV(c.tu)} ${ddmm(c.tu)}`}</b>
             <span>Tổng: <b>{fmtV(tongChon)}</b>{moc != null && <> · <span className={'bctq-pt ' + lopPt(ptSo(tongChon, moc))}>{ptChu(ptSo(tongChon, moc))}</span> so {tenMoc}</>}
-              {' · '}TB/ngày cả kỳ {fmtV(tbKyNgay)}</span>
+              {' · '}Trung bình ngày cả kỳ <b>{fmtV(tbKyNgay)}</b></span>
           </div>
           <div className="bctq-bd-chon-ds">
             {KENH_THU_TU.map((k, j) => <span key={k}><i style={{ background: KENH_MAU[k] }} />{KENH_TEN[k]}<b>{fmtV(c.v[j])}</b><small>{tongChon > 0 ? fmt((c.v[j] / tongChon) * 100, 1) + '%' : '—'}</small></span>)}

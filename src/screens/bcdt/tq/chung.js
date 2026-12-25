@@ -1,23 +1,19 @@
 // NEW - 3.242.x: TỔNG QUAN HỆ THỐNG — hằng + hàm riêng của phần 1 (SQL 394: fn_bc_tq / fn_bc_tq_hh)
 import { fmt, n0, ddmm } from '../chung.js';
+import { tenKyTruoc } from '../ten.js';
 
-// ô "So sánh với" (mặc định TB/ngày tháng 11)
-export const SS = [['t11', 'TB/ngày tháng 11'], ['truoc', 'Kỳ trước cùng độ dài'], ['thang', 'Cùng kỳ tháng trước']];
+// ô "So sánh với" (mặc định trung bình ngày của tháng 11)
+export const SS = [['t11', 'Tháng 11'], ['truoc', 'Kỳ trước cùng độ dài'], ['thang', 'Cùng kỳ tháng trước']];
 // tên kỳ so sánh theo kết quả máy chủ (máy chủ có thể đổi 'thang' → 'truoc' khi kỳ > 31 ngày)
 export const tenSs = (ky, dai = false) => {
   if (!ky) return '';
-  if (ky.ss === 't11') return 'TB/ngày tháng 11';
-  const ten = ky.ss === 'thang' ? 'cùng kỳ tháng trước' : 'kỳ trước';
+  if (ky.ss === 't11') return 'trung bình tháng 11';
+  const ten = ky.ss === 'thang' ? 'cùng kỳ tháng trước' : tenKyTruoc(ky.n);
   return dai ? `${ten} (${ddmm(ky.ss_tu)} – ${ddmm(ky.ss_den)})` : ten;
 };
 export const hoa = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
-export const ganSs = (ky) => (!ky ? '' : ky.ss === 't11' ? 'tháng 11' : ky.ss === 'thang' ? 'tháng trước' : 'kỳ trước');
+export const ganSs = (ky) => (!ky ? '' : ky.ss === 't11' ? 'tháng 11' : ky.ss === 'thang' ? 'tháng trước' : tenKyTruoc(ky.n));
 
-// tiền: triệu đồng 1 chữ số lẻ ("2.099,6 tr"); ≥ 10 tỷ hiện tỷ
-export const tr = (d, le = 1) => (d == null || !isFinite(Number(d)) ? '—' : fmt(n0(d) / 1e6, le) + ' tr');
-export const soTr = (d, le = 1) => (d == null || !isFinite(Number(d)) ? '—' : fmt(n0(d) / 1e6, le));
-export const tyTy = (d) => (d == null ? '—' : Math.abs(n0(d)) >= 1e9 ? fmt(n0(d) / 1e9, 2) + ' tỷ' : tr(d));
-export const nghin = (d) => (d == null || !isFinite(Number(d)) ? '—' : fmt(Math.round(n0(d) / 1000)) + 'k');
 // % chênh a so với b (b ≤ 0 → null)
 export const ptSo = (a, b) => (a == null || b == null || !(n0(b) > 0) ? null : (n0(a) / n0(b) - 1) * 100);
 export const ptChu = (v) => {

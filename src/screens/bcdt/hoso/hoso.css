@@ -267,3 +267,6 @@
   .bchs-bd { height: 220px; }
 }
 @media (min-width: 761px) and (max-width: 940px) { .bchs-ton-tom { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* NEW - 3.254.0: tên cột đầy đủ, ô số gọn lại để bảng hàng bán vừa khung */
+.bchs-bang th { padding-left: 6px; padding-right: 6px; } .bchs-bang td { padding-left: 6px; padding-right: 6px; }
+.bchs-ton-nb em { white-space: nowrap; }

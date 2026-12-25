@@ -229,3 +229,7 @@
 /* NEW - 3.242.1: tên cửa hàng bấm được → hồ sơ */
 .bconl-lk { border: 0; background: none; padding: 0; font: inherit; color: #1E5F63; text-decoration: underline; text-decoration-color: #BFDAD6; text-underline-offset: 3px; cursor: pointer; text-align: left; }
 .bconl-lk:hover { text-decoration-color: #1E5F63; }
+/* NEW - 3.254.0: số ghi nghìn đồng dài hơn (1.000.000) nên chừa lề trái cho trục biểu đồ; tên cột dài được xuống dòng để bảng vừa khung */
+.bconl-bd-trong { padding-left: 16px; } .bconl-bd-trong svg { overflow: visible; }
+.bconl-bang th { white-space: normal; } .bconl-bang th > button, .bconl-bang th > .bconl-th-tinh { padding-left: 7px; padding-right: 7px; } .bconl-th-chu b { min-width: 56px; } .bconl-bang td { padding-left: 7px; padding-right: 7px; }
+.bconl-bd-ben-dau, .bconl-bd-ben-dong { grid-template-columns: minmax(0, 1fr) 76px 46px 58px; }
