@@ -68,3 +68,7 @@
 
 .idt-bang td.hq1 { color: #1F7A45; font-weight: 700; } .idt-bang td.hq2 { color: #9A5B00; font-weight: 700; } .idt-bang td.hq3 { color: #35536E; font-weight: 700; } .idt-bang td.hq4 { color: #C6373C; font-weight: 700; }   /* NEW - 3.253.0: đánh giá hiệu quả giờ công */
 .idt-bang.nhieu { font-size: 12px; } .idt-bang.nhieu th, .idt-bang.nhieu td { padding: 6px 4px; } .idt-bang.nhieu th { font-size: 11px; } .idt-bang.nhieu th.so { min-width: 46px; }
+
+/* NEW - 3.254.0: xếp hai cột, lọc nhiều khu vực trong hộp in */
+.idt-sx { grid-column: 1 / -1; display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 8px; } .idt-sx > div { display: flex; gap: 6px; } .idt-sx .sel { flex: 1; min-width: 0; } .idt-sx > div > button { flex: none; width: 34px; height: 38px; border: 1.5px solid var(--sc5-vien); border-radius: 9px; background: #fff; color: #1E5F63; font-size: 11px; cursor: pointer; }
+.idt .lcn { gap: 6px; } .idt .lcn > span { width: 100%; min-width: 0; margin-bottom: -1px; font: 500 12.5px var(--font-body); } .idt .lcn button { height: 32px; padding: 0 10px; font-size: 12.5px; }

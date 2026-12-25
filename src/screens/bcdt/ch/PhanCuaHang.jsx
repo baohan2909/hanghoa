@@ -1,5 +1,6 @@
 // NEW - 3.242.x: PHẦN 2 "HỆ THỐNG CỬA HÀNG" của Báo cáo doanh thu & hàng hóa (SQL 395) — props: ctx (xem BaoCaoDTHH.jsx)
-//   Thanh lọc riêng (dưới thanh thời gian + khu vực chung): công tắc "Toàn bộ cửa hàng / Chiến dịch sale" · Kênh · Nhóm cửa hàng · Chọn cửa hàng.
+//   Thanh lọc riêng (dưới thanh thời gian chung): công tắc "Toàn bộ cửa hàng / Chiến dịch sale" · Kênh · Khu vực và Loại cửa hàng (chọn được nhiều, 3.254.0) · Chọn cửa hàng.
+//     Mọi thẻ dùng chung một bộ lọc; khu vực gửi máy chủ dạng "HCM,MB", loại cửa hàng là CD (đang triển khai sale) / KCD (chưa triển khai sale) — SQL 453.
 //   Toàn bộ cửa hàng: thẻ Doanh thu (fn_bc_ch) · Hàng hóa (fn_bc_ch_hh) · Cửa hàng (fn_bc_ch_xh) · AI giám sát (fn_bc_sgs).
 //   Chiến dịch sale: nhúng màn Sale cửa hàng (SaleCuaHang nhung=…) — bộ lọc thời gian riêng (có "Từ ngày triển khai", Đợt triển khai), nên ẩn thanh lọc chung
 //     (ctx.datAnLoc). Thẻ: Doanh thu · Hàng hóa (mã của chiến dịch) · Cửa hàng (thêm cột so với ngoài chiến dịch) · Hiệu quả chiến dịch · AI giám sát
@@ -9,8 +10,11 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { sb } from '../../../lib/supabase.js';
 import { Sel } from '../../../lib/ui.jsx';
 import { IcAlert, IcIn } from '../../../lib/icons.jsx';
-import { fmt, ddmm, KV_TEN, thongBao } from '../chung.js';
-import { KENH_CHON, NHOM_CHON, tenNhom } from './tienIch.js';
+import { fmt, ddmm, KV_TEN, KV_MAU, thongBao, isoNgay } from '../chung.js';
+import { DON_VI } from '../ten.js';
+import { KENH_CHON } from './tienIch.js';
+import { LOAI_CH } from './sapHai.js';
+import LocNhieu from './LocCh.jsx';
 import HoSoCuaHang from '../hoso/HoSoCuaHang.jsx';
 import '../../pthcm/pthcm.css';
 import './ch.css';
@@ -23,7 +27,7 @@ const SaleCuaHang = lazy(() => import('../../SaleCuaHang.jsx'));
 const InDoanhThu = lazy(() => import('../in/InDoanhThu.jsx'));   // NEW - 3.247.0: in doanh thu cửa hàng (A4 dọc)
 const InToCuaHang = lazy(() => import('../in/InToCuaHang.jsx'));   // NEW: mỗi cửa hàng một tờ A4 hai mặt
 
-const LS = 'ns_bcdt_ch2';   // NEW - 3.249.0: đổi khoá nhớ để mọi người về mặc định "Bán tại cửa hàng"
+const LS = 'ns_bcdt_ch3';   // 3.254.0: nhớ thêm khu vực, loại cửa hàng (nhiều lựa chọn)
 const docLs = () => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch { return {}; } };
 const THE_TAT = [['dt', 'Doanh thu'], ['hh', 'Hàng hóa'], ['ch', 'Cửa hàng'], ['ai', 'AI giám sát']];
 const THE_SALE = [['dt', 'Doanh thu'], ['hh', 'Hàng hóa'], ['ch', 'Cửa hàng'], ['hq', 'Hiệu quả chiến dịch'], ['ai', 'AI giám sát'], ['ql', 'Quản lý chiến dịch']];
@@ -52,7 +56,13 @@ export default function PhanCuaHang({ ctx }) {
   const [cheDo, setCheDo] = useState(ctx.cheDoDau === 'sale' ? 'sale' : luu.cheDo === 'sale' ? 'sale' : 'tat');
   const [the, setThe] = useState(luu.the || 'dt');
   const [kenh, setKenh] = useState(KENH_CHON.some(([k]) => k === luu.kenh) ? luu.kenh : 'CH');
-  const [nhom, setNhom] = useState(NHOM_CHON.some(([k]) => k === luu.nhom) ? luu.nhom : '');
+  // khu vực: nhiều lựa chọn, rỗng = tất cả khu vực được xem. Đến từ phần khác với một khu vực đã chọn (ctx.kv) thì theo khu vực đó
+  const dsKv = ctx.kvDs || [];
+  const [kvs0, setKvs] = useState(() => (ctx.kv ? [ctx.kv] : Array.isArray(luu.kvs) ? luu.kvs : []));
+  const kvs = useMemo(() => { const a = dsKv.map((k) => k.ma).filter((k) => kvs0.includes(k)); return a.length === dsKv.length ? [] : a; }, [kvs0, dsKv]);
+  const kv = kvs.join(',');
+  const [loai, setLoai] = useState(LOAI_CH.some(([k]) => k === luu.loai) ? [luu.loai] : []);   // rỗng = cả hai loại
+  const nhom = loai.length === 1 ? loai[0] : '';
   const [chon, setChon] = useState('');
   const [hs, setHs] = useState(null);
   const [moIn, setMoIn] = useState(null);   // NEW - 3.247.0: null = đóng; { sx, tuan } = mở theo đúng bảng đang xem
@@ -61,26 +71,28 @@ export default function PhanCuaHang({ ctx }) {
   const laAdmin = !!q?.admin;   // Quản lý chiến dịch: chỉ Quản trị (máy chủ fn_sale_ch_ql* vẫn kiểm quyền riêng)
   const dsThe = sale ? THE_SALE.filter(([k]) => k !== 'ql' || laAdmin) : THE_TAT;
   const theHt = dsThe.some(([k]) => k === the) ? the : 'dt';
-  useEffect(() => { try { localStorage.setItem(LS, JSON.stringify({ cheDo, the: theHt, kenh, nhom })); } catch { /* bỏ qua */ } }, [cheDo, theHt, kenh, nhom]);
+  useEffect(() => { try { localStorage.setItem(LS, JSON.stringify({ cheDo, the: theHt, kenh, kvs, loai: nhom })); } catch { /* bỏ qua */ } }, [cheDo, theHt, kenh, kvs, nhom]);
+  // các phần khác (Online, In báo cáo) dùng một khu vực: chọn đúng một thì theo, nhiều hoặc tất cả thì để tất cả
+  useEffect(() => { const v = kvs.length === 1 ? kvs[0] : ''; if (v !== (ctx.kv || '')) ctx.datKv?.(v); }, [kvs]);   // eslint-disable-line react-hooks/exhaustive-deps
   // chế độ Chiến dịch sale có bộ lọc thời gian riêng → ẩn bộ lọc chung của khung (chạy mỗi lần vẽ: khung đặt lại khi đổi phần)
   useEffect(() => { ctx.datAnLoc(sale); });
   useEffect(() => () => ctx.datAnLoc(false), []);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  // danh mục cửa hàng trong phạm vi (ô Nhóm cửa hàng / Chọn cửa hàng, tên cho thẻ Hàng hóa)
-  const dm = useTai(!sale, 'fn_bc_ch_dm', { p_token: user.token, p_kv: ctx.kv || '' }, `${ctx.kv}|${ctx.lan}`);
-  const dsDm = useMemo(() => (dm.d?.ch || []).map(([ma, ten, kv, nh, cd, bd]) => ({ ma, ten, kv, nhom: nh, cd, bat_dau: bd })), [dm.d]);
+  // danh mục cửa hàng được xem (đếm số ở bộ lọc, ô Chọn cửa hàng, tên cho thẻ Hàng hóa)
+  const dm = useTai(!sale, 'fn_bc_ch_dm', { p_token: user.token, p_kv: '' }, `dm|${ctx.lan}`), homNay = ctx.homNay || isoNgay();
+  const dsDm = useMemo(() => (dm.d?.ch || []).map(([ma, ten, kv, nh, cd, bd]) => ({ ma, ten, kv, nhom: nh, cd, bat_dau: bd, loai: cd && (!bd || String(bd).slice(0, 10) <= homNay) ? 'CD' : 'KCD' })), [dm.d, homNay]);
   const chMap = useMemo(() => new Map(dsDm.map((c) => [c.ma, c])), [dsDm]);
-  const dsNhom = useMemo(() => dsDm.filter((c) => !nhom || c.nhom === nhom), [dsDm, nhom]);
+  const dsTrongKv = useMemo(() => dsDm.filter((c) => !kvs.length || kvs.includes(c.kv)), [dsDm, kvs]), dsNhom = useMemo(() => dsTrongKv.filter((c) => !nhom || c.loai === nhom), [dsTrongKv, nhom]);
   useEffect(() => { if (chon && dm.dung && !dsNhom.some((c) => c.ma === chon)) setChon(''); }, [chon, dsNhom, dm.dung]);
 
-  const args = { p_token: user.token, p_tu: ctx.tu, p_den: ctx.den, p_kv: ctx.kv || '', p_nhom: nhom, p_ch: chon };
-  const khoa = [ctx.tu, ctx.den, ctx.kv, nhom, chon, ctx.lan].join('|');
+  const args = { p_token: user.token, p_tu: ctx.tu, p_den: ctx.den, p_kv: kv, p_nhom: nhom, p_ch: chon };
+  const khoa = [ctx.tu, ctx.den, kv, nhom, chon, ctx.lan].join('|');
   const dt = useTai(!sale && theHt === 'dt', 'fn_bc_ch', args, khoa);
   const hh = useTai(!sale && theHt === 'hh', 'fn_bc_ch_hh', args, khoa);
   const xh = useTai(!sale && theHt === 'ch', 'fn_bc_ch_xh', args, khoa);
   const hien = theHt === 'dt' ? dt : theHt === 'hh' ? hh : theHt === 'ch' ? xh : null;
   // AI giám sát: chỉ tín hiệu của cửa hàng đang lọc (null = mọi cửa hàng được xem)
-  const pChAi = useMemo(() => (chon ? [chon] : ctx.kv || nhom ? dsNhom.map((c) => c.ma) : null), [chon, ctx.kv, nhom, dsNhom]);
+  const pChAi = useMemo(() => (chon ? [chon] : kv || nhom ? dsNhom.map((c) => c.ma) : null), [chon, kv, nhom, dsNhom]);
 
   const moHoSo = (ma) => setHs(ma);
   const doiCheDo = (k) => { setCheDo(k); setHs(null); };
@@ -108,7 +120,7 @@ export default function PhanCuaHang({ ctx }) {
 
   const soCh = (chon ? 1 : dsNhom.length);
   const coKenh = theHt === 'dt' || theHt === 'ch';
-  const coLoc = nhom || chon;
+  const coLoc = kv || nhom || chon;
   return (
     <div className="bcch">
       <section className="sc5-loc bcch-loc" aria-label="Bộ lọc cửa hàng">
@@ -119,25 +131,22 @@ export default function PhanCuaHang({ ctx }) {
               {KENH_CHON.map(([k, t]) => <button key={k} className={kenh === k ? 'on' : ''} onClick={() => setKenh(k)}>{t}</button>)}
             </div>)}
         </div>
+        {dsKv.length > 1 && <LocNhieu nhan="Khu vực" chon={kvs} dat={setKvs} tatCa="Tất cả khu vực" soTat={dsDm.length || null} ds={dsKv.map((k) => ({ k: k.ma, ten: k.ten || KV_TEN[k.ma], mau: KV_MAU[k.ma], so: dsDm.length ? dsDm.filter((c) => c.kv === k.ma).length : k.so_ch }))} />}
         <div className="sc5-loc-hang">
-          <Sel value={nhom} onChange={(v) => setNhom(v)} placeholder="Tất cả nhóm cửa hàng"
-            options={NHOM_CHON.map(([k, t]) => ({ value: k, label: t, sub: `${fmt(dsDm.filter((c) => !k || c.nhom === k).length)} cửa hàng` }))} />
+          <LocNhieu nhan="Loại cửa hàng" chon={loai} dat={setLoai} ds={LOAI_CH.map(([k, t]) => ({ k, ten: t, so: dsTrongKv.filter((c) => c.loai === k).length }))} />
           <Sel value={chon} onChange={(v) => setChon(v)} placeholder="Tất cả cửa hàng" timKiem
             options={[{ value: '', label: 'Tất cả cửa hàng', sub: `${fmt(dsNhom.length)} cửa hàng trong phạm vi` },
-              ...dsNhom.map((c) => ({ value: c.ma, label: c.ten, sub: `${KV_TEN[c.kv] || c.kv} · ${c.ma} · ${tenNhom(c.nhom)}${c.cd ? ' · chiến dịch sale' : ''}` }))]} />
-          {coLoc ? <button className="sc5-nut phu" onClick={() => { setNhom(''); setChon(''); }}>Xóa bộ lọc</button> : null}
-          <span className="sc5-pham bcch-pham">
-            <b>{fmt(soCh)}</b> cửa hàng{chon ? ` · ${chMap.get(chon)?.ten || chon}` : nhom ? ` · ${tenNhom(nhom)}` : ''}
-            {coKenh ? ` · ${(KENH_CHON.find(([k]) => k === kenh) || KENH_CHON[0])[1]}` : theHt === 'hh' ? ' · bán tại cửa hàng' : ''}
-          </span>
+              ...dsNhom.map((c) => ({ value: c.ma, label: c.ten, sub: `${KV_TEN[c.kv] || c.kv} · ${c.ma}${c.loai === 'CD' ? ' · đang triển khai sale' : ''}` }))]} />
+          {coLoc ? <button className="sc5-nut phu" onClick={() => { setKvs([]); setLoai([]); setChon(''); }}>Xóa bộ lọc</button> : null}
+          <span className="sc5-pham bcch-pham"><b>{fmt(soCh)}</b> cửa hàng{chon ? ` · ${chMap.get(chon)?.ten || chon}` : ''}</span>
         </div>
       </section>
 
       <div className="sc5-thanh">{nav}{theHt === 'dt' && <div className="bcch-in-cum"><button type="button" className="sc5-nut bcch-in" onClick={() => setMoIn({})}><IcIn /> In doanh thu</button><button type="button" className="sc5-nut bcch-in" onClick={() => setMoTo(true)}><IcIn /> In tờ cửa hàng</button></div>}</div>
       {/* đang lọc đúng một cửa hàng thì in tờ của cửa hàng đó */}
-      {moTo && <Suspense fallback={null}><InToCuaHang user={user} kv={(chon && chMap.get(chon)?.kv) || ctx.kv || ''} kvDs={ctx.kvDs || []} ma={chMap.get(chon)?.kv ? chon : ''} tenCh={chMap.get(chon)?.ten} homNay={ctx.homNay} baoToast={ctx.baoToast} dong={() => setMoTo(false)} /></Suspense>}
-      {moIn && <Suspense fallback={null}><InDoanhThu user={user} kv={ctx.kv || ''} kvDs={ctx.kvDs || []} tu={ctx.tu} den={ctx.den} homNay={ctx.homNay} baoToast={ctx.baoToast} dong={() => setMoIn(null)}
-        dau={{ ...moIn, kenh, nhom, chon, tenLoc: chon ? chMap.get(chon)?.ten || chon : nhom ? tenNhom(nhom) : '' }} /></Suspense>}
+      {moTo && <Suspense fallback={null}><InToCuaHang user={user} kv={(chon && chMap.get(chon)?.kv) || (kvs.length === 1 ? kvs[0] : '')} kvDs={ctx.kvDs || []} ma={chMap.get(chon)?.kv ? chon : ''} tenCh={chMap.get(chon)?.ten} homNay={ctx.homNay} baoToast={ctx.baoToast} dong={() => setMoTo(false)} /></Suspense>}
+      {moIn && <Suspense fallback={null}><InDoanhThu user={user} kv={kv} kvDs={ctx.kvDs || []} tu={ctx.tu} den={ctx.den} homNay={ctx.homNay} baoToast={ctx.baoToast} dong={() => setMoIn(null)}
+        dau={{ ...moIn, kenh, nhom, chon, tenLoc: chon ? chMap.get(chon)?.ten || chon : '' }} /></Suspense>}
 
       {hien?.loi && <div className="odn-bao do"><IcAlert /> Không tải được: {hien.loi}</div>}
       {dm.loi && <div className="odn-bao do"><IcAlert /> Không tải được danh mục cửa hàng: {dm.loi}</div>}
@@ -147,13 +156,13 @@ export default function PhanCuaHang({ ctx }) {
           : !hien?.d ? (!hien?.loi && <div className="bcdt-dang">Đang tải số liệu…</div>)
             : (
               <div className={hien.dang ? 'sc5-mo-dan' : ''}>
-                {theHt === 'dt' && <DoanhThu d={dt.d} kenh={kenh} moHoSo={moHoSo} moIn={setMoIn} token={user.token} pham={{ kv: ctx.kv || '', nhom, chon }} lan={ctx.lan} homNay={ctx.homNay} />}
+                {theHt === 'dt' && <DoanhThu d={dt.d} kenh={kenh} moHoSo={moHoSo} moIn={setMoIn} token={user.token} pham={{ kv, nhom, chon }} lan={ctx.lan} homNay={ctx.homNay} />}
                 {theHt === 'hh' && <HangHoa h={hh.d} chMap={chMap} moHoSo={moHoSo} />}
                 {theHt === 'ch' && <CuaHang x={xh.d} kenh={kenh} cheDo="tat" moHoSo={moHoSo} />}
               </div>)}
       </Suspense>
       <p className="sc5-ghi bcch-chan">
-        Doanh thu = thành tiền Mũ bảo hiểm + Nón vải (không tính phụ kiện, túi và bao bì). Mặc định chỉ tính bán tại cửa hàng, không gồm đội sale và TikTok. Số liệu bán đến {ctx.moi ? ddmm(ctx.moi) : '—'}.
+        {DON_VI}. Doanh thu gồm mũ bảo hiểm và nón vải, không tính phụ kiện, túi và bao bì. Mặc định chỉ tính bán tại cửa hàng, không gồm đội sale và TikTok. Số liệu bán đến {ctx.moi ? ddmm(ctx.moi) : '—'}.
       </p>
       {hoSo}
     </div>

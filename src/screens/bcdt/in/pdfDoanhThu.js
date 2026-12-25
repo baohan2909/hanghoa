@@ -2,6 +2,7 @@
 // Cỡ chữ tự chọn theo số cột (10 → 7). Kỳ dài không đủ bề ngang: các cột còn lại in thành phần tiếp theo, cùng thứ tự cửa hàng.
 import { MAU, KHO } from '../../../lib/bao-cao/pdf.js';
 import { fmt } from '../chung.js';
+import { DON_VI, TEN } from '../ten.js';
 import { kyChu, ghiChu, dauTen } from './dtIn.js';
 
 const HONG = '#D6006C', VIEN = '#DFE2E8', TANG = '#1F7A45', GIAM = '#C6373C';
@@ -38,7 +39,7 @@ export function docDoanhThu(o) {
     // chỗ thừa: cho cột có tên dài trước để đầu cột gọn trong khoảng 3 dòng, còn lại chia đều
     const can = ds.map((c) => (c.trong ? 0 : Math.max(0, (em(c.ten) / 2.6 - e.get(c.k)) * co))), tongCan = can.reduce((s, x) => s + x, 0), nang = tongCan ? Math.min(1, du / tongCan) : 0;
     const them = Math.min((du - tongCan * nang) / (ds.length + 1), 26);
-    const body = [[{ text: '#', alignment: 'center' }, { text: 'Cửa hàng' }, ...ds.map((c) => ({ alignment: canh(c), text: [{ text: c.ten }, ...(c.dv ? [{ text: '\n' + c.dv, bold: false, color: MAU.ink2 }] : [])] }))]
+    const body = [[{ text: '#', alignment: 'center' }, { text: TEN.ch }, ...ds.map((c) => ({ alignment: canh(c), text: [{ text: c.ten }, ...(c.dv ? [{ text: '\n' + c.dv, bold: false, color: MAU.ink2 }] : [])] }))]
       .map((x) => ({ ...x, fontSize: co * 0.92, bold: true, color: MAU.ink }))];
     const kieu = ['dau'];
     body.push([{ text: '' }, { text: `Tổng ${fmt(kq.so)} cửa hàng`, bold: true, noWrap: true, fontSize: co * CO_TONG }, ...ds.map((c) => ({ ...oSo(c, kq.tong, true), fontSize: co * CO_TONG }))]); kieu.push('tong');
@@ -56,10 +57,10 @@ export function docDoanhThu(o) {
     pageSize: 'A4', pageOrientation: rong === NGANG ? 'landscape' : 'portrait', pageMargins: [LE, 38, LE, 34],
     info: { title: `${o.tieuDe} ${kyChu(o.tu, o.den)}`, author: 'Nón Sơn' },
     header: (trang) => ({ margin: [LE, 19, LE, 0], columns: [{ width: 90, text: 'NÓN SƠN', fontSize: 9, bold: true, color: HONG, characterSpacing: 1.2 },
-      trang === 1 ? { text: '' } : { text: `${o.tieuDe} · ${kyChu(o.tu, o.den)} · nghìn đồng`, fontSize: 8, color: MAU.ink2, alignment: 'right' }] }),
+      trang === 1 ? { text: '' } : { text: `${o.tieuDe} · ${kyChu(o.tu, o.den)} · ${DON_VI.toLowerCase()}`, fontSize: 8, color: MAU.ink2, alignment: 'right' }] }),
     footer: (trang, tong) => ({ margin: [LE, 10, LE, 0], columns: [{ text: `In lúc ${o.luc}${o.nguoi ? ' · ' + o.nguoi : ''}`, fontSize: 7.5, color: MAU.ink2 }, { text: `Trang ${trang} / ${tong}`, fontSize: 7.5, color: MAU.ink2, alignment: 'right' }] }),
     content: [
-      { columns: [{ width: '*', text: o.tieuDe, fontSize: 17, bold: true }, { width: 'auto', text: 'Đơn vị: nghìn đồng', fontSize: 9, bold: true, margin: [0, 8, 0, 0] }] },
+      { columns: [{ width: '*', text: o.tieuDe, fontSize: 17, bold: true }, { width: 'auto', text: DON_VI, fontSize: 9, bold: true, margin: [0, 8, 0, 0] }] },
       { text: `${moTa} · so với ${kyChu(moc.tu, moc.den)}`, fontSize: 9, color: MAU.ink2, margin: [0, 2, 0, 1] },
       { text: `${fmt(kq.tang)} cửa hàng tăng, ${fmt(kq.giam)} cửa hàng giảm.${cot.some((c) => c.k === 'hq') && kq.hq ? ` ${kq.hq}` : ''} ${o.sxChu}`, fontSize: 9, color: MAU.ink2, margin: [0, 0, 0, 6] },
       ...phan.map((ds, i) => bang(ds, i)),

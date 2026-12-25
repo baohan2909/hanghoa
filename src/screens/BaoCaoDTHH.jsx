@@ -49,7 +49,7 @@ export default function BaoCaoDTHH({ dau, dangXuat, chuyenCu, moPhanTich }) {
   const ctx = { user, q, tu, den, ky, n, kv, kvDs, lan, baoToast, homNay, homQua, cheDoDau: dau?.cheDo, moi: tt.d?.moi, datPhan: setPhan, datKv: setKv, datAnLoc: setAnLoc };
   const Man = PHAN.find(([k]) => k === phan)?.[2];
   const phamVi = q ? (q.tong ? 'Toàn hệ thống' : (q.pham_vi || []).map((p) => PHAM_VI_TEN[p] || p).join(' · ') || 'Chưa được gán quyền xem') : '';
-  const coKv = phan !== 'tq' && kvDs.length > 0;
+  const coKv = phan === 'onl' && kvDs.length > 0;   // 3.254.0: Hệ thống cửa hàng có bộ lọc khu vực riêng, chọn được nhiều (PhanCuaHang.jsx)
 
   return (
     <>

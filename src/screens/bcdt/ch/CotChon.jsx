@@ -10,15 +10,15 @@ export function useCot(khoa, macDinh) {   // nhớ cột đã chọn của từn
 }
 
 export default function CotChon({ nhom, ds, chon, macDinh, dat }) {
-  const [mo, setMo] = useState(false), o = useRef(null), co = ds.filter((c) => chon.includes(c.k));
+  const [mo, setMo] = useState(false), o = useRef(null), co = ds.filter((c) => !c.tuy && chon.includes(c.k));   // tuy: một lựa chọn đi kèm, không phải cột
   useEffect(() => {
     if (!mo) return undefined;
     const ngoai = (e) => { if (!o.current?.contains(e.target)) setMo(false); }, phim = (e) => { if (e.key === 'Escape') { e.stopPropagation(); setMo(false); } };
     document.addEventListener('mousedown', ngoai); document.addEventListener('touchstart', ngoai, { passive: true }); window.addEventListener('keydown', phim, true);
     return () => { document.removeEventListener('mousedown', ngoai); document.removeEventListener('touchstart', ngoai); window.removeEventListener('keydown', phim, true); };
   }, [mo]);
-  const bam = (k) => { if (!chon.includes(k)) dat([...chon, k]); else if (co.length > 1) dat(chon.filter((x) => x !== k)); };
-  const tatCa = (g, bat) => { const k = ds.filter((c) => c.o === g).map((c) => c.k), a = chon.filter((x) => !k.includes(x)); dat(bat ? [...a, ...k] : ds.some((c) => a.includes(c.k)) ? a : chon); };
+  const bam = (k) => { if (!chon.includes(k)) dat([...chon, k]); else if (co.length > 1 || ds.find((c) => c.k === k)?.tuy) dat(chon.filter((x) => x !== k)); };
+  const tatCa = (g, bat) => { const k = ds.filter((c) => c.o === g && !c.tuy).map((c) => c.k), a = chon.filter((x) => !k.includes(x)); dat(bat ? [...a, ...k] : ds.some((c) => a.includes(c.k)) ? a : chon); };
   return (
     <div className={'cotc' + (mo ? ' mo' : '')} ref={o}>
       <button type="button" className="sc5-nut cotc-nut" aria-expanded={mo} aria-haspopup="dialog" onClick={() => setMo((x) => !x)}>
@@ -27,9 +27,9 @@ export default function CotChon({ nhom, ds, chon, macDinh, dat }) {
       </button>
       {mo && <><div className="cotc-nen" onClick={() => setMo(false)} /><div className="cotc-khung" role="dialog" aria-label="Chọn cột của bảng">
         <header><div><h3>Chọn cột để xem</h3><p>Bấm để thêm hoặc bỏ. In ra cũng theo các cột này.</p></div><button type="button" className="cotc-xong" onClick={() => setMo(false)}>Xong</button></header>
-        <div className="cotc-than">{nhom.map(([g, t]) => { const c = ds.filter((x) => x.o === g); if (!c.length) return null; const du = c.every((x) => chon.includes(x.k)); return (
+        <div className="cotc-than">{nhom.map(([g, t]) => { const c = ds.filter((x) => x.o === g); if (!c.length) return null; const du = c.filter((x) => !x.tuy).every((x) => chon.includes(x.k)); return (
           <section key={g}><div className="cotc-ten"><span>{t}</span>{c.length > 1 && <button type="button" onClick={() => tatCa(g, !du)}>{du ? 'Bỏ cả nhóm' : 'Chọn cả nhóm'}</button>}</div>
-            <div className="cotc-chip">{c.map((x) => { const on = chon.includes(x.k); return <button key={x.k} type="button" className={on ? 'on' : ''} aria-pressed={on} onClick={() => bam(x.k)}>{x.tenDai || x.ten}</button>; })}</div></section>); })}</div>
+            <div className="cotc-chip">{c.map((x) => { const on = chon.includes(x.k); return <button key={x.k} type="button" className={on ? 'on' : ''} aria-pressed={on} onClick={() => bam(x.k)}>{x.ten}</button>; })}</div></section>); })}</div>
         <footer><button type="button" onClick={() => dat(macDinh)}>Về mặc định</button><span>{co.length} cột đang hiện</span></footer>
       </div></>}
     </div>);
