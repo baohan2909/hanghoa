@@ -60,6 +60,7 @@ async function lam(v: Vao) {
   const t0 = performance.now(), cho = napPhong(); cho.catch(() => {});
   const goi = await rpc(v.token ? "_fn_tch_app" : "_fn_tch", { ...(v.token ? { p_token: v.token } : {}), p_kv: v.kv, p_den: v.den, p_n: v.n, p_ch: v.ch }, 1), so_ch = goi?.ch?.length || 0; if (!so_ch) throw new LoiSo("Không có cửa hàng nào để in", "P0001");
   const t1 = performance.now(), mm = [...new Set((maAnhTo(goi) || []) as string[])], [F, anh] = await Promise.all([cho, napAnh(mm)]), t2 = performance.now();
+  const thieu = mm.filter((m) => !anh.has(m)); if (thieu.length) await rpc("_fn_bk_anh_can", { p_mm: thieu }, 0).catch(() => {});   // xếp tải ảnh còn thiếu, lần in sau sẽ có
   const x = dungTo(goi, PDFDocument, F, { anh }), manh: Uint8Array[] = []; await new Promise<void>((ok, hong) => { x.doc.on("data", (c: Uint8Array) => manh.push(c)); x.doc.on("end", () => ok()); x.doc.on("error", hong); x.doc.end(); });
   const tep = Buffer.concat(manh as any), t3 = performance.now(), luc = NGAY_HOM_NAY(), duong = `tch/${v.kv}/${v.den.slice(0, 7)}/${v.den}-${v.n}-${luc.slice(11, 19).replace(/:/g, "")}-${crypto.randomUUID().slice(0, 4)}.pdf`;   // 4 ký tự cuối: hai người cùng tạo một giây không ghi đè nhau
   const r = await fetch(`${SB_URL}/storage/v1/object/${KHO}/${duong}`, { method: "POST", headers: { ...AUTH, "Content-Type": "application/pdf" }, body: tep as unknown as BodyInit }); if (!r.ok) throw new Error("Không lưu được tệp: " + (await r.text()).slice(0, 160));
