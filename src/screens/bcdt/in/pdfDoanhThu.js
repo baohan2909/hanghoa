@@ -1,5 +1,5 @@
 // NEW - 3.248.0: tệp in Doanh thu từng cửa hàng, A4 dọc (pdfmake). Cùng thứ tự, cùng cột với bảng xem trước trong InDoanhThu.jsx.
-// Cỡ chữ tự chọn theo số cột (10 → 7). Kỳ dài không đủ bề ngang: các ngày còn lại in thành phần tiếp theo, cùng thứ tự cửa hàng.
+// Cỡ chữ tự chọn theo số cột (10 → 7). Kỳ dài không đủ bề ngang: các cột còn lại in thành phần tiếp theo, cùng thứ tự cửa hàng.
 import { MAU, KHO } from '../../../lib/bao-cao/pdf.js';
 import { fmt } from '../chung.js';
 import { kyChu, ghiChu, dauTen } from './dtIn.js';
@@ -15,14 +15,14 @@ function chiaPhan(cot, kq, tenDai) {
   const e = new Map(cot.map((c) => [c.k, c.trong ? 9 : Math.max(...hang.map((r, i) => em(c.in(c.lay(r))) * (i ? 1 : CO_TONG)), ...`${c.ten} ${c.dv || ''}`.split(' ').map((x) => em(x) * 0.92))]));
   const can = (ds, co) => 20 + tenDai * co + 7 + ds.reduce((s, c) => s + e.get(c.k) * co + DEM, 0);
   for (let co = 10; co >= NHO; co -= 0.2) if (can(cot, co) <= RONG) return { co, phan: [cot], e };
-  const dinh = cot.filter((c) => !c.nhom), ngay = cot.filter((c) => c.nhom), phan = [[...dinh]];
-  ngay.forEach((c) => { const p = phan[phan.length - 1]; if (p.length && can([...p, c], NHO) > RONG) phan.push([c]); else p.push(c); });
+  const phan = [[]];
+  cot.forEach((c) => { const p = phan[phan.length - 1]; if (p.length && can([...p, c], NHO) > RONG) phan.push([c]); else p.push(c); });
   const cuoi = phan[phan.length - 1], ke = phan[phan.length - 2];   // phần cuối còn ít ngày: chia lại cho đều với phần liền trước
   while (ke && ke[ke.length - 1].nhom && ke.filter((c) => c.nhom).length > cuoi.length + 1) cuoi.unshift(ke.pop());
   return { co: NHO, phan, e };
 }
 export const soPhan = (cot, kq, tenCh) => chiaPhan(cot, kq, tenDaiNhat(kq, tenCh)).phan.length;
-const tenDaiNhat = (kq, tenCh) => Math.min(12, Math.max(8, ...kq.nhom.flatMap((g) => g.ds.map((r) => em(tenCh(r) + dauTen(r))))));
+const tenDaiNhat = (kq, tenCh) => Math.min(11.5, Math.max(8, ...kq.nhom.flatMap((g) => g.ds.map((r) => em(tenCh(r) + dauTen(r))))));
 
 // o: { tieuDe, kenhTen, tu, den, moc, cot, kq (xepIn), tenCh, nguoi, luc, sxChu, ghiThem }
 export function docDoanhThu(o) {

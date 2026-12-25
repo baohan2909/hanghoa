@@ -38,7 +38,7 @@ function dsPhamVi(q) {
   const kv = q.kv_ds || [];
   const o = [];
   if (q.tong) o.push({ value: 'TONG', label: 'Toàn hệ thống', sub: '4 kênh · 5 khu vực · Online' });
-  kv.forEach((k) => o.push({ value: 'KV:' + k.ma, label: 'Khu vực ' + k.ten, sub: `${fmt(k.so_ch)} cửa hàng · cửa hàng + đội sale + TikTok cửa hàng` }));
+  kv.forEach((k) => o.push({ value: 'KV:' + k.ma, label: 'Khu vực ' + k.ten, sub: `${fmt(k.so_ch)} cửa hàng · bán tại cửa hàng` }));
   if (kv.length > 1) o.push({ value: 'KV:' + kv.map((k) => k.ma).join('+'), label: kv.length === 5 ? 'Hệ thống cửa hàng (gộp 5 khu vực)' : 'Gộp ' + kv.length + ' khu vực được xem',
     sub: kv.map((k) => k.ten).join(' + ') + ` · ${fmt(kv.reduce((s, k) => s + n0(k.so_ch), 0))} cửa hàng` });
   if (q.onl_cty) o.push({ value: 'ONL_CTY', label: 'Online công ty', sub: 'TikTok công ty, KOL, Shopee, Lazada, Website, Mạng xã hội' });
@@ -314,7 +314,8 @@ function XemTruoc({ bc, nd, setNd }) {
     ['Phụ kiện (tính riêng)', trieu(tb(t.pk_dt), 2) + ' tr', '', '', 'không cộng vào doanh thu'],
   ];
   const [sx, setSx] = useState({ k: 'dt', tang: false });
-  const loai = v.loai;
+  const loai = v.loai, motKenh = loai === 'KV' && (v.kenh || []).length <= 1;   // NEW - 3.249.0 (SQL 442): khu vực chỉ tính bán tại cửa hàng; bản lập trước đó còn 3 kênh vẫn xem được
+  if (motKenh && v.t11?.du && n0(t.dt_11) > 0 && bc.tu > '2026-11-30') kpi[5] = ['Trung bình tháng 11', trieu(n0(t.dt_11) / 30) + ' tr/ngày', lechTxt(tb(dt), n0(t.dt_11) / 30), lop(tb(dt), n0(t.dt_11) / 30), ''];
   // bảng chính: kênh (Tổng / khu vực) hoặc nguồn (Online)
   const dongChinh = useMemo(() => {
     const a = (loai === 'TONG' || loai === 'KV' ? v.kenh || [] : v.nguon || []).map((r) => ({ ...r, mau: KENH_MAU[r.ma] || KENH_MAU[r.kenh] || '#8C9BAB' }));
@@ -353,8 +354,8 @@ function XemTruoc({ bc, nd, setNd }) {
         <textarea value={nd} onChange={(e) => setNd(e.target.value)} rows={Math.min(18, Math.max(7, nd.split('\n').length + 2))} />
       </label>
 
-      <div className="bcin-hai">
-        <div>
+      <div className={motKenh ? '' : 'bcin-hai'}>
+        {!motKenh && <div>
           <h4>{tieuChinh} <small>doanh thu {nhanN} · triệu đồng</small></h4>
           <div className="bcin-cuon">
             <table className="bcin-bang">
@@ -366,7 +367,7 @@ function XemTruoc({ bc, nd, setNd }) {
               <tfoot><tr><td>Tổng</td><td className="tien">{trieu(tb(dt))}</td><td className="so">100%</td><td className={'so ' + lop(tb(dt), tbT(t.dt_tr))}>{lechTxt(tb(dt), tbT(t.dt_tr))}</td><td className="so">{fmt(tb(don))}</td></tr></tfoot>
             </table>
           </div>
-        </div>
+        </div>}
         <div>
           <h4>Cơ cấu ngành hàng <small>{nhanN} · triệu đồng</small></h4>
           <div className="bcin-thanh-tt">{phan.map(([ten, x, m]) => n0(x?.dt) > 0 && <i key={ten} style={{ flex: n0(x.dt), background: m }} title={ten} />)}</div>

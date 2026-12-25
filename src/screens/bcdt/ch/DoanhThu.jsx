@@ -16,6 +16,7 @@ export default function DoanhThu({ d, kenh, moHoSo, moIn }) {   // moIn({ sx, tu
   const n = n0(d?.n) || 1;
   const ds = useMemo(() => gopCuaHang(d, kenh), [d, kenh]);
   const T = useMemo(() => tongCua(ds), [ds]);
+  const soCh = ds.filter((c) => c.hd !== false).length;
   const ngayKy = useMemo(() => (d ? dsNgay(d.tu, d.den) : []), [d]);
   const nt = useMemo(() => theoNgay(d, kenh, ngayKy), [d, kenh, ngayKy]);
   const coSale = T.bhs + T.nvs;
@@ -34,8 +35,7 @@ export default function DoanhThu({ d, kenh, moHoSo, moIn }) {   // moIn({ sx, tu
           phu={<>Mũ BH {fmt((T.sbhc + T.sbhs) / n, 1)} · Nón vải {fmt((T.snvc + T.snvs) / n, 1)} cái / ngày <Doi moi={T.sl} cu={T.sl0} nho /></>} />
         <Kpi ten="Tỷ trọng hàng sale" so={ptChu(pt(coSale, T.dt))} phu={<>Hàng sale {tienNgan(coSale / n)} / ngày<br />Kỳ trước {ptChu(pt(T.dts0, T.dt0))}</>} />
         <Kpi ten="Phụ kiện (tính riêng)" so={tienNgan(T.pk / n)} phu={<>{fmt(T.spk)} cái cả kỳ · TB {tienNgan(T.pk / n)} / ngày<br />Không cộng vào doanh thu</>} />
-        <Kpi lop="bcch-k-tt" ten="TikTok của cửa hàng (chỉ xem)" so={tienNgan(T.onl / n)}
-          phu={<>{fmt(T.onlDon / n, 1)} đơn / ngày <Doi moi={T.onl} cu={T.onl0} nho /><br />Không cộng vào doanh thu tại cửa hàng</>} />
+        <Kpi ten="Doanh thu TB / cửa hàng / ngày" so={soCh ? tienNgan(T.dt / n / soCh) : '—'} phu={<>{fmt(soCh)} cửa hàng đang hoạt động<br />{fmt(ds.filter((c) => c.dt > 0).length)} cửa hàng có doanh thu trong kỳ</>} />
       </div>
 
       <DienBien nt={nt} T={T} n={n} kenh={kenh} />
@@ -118,11 +118,11 @@ const COT_KV = (tat) => [
   ['so', 'Số CH'], ['dtn', 'Doanh thu TB / ngày', 'triệu'], ['lech', 'So kỳ trước'],
   ...(tat ? [['chn', 'Cửa hàng / ngày', 'triệu'], ['dsn', 'Đội sale / ngày', 'triệu']] : []),
   ['donn', 'Đơn TB / ngày'], ['gtd', 'Giá trị TB / đơn', 'nghìn'], ['gsp', 'Giá bán TB / SP', 'nghìn'], ['spd', 'SP / đơn'], ['sale', 'Tỷ trọng sale'],
-  ['tbch', 'TB / cửa hàng / ngày', 'triệu'], ['onl', 'TikTok cửa hàng / ngày', 'triệu · riêng'],
+  ['tbch', 'TB / cửa hàng / ngày', 'triệu'],
 ];
 const giaTri = (r, k, n) => ({
   so: r.so, dtn: r.dt / n, lech: lech(r.dt, r.dt0), chn: r.ch / n, dsn: r.ds / n, donn: r.don / n, gtd: chia(r.dt, r.don), gsp: chia(r.dt, r.sl),
-  spd: chia(r.sl, r.don), sale: pt(r.bhs + r.nvs, r.dt), tbch: r.so ? r.dt / n / r.so : null, onl: r.onl / n, ten: r.ten,
+  spd: chia(r.sl, r.don), sale: pt(r.bhs + r.nvs, r.dt), tbch: r.so ? r.dt / n / r.so : null, ten: r.ten,
 }[k]);
 function OKv({ r, k, n }) {
   const v = giaTri(r, k, n);
@@ -132,7 +132,6 @@ function OKv({ r, k, n }) {
   if (k === 'spd') return <td className="so">{v == null ? '—' : fmt(v, 2)}</td>;
   if (k === 'donn') return <td className="so">{fmt(v, v < 100 ? 1 : 0)}</td>;
   if (k === 'sale') return <td className="so">{ptChu(v)}</td>;
-  if (k === 'onl') return <td className={'so gia bcch-tt' + (!r.onl ? ' mo' : '')}>{r.onl ? tr(v) : '—'}</td>;
   return <td className="so gia">{v == null ? '—' : tr(v)}</td>;
 }
 function BangKv({ ds, T, n, kenh, moHoSo }) {
@@ -155,14 +154,14 @@ function BangKv({ ds, T, n, kenh, moHoSo }) {
   return (
     <section className="sc5-khung">
       <div className="sc5-khung-dau">
-        <h2>{motKv ? 'Theo cửa hàng' : 'Theo khu vực → cửa hàng'} <small>{tenKenh(kenh)} · TikTok của cửa hàng là cột riêng, không cộng vào doanh thu · bấm tên cửa hàng để mở hồ sơ</small></h2>
+        <h2>{motKv ? 'Theo cửa hàng' : 'Theo khu vực → cửa hàng'} <small>{tenKenh(kenh)} · bấm tên cửa hàng để mở hồ sơ</small></h2>
         {!motKv && <div className="sc5-seg"><button onClick={() => setMo(Object.fromEntries(nhom.map((g) => [g.kv, true])))}>Mở tất cả</button><button onClick={() => setMo({})}>Thu gọn</button></div>}
       </div>
       <div className="sc5-bang-o keo">
         <table className="sc5-bang bcch-kv" style={{ '--c': cot.length }}>
           <colgroup><col className="c-so" /><col className="c-ten" />{cot.map(([k]) => <col key={k} />)}</colgroup>
           <thead><tr><th className="dinh d1">#</th><DauSx k="ten" sx={sx} doi={doi} cls="trai dinh d2" tang>{motKv ? 'Cửa hàng' : 'Khu vực / cửa hàng'}</DauSx>
-            {cot.map(([k, t, dv]) => <DauSx key={k} k={k} sx={sx} doi={doi} cls={k === 'onl' ? 'bcch-tt' : ''}><span className="sc5-th2">{t}{dv && <small>{dv}</small>}</span></DauSx>)}</tr></thead>
+            {cot.map(([k, t, dv]) => <DauSx key={k} k={k} sx={sx} doi={doi} ><span className="sc5-th2">{t}{dv && <small>{dv}</small>}</span></DauSx>)}</tr></thead>
           <tbody>
             <tr className="tong khong-bam"><td className="dinh d1" /><td className="trai dinh d2">Tổng {soCh} cửa hàng</td>{cot.map(([k]) => <OKv key={k} r={tong} k={k} n={n} />)}</tr>
             {motKv ? sxDs(ds).map(dongCh) : kvRows.map((g) => (

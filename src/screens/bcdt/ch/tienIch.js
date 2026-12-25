@@ -2,7 +2,7 @@
 // Kênh của phần này: CH (bán tại cửa hàng) + DS (đội sale đứng bán tại cửa hàng) — ONL_CH (TikTok của cửa hàng) chỉ xem, cột riêng, KHÔNG cộng vào doanh thu tại cửa hàng.
 import { n0, fmt } from '../chung.js';
 
-export const KENH_CHON = [['TAT', 'Cửa hàng + Đội sale'], ['CH', 'Bán tại cửa hàng'], ['DS', 'Đội sale']];
+export const KENH_CHON = [['CH', 'Bán tại cửa hàng'], ['DS', 'Đội sale'], ['TAT', 'Cửa hàng + Đội sale']];   // NEW - 3.249.0: mặc định bán tại cửa hàng
 export const kenhCua = (k) => (k === 'CH' ? ['CH'] : k === 'DS' ? ['DS'] : ['CH', 'DS']);
 export const tenKenh = (k) => (KENH_CHON.find(([x]) => x === k) || KENH_CHON[0])[1];
 export const NHOM_CHON = [['', 'Tất cả nhóm cửa hàng'], ['CHINH', 'Cửa hàng chính'], ['CH_CS', 'Chính + Sale'], ['SALE', 'Cửa hàng Sale']];

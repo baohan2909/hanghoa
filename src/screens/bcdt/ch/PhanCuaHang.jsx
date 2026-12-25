@@ -22,7 +22,7 @@ const AiGiamSat = lazy(() => import('../../salech/AiGiamSat.jsx'));
 const SaleCuaHang = lazy(() => import('../../SaleCuaHang.jsx'));
 const InDoanhThu = lazy(() => import('../in/InDoanhThu.jsx'));   // NEW - 3.247.0: in doanh thu cửa hàng (A4 dọc)
 
-const LS = 'ns_bcdt_ch';
+const LS = 'ns_bcdt_ch2';   // NEW - 3.249.0: đổi khoá nhớ để mọi người về mặc định "Bán tại cửa hàng"
 const docLs = () => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch { return {}; } };
 const THE_TAT = [['dt', 'Doanh thu'], ['hh', 'Hàng hóa'], ['ch', 'Cửa hàng'], ['ai', 'AI giám sát']];
 const THE_SALE = [['dt', 'Doanh thu'], ['hh', 'Hàng hóa'], ['ch', 'Cửa hàng'], ['hq', 'Hiệu quả chiến dịch'], ['ai', 'AI giám sát'], ['ql', 'Quản lý chiến dịch']];
@@ -50,7 +50,7 @@ export default function PhanCuaHang({ ctx }) {
   const luu = useMemo(docLs, []);
   const [cheDo, setCheDo] = useState(ctx.cheDoDau === 'sale' ? 'sale' : luu.cheDo === 'sale' ? 'sale' : 'tat');
   const [the, setThe] = useState(luu.the || 'dt');
-  const [kenh, setKenh] = useState(KENH_CHON.some(([k]) => k === luu.kenh) ? luu.kenh : 'TAT');
+  const [kenh, setKenh] = useState(KENH_CHON.some(([k]) => k === luu.kenh) ? luu.kenh : 'CH');
   const [nhom, setNhom] = useState(NHOM_CHON.some(([k]) => k === luu.nhom) ? luu.nhom : '');
   const [chon, setChon] = useState('');
   const [hs, setHs] = useState(null);
@@ -126,7 +126,7 @@ export default function PhanCuaHang({ ctx }) {
           {coLoc ? <button className="sc5-nut phu" onClick={() => { setNhom(''); setChon(''); }}>Xóa bộ lọc</button> : null}
           <span className="sc5-pham bcch-pham">
             <b>{fmt(soCh)}</b> cửa hàng{chon ? ` · ${chMap.get(chon)?.ten || chon}` : nhom ? ` · ${tenNhom(nhom)}` : ''}
-            {coKenh ? ` · ${(KENH_CHON.find(([k]) => k === kenh) || KENH_CHON[0])[1]}` : theHt === 'hh' ? ' · bán tại cửa hàng + đội sale' : ''}
+            {coKenh ? ` · ${(KENH_CHON.find(([k]) => k === kenh) || KENH_CHON[0])[1]}` : theHt === 'hh' ? ' · bán tại cửa hàng' : ''}
           </span>
         </div>
       </section>
@@ -149,8 +149,7 @@ export default function PhanCuaHang({ ctx }) {
               </div>)}
       </Suspense>
       <p className="sc5-ghi bcch-chan">
-        Doanh thu = thành tiền Mũ bảo hiểm + Nón vải (phụ kiện tính riêng, túi / bao bì không tính). Đội sale = đội sale đứng bán tại cửa hàng trong khu vực, tính vào cửa hàng nơi đứng bán.
-        TikTok của cửa hàng (Online cửa hàng) chỉ để xem, đứng cột riêng, không cộng vào doanh thu tại cửa hàng. Số liệu bán đến {ctx.moi ? ddmm(ctx.moi) : '—'}.
+        Doanh thu = thành tiền Mũ bảo hiểm + Nón vải (không tính phụ kiện, túi và bao bì). Mặc định chỉ tính bán tại cửa hàng, không gồm đội sale và TikTok. Số liệu bán đến {ctx.moi ? ddmm(ctx.moi) : '—'}.
       </p>
       {hoSo}
     </div>

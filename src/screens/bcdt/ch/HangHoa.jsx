@@ -1,5 +1,5 @@
 // NEW - 3.242.x: PHẦN 2 · THẺ HÀNG HÓA (chế độ Toàn bộ cửa hàng) — fn_bc_ch_hh (SQL 395)
-//   Bán = bán tại cửa hàng + đội sale (Mũ BH + Nón vải; túi / bao bì và phụ kiện không tính). Tồn = tồn hiện tại tại cửa hàng.
+//   Bán = bán tại cửa hàng (SQL 442: không gồm đội sale, TikTok; Mũ BH + Nón vải; túi / bao bì và phụ kiện không tính). Tồn = tồn hiện tại tại cửa hàng.
 //   Top mẫu (80 mẫu + dòng Còn lại, cộng khớp tổng) · màu · size · mẫu bán chạy đang hết · tồn đứng · phân bổ so với sức bán.
 import { useMemo, useState } from 'react';
 import { n0, fmt, tienNgan, ngayVN, ddmm, MAU, KV_MAU, KV_TEN } from '../chung.js';
@@ -134,7 +134,7 @@ function Size({ h }) {
   }).filter((x) => x.a.length);
   return (
     <section className="sc5-khung">
-      <div className="sc5-khung-dau"><h2>Theo size <small>số bán tại cửa hàng (không gồm đội sale) · tồn hiện tại</small></h2></div>
+      <div className="sc5-khung-dau"><h2>Theo size <small>số bán tại cửa hàng · tồn hiện tại</small></h2></div>
       {nhom.map((x) => (
         <div key={x.g} className="sc5-bang-o bcch-size">
           <table className="sc5-bang">

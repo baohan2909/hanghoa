@@ -62,3 +62,6 @@
 .idt .tang { color: #1F7A45; }
 .idt .giam { color: #C6373C; }
 @media (min-width: 761px) { .idt-bang .ten { min-width: 150px; } }
+.idt-nhac { margin: -6px 0 0; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.idt-nhom { display: flex; flex-direction: column; gap: 6px; }
+.idt-nhom > span { font: 600 12px var(--font-body); color: #8A94A8; }

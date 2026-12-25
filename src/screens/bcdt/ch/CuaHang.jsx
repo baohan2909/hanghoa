@@ -73,7 +73,7 @@ export default function CuaHang({ x, kenh, cheDo, moHoSo }) {
         <Kpi ten="Cửa hàng tăng / giảm" so={`${fmt(ds.filter((c) => c.l != null && c.l >= 3).length)} / ${fmt(ds.filter((c) => c.l != null && c.l <= -3).length)}`}
           phu={<>Tăng ≥ 3% / giảm ≥ 3% so kỳ trước ({ddmm(x?.tu0)} – {ddmm(x?.den0)})</>} />
         {sale ? <Kpi ten="Cửa hàng ngoài chiến dịch" so={ngoai.tb == null ? '—' : tienNgan(ngoai.tb)} phu={<>TB / cửa hàng / ngày · {fmt(ngoai.so)} cửa hàng <Doi v={ngoai.l} /><br />Cùng khu vực đang xem, không thuộc chiến dịch</>} />
-          : <Kpi ten="TikTok của cửa hàng (chỉ xem)" so={tienNgan(T.onl / n)} phu={<>TB / ngày · {fmt(ds.filter((c) => c.onl > 0).length)} cửa hàng có đơn<br />Không cộng vào doanh thu tại cửa hàng</>} />}
+          : <Kpi ten="Giá trị TB / đơn" so={T.don ? ng(chia(T.dt, T.don)) + 'k' : '—'} phu={<>{fmt(T.don / n, T.don / n < 100 ? 1 : 0)} đơn / ngày<br />{fmt(chia(T.sl, T.don), 2)} sản phẩm / đơn</>} />}
       </div>
 
       <section className="sc5-khung bcch-bd">
@@ -97,7 +97,6 @@ export default function CuaHang({ x, kenh, cheDo, moHoSo }) {
                   <dt>Đơn TB / ngày</dt><dd>{fmt(cc.donn, 1)}</dd>
                   <dt>Giá trị TB / đơn</dt><dd>{cc.gtd == null ? '—' : ng(cc.gtd) + 'k'}</dd>
                   <dt>Điểm sức khỏe</dt><dd>{cc.sk == null ? '—' : <><span className="bcch-sk" style={{ background: mucSk(cc.sk)[3] }}>{fmt(cc.sk, 0)}</span> {mucSk(cc.sk)[1]}</>}</dd>
-                  {cc.onl > 0 && <><dt>TikTok (riêng)</dt><dd>{tienNgan(cc.onln)} / ngày</dd></>}
                 </dl>
                 {(cc.ly_do || []).length > 0 && <ul>{cc.ly_do.slice(0, 3).map((l) => <li key={l}>{l}</li>)}</ul>}
                 <button className="sc5-nut" onClick={() => moHoSo(cc.ma)}>Mở hồ sơ cửa hàng</button>
@@ -125,7 +124,7 @@ export default function CuaHang({ x, kenh, cheDo, moHoSo }) {
         </div>
         <div className="sc5-bang-o keo">
           <table className={'sc5-bang bcch-xh' + (sale ? ' co-cd' : '')}>
-            <colgroup><col className="c-so" /><col className="c-ten" /><col /><col /><col /><col /><col /><col /><col /><col /><col /><col />{sale && <col />}<col className="c-ly" /></colgroup>
+            <colgroup><col className="c-so" /><col className="c-ten" /><col /><col /><col /><col /><col /><col /><col /><col /><col />{sale && <col />}<col className="c-ly" /></colgroup>
             <thead><tr>
               <th className="dinh d1">#</th><DauSx k="ten" sx={sx} doi={doi} cls="trai dinh d2" tang>Cửa hàng</DauSx>
               <DauSx k="tb" sx={sx} doi={doi}><span className="sc5-th2">Doanh thu TB / ngày<small>triệu</small></span></DauSx>
@@ -135,7 +134,6 @@ export default function CuaHang({ x, kenh, cheDo, moHoSo }) {
               <DauSx k="gtd" sx={sx} doi={doi}><span className="sc5-th2">Giá trị TB / đơn<small>nghìn</small></span></DauSx>
               <DauSx k="spd" sx={sx} doi={doi}>SP / đơn</DauSx>
               <DauSx k="sale" sx={sx} doi={doi}>Tỷ trọng sale</DauSx>
-              <DauSx k="onln" sx={sx} doi={doi} cls="bcch-tt"><span className="sc5-th2">TikTok / ngày<small>triệu · riêng</small></span></DauSx>
               <DauSx k="sk" sx={sx} doi={doi}>Điểm sức khỏe</DauSx>
               <DauSx k="skd" sx={sx} doi={doi}><span className="sc5-th2">Điểm so 7 ngày<small>trước</small></span></DauSx>
               {sale && <DauSx k="chenh" sx={sx} doi={doi}><span className="sc5-th2">So ngoài chiến dịch<small>điểm %</small></span></DauSx>}
@@ -144,7 +142,7 @@ export default function CuaHang({ x, kenh, cheDo, moHoSo }) {
             <tbody>
               <tr className="tong khong-bam"><td className="dinh d1" /><td className="trai dinh d2">Tổng {fmt(T.so)} cửa hàng</td><td className="so gia">{tr(T.dt / n)}</td><td className="so"><Doi v={lech(T.dt, T.dt0)} /></td><td className="so" />
                 <td className="so">{fmt(T.don / n, T.don / n < 100 ? 1 : 0)}</td><td className="so gia">{ng(chia(T.dt, T.don))}</td><td className="so">{fmt(chia(T.sl, T.don), 2)}</td><td className="so">{ptChu(pt(T.dts, T.dt))}</td>
-                <td className="so gia bcch-tt">{tr(T.onl / n)}</td><td className="so">{skTb == null ? '—' : fmt(skTb, 1)}</td><td className="so" />{sale && (() => { const c0 = lech(T.dt, T.dt0) != null && ngoai.l != null ? lech(T.dt, T.dt0) - ngoai.l : null; return <td className={'so' + (c0 == null ? ' mo' : c0 >= 0 ? ' xanh' : ' do')} title={ngoai.l == null ? '' : 'Nhóm ngoài chiến dịch ' + lechChu(ngoai.l)}>{c0 == null ? '—' : (c0 >= 0 ? '+' : '−') + fmt(Math.abs(c0), 1)}</td>; })()}<td /></tr>
+                <td className="so">{skTb == null ? '—' : fmt(skTb, 1)}</td><td className="so" />{sale && (() => { const c0 = lech(T.dt, T.dt0) != null && ngoai.l != null ? lech(T.dt, T.dt0) - ngoai.l : null; return <td className={'so' + (c0 == null ? ' mo' : c0 >= 0 ? ' xanh' : ' do')} title={ngoai.l == null ? '' : 'Nhóm ngoài chiến dịch ' + lechChu(ngoai.l)}>{c0 == null ? '—' : (c0 >= 0 ? '+' : '−') + fmt(Math.abs(c0), 1)}</td>; })()}<td /></tr>
               {hien.map((c, i) => { const m = mucSk(c.sk); return (
                 <tr key={c.ma} onClick={() => moHoSo(c.ma)} className={chon === c.ma ? 'bcch-chon' : ''}>
                   <td className="so mo dinh d1">{i + 1}</td>
@@ -152,7 +150,6 @@ export default function CuaHang({ x, kenh, cheDo, moHoSo }) {
                   <td className="so gia dam">{tr(c.tb)}</td><td className="so"><Doi v={c.l} /></td>
                   <td className="so">{c.hangKv ? `${c.hangKv}/${c.soKv}` : '—'}</td><td className="so">{fmt(c.donn, 1)}</td><td className="so gia">{ng(c.gtd)}</td>
                   <td className="so">{c.spd == null ? '—' : fmt(c.spd, 2)}</td><td className="so">{ptChu(c.sale, 0)}</td>
-                  <td className={'so gia bcch-tt' + (c.onl ? '' : ' mo')}>{c.onl ? tr(c.onln) : '—'}</td>
                   <td className="so">{m ? <span className="bcch-sk" style={{ background: m[3] }} title={m[1]}>{fmt(c.sk, 0)}</span> : '—'}</td>
                   <td className={'so' + (c.skd == null ? ' mo' : c.skd >= 3 ? ' xanh' : c.skd <= -3 ? ' do' : '')}>{c.skd == null ? '—' : (c.skd > 0 ? '+' : c.skd < 0 ? '−' : '') + fmt(Math.abs(c.skd), 1)}</td>
                   {sale && <td className={'so' + (c.chenh == null ? ' mo' : c.chenh >= 0 ? ' xanh' : ' do')}>{c.chenh == null ? '—' : (c.chenh >= 0 ? '+' : '−') + fmt(Math.abs(c.chenh), 1)}</td>}

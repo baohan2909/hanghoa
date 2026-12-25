@@ -97,7 +97,7 @@ export const tieuDe = (b) => `Báo cáo ${KIEU_TEN[b.kieu] || ''} · ${b.ten_pha
 function moTaPhamVi(v) {
   const dn = 'Mũ bảo hiểm + Nón vải (không tính túi, bao bì; phụ kiện tính riêng)';
   if (v.loai === 'TONG') return `${so(v.so_ch)} cửa hàng · 4 kênh: bán tại cửa hàng, đội sale, Online công ty, Online cửa hàng · ${dn}`;
-  if (v.loai === 'KV') return `${so(v.so_ch)} cửa hàng · bán tại cửa hàng + đội sale đứng tại cửa hàng + TikTok của cửa hàng · ${dn}`;
+  if (v.loai === 'KV') return `${so(v.so_ch)} cửa hàng · ${(v.kenh || []).length <= 1 ? 'bán tại cửa hàng' : 'bán tại cửa hàng + đội sale đứng tại cửa hàng + TikTok của cửa hàng'} · ${dn}`;
   if (v.loai === 'ONL_CTY') return `TikTok kênh công ty, shop phụ, KOL, Shopee, Lazada, Website, Mạng xã hội · ${dn}`;
   return `Tài khoản TikTok đã gắn mã cửa hàng (khu vực theo cửa hàng chủ tài khoản) · ${dn}`;
 }
@@ -123,7 +123,7 @@ export function docBaoCao(b, { nguoi, luc: lucXuat }) {
   const nTr = n0(v.truoc?.so_ngay) || 1;
   const duTr = !!v.truoc?.du;
   const motNgay = n === 1;
-  const loai = v.loai;
+  const loai = v.loai, motKenh = loai === 'KV' && (v.kenh || []).length <= 1;   // NEW - 3.249.0 (SQL 442): khu vực chỉ tính bán tại cửa hàng, bỏ các mục phân tích phụ
   const tbN = (x) => n0(x) / n;                                     // trung bình / ngày của kỳ
   const tbT = (x) => (duTr && x != null ? n0(x) / nTr : null);       // trung bình / ngày của kỳ trước
   const nhanN = motNgay ? 'trong ngày' : 'TB/ngày';
@@ -154,7 +154,7 @@ export function docBaoCao(b, { nguoi, luc: lucXuat }) {
     { ten: 'Nón vải ' + nhanN, so: tr(tbN(nv)) + ' tr', mau: CC_MAU.nv_c, lech: lechK(tbN(nv), tbT(nvTr)), phu: `${so(tbN(nvSl), motNgay ? 0 : 1)} chiếc · ${pt(nv, bh + nv)} doanh thu` },
     { ten: 'Tỷ trọng hàng sale', so: sale == null ? '—' : so(sale, 1) + '%',
       lech: diem == null ? null : { text: (diem >= 0 ? '+' : '−') + so(Math.abs(diem), 1) + ' điểm', color: MAU.ink2 }, phu: saleTr != null ? `kỳ trước ${so(saleTr, 1)}%` : '' },
-    { ten: 'Phụ kiện ' + nhanN + ' (tính riêng)', so: tr(tbN(t.pk_dt), 2) + ' tr', mau: MAU.ink2, lech: lechK(tbN(t.pk_dt), tbT(t.pk_dt_tr)),
+    motKenh && t11 != null ? { ten: 'Trung bình ngày tháng 11', so: tr(t11) + ' tr', mau: MAU.ink2, lech: lechK(tbN(dt), t11), phu: 'kỳ này so với tháng 11' } : { ten: 'Phụ kiện ' + nhanN + ' (tính riêng)', so: tr(tbN(t.pk_dt), 2) + ' tr', mau: MAU.ink2, lech: lechK(tbN(t.pk_dt), tbT(t.pk_dt_tr)),
       phu: `${so(tbN(t.pk_sl), motNgay ? 0 : 1)} sản phẩm · không cộng vào doanh thu` },
   ]);
   kpi.margin = [0, 40, 0, 0];
@@ -185,7 +185,7 @@ export function docBaoCao(b, { nguoi, luc: lucXuat }) {
 
   // 3) cơ cấu theo kênh (Toàn hệ thống / khu vực)
   const kenh = v.kenh || [];
-  const bangKenh = (loai === 'TONG' || loai === 'KV') ? khoi(
+  const bangKenh = (loai === 'TONG' || (loai === 'KV' && !motKenh)) ? khoi(
     muc('Cơ cấu theo kênh', `doanh thu ${nhanN} · triệu đồng`),
     bang([
       { ten: 'Kênh', rong: '*', f: (r) => (r.tong ? 'Tổng' : cham(KENH_MAU[r.ma], r.ten)) },
@@ -270,9 +270,9 @@ export function docBaoCao(b, { nguoi, luc: lucXuat }) {
       { ten: 'Tài khoản có đơn', rong: 52, canh: 'center', f: (r) => so(r.tong ? Object.values(tkKv).reduce((s, x) => s + x, 0) : tkKv[r.ma] || 0) },
     ] : [
       { ten: 'Khu vực', rong: '*', f: (r) => (r.tong ? 'Tổng' : cham(KV_MAU[r.ma] || MAU.mo, r.ten)) },
-      cotSo('ch', 'Cửa hàng', 40), cotSo('ds', 'Đội sale', 40), cotSo('onl_ch', 'TikTok CH', 40),
+      ...(motKenh ? [] : [cotSo('ch', 'Cửa hàng', 40), cotSo('ds', 'Đội sale', 40), cotSo('onl_ch', 'TikTok CH', 40)]),
       ...(loai === 'TONG' ? [cotSo('onl_cty', 'Online CT', 40)] : []),
-      { ten: 'Tổng', rong: 44, canh: 'right', f: (r) => ({ text: tr(tbN(r.dt)), bold: true }) }, ...cotChung,
+      { ten: motKenh ? 'Doanh thu' : 'Tổng', rong: 50, canh: 'right', f: (r) => ({ text: tr(tbN(r.dt)), bold: true }) }, ...cotChung,
       { ten: 'Số CH', rong: 28, canh: 'center', f: (r) => (r.ma === '' && !r.tong ? TRONG : so(r.so_ch)) },
       { ten: 'TB/CH', rong: 34, canh: 'right', f: (r) => (n0(r.so_ch) > 0 ? tr(tbN(n0(r.dt) - n0(r.onl_cty)) / n0(r.so_ch), 2) : TRONG) },
     ];
@@ -307,15 +307,15 @@ export function docBaoCao(b, { nguoi, luc: lucXuat }) {
       bang([
         { ten: '#', rong: 16, canh: 'center', f: (r) => (r.tong || r.laNhom ? TRONG : r.stt) },
         { ten: 'Cửa hàng', rong: '*', f: (r) => (r.tong ? 'Tổng ' + ds.length + ' cửa hàng' : r.laNhom ? { text: [{ text: '• ', color: KV_MAU[r.ma_kv] || MAU.mo, fontSize: 9 }, r.ten], bold: true } : r.ten) },
-        { ten: 'Bán tại CH', rong: 40, canh: 'right', f: (r) => dam(r, tr(tbN(r.ch), 2)) },
-        { ten: 'Đội sale', rong: 38, canh: 'right', f: (r) => dam(r, n0(r.ds) ? tr(tbN(r.ds), 2) : TRONG) },
-        { ten: 'TikTok CH', rong: 38, canh: 'right', f: (r) => dam(r, n0(r.onl) ? tr(tbN(r.onl), 2) : TRONG) },
-        { ten: 'Tổng', rong: 42, canh: 'right', f: (r) => ({ text: tr(tbN(r.dt), 2), bold: true }) },
-        { ten: 'So kỳ trước', rong: 44, canh: 'center', f: (r) => { if (!r.tong && !r.laNhom && n0(r.dt) === 0) return { text: 'không bán', color: MAU.do, bold: true }; const l = lechK(tbN(r.dt), tbT(r.dt_tr)); return { text: l.text, color: l.color, bold: true }; } },
+        ...(motKenh ? [] : [{ ten: 'Bán tại CH', rong: 40, canh: 'right', f: (r) => dam(r, tr(tbN(r.ch), 2)) },
+          { ten: 'Đội sale', rong: 38, canh: 'right', f: (r) => dam(r, n0(r.ds) ? tr(tbN(r.ds), 2) : TRONG) },
+          { ten: 'TikTok CH', rong: 38, canh: 'right', f: (r) => dam(r, n0(r.onl) ? tr(tbN(r.onl), 2) : TRONG) }]),
+        { ten: motKenh ? 'Doanh thu' : 'Tổng', rong: motKenh ? 60 : 42, canh: 'right', f: (r) => ({ text: tr(tbN(r.dt), 2), bold: true }) },
+        { ten: 'So kỳ trước', rong: 44, canh: 'center', f: (r) => { if (!r.tong && !r.laNhom && n0(r.dt) === 0) return motKenh ? { text: 'không có đơn', color: MAU.mo } : { text: 'không bán', color: MAU.do, bold: true }; const l = lechK(tbN(r.dt), tbT(r.dt_tr)); return { text: l.text, color: l.color, bold: true }; } },
         { ten: 'Đơn', rong: 32, canh: 'center', f: (r) => dam(r, so(tbN(r.don), motNgay || r.tong || r.laNhom ? 0 : 1)) },
         { ten: 'Giá trị/đơn', rong: 40, canh: 'right', f: (r) => dam(r, ngan(n0(r.dt) / (n0(r.don) || NaN))) },
         ...(!motNgay ? [{ ten: 'Ngày có bán', rong: 34, canh: 'center', f: (r) => (r.tong || r.laNhom ? TRONG : `${so(r.ngay_ban)}/${n}`) }] : []),
-      ], dong2, { coChu: 7, tong: tongCh, nenDong: (r) => (r.laNhom ? '#F4F6F9' : n0(r.dt) === 0 ? '#FDF2F2' : null) }),
+      ], dong2, { coChu: 7, tong: tongCh, nenDong: (r) => (r.laNhom ? '#F4F6F9' : n0(r.dt) === 0 && !motKenh ? '#FDF2F2' : null) }),
     ];
   }
 
@@ -457,11 +457,7 @@ export function docBaoCao(b, { nguoi, luc: lucXuat }) {
     ...(bangNguon || []),
     ...(bangCh || []),
     ...(bangTk || []),
-    khoiBdg,
-    ...(khoiTg || []),
-    khoiKb,
-    ...khoiHh,
-    ...(khoiSc || []),
+    ...(motKenh ? khoiHh : [khoiBdg, ...(khoiTg || []), khoiKb, ...khoiHh, ...(khoiSc || [])]),
   ];
   // không dùng pageBreakBefore của pdfmake: khi nó dàn trang lại, khối có columns (2 cột) bị mất → trang trắng
   const doc = taiLieu({ tieuDeTrang: tieu + ' · ' + kyNganDau(b), nguoi, luc: lucXuat, noiDung: boLong(ganTieu(noiDung.filter(Boolean))), caoDau: 152 });

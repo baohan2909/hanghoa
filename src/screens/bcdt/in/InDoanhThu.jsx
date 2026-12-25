@@ -8,12 +8,13 @@ import { Sel, DateBox } from '../../../lib/ui.jsx';
 import { IcIn } from '../../../lib/icons.jsx';
 import { tenGon } from '../../pthcm/chung.js';
 import { fmt, congNgay, soNgay, isoNgay, thongBao, KV_TEN } from '../chung.js';
-import { dsMoc, dsCot, gomIn, xepIn, kyChu, ghiChu, dauTen, COT_DAU, KENH_IN, NHOM_IN, LOC_IN } from './dtIn.js';
+import { dsMoc, dsCot, gomIn, xepIn, kyChu, ghiChu, dauTen, COT_DAU, COT_NS, NHOM_COT, NHOM_IN, LOC_IN } from './dtIn.js';
 import { docDoanhThu, soPhan } from './pdfDoanhThu.js';
+import { tenKenh } from '../ch/tienIch.js';
 import './in.css';
 import './inDoanhThu.css';
 
-const LS = 'ns_in_dt2';
+const LS = 'ns_in_dt3';
 const docLs = () => { try { return JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch { return {}; } };
 const laIos = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const laChromeMay = () => /Chrome\//.test(navigator.userAgent) && !/Android|Mobile/.test(navigator.userAgent);
@@ -29,6 +30,24 @@ function useSo(args, khoa) {
     return () => { con = false; };
   }, [khoa]);   // eslint-disable-line react-hooks/exhaustive-deps
   return st.khoa === khoa ? st : { d: null, loi: '' };
+}
+// nhân sự, giờ công theo chấm công: fn_nc_ns từng khu vực (mỗi lần tối đa 93 ngày), chỉ tải khi có bật cột nhân sự
+function useNs(bat, token, dsKv, tu, den) {
+  const [st, setSt] = useState({ khoa: '', m: null, loi: '' });
+  const qua = soNgay(tu, den) > 93, khoa = bat && !qua && dsKv.length ? [tu, den, ...dsKv].join('|') : '';
+  useEffect(() => {
+    if (!khoa || st.khoa === khoa) return undefined;
+    let con = true;
+    Promise.all(dsKv.map((k) => sb.rpc('fn_nc_ns', { p_token: token, p_kv: k, p_tu: tu, p_den: den }))).then((kq) => {
+      if (!con) return;
+      const l = kq.find((x) => x.error);
+      setSt({ khoa, m: new Map(kq.flatMap((x) => x.data?.ch || []).map((c) => [c.ma, c])), loi: l ? thongBao(l.error) : '' });
+    }, (e) => { if (con) setSt({ khoa, m: null, loi: thongBao(e) }); });
+    return () => { con = false; };
+  }, [khoa]);   // eslint-disable-line react-hooks/exhaustive-deps
+  if (!bat) return { m: null, loi: '', dang: false };
+  if (qua) return { m: null, loi: 'Cột nhân sự, giờ công chỉ lấy được tối đa 93 ngày một lần.', dang: false };
+  return st.khoa === khoa ? { m: st.m, loi: st.loi, dang: false } : { m: null, loi: '', dang: true };
 }
 function taiVe({ blob, ten }) {
   const u = URL.createObjectURL(blob), a = document.createElement('a');
@@ -51,7 +70,7 @@ export default function InDoanhThu({ user, kv: kvDau = '', kvDs = [], tu: tuDau,
   const homQua = congNgay(homNay, -1);
   const [ky, setKy] = useState(() => ({ tu: tuDau || homQua, den: denDau || homQua }));
   const [kv, setKv] = useState(kvDau || (kvDs.length === 1 ? kvDs[0].ma : ''));
-  const [kenh, setKenh] = useState(dau.kenh || (KENH_IN.some(([k]) => k === luu.kenh) ? luu.kenh : 'TAT'));
+  const kenh = dau.kenh || 'CH';   // theo đúng bảng đang xem; mặc định bán tại cửa hàng
   const [tuan, setTuan] = useState(!!dau.tuan);   // các cột theo tuần thay vì theo ngày
   const [mocK, setMocK] = useState(luu.moc || 'ky0');
   const [chia, setChia] = useState(NHOM_IN.some(([k]) => k === luu.chia) ? luu.chia : '');
@@ -62,7 +81,7 @@ export default function InDoanhThu({ user, kv: kvDau = '', kvDs = [], tu: tuDau,
   const [dang, setDang] = useState('');
   const tep = useRef({ khoa: '', f: null });
   const { tu, den } = ky;
-  useEffect(() => { try { localStorage.setItem(LS, JSON.stringify({ kenh, moc: mocK, chia, cot: cotK, sx })); } catch { /* bỏ qua */ } }, [kenh, mocK, chia, cotK, sx]);
+  useEffect(() => { try { localStorage.setItem(LS, JSON.stringify({ moc: mocK, chia, cot: cotK, sx })); } catch { /* bỏ qua */ } }, [mocK, chia, cotK, sx]);
   useEffect(() => { import('../../../lib/bao-cao/pdf.js').then((m) => m.napPdfMake()).catch(() => {}); }, []);   // nạp sẵn để bấm In là có ngay
   useEffect(() => { const f = (e) => { if (e.key === 'Escape') dong(); }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, [dong]);
 
@@ -78,15 +97,16 @@ export default function InDoanhThu({ user, kv: kvDau = '', kvDs = [], tu: tuDau,
   const s0 = useSo(goi(moc.tu, moc.den), quaDai ? '' : [moc.tu, moc.den, kv].join('|'));
   const cotTat = useMemo(() => dsCot({ tu, den, moc, tuan }), [tu, den, moc, tuan]);
   const cot = useMemo(() => cotTat.filter((c) => cotK.includes(c.nhom || c.k)), [cotTat, cotK]);
-  const chip = useMemo(() => { const o = []; cotTat.forEach((c) => { if (c.nhom) { if (!o.some((x) => x.k === c.nhom)) o.push({ k: c.nhom, ten: tuan ? 'Từng tuần' : 'Từng ngày' }); } else o.push({ k: c.k, ten: c.ten }); }); return o; }, [cotTat, tuan]);
-  const gom = useMemo(() => (s1.d && s0.d ? gomIn(s1.d, s0.d, { kenh, tu, den, moc }) : null), [s1.d, s0.d, kenh, tu, den, moc]);
+  const chip = useMemo(() => { const o = []; cotTat.forEach((c) => { if (c.nhom) { if (!o.some((x) => x.k === c.nhom)) o.push({ k: c.nhom, o: c.o, ten: tuan ? 'Từng tuần' : 'Từng ngày' }); } else o.push({ k: c.k, o: c.o, ten: c.ten }); }); return o; }, [cotTat, tuan]);
+  const ns = useNs(COT_NS.some((k) => cotK.includes(k)), user.token, kv ? [kv] : kvDs.map((k) => k.ma), tu, den);
+  const gom = useMemo(() => (s1.d && s0.d ? gomIn(s1.d, s0.d, { kenh, tu, den, moc, ns: ns.m }) : null), [s1.d, s0.d, kenh, tu, den, moc, ns.m]);
   const nhieuKv = !kv && kvDs.length > 1;
   const chiaDung = chia === 'kv' && !nhieuKv ? '' : chia;
   const sxDung = cotTat.some((c) => c.k === sx.k) || sx.k === 'ten' ? sx : { k: 'dtn', tang: false };
   const kq = useMemo(() => (gom ? xepIn(gom, { loc, boTrong, sx: sxDung, cot: cotTat, chia: chiaDung }) : null), [gom, loc, boTrong, sxDung.k, sxDung.tang, cotTat, chiaDung]);   // eslint-disable-line react-hooks/exhaustive-deps
   const loi = quaDai ? 'Chỉ in được tối đa 1 năm một lần.' : s1.loi || s0.loi;
   const tieuDe = kv ? `Doanh thu cửa hàng ${kvDs.find((k) => k.ma === kv)?.ten || KV_TEN[kv] || kv}` : 'Doanh thu hệ thống cửa hàng';
-  const kenhTen = KENH_IN.find(([k]) => k === kenh)[1] + (dau.tenLoc ? ` · ${dau.tenLoc}` : '');
+  const kenhTen = tenKenh(kenh) + (dau.tenLoc ? ` · ${dau.tenLoc}` : '');
   const tenCh = (r) => (nhieuKv && r.kv === 'HCM' ? 'HCM ' : '') + tenGon(r.ten);   // xem nhiều khu vực thì giữ mã tỉnh đứng trước
   const phan = useMemo(() => (kq?.so ? soPhan(cot, kq, tenCh) : 1), [kq, cot, nhieuKv]);   // eslint-disable-line react-hooks/exhaustive-deps
   const tenSx = sxDung.k === 'ten' ? 'tên cửa hàng' : ((c) => (c?.nhom ? `${tuan ? 'tuần' : 'ngày'} ${c.dv}` : c?.k === 'dtn' ? (tu === den ? 'doanh thu' : 'trung bình / ngày') : (c?.ten || '').toLowerCase()))(cotTat.find((c) => c.k === sxDung.k));
@@ -104,13 +124,13 @@ export default function InDoanhThu({ user, kv: kvDau = '', kvDs = [], tu: tuDau,
     const khoa = JSON.stringify([tu, den, kv, kenh, moc.k, chiaDung, loc, boTrong, sxDung, cot.map((c) => c.k), tuan]);
     if (tep.current.khoa === khoa && tep.current.goc === gom) return tep.current.f;
     const { taoPdfBlob } = await import('../../../lib/bao-cao/pdf.js');
-    const blob = await taoPdfBlob(docDoanhThu({ tieuDe, kenhTen, tu, den, moc, cot, kq, tenCh, sxChu, ghiThem, nguoi: user.ten || '', luc: new Date().toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }) }));
+    const blob = await taoPdfBlob(docDoanhThu({ tieuDe, kenhTen, tu, den, moc, cot, kq, kenh, tenCh, sxChu, ghiThem, nguoi: user.ten || '', luc: new Date().toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }) }));
     const d = (s) => s.split('-').reverse().join('-');
     const f = { blob, ten: `${tieuDe} ${tu === den ? d(tu) : d(tu) + ' den ' + d(den)}.pdf`.replace(/[^\p{L}\p{N} ._-]/gu, '') };
     tep.current = { khoa, goc: gom, f }; return f;
   };
   const chay = async (viec) => {
-    if (!kq?.so || dang) return;
+    if (!kq?.so || dang || ns.dang) return;
     const w = viec === 'in' && !laIos() && !laChromeMay() && !/Android/.test(navigator.userAgent) ? window.open('', '_blank') : null;
     setDang(viec);
     try {
@@ -156,13 +176,17 @@ export default function InDoanhThu({ user, kv: kvDau = '', kvDs = [], tu: tuDau,
                 <div className="bcin-truong"><span>Chia nhóm</span><Sel value={chiaDung} onChange={setChia} options={NHOM_IN.filter(([k]) => k !== 'kv' || nhieuKv).map(([k, t]) => ({ value: k, label: t }))} /></div>
                 {kvDs.length > 1 && <div className="bcin-truong"><span>Khu vực</span><Sel value={kv} onChange={setKv} options={[{ value: '', label: 'Tất cả khu vực', sub: `${kvDs.length} khu vực` }, ...kvDs.map((k) => ({ value: k.ma, label: k.ten, sub: `${fmt(k.so_ch)} cửa hàng` }))]} /></div>}
                 <div className="bcin-truong"><span>Cửa hàng</span><Sel value={loc} onChange={setLoc} options={LOC_IN.map(([k, t]) => ({ value: k, label: t }))} /></div>
-                <div className="bcin-truong"><span>Doanh thu</span><Sel value={kenh} onChange={setKenh} options={KENH_IN.map(([k, t]) => ({ value: k, label: t }))} /></div>
               </div>
               <label className="idt-tich"><input type="checkbox" checked={boTrong} onChange={(e) => setBoTrong(e.target.checked)} /> Bỏ cửa hàng không có doanh thu trong kỳ</label>
             </section>
             <section className="bcin-the">
               <div className="bcin-the-dau"><h3>Cột in ra</h3><button type="button" className="idt-lai" onClick={() => { setCotK(COT_DAU); setSx({ k: 'dtn', tang: false }); }}>Về mặc định</button></div>
-              <div className="idt-chip">{chip.map((c) => { const on = cotK.includes(c.k); return <button key={c.k} type="button" className={on ? 'on' : ''} aria-pressed={on} onClick={() => batCot(c.k)}>{c.ten}</button>; })}</div>
+              <p className="idt-nhac">Bấm để thêm hoặc bỏ cột</p>
+              {NHOM_COT.map(([g, t]) => (
+                <div key={g} className="idt-nhom"><span>{t}</span>
+                  <div className="idt-chip">{chip.filter((c) => c.o === g).map((c) => { const on = cotK.includes(c.k); return <button key={c.k} type="button" className={on ? 'on' : ''} aria-pressed={on} onClick={() => batCot(c.k)}>{c.ten}</button>; })}</div>
+                </div>))}
+              {ns.loi && <p className="bcin-canh">{ns.loi}</p>}
             </section>
           </div>
           <div className="bcin-phai">
@@ -185,14 +209,14 @@ export default function InDoanhThu({ user, kv: kvDau = '', kvDs = [], tu: tuDau,
                             </tbody>))}
                         </table>
                       </div>
-                      <ul className="idt-ghi">{[...ghiChu(kq.nhom.flatMap((g) => g.ds), moc, { cot, den, kenhTen }), ...ghiThem].map((x) => <li key={x}>{x}</li>)}</ul>
+                      <ul className="idt-ghi">{[...ghiChu(kq.nhom.flatMap((g) => g.ds), moc, { cot, den, kenhTen, kenh }), ...ghiThem].map((x) => <li key={x}>{x}</li>)}</ul>
                     </article>)}
           </div>
         </div>
         <footer className="idt-chan">
-          <span>{kq?.so ? `${fmt(kq.so)} cửa hàng · A4 dọc${phan > 1 ? ` · kỳ dài, in thành ${phan} phần ngày` : ''}` : ''}</span>
-          <button type="button" className="bcin-nut" disabled={!kq?.so || !!dang} onClick={() => chay('tai')}>{dang === 'tai' ? 'Đang tạo…' : 'Tải PDF'}</button>
-          <button type="button" className="btn btn-ai odn-nut-chinh idt-in-nut" disabled={!kq?.so || !!dang} onClick={() => chay('in')}><IcIn /> {dang === 'in' ? 'Đang tạo…' : 'In'}</button>
+          <span>{kq?.so ? `${fmt(kq.so)} cửa hàng · A4 dọc${phan > 1 ? ` · nhiều cột, in thành ${phan} phần` : ''}` : ''}{ns.dang ? ' · đang lấy giờ công…' : ''}</span>
+          <button type="button" className="bcin-nut" disabled={!kq?.so || !!dang || ns.dang} onClick={() => chay('tai')}>{dang === 'tai' ? 'Đang tạo…' : 'Tải PDF'}</button>
+          <button type="button" className="btn btn-ai odn-nut-chinh idt-in-nut" disabled={!kq?.so || !!dang || ns.dang} onClick={() => chay('in')}><IcIn /> {dang === 'in' ? 'Đang tạo…' : 'In'}</button>
         </footer>
       </div>
     </div>);
