@@ -1,7 +1,8 @@
 // NEW - 3.242.x: PHẦN ONLINE CỬA HÀNG — xếp hạng tài khoản TikTok · điểm bán chưa có tài khoản / có tài khoản nhưng không phát sinh đơn
 import { useMemo, useState } from 'react';
 import { fmt, n0, ngayVN, KV_MAU, KV_TEN, KV_THU_TU } from '../chung.js';
-import { tr, nghin, ptSo, tyPt, conSo, cong, SO0 } from './chung.js';
+import { TEN, ngh, moiNgay, tenSo, tenKyTruoc } from '../ten.js';
+import { ptSo, tyPt, conSo, cong, SO0 } from './chung.js';
 import { Seg, ThSx, Pt, ChamMau, useSx, sapXep } from './ui.jsx';
 
 // --- xếp hạng tài khoản: d.bang (tt_ch) + LIVE / Video từ h.nd
@@ -35,17 +36,17 @@ export function XepHangTk({ d, h, n, moHoSo }) {   // NEW - 3.242.1: bấm tên 
         <table className="bconl-bang co-hang">
           <thead><tr>
             <th className="giua hang">#</th>
-            <ThSx k="ten" sx={sx} doi={doiSx} chu canh="trai" lop="ten">Tài khoản</ThSx>
-            <ThSx k="ch" sx={sx} doi={doiSx} chu canh="trai" lop="ch">Cửa hàng</ThSx>
-            <ThSx k="kv" sx={sx} doi={doiSx} chu canh="trai">Khu vực</ThSx>
-            <ThSx k="dt" sx={sx} doi={doiSx} canh="phai" phu="TB/ngày">Doanh thu</ThSx>
-            <ThSx k="pt" sx={sx} doi={doiSx} phu="doanh thu">So kỳ trước</ThSx>
-            <ThSx k="don" sx={sx} doi={doiSx} phu="TB/ngày">Số đơn</ThSx>
-            <ThSx k="aov" sx={sx} doi={doiSx} canh="phai" phu="/ đơn">Giá trị TB</ThSx>
-            <ThSx k="nd" sx={sx} doi={doiSx} phu={`/ ${fmt(n)} ngày`}>Ngày có đơn</ThSx>
+            <ThSx k="ten" sx={sx} doi={doiSx} chu canh="trai" lop="ten">{TEN.tk}</ThSx>
+            <ThSx k="ch" sx={sx} doi={doiSx} chu canh="trai" lop="ch">{TEN.ch}</ThSx>
+            <ThSx k="kv" sx={sx} doi={doiSx} chu canh="trai">{TEN.kv}</ThSx>
+            <ThSx k="dt" sx={sx} doi={doiSx} canh="phai" >{moiNgay(TEN.dt, n === 1)}</ThSx>
+            <ThSx k="pt" sx={sx} doi={doiSx} >{tenSo(n)}</ThSx>
+            <ThSx k="don" sx={sx} doi={doiSx} >{moiNgay(TEN.don, n === 1)}</ThSx>
+            <ThSx k="aov" sx={sx} doi={doiSx} canh="phai" >{TEN.gtd}</ThSx>
+            <ThSx k="nd" sx={sx} doi={doiSx} phu={`trong ${fmt(n)} ngày`}>{TEN.ngayBan}</ThSx>
             <ThSx k="live" sx={sx} doi={doiSx} phu="tỷ trọng">LIVE</ThSx>
             <ThSx k="video" sx={sx} doi={doiSx} phu="tỷ trọng">Video</ThSx>
-            <ThSx k="sale" sx={sx} doi={doiSx} phu="tỷ trọng">Hàng sale</ThSx>
+            <ThSx k="sale" sx={sx} doi={doiSx} >{TEN.psale}</ThSx>
           </tr></thead>
           <tbody>
             {hien.map((r, i) => (
@@ -56,10 +57,10 @@ export function XepHangTk({ d, h, n, moHoSo }) {   // NEW - 3.242.1: bấm tên 
                   ? <button type="button" className="bconl-cat bconl-lk" title={`Mở hồ sơ ${r.ten_ch || r.ch}`} onClick={() => moHoSo(r.ch)}>{r.ten_ch || r.ch}</button>
                   : <span className="bconl-cat" title={r.ten_ch}>{r.ten_ch || r.ch}</span>}</td>
                 <td className="trai"><span className="bconl-kv"><ChamMau mau={KV_MAU[r.kv] || '#A9B4BF'} />{KV_TEN[r.kv] || '—'}</span></td>
-                <td className="phai so-chinh">{tr(n0(r.dt) / n)}</td>
+                <td className="phai so-chinh">{ngh(n0(r.dt) / n)}</td>
                 <td className="giua"><Pt v={ptSo(r.dt, r.dt0)} /></td>
                 <td className="giua">{fmt(n0(r.don) / n, n0(r.don) / n < 10 ? 1 : 0)}</td>
-                <td className="phai">{nghin(n0(r.don) > 0 ? r.dt / r.don : null)}</td>
+                <td className="phai">{ngh(n0(r.don) > 0 ? r.dt / r.don : null)}</td>
                 <td className="giua">{fmt(r.nd)}</td>
                 <td className="giua">{r.ndx ? tyPt(r.ndx.live, r.ndx.tong, 0) : '—'}</td>
                 <td className="giua">{r.ndx ? tyPt(r.ndx.video, r.ndx.tong, 0) : '—'}</td>
@@ -69,10 +70,10 @@ export function XepHangTk({ d, h, n, moHoSo }) {   // NEW - 3.242.1: bấm tên 
               <tr className="con-lai">
                 <td className="giua hang" />
                 <td className="trai ten" colSpan={3}><div className="bconl-ten"><b>Còn lại · {fmt(ds.length - hien.length)} tài khoản</b></div></td>
-                <td className="phai so-chinh">{tr(con.dt / n)}</td>
+                <td className="phai so-chinh">{ngh(con.dt / n)}</td>
                 <td className="giua"><Pt v={ptSo(con.dt, con.dt0)} /></td>
                 <td className="giua">{fmt(con.don / n, con.don / n < 10 ? 1 : 0)}</td>
-                <td className="phai">{nghin(con.don > 0 ? con.dt / con.don : null)}</td>
+                <td className="phai">{ngh(con.don > 0 ? con.dt / con.don : null)}</td>
                 <td className="giua" colSpan={3}>—</td>
                 <td className="giua">{tyPt(con.s, con.dt, 0)}</td>
               </tr>)}
@@ -80,10 +81,10 @@ export function XepHangTk({ d, h, n, moHoSo }) {   // NEW - 3.242.1: bấm tên 
           <tfoot><tr>
             <td className="giua hang" />
             <td className="trai ten" colSpan={3}><div className="bconl-ten"><b>Tổng cộng · {fmt(coDon)} tài khoản có đơn</b></div></td>
-            <td className="phai so-chinh">{tr(tg.dt / n)}</td>
+            <td className="phai so-chinh">{ngh(tg.dt / n)}</td>
             <td className="giua"><Pt v={ptSo(tg.dt, tg.dt0)} /></td>
             <td className="giua">{fmt(tg.don / n, 0)}</td>
-            <td className="phai">{nghin(tg.don > 0 ? tg.dt / tg.don : null)}</td>
+            <td className="phai">{ngh(tg.don > 0 ? tg.dt / tg.don : null)}</td>
             <td className="giua" colSpan={3}>—</td>
             <td className="giua">{tyPt(tg.s, tg.dt, 0)}</td>
           </tr></tfoot>
@@ -94,7 +95,7 @@ export function XepHangTk({ d, h, n, moHoSo }) {   // NEW - 3.242.1: bấm tên 
 }
 
 // --- điểm bán CH / DB đang hoạt động chưa có tài khoản TikTok / có tài khoản nhưng không phát sinh đơn trong kỳ
-export function CuaHangThieu({ d }) {
+export function CuaHangThieu({ d, n }) {
   const th = d.thieu || { so_ch: 0, co_tk: 0, co_don: 0, ds: [] };
   const chua = (th.ds || []).filter((x) => x.loai === 'chua'), khong = (th.ds || []).filter((x) => x.loai === 'khong');
   const [loai, setLoai] = useState(khong.length && !chua.length ? 'khong' : 'chua');
@@ -106,7 +107,7 @@ export function CuaHangThieu({ d }) {
   return (
     <div className="bconl-thieu">
       <div className="bconl-thieu-tom">
-        <span><b>{fmt(th.so_ch)}</b> điểm bán cửa hàng / điểm bán đang hoạt động</span>
+        <span><b>{fmt(th.so_ch)}</b> điểm bán đang hoạt động</span>
         <span><b>{fmt(th.co_tk)}</b> có tài khoản TikTok</span>
         <span><b>{fmt(th.co_don)}</b> phát sinh đơn trong kỳ</span>
         <span className="canh"><b>{fmt(chua.length)}</b> chưa có tài khoản</span>
@@ -130,10 +131,10 @@ export function CuaHangThieu({ d }) {
           <table className="bconl-bang gon">
             <thead><tr>
               <ThSx k="ten" sx={sx} doi={doiSx} chu canh="trai" lop="ten">Cửa hàng / điểm bán</ThSx>
-              <ThSx k="kv" sx={sx} doi={doiSx} chu canh="trai">Khu vực</ThSx>
+              <ThSx k="kv" sx={sx} doi={doiSx} chu canh="trai">{TEN.kv}</ThSx>
               {loai === 'khong' && <th className="trai"><span className="bconl-th-tinh"><b>Tài khoản đã gắn</b></span></th>}
               {loai === 'khong' && <ThSx k="cuoi" sx={sx} doi={doiSx} phu="có đơn">Ngày cuối</ThSx>}
-              {loai === 'khong' && <ThSx k="dt0" sx={sx} doi={doiSx} canh="phai" phu="cả kỳ">Doanh thu kỳ trước</ThSx>}
+              {loai === 'khong' && <ThSx k="dt0" sx={sx} doi={doiSx} canh="phai" phu="cả kỳ">{`Doanh thu ${tenKyTruoc(n)}`}</ThSx>}
             </tr></thead>
             <tbody>{xep.map((x) => (
               <tr key={x.ma}>
@@ -141,7 +142,7 @@ export function CuaHangThieu({ d }) {
                 <td className="trai"><span className="bconl-kv"><ChamMau mau={KV_MAU[x.kv] || '#A9B4BF'} />{KV_TEN[x.kv] || '—'}</span></td>
                 {loai === 'khong' && <td className="trai"><span className="bconl-cat">{(x.tk || []).map((t) => '@' + t).join(', ')}</span></td>}
                 {loai === 'khong' && <td className="giua">{x.cuoi ? ngayVN(x.cuoi) : 'Chưa có đơn'}</td>}
-                {loai === 'khong' && <td className="phai">{n0(x.dt0) > 0 ? tr(x.dt0) : '—'}</td>}
+                {loai === 'khong' && <td className="phai">{n0(x.dt0) > 0 ? ngh(x.dt0) : '—'}</td>}
               </tr>))}</tbody>
           </table>
         </div>)}

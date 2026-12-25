@@ -20,4 +20,6 @@ export const TEN = {
   chinh: 'Hàng chính', sale: 'Hàng sale', psale: 'Tỷ trọng sale', pk: 'Phụ kiện',
   sl: 'Số lượng', slbh: 'Số lượng mũ bảo hiểm', slnv: 'Số lượng nón vải', don: 'Số đơn', gtd: 'TB 1 đơn', gsp: 'TB 1 sản phẩm', spd: 'Sản phẩm / đơn',
   ns: 'Nhân sự', gio: 'Giờ công', gion: 'Giờ / người', dtg: 'Doanh thu / giờ công', dtng: 'Doanh thu / người', hq: 'Đánh giá', sngay: 'Số ngày sale', mau: 'Mẫu',
+  tk: 'Tài khoản', ng: 'Ngành hàng', ngayBan: 'Số ngày có đơn', hang: 'Hạng trong khu vực', sk: 'Điểm sức khỏe', sp: 'sản phẩm',
+  ton: 'Tồn tại cửa hàng', gtt: 'Giá trị tồn', duBan: 'Đủ bán (ngày)', b30: 'Bán 30 ngày', b30n: 'Bán 30 ngày / ngày', tonDung: 'Tồn đứng (30 ngày không bán)', tbn: 'Trung bình ngày', caKy: 'Cả kỳ',
 };

@@ -6,7 +6,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Sel, DateBox } from '../../../lib/ui.jsx';
 import { SUPABASE_URL, SUPABASE_ANON } from '../../../config.js';
-import { goiPt, useTaiPt, fmt, trieu, ptLech, ngayVN, ddmm, congNgay, n0, thuCua, MAU, KV_TEN, PHAM_VI_TEN } from '../chung.js';
+import { TEN, DON_VI, ngh, moiNgay } from '../ten.js';
+import { goiPt, useTaiPt, fmt, ptLech, ngayVN, ddmm, congNgay, n0, thuCua, MAU, KV_TEN, PHAM_VI_TEN } from '../chung.js';
 import './in.css';
 
 // màu khu vực / kênh (bảng anh đã chốt — trùng KV_MAU / KENH_MAU của chung.js ở main)
@@ -15,6 +16,7 @@ const KENH_MAU = { CH: '#1E5F63', DS: '#B07D2B', ONL_CTY: '#4D8FD6', ONL_CH: '#3
 const TT = { nhap: ['Bản nháp', 'nhap'], da_duyet: ['Đã duyệt', 'duyet'], da_gui: ['Đã gửi', 'gui'] };
 const KIEU = [['ngay', 'Ngày'], ['tuan', 'Tuần'], ['thang', 'Tháng']];
 const KIEU_TEN = { ngay: 'ngày', tuan: 'tuần', thang: 'tháng' };
+const SO_KY = { ngay: 'So cùng thứ tuần trước', tuan: 'So tuần trước', thang: 'So cùng kỳ tháng trước' };   // kỳ so sánh của bản in theo loại báo cáo
 const VIEC = { tao: 'Lập bản nháp', sua: 'Sửa nhận định', sua_sau_duyet: 'Sửa nhận định sau khi duyệt (về bản nháp)', duyet: 'Duyệt', gui: 'Gửi Telegram' };
 const laIos = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const cuoiThang = (ym) => { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
@@ -239,7 +241,7 @@ export default function InBaoCao({ ctx, phan, dong }) {
                     <button className={chonId === b.id ? 'on' : ''} onClick={() => { setChonId(b.id); setXemDs(false); }}>
                       <span className="bcin-ds-dau"><b>{b.kieu === 'ngay' ? 'Ngày ' : b.kieu === 'tuan' ? 'Tuần ' : ''}{kyNgan(b)}</b><em className={'bcin-tt ' + TT[b.trang_thai][1]}>{TT[b.trang_thai][0]}</em></span>
                       <span className="bcin-ds-pv">{b.ten_pham_vi}</span>
-                      <span className="bcin-ds-phu">{trieu(n0(b.dt) / Math.max(1, n0(b.so_ngay)))} tr/ngày · lập {lucNgan(b.tao_luc)} · {b.ten_nguoi_tao || b.nguoi_tao}{b.gui_luc ? ' · đã gửi ' + lucNgan(b.gui_luc) : ''}</span>
+                      <span className="bcin-ds-phu">{moiNgay(TEN.dt, b.kieu === 'ngay')} {ngh(n0(b.dt) / Math.max(1, n0(b.so_ngay)))} · lập {lucNgan(b.tao_luc)} · {b.ten_nguoi_tao || b.nguoi_tao}{b.gui_luc ? ' · đã gửi ' + lucNgan(b.gui_luc) : ''}</span>
                     </button>
                   </li>))}
               </ul>
@@ -304,18 +306,18 @@ function XemTruoc({ bc, nd, setNd }) {
   const lechTxt = (a, b) => (b == null ? '—' : ptLech(a, b));
   const sale = dt > 0 ? (n0(t.sale_dt) / dt) * 100 : null;
   const saleTr = duTr && n0(t.dt_tr) > 0 ? (n0(t.sale_dt_tr) / n0(t.dt_tr)) * 100 : null;
-  const nhanN = mot ? 'trong ngày' : 'TB/ngày';
+  const soKy = SO_KY[bc.kieu] || 'So kỳ trước';
   const kpi = [
-    ['Doanh thu ' + nhanN, trieu(tb(dt)) + ' tr', lechTxt(tb(dt), tbT(t.dt_tr)), lop(tb(dt), tbT(t.dt_tr)), duTr ? `kỳ trước ${trieu(tbT(t.dt_tr))} tr` : ''],
-    ['Số đơn ' + nhanN, fmt(tb(don)), lechTxt(tb(don), tbT(t.don_tr)), lop(tb(don), tbT(t.don_tr)), duTr ? `kỳ trước ${fmt(tbT(t.don_tr))}` : ''],
-    ['Giá trị TB/đơn', fmt(dt / (don || NaN) / 1000) + 'k', lechTxt(dt / (don || NaN), duTr && n0(t.don_tr) ? n0(t.dt_tr) / n0(t.don_tr) : null), lop(dt / (don || NaN), duTr && n0(t.don_tr) ? n0(t.dt_tr) / n0(t.don_tr) : null), ''],
-    ['Giá bán TB/sản phẩm', fmt(dt / (sl || NaN) / 1000) + 'k', '', '', `${fmt(sl / (don || NaN), 2)} sản phẩm/đơn`],
-    ['Tỷ trọng hàng sale', sale == null ? '—' : fmt(sale, 1) + '%', '', '', saleTr != null ? `kỳ trước ${fmt(saleTr, 1)}%` : ''],
-    ['Phụ kiện (tính riêng)', trieu(tb(t.pk_dt), 2) + ' tr', '', '', 'không cộng vào doanh thu'],
+    [moiNgay(TEN.dt, mot), ngh(tb(dt)), lechTxt(tb(dt), tbT(t.dt_tr)), lop(tb(dt), tbT(t.dt_tr)), duTr ? `kỳ trước ${ngh(tbT(t.dt_tr))}` : ''],
+    [moiNgay(TEN.don, mot), fmt(tb(don)), lechTxt(tb(don), tbT(t.don_tr)), lop(tb(don), tbT(t.don_tr)), duTr ? `kỳ trước ${fmt(tbT(t.don_tr))}` : ''],
+    [TEN.gtd, ngh(dt / (don || NaN)), lechTxt(dt / (don || NaN), duTr && n0(t.don_tr) ? n0(t.dt_tr) / n0(t.don_tr) : null), lop(dt / (don || NaN), duTr && n0(t.don_tr) ? n0(t.dt_tr) / n0(t.don_tr) : null), ''],
+    [TEN.gsp, ngh(dt / (sl || NaN)), '', '', `${TEN.spd}: ${fmt(sl / (don || NaN), 2)}`],
+    [TEN.psale, sale == null ? '—' : fmt(sale, 1) + '%', '', '', saleTr != null ? `kỳ trước ${fmt(saleTr, 1)}%` : ''],
+    [moiNgay(TEN.pk, mot), ngh(tb(t.pk_dt)), '', '', 'tính riêng, không cộng vào doanh thu'],
   ];
   const [sx, setSx] = useState({ k: 'dt', tang: false });
   const loai = v.loai, motKenh = loai === 'KV' && (v.kenh || []).length <= 1;   // NEW - 3.249.0 (SQL 442): khu vực chỉ tính bán tại cửa hàng; bản lập trước đó còn 3 kênh vẫn xem được
-  if (motKenh && v.t11?.du && n0(t.dt_11) > 0 && bc.tu > '2026-11-30') kpi[5] = ['Trung bình tháng 11', trieu(n0(t.dt_11) / 30) + ' tr/ngày', lechTxt(tb(dt), n0(t.dt_11) / 30), lop(tb(dt), n0(t.dt_11) / 30), ''];
+  if (motKenh && v.t11?.du && n0(t.dt_11) > 0 && bc.tu > '2026-11-30') kpi[5] = ['Trung bình tháng 11', ngh(n0(t.dt_11) / 30), lechTxt(tb(dt), n0(t.dt_11) / 30), lop(tb(dt), n0(t.dt_11) / 30), ''];
   // bảng chính: kênh (Tổng / khu vực) hoặc nguồn (Online)
   const dongChinh = useMemo(() => {
     const a = (loai === 'TONG' || loai === 'KV' ? v.kenh || [] : v.nguon || []).map((r) => ({ ...r, mau: KENH_MAU[r.ma] || KENH_MAU[r.kenh] || '#8C9BAB' }));
@@ -326,7 +328,7 @@ function XemTruoc({ bc, nd, setNd }) {
     <th className={cls} aria-sort={sx.k === k ? (sx.tang ? 'ascending' : 'descending') : 'none'}>
       <button onClick={() => setSx((s) => ({ k, tang: s.k === k ? !s.tang : k === 'ten' }))}>{chu}{sx.k === k ? (sx.tang ? ' ▲' : ' ▼') : ''}</button>
     </th>);
-  const phan = [['Mũ bảo hiểm chính', cc.bh_c, MAU.bhC], ['Mũ bảo hiểm sale', cc.bh_s, MAU.bhS], ['Nón vải chính', cc.nv_c, MAU.nvC], ['Nón vải sale', cc.nv_s, MAU.nvS]];
+  const phan = [[TEN.bhc, cc.bh_c, MAU.bhC], [TEN.bhs, cc.bh_s, MAU.bhS], [TEN.nvc, cc.nv_c, MAU.nvC], [TEN.nvs, cc.nv_s, MAU.nvS]];
   const kv = (v.kv_bang || []).filter((r) => r.ma !== '' || loai === 'TONG');
   const chuoi = v.chuoi || [];
   const maxC = Math.max(1, ...chuoi.map((c) => n0(c.dt)));
@@ -338,7 +340,7 @@ function XemTruoc({ bc, nd, setNd }) {
       <header className="bcin-giay-dau">
         <small>NÓN SƠN · BÁO CÁO DOANH THU &amp; HÀNG HÓA</small>
         <h3>Báo cáo {KIEU_TEN[bc.kieu]} · {bc.ten_pham_vi}</h3>
-        <span>{kyNgan(bc)} · {fmt(n)} ngày · so với {v.truoc?.nhan} ({v.truoc?.nhan_ky}){duTr ? '' : ' — chưa đủ số liệu kỳ trước'}</span>
+        <span>{kyNgan(bc)} · {fmt(n)} ngày · so với {v.truoc?.nhan} ({v.truoc?.nhan_ky}){duTr ? '' : ' — chưa đủ số liệu kỳ trước'}<em className="bcdt-dv">{DON_VI}</em></span>
         <span>Lập bởi {bc.ten_nguoi_tao || bc.nguoi_tao} lúc {new Date(bc.tao_luc).toLocaleString('vi-VN')} · số liệu bán đến {ngayVN(v.ngay_moi)}{v.so_ch ? ` · ${fmt(v.so_ch)} cửa hàng` : ''}</span>
       </header>
 
@@ -356,45 +358,45 @@ function XemTruoc({ bc, nd, setNd }) {
 
       <div className={motKenh ? '' : 'bcin-hai'}>
         {!motKenh && <div>
-          <h4>{tieuChinh} <small>doanh thu {nhanN} · triệu đồng</small></h4>
+          <h4>{tieuChinh}</h4>
           <div className="bcin-cuon">
             <table className="bcin-bang">
-              <thead><tr>{dau('ten', loai === 'TONG' || loai === 'KV' ? 'Kênh' : 'Nguồn')}{dau('dt', 'Doanh thu', 'tien')}<th className="so">Tỷ trọng</th>{dau('lech', 'So kỳ trước', 'so')}{dau('don', 'Đơn', 'so')}</tr></thead>
+              <thead><tr>{dau('ten', loai === 'TONG' || loai === 'KV' ? TEN.kenh : 'Nguồn')}{dau('dt', moiNgay(TEN.dt, mot), 'tien')}<th className="so">{TEN.ty}</th>{dau('lech', soKy, 'so')}{dau('don', moiNgay(TEN.don, mot), 'so')}</tr></thead>
               <tbody>{dongChinh.map((r) => (
-                <tr key={r.ma}><td><i className="bcin-cham" style={{ background: r.mau }} />{r.ten}</td><td className="tien">{trieu(tb(r.dt))}</td>
+                <tr key={r.ma}><td><i className="bcin-cham" style={{ background: r.mau }} />{r.ten}</td><td className="tien">{ngh(tb(r.dt))}</td>
                   <td className="so">{dt ? fmt((n0(r.dt) / dt) * 100, 1) + '%' : '—'}</td>
                   <td className={'so ' + lop(tb(r.dt), tbT(r.dt_tr))}>{lechTxt(tb(r.dt), tbT(r.dt_tr))}</td><td className="so">{fmt(tb(r.don))}</td></tr>))}</tbody>
-              <tfoot><tr><td>Tổng</td><td className="tien">{trieu(tb(dt))}</td><td className="so">100%</td><td className={'so ' + lop(tb(dt), tbT(t.dt_tr))}>{lechTxt(tb(dt), tbT(t.dt_tr))}</td><td className="so">{fmt(tb(don))}</td></tr></tfoot>
+              <tfoot><tr><td>Tổng</td><td className="tien">{ngh(tb(dt))}</td><td className="so">100%</td><td className={'so ' + lop(tb(dt), tbT(t.dt_tr))}>{lechTxt(tb(dt), tbT(t.dt_tr))}</td><td className="so">{fmt(tb(don))}</td></tr></tfoot>
             </table>
           </div>
         </div>}
         <div>
-          <h4>Cơ cấu ngành hàng <small>{nhanN} · triệu đồng</small></h4>
+          <h4>Cơ cấu ngành hàng</h4>
           <div className="bcin-thanh-tt">{phan.map(([ten, x, m]) => n0(x?.dt) > 0 && <i key={ten} style={{ flex: n0(x.dt), background: m }} title={ten} />)}</div>
           <table className="bcin-bang">
-            <thead><tr><th>Nhóm hàng</th><th className="tien">Doanh thu</th><th className="so">Số lượng</th><th className="so">Tỷ trọng</th></tr></thead>
+            <thead><tr><th>{TEN.ng}</th><th className="tien">{moiNgay(TEN.dt, mot)}</th><th className="so">{moiNgay(TEN.sl, mot)}</th><th className="so">{TEN.ty}</th></tr></thead>
             <tbody>{phan.map(([ten, x, m]) => (
-              <tr key={ten}><td><i className="bcin-cham" style={{ background: m }} />{ten}</td><td className="tien">{trieu(tb(x?.dt))}</td>
+              <tr key={ten}><td><i className="bcin-cham" style={{ background: m }} />{ten}</td><td className="tien">{ngh(tb(x?.dt))}</td>
                 <td className="so">{fmt(tb(x?.sl), mot ? 0 : 1)}</td><td className="so">{dt ? fmt((n0(x?.dt) / dt) * 100, 1) + '%' : '—'}</td></tr>))}</tbody>
-            <tfoot><tr><td>Tổng</td><td className="tien">{trieu(tb(dt))}</td><td className="so">{fmt(tb(sl), mot ? 0 : 1)}</td><td className="so">100%</td></tr></tfoot>
+            <tfoot><tr><td>Tổng</td><td className="tien">{ngh(tb(dt))}</td><td className="so">{fmt(tb(sl), mot ? 0 : 1)}</td><td className="so">100%</td></tr></tfoot>
           </table>
         </div>
       </div>
 
       {coKv && <>
-        <h4>Theo khu vực <small>doanh thu {nhanN} · triệu đồng</small></h4>
+        <h4>Theo khu vực <small>{moiNgay(TEN.dt, mot).toLowerCase()}</small></h4>
         <div className="bcin-kv">{kv.map((r) => {
           const x = loai === 'ONL_CH' ? r.onl_ch : r.dt;
           return (
-            <div key={r.ma || 'khac'}><i style={{ background: KVM[r.ma] || '#8C9BAB' }} /><span>{r.ten || KV_TEN[r.ma]}</span><b>{trieu(tb(x))}</b>
+            <div key={r.ma || 'khac'}><i style={{ background: KVM[r.ma] || '#8C9BAB' }} /><span>{r.ten || KV_TEN[r.ma]}</span><b>{ngh(tb(x))}</b>
               <em className={lop(tb(r.dt), tbT(r.dt_tr))}>{lechTxt(tb(r.dt), tbT(r.dt_tr))}</em></div>);
         })}</div>
       </>}
 
-      <h4>Diễn biến theo ngày <small>doanh thu/ngày · cột nhạt là ngày trước kỳ</small></h4>
+      <h4>Diễn biến theo ngày <small>doanh thu · cột nhạt là ngày trước kỳ</small></h4>
       <div className="bcin-cot" role="img" aria-label="Doanh thu theo ngày">
         {chuoi.map((c, i) => (
-          <div key={c.ngay} title={`${thuCua(c.ngay)} ${ddmm(c.ngay)}: ${trieu(c.dt)} tr · ${fmt(c.don)} đơn`}>
+          <div key={c.ngay} title={`${thuCua(c.ngay)} ${ddmm(c.ngay)}: ${TEN.dt.toLowerCase()} ${ngh(c.dt)} · ${TEN.don.toLowerCase()} ${fmt(c.don)}`}>
             <i style={{ height: (n0(c.dt) / maxC) * 100 + '%', background: c.ngay >= bc.tu && c.ngay <= bc.den ? MAU.tealDam : '#BFD9D6' }} />
             {(chuoi.length <= 16 || i % 3 === 0 || i === chuoi.length - 1) && <span>{ddmm(c.ngay).slice(0, 2)}</span>}
           </div>))}

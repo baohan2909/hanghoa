@@ -5,20 +5,21 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Sel } from '../../../lib/ui.jsx';
-import { n0, fmt, tienNgan, ngayVN, ddmm, congNgay, goiPt, KV_MAU, KV_TEN, KV_THU_TU } from '../chung.js';
+import { TEN, DON_VI, ngh, moiNgay } from '../ten.js';
+import { n0, fmt, ngayVN, ddmm, congNgay, goiPt, KV_MAU, KV_TEN, KV_THU_TU } from '../chung.js';
 import './gtk.css';
 
 const LOAI = { CH: 'Cửa hàng', KENH: 'Kênh công ty', KOL: 'KOL', DOISALE: 'Đội sale', KHAC: 'Khác' };
 const LOAI_MAU = { CH: '#3FB6A8', KENH: '#4D8FD6', KOL: '#CBA45A', DOISALE: '#B07D2B', KHAC: '#8C9BAB' };
 // nhóm số liệu (nguồn bcn) mà tài khoản đang được tính vào
-const NGUON = [['tt_kenh', 'Kênh công ty', '#4D8FD6'], ['tt_ch', 'TikTok cửa hàng', '#3FB6A8'], ['tt_doisale', 'Đội sale', '#B07D2B'],
+const NGUON = [['tt_kenh', 'Kênh công ty', '#4D8FD6'], ['tt_ch', TEN.ONL_CH, '#3FB6A8'], ['tt_doisale', 'Đội sale', '#B07D2B'],
   ['tt_kol', 'KOL', '#CBA45A'], ['tt_khac', 'Khác / chưa gán', '#8C9BAB']];
 const LOC_LOAI = [{ value: '', label: 'Tất cả loại' }, ...Object.entries(LOAI).map(([k, t]) => ({ value: k, label: t })), { value: '-', label: 'Chưa gán loại' }];
 const OPT_LOAI = [...Object.entries(LOAI).map(([k, t]) => ({ value: k, label: t })), { value: '', label: '— Bỏ gán (chưa gán loại) —' }];
 const COT = [
-  ['ten', 'Tài khoản', 'trai'], ['loai', 'Loại', 'giua'], ['ch', 'Cửa hàng / đội', 'trai'],
-  ['tb', 'Doanh thu TB/ngày', 'phai'], ['dt', 'Doanh thu kỳ', 'phai'], ['dn', 'Đơn TB/ngày', 'giua'], ['don', 'Đơn kỳ', 'giua'],
-  ['gtd', 'Giá trị TB/đơn', 'phai'], ['lan', 'Lần bán cuối', 'giua'],
+  ['ten', TEN.tk, 'trai'], ['loai', 'Loại', 'giua'], ['ch', 'Cửa hàng / đội', 'trai'],
+  ['tb', TEN.dtn, 'phai'], ['dt', TEN.dt, 'phai'], ['dn', moiNgay(TEN.don, false), 'giua'], ['don', TEN.don, 'giua'],
+  ['gtd', TEN.gtd, 'phai'], ['lan', 'Lần bán cuối', 'giua'],
 ];
 const boDau = (x) => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 const gioPhut = (ts) => (ts ? String(ts).slice(11, 16) : '');
@@ -179,7 +180,7 @@ export default function GanTaiKhoan({ ctx, dong, xong }) {
           {coCau.map((x) => (
             <div key={x.k} className="bcgtk-cc-o" style={{ '--m': x.mau }}>
               <div className="bcgtk-cc-t"><i />{x.t}</div>
-              <b>{tienNgan(x.dt / n)}<small>/ngày</small></b>
+              <b>{ngh(x.dt / n)}</b>
               <span>{fmt(x.coDon)} / {fmt(x.so)} tài khoản có đơn · {tongTk ? fmt(x.dt / tongTk * 100, 1) : '0'}%</span>
             </div>))}
         </section>
@@ -227,11 +228,11 @@ export default function GanTaiKhoan({ ctx, dong, xong }) {
                           <div className="bcgtk-cos">{co(r)}</div></td>
                         <td className="giua">{theLoai(r)}</td>
                         <td className="trai">{cuaHang(r)}</td>
-                        <td className="phai dam">{n0(r.dt) ? tienNgan(n0(r.dt) / n) : '—'}</td>
-                        <td className="phai">{n0(r.dt) ? tienNgan(r.dt) : '—'}</td>
+                        <td className="phai dam">{n0(r.dt) ? ngh(n0(r.dt) / n) : '—'}</td>
+                        <td className="phai">{n0(r.dt) ? ngh(r.dt) : '—'}</td>
                         <td className="giua">{n0(r.don) ? fmt(n0(r.don) / n, 1) : '—'}</td>
                         <td className="giua">{n0(r.don) ? fmt(r.don) : '—'}</td>
-                        <td className="phai">{n0(r.don) ? tienNgan(n0(r.dt) / n0(r.don)) : '—'}</td>
+                        <td className="phai">{n0(r.don) ? ngh(n0(r.dt) / n0(r.don)) : '—'}</td>
                         <td className="giua">{lanCuoi(r)}</td>
                         <td className="giua">{!dangSua && <button className="bcgtk-nut nho" onClick={() => batSua(r)}>Sửa</button>}</td>
                       </tr>
@@ -243,11 +244,11 @@ export default function GanTaiKhoan({ ctx, dong, xong }) {
               <tfoot><tr>
                 <td />
                 <td className="trai">Tổng {fmt(ds.length)} tài khoản</td><td /><td />
-                <td className="phai">{tienNgan(tong.dt / n)}</td>
-                <td className="phai">{tienNgan(tong.dt)}</td>
+                <td className="phai">{ngh(tong.dt / n)}</td>
+                <td className="phai">{ngh(tong.dt)}</td>
                 <td className="giua">{fmt(tong.don / n, 1)}</td>
                 <td className="giua">{fmt(tong.don)}</td>
-                <td className="phai">{tong.don ? tienNgan(tong.dt / tong.don) : '—'}</td>
+                <td className="phai">{tong.don ? ngh(tong.dt / tong.don) : '—'}</td>
                 <td /><td />
               </tr></tfoot>
             </table>
@@ -257,14 +258,14 @@ export default function GanTaiKhoan({ ctx, dong, xong }) {
             <div className="bcgtk-the tong">
               <div className="bcgtk-the-dau"><b>Tổng {fmt(ds.length)} tài khoản</b></div>
               <div className="bcgtk-the-so">
-                <span><em>TB/ngày</em>{tienNgan(tong.dt / n)}</span><span><em>Đơn/ngày</em>{fmt(tong.don / n, 1)}</span>
-                <span><em>Giá trị/đơn</em>{tong.don ? tienNgan(tong.dt / tong.don) : '—'}</span><span><em>Kỳ</em>{tienNgan(tong.dt)}</span>
+                <span><em>{TEN.dtn}</em>{ngh(tong.dt / n)}</span><span><em>{moiNgay(TEN.don, false)}</em>{fmt(tong.don / n, 1)}</span>
+                <span><em>{TEN.gtd}</em>{tong.don ? ngh(tong.dt / tong.don) : '—'}</span><span><em>{TEN.dt}</em>{ngh(tong.dt)}</span>
               </div>
             </div>
             <div className="bcgtk-sap-hep">
               <span>Sắp xếp</span>
               <Sel value={sap.k} onChange={(v) => setSap({ k: v, tang: ['ten', 'loai', 'ch'].includes(v) })}
-                options={[['tb', 'Doanh thu'], ['don', 'Số đơn'], ['gtd', 'Giá trị TB/đơn'], ['lan', 'Lần bán cuối'], ['ten', 'Tên tài khoản'], ['ch', 'Cửa hàng']].map(([v, l]) => ({ value: v, label: l }))} />
+                options={[['tb', TEN.dt], ['don', TEN.don], ['gtd', TEN.gtd], ['lan', 'Lần bán cuối'], ['ten', 'Tên tài khoản'], ['ch', 'Cửa hàng']].map(([v, l]) => ({ value: v, label: l }))} />
             </div>
             {ds.map((r) => {
               const dangSua = sua?.handle === r.handle;
@@ -277,9 +278,9 @@ export default function GanTaiKhoan({ ctx, dong, xong }) {
                   </div>
                   {(r.ten_ch || r.loai === 'CH' || r.loai === 'DOISALE') && <div className="bcgtk-the-ch">{cuaHang(r)}</div>}
                   <div className="bcgtk-the-so">
-                    <span><em>TB/ngày</em>{n0(r.dt) ? tienNgan(n0(r.dt) / n) : '—'}</span>
-                    <span><em>Đơn/ngày</em>{n0(r.don) ? fmt(n0(r.don) / n, 1) : '—'}</span>
-                    <span><em>Giá trị/đơn</em>{n0(r.don) ? tienNgan(n0(r.dt) / n0(r.don)) : '—'}</span>
+                    <span><em>{TEN.dtn}</em>{n0(r.dt) ? ngh(n0(r.dt) / n) : '—'}</span>
+                    <span><em>{moiNgay(TEN.don, false)}</em>{n0(r.don) ? fmt(n0(r.don) / n, 1) : '—'}</span>
+                    <span><em>{TEN.gtd}</em>{n0(r.don) ? ngh(n0(r.dt) / n0(r.don)) : '—'}</span>
                     <span><em>Bán cuối</em>{lanCuoi(r)}</span>
                   </div>
                   {(r.nghi_kol || r.cho_gan || vuaSua.has(r.handle)) && <div className="bcgtk-cos">{co(r)}</div>}
@@ -290,8 +291,8 @@ export default function GanTaiKhoan({ ctx, dong, xong }) {
           </div>
         )}
         {(n0(d.ngoai?.mua_thang_dt) > 0 || n0(d.ngoai?.shop_phu_dt) > 0) && (
-          <div className="bcgtk-ngoai">Đơn TikTok không qua tài khoản nào (không cần gán): mua thẳng trên shop {tienNgan(n0(d.ngoai.mua_thang_dt) / n)}/ngày ({fmt(d.ngoai.mua_thang_don)} đơn)
-            · 2 shop TikTok phụ {tienNgan(n0(d.ngoai.shop_phu_dt) / n)}/ngày ({fmt(d.ngoai.shop_phu_don)} đơn).</div>)}
+          <div className="bcgtk-ngoai">Đơn TikTok không qua tài khoản nào (không cần gán): mua thẳng trên shop {ngh(n0(d.ngoai.mua_thang_dt) / n)} mỗi ngày ({fmt(d.ngoai.mua_thang_don)} đơn)
+            · 2 shop TikTok phụ {ngh(n0(d.ngoai.shop_phu_dt) / n)} mỗi ngày ({fmt(d.ngoai.shop_phu_don)} đơn).</div>)}
 
         {/* cửa hàng chưa có tài khoản */}
         <section className="bcgtk-khoi" aria-label="Cửa hàng chưa có tài khoản TikTok">
@@ -338,7 +339,7 @@ export default function GanTaiKhoan({ ctx, dong, xong }) {
     <div className="bcgtk-nen" onMouseDown={(e) => { if (e.target === e.currentTarget) dong?.(); }}>
       <div className="bcgtk-hop" role="dialog" aria-modal="true" aria-label="Gán tài khoản TikTok">
         <header className="bcgtk-dau">
-          <div><h2>Gán tài khoản TikTok</h2>
+          <div><h2>Gán tài khoản TikTok <em className="bcdt-dv">{DON_VI}</em></h2>
             <p>{ddmm(tu)}{tu !== den ? ` – ${ddmm(den)}` : ''} · {fmt(d?.n || 0)} ngày<span className="bcgtk-dai"> · số tính theo ánh xạ hiện tại; đổi loại / cửa hàng thì số cũ đi theo</span></p></div>
           <button className="bcgtk-nut" onClick={dong}>Đóng</button>
         </header>

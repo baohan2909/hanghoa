@@ -1,10 +1,11 @@
 // NEW - 3.242.x: PHẦN ONLINE — bảng mở xuống nhiều cấp (nhóm → nguồn → shop / tài khoản · khu vực → cửa hàng → tài khoản)
-//   Mỗi dòng: Doanh thu TB/ngày · tỷ trọng · % so kỳ trước · đơn TB/ngày · giá trị TB/đơn · giá bán TB/SP · Mũ BH / Nón vải TB/ngày · tỷ trọng sale
-//   (+ tỷ lệ huỷ / hoàn ở cấp có số · số tài khoản có đơn) · tổng kỳ. Dòng "Tổng cộng" cộng từ mọi dòng lá → khớp thẻ số.
+//   Mỗi dòng: Doanh thu / ngày · tỷ trọng · so kỳ trước · số đơn · TB 1 đơn · TB 1 sản phẩm · Mũ bảo hiểm · Nón vải · tỷ trọng sale
+//   (+ tỷ lệ huỷ / hoàn ở cấp có số · số tài khoản có đơn) · doanh thu cả kỳ. Tên cột theo ten.js. Dòng "Tổng cộng" cộng từ mọi dòng lá → khớp thẻ số.
 //   Bấm tiêu đề cột để sắp xếp (áp cho mọi cấp). Bấm dòng có mũi tên để mở / thu.
 import { Fragment, useMemo, useState } from 'react';
 import { fmt } from '../chung.js';
-import { tr, tyTy, nghin, ptSo, tyPt, tyLeSo } from './chung.js';
+import { TEN, ngh, moiNgay, tenSo } from '../ten.js';
+import { ptSo, tyPt, tyLeSo } from './chung.js';
 import { ThSx, Chev, Pt, ChamMau, useSx, sapXep } from './ui.jsx';
 
 const giaTri = (nd, k, n, tong) => {
@@ -40,7 +41,7 @@ function OHuy({ h }) {
 export default function BangCay({ cay, tong, n, tenCot = 'Nguồn', cotThem = [], moDau = 1, tenTk = 'Tài khoản' }) {
   const [sx, doiSx] = useSx({ k: 'dt', tang: false });
   const [mo, setMo] = useState(() => new Set(moDau >= 1 ? cay.map((x) => x.id) : []));
-  const t = tong.so;
+  const t = tong.so, mot = n === 1;
   const coHuy = cotThem.includes('huy'), coTk = cotThem.includes('tk');
 
   const xep = useMemo(() => {
@@ -63,18 +64,18 @@ export default function BangCay({ cay, tong, n, tenCot = 'Nguồn', cotThem = []
               <span className="bconl-ten-chu"><b title={nd.ten}>{nd.ten}</b>{nd.phu && <small title={nd.phu}>{nd.phu}</small>}</span>
             </div>
           </td>
-          <td className="phai so-chinh">{tr(s.dt / n)}</td>
+          <td className="phai so-chinh">{ngh(s.dt / n)}</td>
           <td className="giua">{tyPt(s.dt, t.dt)}</td>
           <td className="giua"><Pt v={ptSo(s.dt, s.dt0)} /></td>
           <td className="giua">{fmt(s.don / n, s.don / n < 10 ? 1 : 0)}</td>
-          <td className="phai">{nghin(s.don > 0 ? s.dt / s.don : null)}</td>
-          <td className="phai">{nghin(s.sl > 0 ? s.dt / s.sl : null)}</td>
-          <td className="phai">{tr(s.bh / n)}</td>
-          <td className="phai">{tr(s.nv / n)}</td>
+          <td className="phai">{ngh(s.don > 0 ? s.dt / s.don : null)}</td>
+          <td className="phai">{ngh(s.sl > 0 ? s.dt / s.sl : null)}</td>
+          <td className="phai">{ngh(s.bh / n)}</td>
+          <td className="phai">{ngh(s.nv / n)}</td>
           <td className="giua">{tyPt(s.s, s.dt, 0)}</td>
           {coHuy && <td className="giua"><OHuy h={nd.huy} /></td>}
           {coTk && <td className="giua">{nd.tk == null ? '—' : fmt(nd.tk)}</td>}
-          <td className="phai mo-nhe">{tyTy(s.dt)}</td>
+          {!mot && <td className="phai mo-nhe">{ngh(s.dt)}</td>}
         </tr>
         {coCon && dangMo && nd.con.map((c) => dong(c, cap + 1))}
       </Fragment>);
@@ -83,7 +84,7 @@ export default function BangCay({ cay, tong, n, tenCot = 'Nguồn', cotThem = []
   return (
     <div className="bconl-bang-boc">
       <div className="bconl-bang-thanh">
-        <span>{fmt(cay.length)} dòng cấp 1 · số chính là trung bình / ngày của {fmt(n)} ngày</span>
+        <span>{fmt(cay.length)} dòng cấp 1{mot ? '' : ` · trung bình ngày của ${fmt(n)} ngày`}</span>
         <span className="bconl-bang-nut">
           <button type="button" onClick={() => setMo(new Set(tatCaId))}>Mở tất cả</button>
           <button type="button" onClick={() => setMo(new Set())}>Thu gọn</button>
@@ -94,36 +95,36 @@ export default function BangCay({ cay, tong, n, tenCot = 'Nguồn', cotThem = []
           <thead>
             <tr>
               <ThSx k="ten" sx={sx} doi={doiSx} chu canh="trai" lop="ten">{tenCot}</ThSx>
-              <ThSx k="dt" sx={sx} doi={doiSx} canh="phai" phu="TB/ngày">Doanh thu</ThSx>
-              <ThSx k="ty" sx={sx} doi={doiSx}>Tỷ trọng</ThSx>
-              <ThSx k="pt" sx={sx} doi={doiSx} phu="doanh thu">So kỳ trước</ThSx>
-              <ThSx k="don" sx={sx} doi={doiSx} phu="TB/ngày">Số đơn</ThSx>
-              <ThSx k="aov" sx={sx} doi={doiSx} canh="phai" phu="/ đơn">Giá trị TB</ThSx>
-              <ThSx k="gsp" sx={sx} doi={doiSx} canh="phai" phu="/ sản phẩm">Giá bán TB</ThSx>
-              <ThSx k="bh" sx={sx} doi={doiSx} canh="phai" phu="TB/ngày">Mũ BH</ThSx>
-              <ThSx k="nv" sx={sx} doi={doiSx} canh="phai" phu="TB/ngày">Nón vải</ThSx>
-              <ThSx k="sale" sx={sx} doi={doiSx} phu="tỷ trọng">Hàng sale</ThSx>
+              <ThSx k="dt" sx={sx} doi={doiSx} canh="phai" >{moiNgay(TEN.dt, mot)}</ThSx>
+              <ThSx k="ty" sx={sx} doi={doiSx}>{TEN.ty}</ThSx>
+              <ThSx k="pt" sx={sx} doi={doiSx} >{tenSo(n)}</ThSx>
+              <ThSx k="don" sx={sx} doi={doiSx} >{moiNgay(TEN.don, mot)}</ThSx>
+              <ThSx k="aov" sx={sx} doi={doiSx} canh="phai" >{TEN.gtd}</ThSx>
+              <ThSx k="gsp" sx={sx} doi={doiSx} canh="phai" >{TEN.gsp}</ThSx>
+              <ThSx k="bh" sx={sx} doi={doiSx} canh="phai" >{moiNgay(TEN.bh, mot)}</ThSx>
+              <ThSx k="nv" sx={sx} doi={doiSx} canh="phai" >{moiNgay(TEN.nv, mot)}</ThSx>
+              <ThSx k="sale" sx={sx} doi={doiSx} >{TEN.psale}</ThSx>
               {coHuy && <ThSx k="huy" sx={sx} doi={doiSx} phu="/ đơn đặt">Huỷ · hoàn</ThSx>}
               {coTk && <ThSx k="tk" sx={sx} doi={doiSx} phu="có đơn">{tenTk}</ThSx>}
-              <ThSx k="tong" sx={sx} doi={doiSx} canh="phai" phu="cả kỳ">Doanh thu</ThSx>
+              {!mot && <ThSx k="tong" sx={sx} doi={doiSx} canh="phai" phu="cả kỳ">{TEN.dt}</ThSx>}
             </tr>
           </thead>
           <tbody>{xep.map((nd) => dong(nd, 0))}</tbody>
           <tfoot>
             <tr>
               <td className="trai ten"><div className="bconl-ten"><span className="bconl-chev-trong" /><b>Tổng cộng</b></div></td>
-              <td className="phai so-chinh">{tr(t.dt / n)}</td>
+              <td className="phai so-chinh">{ngh(t.dt / n)}</td>
               <td className="giua">{t.dt > 0 ? '100%' : '—'}</td>
               <td className="giua"><Pt v={ptSo(t.dt, t.dt0)} /></td>
               <td className="giua">{fmt(t.don / n, t.don / n < 10 ? 1 : 0)}</td>
-              <td className="phai">{nghin(t.don > 0 ? t.dt / t.don : null)}</td>
-              <td className="phai">{nghin(t.sl > 0 ? t.dt / t.sl : null)}</td>
-              <td className="phai">{tr(t.bh / n)}</td>
-              <td className="phai">{tr(t.nv / n)}</td>
+              <td className="phai">{ngh(t.don > 0 ? t.dt / t.don : null)}</td>
+              <td className="phai">{ngh(t.sl > 0 ? t.dt / t.sl : null)}</td>
+              <td className="phai">{ngh(t.bh / n)}</td>
+              <td className="phai">{ngh(t.nv / n)}</td>
               <td className="giua">{tyPt(t.s, t.dt, 0)}</td>
               {coHuy && <td className="giua"><OHuy h={tong.huy} /></td>}
               {coTk && <td className="giua">{tong.tk == null ? '—' : fmt(tong.tk)}</td>}
-              <td className="phai">{tyTy(t.dt)}</td>
+              {!mot && <td className="phai">{ngh(t.dt)}</td>}
             </tr>
           </tfoot>
         </table>

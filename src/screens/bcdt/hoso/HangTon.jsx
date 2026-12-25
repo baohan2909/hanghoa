@@ -1,10 +1,11 @@
 // NEW - 3.242.x: HỒ SƠ CỬA HÀNG — hàng bán trong kỳ (đủ mọi mẫu, cộng khớp thẻ số) + tồn tại cửa hàng và số ngày bán được
-//   Tồn: ton_kho của cửa hàng (Mũ BH + Nón vải, không túi / bao bì), gộp theo mã mẫu như bcn_sp.
-//   Số ngày bán được = tồn ÷ (bán TẠI QUẦY 30 ngày ÷ 30) — đội sale có kho riêng (DOISALExx) nên không tính vào sức bán của tồn cửa hàng.
+//   Tồn: ton_kho của cửa hàng (Mũ bảo hiểm + Nón vải, không túi / bao bì), gộp theo mã mẫu như bcn_sp.
+//   Số ngày bán được = tồn ÷ (bán TẠI CỬA HÀNG 30 ngày ÷ 30) — đội sale có kho riêng (DOISALExx) nên không tính vào sức bán của tồn cửa hàng.
 import { useMemo, useState } from 'react';
 import { fmt, n0, ngayVN, ddmm } from '../chung.js';
 import { AnhSp } from '../../../lib/bao-cao/thanhPhan.jsx';
-import { tr, ng, chia, ptSo, NG_TEN, useSx } from './tienIch.js';
+import { TEN, ngh, moiNgay, tenSo } from '../ten.js';
+import { chia, ptSo, NG_TEN, useSx } from './tienIch.js';
 import { Muc, Th, Seg, Chip, Trong } from './ThanhPhan.jsx';
 
 const NGAY_MAX = 9999;
@@ -28,18 +29,18 @@ export default function HangTon({ d, n }) {
   const dem = (ds, g) => ds.filter((x) => !g || x.ng === g).length;
   const ds = the === 'ban' ? sp : the === 'ton' ? ton : het;
   return (
-    <Muc id="bchs-hang" ten="Hàng bán và tồn" phu={`Bán trong kỳ: bán tại quầy + đội sale · tồn tại cửa hàng cập nhật ${t.luc ? String(t.luc).slice(11, 16) + ' ' + ngayVN(t.luc) : '—'}`}>
+    <Muc id="bchs-hang" ten="Hàng bán và tồn" phu={`Bán trong kỳ: bán tại cửa hàng + đội sale · tồn tại cửa hàng cập nhật ${t.luc ? String(t.luc).slice(11, 16) + ' ' + ngayVN(t.luc) : '—'}`}>
       <div className="bchs-ton-tom">
-        <div><span>Tồn tại cửa hàng</span><b>{fmt(tongTon)} <i>SP</i></b><small>Mũ BH {fmt(t.bh)} · Nón vải {fmt(t.nv)} · {fmt(t.so_mau)} mẫu</small></div>
-        <div><span>Giá trị tồn (giá niêm yết)</span><b>{tr(t.gt)}</b><small>{fmt(t.so_mau)} mẫu có tồn</small></div>
-        <div><span>Bán tại quầy 30 ngày</span><b>{fmt((n0(t.b30_bh) + n0(t.b30_nv)) / 30, 1)} <i>SP/ngày</i></b><small>Mũ BH {fmt(n0(t.b30_bh) / 30, 1)} · Nón vải {fmt(n0(t.b30_nv) / 30, 1)} / ngày ({ddmm(d.d30)} – {ddmm(d.den)})</small></div>
-        <div><span>Tồn đủ bán (theo bán tại quầy 30 ngày)</span><div className="bchs-ton-nb"><em>Mũ BH</em><NgayBan v={nbBh} /></div><div className="bchs-ton-nb"><em>Nón vải</em><NgayBan v={nbNv} /></div></div>
-        <div className={n0(t.n_dung) ? 'canh' : ''}><span>Tồn không bán tại quầy 30 ngày</span><b>{fmt(t.sl_dung)} <i>SP</i></b><small>{fmt(t.n_dung)} mẫu · {tr(t.gt_dung)} giá niêm yết</small></div>
+        <div><span>{TEN.ton}</span><b>{fmt(tongTon)}</b><small>{TEN.bh} {fmt(t.bh)} · {TEN.nv} {fmt(t.nv)}</small></div>
+        <div><span>{TEN.gtt} (giá niêm yết)</span><b>{ngh(t.gt)}</b><small>{fmt(t.so_mau)} mẫu có tồn</small></div>
+        <div><span>{TEN.b30n}</span><b>{fmt((n0(t.b30_bh) + n0(t.b30_nv)) / 30, 1)}</b><small>{TEN.bh} {fmt(n0(t.b30_bh) / 30, 1)} · {TEN.nv} {fmt(n0(t.b30_nv) / 30, 1)} ({ddmm(d.d30)} – {ddmm(d.den)})</small></div>
+        <div><span>{TEN.duBan}</span><div className="bchs-ton-nb"><em>{TEN.bh}</em><NgayBan v={nbBh} /></div><div className="bchs-ton-nb"><em>{TEN.nv}</em><NgayBan v={nbNv} /></div></div>
+        <div className={n0(t.n_dung) ? 'canh' : ''}><span>{TEN.tonDung}</span><b>{fmt(t.sl_dung)}</b><small>{fmt(t.n_dung)} mẫu · {ngh(t.gt_dung)} giá niêm yết</small></div>
       </div>
 
       <div className="bchs-hang-loc">
-        <Seg ds={[['ban', 'Bán trong kỳ', fmt(dem(sp, nganh))], ['ton', 'Tồn tại cửa hàng', fmt(dem(ton, nganh))], ['het', 'Bán chạy đã hết', fmt(dem(het, nganh))]]} chon={the} dat={setThe} />
-        <Seg nho ds={[['', 'Tất cả'], ['BH', 'Mũ BH'], ['NV', 'Nón vải']]} chon={nganh} dat={setNganh} />
+        <Seg ds={[['ban', 'Bán trong kỳ', fmt(dem(sp, nganh))], ['ton', TEN.ton, fmt(dem(ton, nganh))], ['het', 'Bán chạy đã hết', fmt(dem(het, nganh))]]} chon={the} dat={setThe} />
+        <Seg nho ds={[['', 'Tất cả'], ['BH', TEN.bh], ['NV', TEN.nv]]} chon={nganh} dat={setNganh} />
       </div>
 
       {!loc(ds).length ? <Trong chu={the === 'ban' ? 'Không bán mẫu nào trong kỳ' : the === 'ton' ? 'Cửa hàng không còn tồn' : 'Không có mẫu bán chạy nào bị hết tồn'} />
@@ -58,30 +59,30 @@ function BangBan({ ds, n, coDs, nganh }) {
       <table className="bchs-bang">
         <thead><tr>
           <th className="anh" />
-          <Th k="mm" lop="" chu {...p}>Mẫu</Th>
-          <Th k="ng" chu {...p}>Ngành</Th>
-          <Th k="sl" {...p}>Số lượng</Th>
-          <Th k="tb" {...p}>TB/ngày</Th>
-          {coDs && <Th k="sl_ch" {...p}>Tại quầy</Th>}
-          {coDs && <Th k="sl_ds" {...p}>Đội sale</Th>}
-          <Th k="dt" lop="tien" {...p}>Doanh thu</Th>
-          <Th k="gia" lop="tien" {...p}>Giá bán TB</Th>
-          <Th k="pt0" {...p} title="Số lượng so với kỳ trước cùng độ dài">So kỳ trước</Th>
-          <Th k="ton" {...p}>Tồn tại CH</Th>
-          <Th k="nb" {...p} title="Tồn ÷ sức bán tại quầy 30 ngày">Đủ bán</Th>
+          <Th k="mm" lop="" chu {...p}>{TEN.mau}</Th>
+          <Th k="ng" chu {...p}>{TEN.ng}</Th>
+          <Th k="sl" {...p}>{TEN.sl}</Th>
+          {n > 1 && <Th k="tb" {...p}>{moiNgay(TEN.sl, false)}</Th>}
+          {coDs && <Th k="sl_ch" {...p}>{TEN.CH}</Th>}
+          {coDs && <Th k="sl_ds" {...p}>{TEN.DS}</Th>}
+          <Th k="dt" lop="tien" {...p}>{TEN.dt}</Th>
+          <Th k="gia" lop="tien" {...p}>{TEN.gsp}</Th>
+          <Th k="pt0" {...p} title="Số lượng so với kỳ trước cùng độ dài">{tenSo(n)}</Th>
+          <Th k="ton" {...p}>{TEN.ton}</Th>
+          <Th k="nb" {...p} title="Tồn ÷ số bán trung bình ngày của 30 ngày">{TEN.duBan}</Th>
         </tr></thead>
         <tbody>
           {hang.map((x) => (
             <tr key={x.mm}>
               <td className="anh"><AnhSp url={x.hinh} ma={x.mm} co={34} /></td>
               <td><Mau r={x} /></td>
-              <td className="so">{x.ng === 'BH' ? 'Mũ BH' : 'Nón vải'}</td>
+              <td className="so">{TEN[x.ng === 'BH' ? 'bh' : 'nv']}</td>
               <td className="so"><b>{fmt(x.sl)}</b></td>
-              <td className="so">{fmt(x.tb, 1)}</td>
+              {n > 1 && <td className="so">{fmt(x.tb, 1)}</td>}
               {coDs && <td className="so">{fmt(x.sl_ch)}</td>}
               {coDs && <td className="so">{fmt(x.sl_ds)}</td>}
-              <td className="tien">{ng(x.dt)}</td>
-              <td className="tien">{ng(x.gia)}</td>
+              <td className="tien">{ngh(x.dt)}</td>
+              <td className="tien">{ngh(x.gia)}</td>
               <td className="so">{n0(x.sl0) > 0 ? <Chip v={x.pt0} nguong={5} /> : <small className="bchs-mo">mới bán</small>}</td>
               <td className="so">{fmt(x.ton)}</td>
               <td className="so"><NgayBan v={x.nb} /></td>
@@ -90,20 +91,20 @@ function BangBan({ ds, n, coDs, nganh }) {
         <tfoot>
           <tr>
             <td /><td><b>Tổng {fmt(ds.length)} mẫu{nganh ? ' · ' + NG_TEN[nganh] : ''}</b></td><td />
-            <td className="so"><b>{fmt(T.sl)}</b></td><td className="so">{fmt(T.sl / n, 1)}</td>
+            <td className="so"><b>{fmt(T.sl)}</b></td>{n > 1 && <td className="so">{fmt(T.sl / n, 1)}</td>}
             {coDs && <td className="so">{fmt(T.ch)}</td>}{coDs && <td className="so">{fmt(T.dsl)}</td>}
-            <td className="tien"><b>{ng(T.dt)}</b></td><td className="tien">{ng(chia(T.dt, T.sl))}</td>
+            <td className="tien"><b>{ngh(T.dt)}</b></td><td className="tien">{ngh(chia(T.dt, T.sl))}</td>
             <td className="so">{T.sl0 > 0 ? <Chip v={ptSo(T.sl, T.sl0)} nguong={5} /> : '—'}</td><td className="so">{fmt(T.ton)}</td><td />
           </tr>
-          <tr className="tb">
-            <td /><td><b>Trung bình / ngày</b></td><td />
+          {n > 1 && <tr className="tb">
+            <td /><td><b>{TEN.tbn}</b></td><td />
             <td className="so"><b>{fmt(T.sl / n, 1)}</b></td><td />
             {coDs && <td className="so">{fmt(T.ch / n, 1)}</td>}{coDs && <td className="so">{fmt(T.dsl / n, 1)}</td>}
-            <td className="tien"><b>{ng(T.dt / n)}</b></td><td colSpan={4} />
-          </tr>
+            <td className="tien"><b>{ngh(T.dt / n)}</b></td><td colSpan={4} />
+          </tr>}
         </tfoot>
       </table>
-      <p className="bchs-ghi">Tiền: nghìn đồng. Tổng cộng khớp thẻ Doanh thu và Số lượng bán (khi xem Tất cả).</p>
+      <p className="bchs-ghi">Tổng cộng khớp thẻ Doanh thu và Số lượng (khi xem Tất cả).</p>
     </div>);
 }
 
@@ -116,23 +117,23 @@ function BangTon({ ds, nganh }) {
       <table className="bchs-bang">
         <thead><tr>
           <th className="anh" />
-          <Th k="mm" lop="" chu {...p}>Mẫu</Th>
-          <Th k="ng" chu {...p}>Ngành</Th>
-          <Th k="ton" {...p}>Tồn tại CH</Th>
-          <Th k="gt" lop="tien" {...p} title="Theo giá niêm yết">Giá trị tồn</Th>
-          <Th k="b30" {...p}>Bán tại quầy 30 ngày</Th>
-          <Th k="tb30" {...p}>TB/ngày</Th>
-          <Th k="nb" {...p}>Đủ bán</Th>
-          <Th k="sl_ch" {...p}>Bán tại quầy trong kỳ</Th>
+          <Th k="mm" lop="" chu {...p}>{TEN.mau}</Th>
+          <Th k="ng" chu {...p}>{TEN.ng}</Th>
+          <Th k="ton" {...p}>{TEN.ton}</Th>
+          <Th k="gt" lop="tien" {...p} title="Theo giá niêm yết">{TEN.gtt}</Th>
+          <Th k="b30" {...p}>{TEN.b30}</Th>
+          <Th k="tb30" {...p}>{TEN.b30n}</Th>
+          <Th k="nb" {...p}>{TEN.duBan}</Th>
+          <Th k="sl_ch" {...p}>Bán trong kỳ</Th>
         </tr></thead>
         <tbody>
           {hang.map((x) => (
             <tr key={x.mm}>
               <td className="anh"><AnhSp url={x.hinh} ma={x.mm} co={34} /></td>
               <td><Mau r={x} /></td>
-              <td className="so">{x.ng === 'BH' ? 'Mũ BH' : 'Nón vải'}</td>
+              <td className="so">{TEN[x.ng === 'BH' ? 'bh' : 'nv']}</td>
               <td className="so"><b>{fmt(x.ton)}</b></td>
-              <td className="tien">{ng(x.gt)}</td>
+              <td className="tien">{ngh(x.gt)}</td>
               <td className="so">{fmt(x.b30)}</td>
               <td className="so">{fmt(x.tb30, 1)}</td>
               <td className="so"><NgayBan v={x.nb} /></td>
@@ -142,12 +143,12 @@ function BangTon({ ds, nganh }) {
         <tfoot>
           <tr>
             <td /><td><b>Tổng {fmt(ds.length)} mẫu{nganh ? ' · ' + NG_TEN[nganh] : ''}</b></td><td />
-            <td className="so"><b>{fmt(T.ton)}</b></td><td className="tien"><b>{ng(T.gt)}</b></td><td className="so">{fmt(T.b30)}</td>
+            <td className="so"><b>{fmt(T.ton)}</b></td><td className="tien"><b>{ngh(T.gt)}</b></td><td className="so">{fmt(T.b30)}</td>
             <td className="so">{fmt(T.b30 / 30, 1)}</td><td className="so"><NgayBan v={soNgayBan(T.ton, T.b30)} /></td><td className="so">{fmt(T.sl_ch)}</td>
           </tr>
         </tfoot>
       </table>
-      <p className="bchs-ghi">Tiền: nghìn đồng (giá niêm yết). Tổng cộng khớp ô Tồn tại cửa hàng (khi xem Tất cả).</p>
+      <p className="bchs-ghi">Giá trị tồn theo giá niêm yết. Tổng cộng khớp ô Tồn tại cửa hàng (khi xem Tất cả).</p>
     </div>);
 }
 
@@ -159,18 +160,18 @@ function BangHet({ ds }) {
       <table className="bchs-bang">
         <thead><tr>
           <th className="anh" />
-          <Th k="mm" lop="" chu {...p}>Mẫu</Th>
-          <Th k="ng" chu {...p}>Ngành</Th>
-          <Th k="sl30" {...p}>Bán tại quầy 30 ngày</Th>
-          <Th k="tb30" {...p}>TB/ngày</Th>
-          <th className="so">Tồn tại CH</th>
+          <Th k="mm" lop="" chu {...p}>{TEN.mau}</Th>
+          <Th k="ng" chu {...p}>{TEN.ng}</Th>
+          <Th k="sl30" {...p}>{TEN.b30}</Th>
+          <Th k="tb30" {...p}>{TEN.b30n}</Th>
+          <th className="so">{TEN.ton}</th>
         </tr></thead>
         <tbody>
           {hang.map((x) => (
             <tr key={x.mm}>
               <td className="anh"><AnhSp url={x.hinh} ma={x.mm} co={34} /></td>
               <td><Mau r={x} /></td>
-              <td className="so">{x.ng === 'BH' ? 'Mũ BH' : 'Nón vải'}</td>
+              <td className="so">{TEN[x.ng === 'BH' ? 'bh' : 'nv']}</td>
               <td className="so"><b>{fmt(x.sl30)}</b></td>
               <td className="so">{fmt(x.tb30, 1)}</td>
               <td className="so"><span className="bchs-nhan do">Hết</span></td>
@@ -179,6 +180,6 @@ function BangHet({ ds }) {
         <tfoot><tr><td /><td><b>Tổng {fmt(ds.length)} mẫu</b></td><td /><td className="so"><b>{fmt(ds.reduce((s, x) => s + n0(x.sl30), 0))}</b></td>
           <td className="so">{fmt(ds.reduce((s, x) => s + n0(x.sl30), 0) / 30, 1)}</td><td /></tr></tfoot>
       </table>
-      <p className="bchs-ghi">Mẫu bán tại quầy từ 2 cái trong 30 ngày gần nhất mà tồn tại cửa hàng đã về 0 (tối đa 40 mẫu bán nhiều nhất) — nên đề nghị bổ sung.</p>
+      <p className="bchs-ghi">Mẫu bán tại cửa hàng từ 2 cái trong 30 ngày gần nhất mà tồn tại cửa hàng đã về 0 (tối đa 40 mẫu bán nhiều nhất) — nên đề nghị bổ sung.</p>
     </div>);
 }
