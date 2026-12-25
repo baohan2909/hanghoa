@@ -21,6 +21,7 @@ const CuaHang = lazy(() => import('./CuaHang.jsx'));
 const AiGiamSat = lazy(() => import('../../salech/AiGiamSat.jsx'));
 const SaleCuaHang = lazy(() => import('../../SaleCuaHang.jsx'));
 const InDoanhThu = lazy(() => import('../in/InDoanhThu.jsx'));   // NEW - 3.247.0: in doanh thu cửa hàng (A4 dọc)
+const InToCuaHang = lazy(() => import('../in/InToCuaHang.jsx'));   // NEW: mỗi cửa hàng một tờ A4 hai mặt
 
 const LS = 'ns_bcdt_ch2';   // NEW - 3.249.0: đổi khoá nhớ để mọi người về mặc định "Bán tại cửa hàng"
 const docLs = () => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch { return {}; } };
@@ -55,6 +56,7 @@ export default function PhanCuaHang({ ctx }) {
   const [chon, setChon] = useState('');
   const [hs, setHs] = useState(null);
   const [moIn, setMoIn] = useState(null);   // NEW - 3.247.0: null = đóng; { sx, tuan } = mở theo đúng bảng đang xem
+  const [moTo, setMoTo] = useState(false);  // hộp In tờ cửa hàng
   const sale = cheDo === 'sale';
   const laAdmin = !!q?.admin;   // Quản lý chiến dịch: chỉ Quản trị (máy chủ fn_sale_ch_ql* vẫn kiểm quyền riêng)
   const dsThe = sale ? THE_SALE.filter(([k]) => k !== 'ql' || laAdmin) : THE_TAT;
@@ -131,7 +133,9 @@ export default function PhanCuaHang({ ctx }) {
         </div>
       </section>
 
-      <div className="sc5-thanh">{nav}{theHt === 'dt' && <button type="button" className="sc5-nut bcch-in" onClick={() => setMoIn({})}><IcIn /> In doanh thu</button>}</div>
+      <div className="sc5-thanh">{nav}{theHt === 'dt' && <div className="bcch-in-cum"><button type="button" className="sc5-nut bcch-in" onClick={() => setMoIn({})}><IcIn /> In doanh thu</button><button type="button" className="sc5-nut bcch-in" onClick={() => setMoTo(true)}><IcIn /> In tờ cửa hàng</button></div>}</div>
+      {/* đang lọc đúng một cửa hàng thì in tờ của cửa hàng đó */}
+      {moTo && <Suspense fallback={null}><InToCuaHang user={user} kv={(chon && chMap.get(chon)?.kv) || ctx.kv || ''} kvDs={ctx.kvDs || []} ma={chMap.get(chon)?.kv ? chon : ''} tenCh={chMap.get(chon)?.ten} homNay={ctx.homNay} baoToast={ctx.baoToast} dong={() => setMoTo(false)} /></Suspense>}
       {moIn && <Suspense fallback={null}><InDoanhThu user={user} kv={ctx.kv || ''} kvDs={ctx.kvDs || []} tu={ctx.tu} den={ctx.den} homNay={ctx.homNay} baoToast={ctx.baoToast} dong={() => setMoIn(null)}
         dau={{ ...moIn, kenh, nhom, chon, tenLoc: chon ? chMap.get(chon)?.ten || chon : nhom ? tenNhom(nhom) : '' }} /></Suspense>}
 
