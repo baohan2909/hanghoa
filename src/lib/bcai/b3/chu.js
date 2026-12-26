@@ -7,13 +7,14 @@ import { xepNhom } from './trang_nhom.js';
 
 const THU = ['Chủ nhật', 'thứ Hai', 'thứ Ba', 'thứ Tư', 'thứ Năm', 'thứ Sáu', 'thứ Bảy'], thu = (d) => THU[new Date(d + 'T12:00:00Z').getUTCDay()];
 const giua = (ds) => { const v = ds.filter((x) => x != null && isFinite(x)).sort((a, b) => a - b); return v.length ? v[Math.floor((v.length - 1) / 2)] : null; };
-const hoa = (t) => t[0].toUpperCase() + t.slice(1), cau = (ds) => ds.filter(Boolean).map((t) => hoa(t) + '.').join(' ');
+export const hoa = (t) => t[0].toUpperCase() + t.slice(1); const cau = (ds) => ds.filter(Boolean).map((t) => hoa(t) + '.').join(' ');
 const sv = (p) => (p == null ? 'mới bán' : p >= 100 ? `gấp ${so(1 + p / 100, 1)} lần` : `${p >= 0 ? 'cao hơn' : 'thấp hơn'} ${so(Math.abs(p), 1)}%`);
 const LY = { 'Giá cao hơn dự kiến': 'giá cao hơn dự kiến', 'Không có mẫu / màu / size phù hợp': 'không có mẫu, màu hoặc size vừa ý', 'Tìm hàng sale': 'hỏi hàng sale mà không có', 'Công dụng chưa đáp ứng': 'sản phẩm chưa đúng nhu cầu' };
-const lyTop = (o) => { const v = Object.entries(o || {}).filter(([k]) => LY[k]).sort((a, b) => b[1] - a[1])[0]; return v && v[1] >= 2 ? [LY[v[0]], v[1]] : null; };
+export const lyTop = (o) => { const v = Object.entries(o || {}).filter(([k]) => LY[k]).sort((a, b) => b[1] - a[1])[0]; return v && v[1] >= 2 ? [LY[v[0]], v[1]] : null; };
 
 /* ---------- gom dữ kiện từng cửa hàng ---------- */
-function duLieu(S) {
+export function duLieu(S) {
+  if (S._dl) return S._dl;
   const N = xepNhom(S), nn = S.goi.nn?.ch || {}, P = S.P, T = S.T7, bk = Object.fromEntries((S.goi.ch?.ch || []).map((x) => [x.ma, x])), D = S.D;
   const ds = N.ds.map((d) => {
     const m = d.x.ma, f = nn[m] || {}, k = f.khach || {}, vg = k.n28 >= 10 ? k.vao28 / k.n28 : 0, vao = vg >= d.don && k.vao28 >= 20 ? vg : null /* ghi ít hơn cả số đơn thì coi như chưa ghi đủ, không dùng */, doi = f.doi || null, n = d.x.n;
@@ -22,19 +23,19 @@ function duLieu(S) {
       sale: d.x.mo, soNgay: d.x.mo ? Math.round((Date.parse(D) - Date.parse(d.x.mo.bat_dau)) / 864e5) + 1 : 0, ptNv: d.r > 0 ? d.nv / d.r : 0, spd: d.don > 0 ? d.sp / d.don : null, onl: bk[m]?.onl7 || 0 };
   });
   const chuan = ds.filter((d) => !d.coDoi && d.r > 0), M = { vao: giua(chuan.map((d) => d.vao)), tl: giua(chuan.map((d) => d.tl)), gsp: giua(chuan.map((d) => d.gsp)), ptNv: giua(chuan.map((d) => d.ptNv)), spd: giua(chuan.map((d) => d.spd)), g7: giua(chuan.map((d) => d.g7)), ns: giua(chuan.map((d) => d.ns)) };
-  return { N, ds, M, cua: (ma) => ds.find((d) => d.ma === ma) };
+  return (S._dl = { N, ds, M, cua: (ma) => ds.find((d) => d.ma === ma) });
 }
 
 /* ---------- nguyên nhân ---------- */
 const kmChu = (g) => `cách ${so(g[1], 1)} km ${g[2] === 'doi' ? `có đội sale đang bán tại ${g[0]}` : `${g[0]} mở sale từ ${ddmm(g[3])}`}`;
-const ganDay = (d, km = 1.2) => (d.f.gan || []).filter((g) => g[1] <= km).slice(0, 2);
+export const ganDay = (d, km = 1.2) => (d.f.gan || []).filter((g) => g[1] <= km).slice(0, 2);
 function chamLai(S, d) {   // hàng sale bán chậm dần: 3 ngày đầu so với 3 ngày gần đây
   if (!d.sale || d.soNgay < 6) return null; const v = d.ngay.slice(-d.soNgay).map((x) => x[0] + x[1]); if (v.length < 6) return null; const a = sum(v.slice(0, 3), (x) => x) / 3, b = sum(v.slice(-3), (x) => x) / 3; return b < a * 0.65 ? `sức mua đang chậm lại, 3 ngày đầu mở sale bán ${so(a)} mỗi ngày, 3 ngày gần đây còn ${so(b)}` : null;
 }
 const traLoi = (d) => { const t = (d.f.tra_loi || []).map((x) => x[2]).find((x) => x && x.length > 8); return t ? `cửa hàng cho biết: “${t.slice(0, 140)}”` : null; };
 const suVu = (d) => { const x = (d.f.su_vu || [])[0]; return x ? `còn việc chưa sửa: ${String(x[1] || x[0]).trim().replace(/[.\s]+$/, '').toLowerCase()} (báo ngày ${x[2]})` : null; };
 
-function viSaoGiam(S, d) {
+export function viSaoGiam(S, d) {
   const y = [], c = d.f, ngay = S.NGAY, k = c.khach || {};
   if (d.coDoi) return [`đội sale đang bán ngay tại cửa hàng, riêng ngày ${S.nhan.nay} đội bán ${tien(d.doi.nay)}, khách mua bên đội nên phần của cửa hàng thấp xuống`];
   if (ngay && !(d.nay > 0) && d.nguoi > 0) y.push(`có ${so(d.nguoi)} người làm, ${so(d.gc)} giờ công mà cả ngày không có đơn`);
