@@ -233,3 +233,4 @@
 .bconl-bd-trong { padding-left: 16px; } .bconl-bd-trong svg { overflow: visible; }
 .bconl-bang th { white-space: normal; } .bconl-bang th > button, .bconl-bang th > .bconl-th-tinh { padding-left: 7px; padding-right: 7px; } .bconl-th-chu b { min-width: 56px; } .bconl-bang td { padding-left: 7px; padding-right: 7px; }
 .bconl-bd-ben-dau, .bconl-bd-ben-dong { grid-template-columns: minmax(0, 1fr) 76px 46px 58px; }
+.bconl-sp-ten .bconl-ten-chu b { font-weight: 700; }

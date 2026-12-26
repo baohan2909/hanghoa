@@ -1,12 +1,14 @@
-// NEW - 3.242.x: PHẦN 2 · THẺ HÀNG HÓA (chế độ Toàn bộ cửa hàng) — fn_bc_ch_hh (SQL 395)
+// NEW - 3.242.x: PHẦN 2 · THẺ HÀNG HÓA (chế độ Toàn bộ cửa hàng) — fn_bc_ch_hh2 (SQL 395, 461)
+//   3.258.0: nón vải gom theo mẫu (bỏ màu, bỏ size; bấm dòng để xem từng màu) · bộ lọc LocHang ở đầu thẻ áp cho mọi ô số và mọi bảng của thẻ.
 //   Bán = bán tại cửa hàng (SQL 442: không gồm đội sale, TikTok; Mũ bảo hiểm + Nón vải; túi / bao bì và phụ kiện không tính). Tồn = tồn hiện tại tại cửa hàng.
 //   Top mẫu (80 mẫu + dòng Còn lại, cộng khớp tổng) · màu · size · mẫu bán chạy đang hết · tồn đứng · phân bổ so với sức bán.
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { n0, fmt, ngayVN, ddmm, MAU, KV_MAU, KV_TEN } from '../chung.js';
 import { useSx, DauSx } from '../../pthcm/bd/Bang.jsx';
 import { AnhSp } from '../../../lib/bao-cao/thanhPhan.jsx';
 import { TEN, ngh, moiNgay, tenSo } from '../ten.js';
 import { chia, pt, ptChu, lech, lop, lechChu, sapXep } from './tienIch.js';
+import LocHang, { coLoc } from '../LocHang.jsx';
 
 const Doi = ({ moi, cu }) => { const v = lech(moi, cu); return <span className={'sc5-doi nho ' + lop(v)}>{lechChu(v)}</span>; };
 const Kpi = ({ ten, so, phu, lop: l }) => <div className={'sc5-k' + (l ? ' ' + l : '')}><span>{ten}</span><b>{so}</b><em>{phu}</em></div>;
@@ -22,53 +24,57 @@ const danhGia = (nd, ton, b30) => {
   return ['vua', 'Vừa'];
 };
 
-export default function HangHoa({ h, chMap, moHoSo }) {
+export default function HangHoa({ h, chMap, moHoSo, loc, datLoc, dang }) {
   const n = n0(h?.n) || 1, mot = n === 1;
   const t = h?.tong || {};
-  const [ngL, setNgL] = useState('');
+  const ng = loc.ng;   // đang xem riêng một loại hàng thì bỏ phần tách Mũ bảo hiểm / Nón vải ở các ô số
+  const tach = (bh, nv, f) => (ng ? null : <>{TEN.bh} {f(bh)} · {TEN.nv} {f(nv)}</>);
+  const locDang = coLoc(loc);
   return (
     <div className="bcch-than">
+      <LocHang loc={loc} dat={datLoc} n3={h?.n3} donVi="số lượng bán"
+        ket={locDang ? <>{dang ? 'Đang lọc…' : <>Đang xem <b>{fmt(t.so_mau)}</b> mẫu có bán, <b>{fmt(t.so_mau_ton)}</b> mẫu có tồn. Mọi ô số và mọi bảng bên dưới đều theo bộ lọc này.</>}</> : null} />
+      <div className={dang ? 'sc5-mo-dan bcch-than' : 'bcch-than'}>
       <div className="sc5-kpi bon bcch-kpi">
-        <Kpi lop="chinh" ten={moiNgay(TEN.sl, mot)} so={fmt(n0(t.sl) / n, mot ? 0 : 1)} phu={<>{TEN.bh} {fmt(n0(t.sl_bh) / n, mot ? 0 : 1)} · {TEN.nv} {fmt(n0(t.sl_nv) / n, mot ? 0 : 1)} <Doi moi={t.sl} cu={t.sl0} /></>} />
+        <Kpi lop="chinh" ten={moiNgay(TEN.sl, mot)} so={fmt(n0(t.sl) / n, mot ? 0 : 1)} phu={<>{tach(t.sl_bh, t.sl_nv, (v) => fmt(n0(v) / n, mot ? 0 : 1))} <Doi moi={t.sl} cu={t.sl0} /></>} />
         <Kpi ten="Số mẫu đã bán" so={fmt(t.so_mau)} phu={<>{fmt(t.so_mau_ton)} mẫu đang có tồn tại cửa hàng<br />Hàng sale {ptChu(pt(t.sl_s, t.sl))} số lượng</>} />
-        <Kpi ten={TEN.ton} so={fmt(t.ton)} phu={<>{TEN.bh} {fmt(t.ton_bh)} · {TEN.nv} {fmt(t.ton_nv)}<br />{TEN.gtt} (giá niêm yết) {ngh(t.gt)}</>} />
+        <Kpi ten={TEN.ton} so={fmt(t.ton)} phu={<>{tach(t.ton_bh, t.ton_nv, fmt)}{!ng && <br />}{TEN.gtt} (giá niêm yết) {ngh(t.gt)}</>} />
         <Kpi ten={TEN.duBan} so={(() => { const v = ngayDu(t.ton, (h?.pb || []).reduce((s, r) => s + n0(r[3]) + n0(r[4]), 0)); return v == null ? '—' : fmt(v, 0); })()}
           phu={<>Tồn ÷ số bán trung bình ngày của 30 ngày tới {ddmm(h?.den)}</>} />
         <Kpi lop="am" ten="Mẫu bán chạy đang hết" so={fmt(t.mau_het)} phu={<>{fmt(t.n_het)} lượt cửa hàng × mẫu: đã bán ≥ 2 cái / 30 ngày, nay tồn 0</>} />
         <Kpi ten={TEN.tonDung} so={fmt(t.sl_dung)} phu={<>{fmt(t.n_dung)} lượt cửa hàng × mẫu · {TEN.gtt.toLowerCase()} {ngh(t.gt_dung)}</>} />
-        <Kpi ten={moiNgay(TEN.dt, mot)} so={ngh(n0(t.dt) / n)} phu={<>{TEN.bh} {ngh(n0(t.dt_bh) / n)} · {TEN.nv} {ngh(n0(t.dt_nv) / n)}{!mot && <><br />Cả kỳ {ngh(t.dt)}</>}</>} />
+        <Kpi ten={moiNgay(TEN.dt, mot)} so={ngh(n0(t.dt) / n)} phu={<>{tach(t.dt_bh, t.dt_nv, (v) => ngh(n0(v) / n))}{!mot && <>{!ng && <br />}Cả kỳ {ngh(t.dt)}</>}</>} />
         <Kpi ten="Cửa hàng trong phạm vi" so={fmt(h?.so_ch)} phu={<>Tồn chụp lúc {gioVN(h?.luc_ton) || '—'}</>} />
       </div>
 
-      <TopMau h={h} n={n} ngL={ngL} setNgL={setNgL} />
+      <TopMau h={h} n={n} ng={ng} />
       <div className="sc5-hai bcch-hai">
         <MauSac h={h} />
         <Size h={h} />
       </div>
       <HangHet h={h} chMap={chMap} moHoSo={moHoSo} />
       <TonDung h={h} />
-      <PhanBo h={h} chMap={chMap} moHoSo={moHoSo} />
+      <PhanBo h={h} chMap={chMap} moHoSo={moHoSo} ng={ng} />
+      </div>
     </div>
   );
 }
 
 /* ---------- top mẫu bán chạy (80 mẫu + Còn lại) ---------- */
-function TopMau({ h, n, ngL, setNgL }) {
+function TopMau({ h, n, ng }) {
   const [sx, doi] = useSx('sl');
+  const [mo, setMo] = useState(null);   // mẫu nón vải đang mở xem từng màu
   const t = h?.tong || {};
-  const tat = (h?.mau || []).filter((r) => !ngL || r.ng === ngL);
+  const tat = h?.mau || [];
   const ds = sapXep(tat, sx.k, sx.tang, (r, k) => ({ ten: r.mm, tbn: r.sl / n, lech: lech(r.sl, r.sl0), gia: chia(r.dt, r.sl), sale: pt(r.sl_s, r.sl), nd: ngayDu(r.ton, r.sl30) }[k] ?? r[k]));
-  // Tổng theo ngành đang lọc (từ máy chủ) — Còn lại = Tổng − các dòng đang hiện → bảng luôn cộng khớp
-  const T = ngL ? { sl: n0(t['sl_' + ngL.toLowerCase()]), dt: n0(t['dt_' + ngL.toLowerCase()]), ton: n0(t['ton_' + ngL.toLowerCase()]) } : { sl: n0(t.sl), dt: n0(t.dt), ton: n0(t.ton) };
+  // Tổng theo bộ lọc (từ máy chủ) — Còn lại = Tổng − các dòng đang hiện → bảng luôn cộng khớp
+  const T = { sl: n0(t.sl), dt: n0(t.dt), ton: n0(t.ton) };
   const S = tat.reduce((a, r) => ({ sl: a.sl + n0(r.sl), dt: a.dt + n0(r.dt), ton: a.ton + n0(r.ton), so: a.so + 1 }), { sl: 0, dt: 0, ton: 0, so: 0 });
   const con = { sl: T.sl - S.sl, dt: T.dt - S.dt, ton: T.ton - S.ton };
   return (
     <section className="sc5-khung">
       <div className="sc5-khung-dau">
-        <h2>Mẫu bán chạy <small>{S.so} mẫu bán nhiều nhất + dòng Còn lại · tồn là tồn hiện tại tại các cửa hàng trong phạm vi</small></h2>
-        <div className="sc5-seg" role="group" aria-label="Ngành">
-          {[['', 'Tất cả'], ['BH', TEN.bh], ['NV', TEN.nv]].map(([k, tt]) => <button key={k} className={ngL === k ? 'on' : ''} onClick={() => setNgL(k)}>{tt}</button>)}
-        </div>
+        <h2>Mẫu bán chạy <small>{S.so} mẫu bán nhiều nhất + dòng Còn lại · tồn hiện tại ở các cửa hàng trong phạm vi{ng !== 'BH' ? ' · nón vải gom mọi màu, mọi size của một mẫu, bấm dòng để xem từng màu' : ''}</small></h2>
       </div>
       <div className="sc5-bang-o keo">
         <table className="sc5-bang bcch-mau">
@@ -79,19 +85,22 @@ function TopMau({ h, n, ngL, setNgL }) {
             <DauSx k="sale" sx={sx} doi={doi}>Tỷ lệ số lượng sale</DauSx><DauSx k="so_ban" sx={sx} doi={doi}>Số cửa hàng bán</DauSx><DauSx k="ton" sx={sx} doi={doi}>{TEN.ton}</DauSx>
             <DauSx k="nd" sx={sx} doi={doi}>{TEN.duBan}</DauSx><DauSx k="so_het" sx={sx} doi={doi}>Cửa hàng đang hết</DauSx></tr></thead>
           <tbody>
-            <tr className="tong khong-bam"><td className="dinh d1" /><td /><td className="trai">Tổng {ngL ? NG_TEN[ngL].toLowerCase() : 'mọi mẫu'}</td><td className="so">{fmt(T.sl)}</td><td className="so tb">{fmt(T.sl / n, 1)}</td><td className="so" />
+            <tr className="tong khong-bam"><td className="dinh d1" /><td /><td className="trai">Tổng {ng ? NG_TEN[ng].toLowerCase() : 'mọi mẫu'}</td><td className="so">{fmt(T.sl)}</td><td className="so tb">{fmt(T.sl / n, 1)}</td><td className="so" />
               <td className="so gia">{ngh(T.dt)}</td><td className="so gia">{T.sl ? ngh(T.dt / T.sl) : '—'}</td><td className="so" /><td className="so" /><td className="so">{fmt(T.ton)}</td><td className="so" /><td className="so" /></tr>
-            {ds.map((r, i) => { const nd = ngayDu(r.ton, r.sl30); return (
-              <tr key={r.mm} className="khong-bam">
+            {ds.map((r, i) => { const nd = ngayDu(r.ton, r.sl30), ct = r.ct || [], on = mo === r.mm; return (<Fragment key={r.mm}>
+              <tr className={ct.length ? (on ? 'bcch-mo' : '') : 'khong-bam'} onClick={ct.length ? () => setMo(on ? null : r.mm) : undefined}>
                 <td className="so mo dinh d1">{i + 1}</td>
                 <td className="bcch-anh"><AnhSp url={r.hinh} ma={r.mm} ten={r.ten} co={34} /></td>
-                <td className="trai ten"><b>{r.mm}</b><small>{NG_TEN[r.ng] || ''}{r.n3 ? ' · ' + r.n3 : ''}</small></td>
+                <td className="trai ten"><b>{r.mm}</b><small>{r.n3 || NG_TEN[r.ng] || ''}</small>{ct.length > 0 && <small className={'lh-mau-nut' + (on ? ' mo' : '')}>{fmt(ct.length)} màu<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></small>}</td>
                 <td className="so dam">{fmt(r.sl)}</td><td className="so tb">{fmt(r.sl / n, 1)}</td><td className="so"><Doi moi={r.sl} cu={r.sl0} /></td>
                 <td className="so gia">{ngh(r.dt)}</td><td className="so gia">{ngh(chia(r.dt, r.sl))}</td><td className="so">{ptChu(pt(r.sl_s, r.sl), 0)}</td>
                 <td className="so">{fmt(r.so_ban)}</td><td className="so">{fmt(r.ton)}</td>
                 <td className={'so' + (nd != null && nd < 7 ? ' do' : '')}>{nd == null ? '—' : fmt(nd, 0)}</td>
                 <td className={'so' + (r.so_het ? ' do' : ' mo')}>{r.so_het ? fmt(r.so_het) : '—'}</td>
-              </tr>); })}
+              </tr>
+              {on && <tr className="khong-bam bcch-mau-con"><td colSpan={13}><CacMau r={r} /></td></tr>}
+            </Fragment>); })}
+            {!ds.length && <tr className="khong-bam"><td className="dinh d1" /><td /><td className="trai" colSpan={11}>Không có mẫu nào bán được trong kỳ khớp bộ lọc.</td></tr>}
             {(con.sl || con.ton) ? (
               <tr className="khong-bam bcch-con-lai"><td className="dinh d1" /><td /><td className="trai ten"><b>Còn lại</b><small>các mẫu khác (gồm mẫu còn tồn mà chưa bán trong kỳ)</small></td>
                 <td className="so">{fmt(con.sl)}</td><td className="so tb">{fmt(con.sl / n, 1)}</td><td className="so" /><td className="so gia">{ngh(con.dt)}</td>
@@ -101,6 +110,20 @@ function TopMau({ h, n, ngL, setNgL }) {
       </div>
     </section>
   );
+}
+
+// các màu của một mẫu nón vải: [mã đủ, số lượng bán, tồn, bán 30 ngày, hình, tên màu]
+function CacMau({ r }) {
+  return (
+    <div className="lh-mau-luoi">
+      {(r.ct || []).map(([mm, sl, ton, b30, hinh, mau]) => { const nd = ngayDu(ton, b30); return (
+        <div key={mm} className="lh-mau-o">
+          <AnhSp url={hinh} ma={mm} ten={mm} co={36} />
+          <span>{String(mm).slice(String(r.mm).length + 1) || mm}{mau ? ` · ${mau}` : ''}
+            <small>bán <b>{fmt(sl)}</b> · tồn <b>{fmt(ton)}</b></small>
+            <small>{!n0(ton) && n0(b30) ? 'Hết hàng' : nd == null ? 'Không bán 30 ngày' : `Đủ bán ${fmt(nd, 0)} ngày`}</small></span>
+        </div>); })}
+    </div>);
 }
 
 /* ---------- màu ---------- */
@@ -170,7 +193,7 @@ function HangHet({ h, chMap, moHoSo }) {
               {ds.map((r, i) => { const chs = r.ch || []; const het = mo === r.mm ? chs : chs.slice(0, 4); return (
                 <tr key={r.mm} className="khong-bam">
                   <td className="so mo">{i + 1}</td><td className="bcch-anh"><AnhSp url={r.hinh} ma={r.mm} ten={r.ten} co={34} /></td>
-                  <td className="trai ten"><b>{r.mm}</b><small>{NG_TEN[r.ng] || ''} · tồn còn {fmt(r.ton)} cái ở cửa hàng khác</small></td>
+                  <td className="trai ten"><b>{r.mm}</b><small>{r.n3 || NG_TEN[r.ng] || ''}</small><small>tồn còn {fmt(r.ton)} cái ở cửa hàng khác</small></td>
                   <td className="so">{fmt(r.sl30)}</td><td className="so">{fmt(r.sl30_het)}</td><td className="so">{fmt(r.so_ban)}</td><td className="so do">{fmt(r.so_het)}</td>
                   <td className="trai bcch-ds-ch">
                     {het.map((ma) => <button key={ma} type="button" className="bcch-the-ch" onClick={() => moHoSo(ma)}>{chMap.get(ma)?.ten || ma}</button>)}
@@ -200,7 +223,7 @@ function TonDung({ h }) {
             <tr className="tong khong-bam"><td /><td /><td className="trai">Tổng tồn đứng</td><td className="so">{fmt(t.n_dung)} <small>lượt</small></td><td className="so">{fmt(t.sl_dung)}</td><td className="so gia">{ngh(t.gt_dung)}</td><td className="so" /></tr>
             {ds.map((r, i) => (
               <tr key={r.mm} className="khong-bam"><td className="so mo">{i + 1}</td><td className="bcch-anh"><AnhSp url={r.hinh} ma={r.mm} ten={r.ten} co={34} /></td>
-                <td className="trai ten"><b>{r.mm}</b><small>{NG_TEN[r.ng] || ''}</small></td><td className="so">{fmt(r.so_ch)}</td><td className="so dam">{fmt(r.sl)}</td>
+                <td className="trai ten"><b>{r.mm}</b><small>{r.n3 || NG_TEN[r.ng] || ''}</small></td><td className="so">{fmt(r.so_ch)}</td><td className="so dam">{fmt(r.sl)}</td>
                 <td className="so gia">{ngh(r.gt)}</td><td className="so">{fmt(r.sl30)}</td></tr>))}
             {n0(t.sl_dung) - S.sl > 0 && (
               <tr className="khong-bam bcch-con-lai"><td /><td /><td className="trai ten"><b>Còn lại</b><small>các mẫu tồn đứng khác</small></td><td className="so">{fmt(n0(t.n_dung) - S.so)}</td>
@@ -213,7 +236,8 @@ function TonDung({ h }) {
 }
 
 /* ---------- phân bổ so với sức bán (theo cửa hàng) ---------- */
-function PhanBo({ h, chMap, moHoSo }) {
+function PhanBo({ h, chMap, moHoSo, ng }) {
+  const coBh = ng !== 'NV', coNv = ng !== 'BH';   // đang lọc một loại hàng thì chỉ hiện nhóm cột của loại đó
   const [sx, doi] = useSx('nd');
   const [loc, setLoc] = useState('');
   const ds = useMemo(() => (h?.pb || []).map(([ma, tbh, tnv, bbh, bnv, gt, sl, nDung, slDung, gtDung, nHet]) => {
@@ -237,25 +261,25 @@ function PhanBo({ h, chMap, moHoSo }) {
       </div>
       <div className="sc5-bang-o keo">
         <table className="sc5-bang bcch-pb">
-          <colgroup><col className="c-so" /><col className="c-ten" /><col /><col /><col /><col /><col /><col /><col /><col /><col /><col /><col /></colgroup>
+          <colgroup><col className="c-so" /><col className="c-ten" />{coBh && <><col /><col /><col /></>}{coNv && <><col /><col /><col /></>}<col /><col /><col /><col /><col /></colgroup>
           <thead>
-            <tr className="nhom-cot"><th /><th /><th colSpan={3}>{TEN.bh}</th><th colSpan={3}>{TEN.nv}</th><th colSpan={2}>Tổng</th><th colSpan={3} /></tr>
+            <tr className="nhom-cot"><th /><th />{coBh && <th colSpan={3}>{TEN.bh}</th>}{coNv && <th colSpan={3}>{TEN.nv}</th>}<th colSpan={2}>Tổng</th><th colSpan={3} /></tr>
             <tr><th className="dinh d1">#</th><DauSx k="ten" sx={sx} doi={doi} cls="trai dinh d2" tang>{TEN.ch}</DauSx>
-              <DauSx k="tbh" sx={sx} doi={doi}>Tồn</DauSx><DauSx k="bbh" sx={sx} doi={doi}>{TEN.b30}</DauSx><DauSx k="ndBh" sx={sx} doi={doi}>{TEN.duBan}</DauSx>
-              <DauSx k="tnv" sx={sx} doi={doi}>Tồn</DauSx><DauSx k="bnv" sx={sx} doi={doi}>{TEN.b30}</DauSx><DauSx k="ndNv" sx={sx} doi={doi}>{TEN.duBan}</DauSx>
+              {coBh && <><DauSx k="tbh" sx={sx} doi={doi}>Tồn</DauSx><DauSx k="bbh" sx={sx} doi={doi}>{TEN.b30}</DauSx><DauSx k="ndBh" sx={sx} doi={doi}>{TEN.duBan}</DauSx></>}
+              {coNv && <><DauSx k="tnv" sx={sx} doi={doi}>Tồn</DauSx><DauSx k="bnv" sx={sx} doi={doi}>{TEN.b30}</DauSx><DauSx k="ndNv" sx={sx} doi={doi}>{TEN.duBan}</DauSx></>}
               <DauSx k="nd" sx={sx} doi={doi}>{TEN.duBan}</DauSx><DauSx k="gt" sx={sx} doi={doi}>{TEN.gtt}</DauSx>
               <DauSx k="slDung" sx={sx} doi={doi}>Tồn đứng</DauSx><DauSx k="nHet" sx={sx} doi={doi}>Mẫu hết</DauSx><th>Đánh giá</th></tr>
           </thead>
           <tbody>
-            <tr className="tong khong-bam"><td className="dinh d1" /><td className="trai dinh d2">Tổng {hien.length} cửa hàng</td><td className="so">{fmt(T.tbh)}</td><td className="so">{fmt(T.bbh)}</td><td className="so">{nd(ngayDu(T.tbh, T.bbh))}</td>
-              <td className="so">{fmt(T.tnv)}</td><td className="so">{fmt(T.bnv)}</td><td className="so">{nd(ngayDu(T.tnv, T.bnv))}</td><td className="so">{nd(ngayDu(T.tbh + T.tnv, T.bbh + T.bnv))}</td>
+            <tr className="tong khong-bam"><td className="dinh d1" /><td className="trai dinh d2">Tổng {hien.length} cửa hàng</td>{coBh && <><td className="so">{fmt(T.tbh)}</td><td className="so">{fmt(T.bbh)}</td><td className="so">{nd(ngayDu(T.tbh, T.bbh))}</td></>}
+              {coNv && <><td className="so">{fmt(T.tnv)}</td><td className="so">{fmt(T.bnv)}</td><td className="so">{nd(ngayDu(T.tnv, T.bnv))}</td></>}<td className="so">{nd(ngayDu(T.tbh + T.tnv, T.bbh + T.bnv))}</td>
               <td className="so gia">{ngh(T.gt)}</td><td className="so">{fmt(T.slDung)}</td><td className="so">{fmt(T.nHet)}</td><td /></tr>
             {hien.map((r, i) => (
               <tr key={r.ma} onClick={() => moHoSo(r.ma)}>
                 <td className="so mo dinh d1">{i + 1}</td>
                 <td className="trai ten dinh d2"><b>{r.ten}</b><small><i className="bcch-cham nho" style={{ background: KV_MAU[r.kv] }} />{KV_TEN[r.kv] || r.kv || ''} · {r.ma}</small></td>
-                <td className="so">{fmt(r.tbh)}</td><td className="so">{fmt(r.bbh)}</td><td className="so">{nd(r.ndBh)}</td>
-                <td className="so">{fmt(r.tnv)}</td><td className="so">{fmt(r.bnv)}</td><td className="so">{nd(r.ndNv)}</td>
+                {coBh && <><td className="so">{fmt(r.tbh)}</td><td className="so">{fmt(r.bbh)}</td><td className="so">{nd(r.ndBh)}</td></>}
+                {coNv && <><td className="so">{fmt(r.tnv)}</td><td className="so">{fmt(r.bnv)}</td><td className="so">{nd(r.ndNv)}</td></>}
                 <td className="so dam">{nd(r.nd)}</td><td className="so gia">{ngh(r.gt)}</td><td className="so">{fmt(r.slDung)}</td><td className={'so' + (r.nHet ? ' do' : ' mo')}>{fmt(r.nHet)}</td>
                 <td><span className={'bcch-dg ' + r.dg[0]}>{r.dg[1]}</span></td>
               </tr>))}

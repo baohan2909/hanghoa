@@ -1,15 +1,18 @@
-// NEW - 3.242.x: Tổng quan hệ thống — Hàng hóa toàn hệ thống (SQL 394: fn_bc_tq_hh)
+// NEW - 3.242.x: Tổng quan hệ thống — Hàng hóa toàn hệ thống (SQL 394, 461: fn_bc_tq_hh2)
+//   3.258.0: nón vải gom theo mẫu (bỏ màu, bỏ size); bộ lọc LocHang: ô tìm, loại hàng, hàng chính / sale, nhóm cấp 3
 //   Mẫu bán chạy (hình, doanh thu, số lượng, % so kỳ so sánh, tồn điểm bán / kho / online, số ngày bán được) · màu · tăng / giảm mạnh.
 //   Bảng mẫu: 60 mẫu doanh thu cao nhất + dòng "Còn lại" + dòng Tổng → cộng khớp. Nút mở Báo cáo hàng hóa 360°.
 import { useMemo, useState } from 'react';
 import { useTaiPt, fmt, n0, ddmm } from '../chung.js';
 import { TEN, ngh, moiNgay } from '../ten.js';
 import { ptSo, ptChu, lopPt, sapXep, doiSx, ganSs, NG_TEN } from './chung.js';
-import { Seg, ThSx, Hinh } from './ui.jsx';
+import { ThSx, Hinh } from './ui.jsx';
 import { Sel } from '../../../lib/ui.jsx';
+import LocHang, { LOC_TRONG, coLoc, guiLoc, khoaLoc } from '../LocHang.jsx';
 
-const NG = [['', 'Mũ bảo hiểm + Nón vải'], ['BH', 'Mũ bảo hiểm'], ['NV', 'Nón vải'], ['PK', 'Phụ kiện']];
-const CS = [['', 'Tất cả'], ['C', 'Hàng chính'], ['S', 'Hàng sale']];
+const NG = [['', 'Tất cả nón'], ['BH', 'Mũ bảo hiểm'], ['NV', 'Nón vải'], ['PK', 'Phụ kiện']];
+// dòng phụ dưới mã: nhóm cấp 3 (nón vải thêm số màu có bán)
+const phuSp = (x) => [x.n3 || x.ten || NG_TEN[x.ng] || '', x.ng === 'NV' && n0(x.so_mau) > 0 ? `${fmt(x.so_mau)} màu` : ''].filter(Boolean).join(' · ');
 const SAP = [{ value: '', label: 'Xếp theo doanh thu' }, { value: 'sl_tb', label: 'Xếp theo số lượng' }, { value: 'pt', label: 'Xếp theo mức tăng giảm' },
   { value: 'nd', label: 'Đủ bán ít ngày nhất' }, { value: 'ton_db', label: 'Tồn điểm bán nhiều nhất' }];
 const moBc360 = () => window.dispatchEvent(new CustomEvent('ns-chon-tab', { detail: 'baocaohh' }));
@@ -17,10 +20,9 @@ const moBc360 = () => window.dispatchEvent(new CustomEvent('ns-chon-tab', { deta
 const VAI_360 = ['CH', 'DIEU_PHOI', 'ADMIN'];
 
 export default function HangHoa({ ctx, ss }) {
-  const [ng, setNg] = useState('');
-  const [cs, setCs] = useState('');
-  const k = [ctx.tu, ctx.den, ng, cs, ss, ctx.lan].join('|');
-  const s = useTaiPt(true, 'fn_bc_tq_hh', { p_token: ctx.user.token, p_tu: ctx.tu, p_den: ctx.den, p_ng: ng, p_cs: cs, p_ss: ss }, k);
+  const [loc, setLoc] = useState(LOC_TRONG);
+  const k = [ctx.tu, ctx.den, khoaLoc(loc), ss, ctx.lan].join('|');
+  const s = useTaiPt(true, 'fn_bc_tq_hh2', { p_token: ctx.user.token, p_tu: ctx.tu, p_den: ctx.den, p_ss: ss, p_loc: guiLoc(loc) }, k);
   return (
     <section className="bctq-khoi" id="bctq-hh">
       <div className="bctq-khoi-dau">
@@ -28,8 +30,8 @@ export default function HangHoa({ ctx, ss }) {
         {VAI_360.includes(ctx.user?.vai_tro) && <div className="bctq-khoi-nut"><button type="button" className="bctq-nut" onClick={moBc360}>Mở Báo cáo hàng hóa 360°</button></div>}
       </div>
       <div className="bctq-loc-hh">
-        <Seg ds={NG} v={ng} doi={setNg} nhan="Ngành hàng" />
-        <Seg ds={CS} v={cs} doi={setCs} nhan="Hàng chính / hàng sale" />
+        <LocHang lop="tran" loc={loc} dat={setLoc} n3={s.d?.n3} nganh={NG} donVi="số lượng bán"
+          ket={coLoc(loc) && s.d ? (s.dang ? 'Đang lọc…' : <>Đang xem <b>{fmt(s.d.tong?.so_mm)}</b> mẫu có bán</>) : null} />
       </div>
       {s.loi && <div className="bctq-bao do">Không tải được hàng hóa: {s.loi}</div>}
       {!s.d && !s.loi && <div className="bctq-cho">Đang tải hàng hóa…</div>}
@@ -95,7 +97,7 @@ function NoiDung({ d }) {
                   <td className="giua hang">{x.hang}</td>
                   <td className="trai ten">
                     <span className="bctq-sp"><Hinh url={x.hinh} ma={x.mm} co={42} />
-                      <span><b>{x.mm}</b><small>{x.ten || NG_TEN[x.ng] || ''}</small></span></span>
+                      <span title={x.ten || undefined}><b>{x.mm}</b><small>{phuSp(x)}</small></span></span>
                   </td>
                   <td className="phai so dam">{ngh(x.dt_tb)}</td>
                   <td className="giua so">{fmt(x.ty, 1)}%</td>
@@ -144,7 +146,7 @@ function NoiDung({ d }) {
                 <span className="khoi">
                   <span className="h1"><b className="ma">{x.mm}</b><span className="so"><b>{ngh(x.dt_tb)}</b>
                     {x.ss_tb != null && <small className={'bctq-pt ' + (n0(x.ss_tb) <= 0 ? 'teal' : lopPt(pt))}>{n0(x.ss_tb) <= 0 ? 'mới' : ptChu(pt)}</small>}</span></span>
-                  <small className="ten">{x.ten || NG_TEN[x.ng] || ''}</small>
+                  <small className="ten">{phuSp(x)}</small>
                   <span className="h2"><span>{moiNgay(TEN.sl, mot)} <b>{fmt(x.sl_tb, 1)}</b></span>
                     {x.nd != null && <span className={'bctq-nd ' + (x.ton <= 0 || x.nd < 7 ? 'do' : x.nd < 14 ? 'vang' : '')}>{x.ton <= 0 ? 'Hết hàng' : x.nd > 365 ? 'Đủ bán > 365 ngày' : `Đủ bán ${fmt(x.nd, 0)} ngày`}</span>}</span>
                   <small className="ton">Tỷ trọng {fmt(x.ty, 1)}% · tồn điểm bán {fmt(x.ton_db)} · kho {fmt(x.ton_kho)} · online {fmt(x.ton_onl)}</small>

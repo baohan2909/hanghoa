@@ -207,7 +207,7 @@ function NoiDungPhan({ d, h, hLoi, n, p, ctx, hs, setHs }) {   // FIX - 3.254.0:
         <NoiDung h={h} d={d} n={n} phan={p} />
       </Khoi>
       <Khoi ten="Sản phẩm bán chạy" phu="Theo mã mẫu, xếp theo doanh thu. Tỷ trọng sale: phần doanh thu bán giá sale.">
-        <SanPham d={d} n={n} tenTk={p === 'ch' ? 'Tài khoản bán' : 'Shop, tài khoản bán'} />
+        <SanPham key={p} args={args} khoa={khoa} n={n} tenTk={p === 'ch' ? 'Tài khoản bán' : 'Shop, tài khoản bán'} />
       </Khoi>
       {coCty && (
         <Khoi ten="Vận chuyển và hoàn" phu="Tính trên mọi đơn đặt (gồm cả đơn huỷ). Hoàn của các ngày gần đây còn tăng vì khách trả hàng sau vài ngày.">

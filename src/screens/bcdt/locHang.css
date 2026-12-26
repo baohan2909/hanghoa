@@ -1,0 +1,69 @@
+/* NEW - 3.258.0: bộ lọc hàng hóa dùng chung (LocHang.jsx) */
+.lh { display: flex; flex-direction: column; gap: 10px; background: #fff; border: 1px solid var(--sc5-vien, #E3E1DA); border-radius: 12px; padding: 12px 14px; min-width: 0; }
+.lh.tran { background: transparent; border: 0; padding: 0; }
+.lh-hang { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; min-width: 0; }
+.lh-tim { position: relative; display: flex; align-items: center; flex: 1 1 240px; min-width: 0; max-width: 420px; }
+.lh-tim svg { position: absolute; left: 11px; width: 16px; height: 16px; color: var(--ink-2); pointer-events: none; }
+.lh-tim input { width: 100%; height: 38px; border-radius: 10px; border: 1.5px solid var(--sc5-vien, #E3E1DA); padding: 0 34px; font: 500 14px var(--font-body); background: #fff; color: var(--ink); outline: none; }
+.lh-tim input:focus { border-color: #1E5F63; }
+.lh-tim button { position: absolute; right: 4px; width: 30px; height: 30px; border: 0; background: transparent; font-size: 19px; line-height: 1; color: var(--ink-2); cursor: pointer; }
+.lh-seg { display: inline-flex; border: 1.5px solid var(--sc5-vien, #E3E1DA); border-radius: 10px; overflow: hidden; background: #fff; flex-shrink: 0; }
+.lh-seg button { height: 35px; border: 0; background: transparent; padding: 0 13px; font: 600 13px var(--font-body); color: var(--ink-2); cursor: pointer; white-space: nowrap; }
+.lh-seg button + button { border-left: 1px solid var(--sc5-vien, #E3E1DA); }
+.lh-seg button.on { background: #1E5F63; color: #fff; }
+.lh-nhom { position: relative; min-width: 0; }
+.lh-nut { display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; height: 38px; min-width: 200px; max-width: 320px; padding: 0 12px; border: 1.5px solid var(--sc5-vien, #E3E1DA); border-radius: 10px; background: #fff;
+  font: 600 13px var(--font-body); color: var(--ink); cursor: pointer; }
+.lh-nut span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lh-nut svg { flex-shrink: 0; opacity: .6; transition: transform .15s; }
+.lh-nut.mo svg { transform: rotate(180deg); }
+.lh-nut.co, .lh-nut.mo { border-color: #1E5F63; color: #1E5F63; }
+.lh-bang { position: absolute; z-index: 60; top: calc(100% + 6px); left: 0; width: 400px; max-width: calc(100vw - 40px); background: #fff; border: 1px solid #DAD7CF; border-radius: 12px; box-shadow: 0 14px 34px rgba(20, 33, 58, .16); display: flex; flex-direction: column; }
+.lh-bang.phai { left: auto; right: 0; }
+.lh-bang-dau { display: flex; gap: 8px; padding: 10px; border-bottom: 1px solid #EEECE6; }
+.lh-bang-dau input { flex: 1; min-width: 0; height: 36px; border: 1.5px solid var(--sc5-vien, #E3E1DA); border-radius: 9px; padding: 0 11px; font: 500 14px var(--font-body); outline: none; }
+.lh-bang-dau input:focus { border-color: #1E5F63; }
+.lh-bang-dau button { height: 36px; border: 0; background: transparent; padding: 0 6px; font: 700 12.5px var(--font-body); color: #1E5F63; cursor: pointer; }
+.lh-bang-dau button:disabled { color: #A9B0BB; cursor: default; }
+.lh-bang-ds { max-height: min(380px, 52vh); overflow-y: auto; overscroll-behavior: contain; padding: 4px 6px 8px; }
+.lh-bang-ds p { margin: 14px 8px; font-size: 13px; color: var(--ink-2); }
+.lh-bang-ds h4 { display: flex; justify-content: space-between; margin: 8px 8px 4px; font: 700 12.5px var(--font-body); color: #1E5F63; }
+.lh-bang-ds h4 small { font-weight: 500; font-size: 11.5px; color: var(--ink-2); }
+.lh-bang-ds button { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 36px; padding: 5px 8px; border: 0; border-radius: 8px; background: transparent; font: 500 13.5px/1.3 var(--font-body); color: var(--ink); text-align: left; cursor: pointer; }
+.lh-bang-ds button:hover { background: #F5F8F7; }
+.lh-bang-ds button.on { background: #EAF4F2; font-weight: 700; }
+.lh-bang-ds button i { width: 17px; height: 17px; flex-shrink: 0; border: 1.5px solid #B9C0CB; border-radius: 5px; background: #fff; position: relative; }
+.lh-bang-ds button.on i { background: #1E5F63; border-color: #1E5F63; }
+.lh-bang-ds button.on i::after { content: ''; position: absolute; left: 4.5px; top: 1px; width: 4px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(42deg); }
+.lh-bang-ds button span { flex: 1; min-width: 0; }
+.lh-bang-ds button b { font: 700 12.5px var(--font-mono); color: var(--ink-2); }
+.lh-xong { height: 42px; border: 0; border-top: 1px solid #EEECE6; background: #1E5F63; color: #fff; font: 700 13.5px var(--font-body); border-radius: 0 0 11px 11px; cursor: pointer; }
+.lh-xoa { height: 38px; border: 0; background: transparent; padding: 0 6px; font: 700 13px var(--font-body); color: #B4004F; cursor: pointer; white-space: nowrap; }
+.lh-the { display: inline-flex; align-items: center; gap: 7px; min-height: 30px; padding: 4px 10px; border: 1px solid #BFDAD6; border-radius: 8px; background: #EAF4F2; font: 600 12.5px var(--font-body); color: #1E5F63; cursor: pointer; text-align: left; }
+.lh-the i { font-style: normal; font-size: 16px; line-height: 1; opacity: .7; }
+.lh-ket { font-size: 12.5px; color: var(--ink-2); }
+.lh-ket b { color: var(--ink); }
+
+/* nón vải: các màu trong một mẫu */
+.lh-mau-nut { display: inline-flex; align-items: center; gap: 4px; color: #1E5F63; font-weight: 700; }
+.lh-mau-nut svg { transition: transform .15s; }
+.lh-mau-nut.mo svg { transform: rotate(180deg); }
+.lh-mau-luoi { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; position: sticky; left: 8px; width: min(100%, calc(100vw - 72px)); max-width: 1180px; padding: 4px 0; }
+.lh-mau-o { display: flex; align-items: center; gap: 9px; padding: 6px 9px; border: 1px solid #E6E3DB; border-radius: 9px; background: #fff; text-align: left; min-width: 0; }
+.lh-mau-o > span { display: flex; flex-direction: column; min-width: 0; font: 700 12.5px var(--font-body); color: var(--ink); }
+.lh-mau-o small { font: 500 11.5px var(--font-body); color: var(--ink-2); }
+.lh-mau-o small b { color: var(--ink); font-family: var(--font-mono); }
+
+@media (max-width: 760px) {
+  .lh { padding: 10px; }
+  .lh-tim { flex: 1 1 100%; max-width: none; }
+  .lh-tim input { font-size: 16px; }
+  .lh-seg { flex: 1 1 100%; } .lh-seg button { flex: 1; padding: 0 6px; }
+  .lh-nhom { flex: 1 1 100%; position: static; }
+  .lh { position: relative; }
+  .lh-nut { width: 100%; max-width: none; }
+  .lh-bang, .lh-bang.phai { left: 0; right: 0; top: auto; width: auto; max-width: none; margin-top: 6px; }
+  .lh-bang-dau input { font-size: 16px; }
+  .lh-xoa { flex: 1 1 100%; background: #FDF1F6; border-radius: 10px; }
+  .lh-mau-luoi { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+}

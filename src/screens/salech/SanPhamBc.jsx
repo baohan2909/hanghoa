@@ -3,17 +3,18 @@
 //   Theo MẪU, chỉ tính số bán từ ngày triển khai của từng cửa hàng · so với kỳ trước cùng số ngày.
 //   3 kiểu xem: Thẻ số liệu (hình · số bán · tăng giảm · xu hướng · tỷ trọng theo khu vực · cửa hàng bán nhiều nhất · tồn)
 //               · Lưới hình · Bảng. Lọc: loại hàng (sale / thường), ngành, tìm mã; sắp xếp như khu vực.
+//   3.258.0: nón vải gom theo mẫu, bỏ màu và size (mẫu có cả màu sale lẫn màu thường thì phần sale là dòng "… · sale" — SQL 461); thêm lọc nhóm cấp 3.
 //   Bấm một mẫu → chi tiết: từng cửa hàng + từng mã (size) — fn_sale_ch_bc_sp_ct.
 // =====================================================================================================
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Sel } from '../../lib/ui.jsx';
 import { tien, Doi, Th, sapXep, tyLe } from './DoanhThu.jsx';
+import { ChonNhom, OTim, khopTim, nhomN3 } from '../bcdt/LocHang.jsx';
 
 const n0 = (v) => Number(v) || 0;
 const fmt = (n) => Number(n || 0).toLocaleString('vi-VN');
 const fmtTb = (v) => Number(v || 0).toLocaleString('vi-VN', { maximumFractionDigits: v >= 10 ? 0 : v >= 1 ? 1 : 2 });
-const kd = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 const giaGon = (v) => Math.round(Number(v || 0) / 1000).toLocaleString('vi-VN');   // NEW - 3.212.1: nghìn đồng
 export const NGANH = { BH: 'Mũ bảo hiểm', NV: 'Nón vải', PK: 'Phụ kiện' };
 // màu khu vực — thứ tự cố định, không đổi theo số liệu
@@ -26,9 +27,9 @@ const SX = [
 
 // mảng máy chủ → đối tượng
 const doc = (r, nNgay) => {
-  const [mm, ng, hinh, sl, dt, sl0, chuoi, kv, topTen, topSl, sale, g1, g2, goc, soCh, ton, soChTon, kho, soMa] = r;
+  const [mm, ng, hinh, sl, dt, sl0, chuoi, kv, topTen, topSl, sale, g1, g2, goc, soCh, ton, soChTon, kho, soMa, n3] = r;
   const tb = n0(sl) / Math.max(1, nNgay);
-  return { mm, ng, hinh, sl: n0(sl), dt: n0(dt), sl0: n0(sl0), chuoi: chuoi || [], kv: kv || {}, topTen, topSl: n0(topSl), sale: !!sale, g1: n0(g1), g2: n0(g2), goc: n0(goc),
+  return { mm, ng, hinh, n3, sl: n0(sl), dt: n0(dt), sl0: n0(sl0), chuoi: chuoi || [], kv: kv || {}, topTen, topSl: n0(topSl), sale: !!sale, g1: n0(g1), g2: n0(g2), goc: n0(goc),
     soCh: n0(soCh), ton: n0(ton), soChTon: n0(soChTon), kho: n0(kho), soMa: n0(soMa), tb, du: tb > 0 ? n0(ton) / tb : null, doi: tyLe(n0(sl), n0(sl0)) };
 };
 
@@ -50,7 +51,7 @@ function TheSp({ x, hang, onMo }) {
   const tong = kv.reduce((s, [, v]) => s + v, 0) || 1;
   const mx = Math.max(1, ...x.chuoi);
   return (
-    <button className="xb-sp sc5-sp" onClick={() => onMo(x.mm)} aria-label={`${x.mm}: bán ${fmt(x.sl)} sản phẩm`} title={`${x.mm} · ${NGANH[x.ng] || 'Khác'}`}>
+    <button className="xb-sp sc5-sp" onClick={() => onMo(x.mm)} aria-label={`${x.mm}: bán ${fmt(x.sl)} sản phẩm`} title={`${x.mm} · ${x.n3 || NGANH[x.ng] || 'Khác'}`}>
       <span className="anh"><Anh url={x.hinh} ma={x.mm} />{hang ? <em>{hang}</em> : null}</span>
       <span className="sp-tt">
         <span className="d1"><b>{x.mm}</b><strong>{fmt(x.sl)}</strong></span>
@@ -74,11 +75,14 @@ export default function SanPhamBc({ d, goiCt }) {
   const [loai, setLoai] = useState('');
   const [ng, setNg] = useState('');
   const [q, setQ] = useState('');
+  const [n3, setN3] = useState([]);
   const [mo, setMo] = useState(null);
   const [gioi, setGioi] = useState(90);
   const canh = useRef(null);
   const tat = useMemo(() => (d.ds || []).map((r) => doc(r, nNgay)), [d, nNgay]);
-  const loc = useMemo(() => tat.filter((x) => (!loai || (loai === 'sale' ? x.sale : !x.sale)) && (!ng || x.ng === ng) && (!q.trim() || kd(x.mm).includes(kd(q.trim())))), [tat, loai, ng, q]);
+  const locTru = useMemo(() => tat.filter((x) => (!loai || (loai === 'sale' ? x.sale : !x.sale)) && (!ng || x.ng === ng) && khopTim(q, x)), [tat, loai, ng, q]);   // mọi bộ lọc trừ nhóm cấp 3
+  const dsN3 = useMemo(() => nhomN3(locTru, (x) => x.sl), [locTru]);
+  const loc = useMemo(() => (n3.length ? locTru.filter((x) => n3.includes(x.n3 || 'Chưa rõ nhóm')) : locTru), [locTru, n3]);
   const ds = useMemo(() => {
     const a = [...loc];
     const f = { nhieu: (x) => x.sl, dt: (x) => x.dt, tang: (x) => x.sl - x.sl0, giam: (x) => x.sl0 - x.sl, it: (x) => -x.sl, ton: (x) => x.ton, du: (x) => (x.du === null ? -1e9 : -x.du) }[sx];
@@ -119,11 +123,9 @@ export default function SanPhamBc({ d, goiCt }) {
           <div className="sc5-seg" role="group" aria-label="Loại hàng">
             {[['', 'Tất cả hàng'], ['sale', 'Hàng sale'], ['thuong', 'Hàng thường']].map(([k, t]) => <button key={k || 'all'} className={loai === k ? 'on' : ''} onClick={() => setLoai(k)}>{t}</button>)}
           </div>
-          <Sel value={ng} onChange={setNg} options={[{ value: '', label: 'Tất cả ngành' }, ...Object.entries(NGANH).map(([k, t]) => ({ value: k, label: t }))]} />
-          <label className="sc5-tim">
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm mã mẫu" aria-label="Tìm mã mẫu" />
-            {q && <button onClick={() => setQ('')} aria-label="Xóa nội dung tìm">×</button>}
-          </label>
+          <Sel value={ng} onChange={(v) => { setNg(v); setN3([]); }} options={[{ value: '', label: 'Tất cả ngành' }, ...Object.entries(NGANH).map(([k, t]) => ({ value: k, label: t }))]} />
+          <ChonNhom n3={dsN3} chon={n3} dat={setN3} ng={ng} donVi="số lượng bán" />
+          <OTim v={q} doi={setQ} cho={150} nhan="Tìm mã, nhóm cấp 3" />
           <span className="sc5-dem"><b>{fmt(loc.length)}</b> mẫu</span>
         </div>
         {kieu === 'the' && kvCo.length > 1 && <div className="xb-cg sc5-cg">{kvCo.map(([k, m]) => <span key={k}><i style={{ background: m }} />{k}</span>)}<span className="mo">· thanh màu = tỷ trọng số bán theo khu vực</span></div>}
@@ -156,7 +158,7 @@ export default function SanPhamBc({ d, goiCt }) {
                       {xem.map((x) => (
                         <tr key={x.mm} onClick={() => setMo(x.mm)} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') setMo(x.mm); }}>
                           <td className="anh dinh d0"><Anh url={x.hinh} ma={x.mm} /></td>
-                          <td className="trai ten dinh dm"><b>{x.mm}</b><small>{NGANH[x.ng] || 'Khác'}{x.soMa ? ` · ${x.soMa} mã có bán` : ''}</small></td>
+                          <td className="trai ten dinh dm"><b>{x.mm}</b><small>{x.n3 || NGANH[x.ng] || 'Khác'}{x.soMa ? ` · ${x.soMa} mã có bán` : ''}</small></td>
                           <td><Gia x={x} /></td><td className="so dam">{fmt(x.sl)}</td><td className="so">{fmtTb(x.tb)}</td><td><DoiSp sl={x.sl} sl0={x.sl0} /></td>
                           <td className="so">{x.dt ? tien(x.dt) : '—'}</td><td className="so">{fmt(x.soCh)}</td><td className="so">{fmt(x.ton)}</td><td className="so">{fmt(x.soChTon)}</td>
                           <td className="so">{x.sl ? <span className={x.du !== null && x.du <= 7 ? 'sc5-the-so do' : ''}>{chuDu(x.du)}</span> : <span className="sc5-mo">chưa bán</span>}</td>
@@ -167,7 +169,7 @@ export default function SanPhamBc({ d, goiCt }) {
                 </div>)}
         <div ref={canh} className="xb-canh" />
         <ul className="sc5-chu">
-          <li>Số bán theo mẫu (gộp mọi size), chỉ tính từ ngày triển khai của từng cửa hàng; so kỳ trước = cùng số ngày liền trước. Túi giấy và hàng tặng không tính.</li>
+          <li>Số bán theo mẫu (mũ bảo hiểm gộp mọi size; nón vải gộp mọi màu, mọi size), chỉ tính từ ngày triển khai của từng cửa hàng; so kỳ trước = cùng số ngày liền trước. Túi giấy và hàng tặng không tính.</li>
           <li>Đủ bán = tồn tại các cửa hàng đang xem ÷ số bán TB / ngày. Kho tổng = tồn ở kho tổng. Bấm một mẫu để xem từng cửa hàng và từng size.</li>
         </ul>
       </section>
@@ -200,7 +202,7 @@ function ChiTietSp({ x, goiCt, nNgay, dong }) {
           </div>
           {loi && <div className="odn-bao do">Không tải được: {loi}</div>}
           {!d ? !loi && <div className="sc5-trong">Đang tải…</div> : (<>
-            <h3 className="sc5-h3">Theo size</h3>
+            <h3 className="sc5-h3">{x.ng === 'NV' ? 'Theo màu và size' : 'Theo size'}</h3>
             <div className="sc5-bang-o">
               <table className="sc5-bang">
                 <thead><tr><th className="trai">Mã</th><th>Giá sale</th><th>Số lượng bán</th><th>Tồn tại cửa hàng</th></tr></thead>

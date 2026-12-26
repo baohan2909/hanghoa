@@ -1,5 +1,6 @@
 // NEW - 3.242.x: HỒ SƠ CỬA HÀNG — hàng bán trong kỳ (đủ mọi mẫu, cộng khớp thẻ số) + tồn tại cửa hàng và số ngày bán được
 //   Tồn: ton_kho của cửa hàng (Mũ bảo hiểm + Nón vải, không túi / bao bì), gộp theo mã mẫu như bcn_sp.
+//   3.258.0: nón vải gom theo mẫu (bỏ màu, bỏ size — SQL 461); bộ lọc LocHang (tìm, loại hàng, nhóm cấp 3) lọc tại chỗ vì đã có đủ mọi dòng.
 //   Số ngày bán được = tồn ÷ (bán TẠI CỬA HÀNG 30 ngày ÷ 30) — đội sale có kho riêng (DOISALExx) nên không tính vào sức bán của tồn cửa hàng.
 import { useMemo, useState } from 'react';
 import { fmt, n0, ngayVN, ddmm } from '../chung.js';
@@ -7,27 +8,31 @@ import { AnhSp } from '../../../lib/bao-cao/thanhPhan.jsx';
 import { TEN, ngh, moiNgay, tenSo } from '../ten.js';
 import { chia, ptSo, NG_TEN, useSx } from './tienIch.js';
 import { Muc, Th, Seg, Chip, Trong } from './ThanhPhan.jsx';
+import LocHang, { LOC_TRONG, coLoc, khopTim, nhomN3 } from '../LocHang.jsx';
 
 const NGAY_MAX = 9999;
 const soNgayBan = (ton, b30) => (n0(ton) <= 0 ? 0 : n0(b30) <= 0 ? NGAY_MAX : n0(ton) / (n0(b30) / 30));
 const NgayBan = ({ v }) => (v === 0 ? <span className="bchs-nhan do">Hết</span>
   : v >= NGAY_MAX ? <span className="bchs-nhan xam">Không bán 30 ngày</span>
     : <span className={'bchs-nhan ' + (v < 7 ? 'cam' : v > 120 ? 'vang' : 'xanh')}>{fmt(v, v < 10 ? 1 : 0)} ngày</span>);
-const Mau = ({ r }) => (<div className="bchs-mau"><b>{r.mm}</b>{r.ten && <small>{r.ten}</small>}</div>);
+const Mau = ({ r }) => (<div className="bchs-mau"><b>{r.mm}</b>{(r.n3 || r.ten) && <small title={r.ten || undefined}>{r.n3 || r.ten}</small>}</div>);
 
 export default function HangTon({ d, n }) {
   const [the, setThe] = useState('ban');
-  const [nganh, setNganh] = useState('');
+  const [locHg, setLocHg] = useState(LOC_TRONG);
+  const nganh = locHg.ng;
   const t = d.ton || {};
   const sp = useMemo(() => (d.sp || []).map((x) => ({ ...x, gia: chia(x.dt, x.sl), tb: n0(x.sl) / n, pt0: ptSo(x.sl, x.sl0), nb: soNgayBan(x.ton, x.sl30_ch) })), [d, n]);
-  const ton = useMemo(() => (d.ton_ds || []).map((r) => ({ mm: r[0], ng: r[1], ton: n0(r[2]), gt: n0(r[3]), b30: n0(r[4]), sl_ch: n0(r[5]), ten: r[6], hinh: r[7], tb30: n0(r[4]) / 30, nb: soNgayBan(r[2], r[4]) })), [d]);
+  const ton = useMemo(() => (d.ton_ds || []).map((r) => ({ mm: r[0], ng: r[1], ton: n0(r[2]), gt: n0(r[3]), b30: n0(r[4]), sl_ch: n0(r[5]), ten: r[6], hinh: r[7], n3: r[8], tb30: n0(r[4]) / 30, nb: soNgayBan(r[2], r[4]) })), [d]);
   const het = useMemo(() => (d.het || []).map((x) => ({ ...x, tb30: n0(x.sl30) / 30 })), [d]);
-  const loc = (ds) => (nganh ? ds.filter((x) => x.ng === nganh) : ds);
+  const locTru = (ds) => ds.filter((x) => (!nganh || x.ng === nganh) && khopTim(locHg.tim, x));   // mọi bộ lọc trừ nhóm cấp 3
+  const loc = (ds) => (locHg.n3.length ? locTru(ds).filter((x) => locHg.n3.includes(x.n3 || 'Chưa rõ nhóm')) : locTru(ds));
   const coDs = sp.some((x) => n0(x.sl_ds) > 0);
   const tongTon = n0(t.bh) + n0(t.nv);
   const nbBh = soNgayBan(t.bh, t.b30_bh), nbNv = soNgayBan(t.nv, t.b30_nv);
-  const dem = (ds, g) => ds.filter((x) => !g || x.ng === g).length;
+  const dem = (ds) => loc(ds).length;
   const ds = the === 'ban' ? sp : the === 'ton' ? ton : het;
+  const n3 = nhomN3(ds.filter((x) => khopTim(locHg.tim, x)), (x) => (the === 'ban' ? x.sl : the === 'ton' ? x.ton : x.sl30));
   return (
     <Muc id="bchs-hang" ten="Hàng bán và tồn" phu={`Bán trong kỳ: bán tại cửa hàng + đội sale · tồn tại cửa hàng cập nhật ${t.luc ? String(t.luc).slice(11, 16) + ' ' + ngayVN(t.luc) : '—'}`}>
       <div className="bchs-ton-tom">
@@ -39,11 +44,11 @@ export default function HangTon({ d, n }) {
       </div>
 
       <div className="bchs-hang-loc">
-        <Seg ds={[['ban', 'Bán trong kỳ', fmt(dem(sp, nganh))], ['ton', TEN.ton, fmt(dem(ton, nganh))], ['het', 'Bán chạy đã hết', fmt(dem(het, nganh))]]} chon={the} dat={setThe} />
-        <Seg nho ds={[['', 'Tất cả'], ['BH', TEN.bh], ['NV', TEN.nv]]} chon={nganh} dat={setNganh} />
+        <Seg ds={[['ban', 'Bán trong kỳ', fmt(dem(sp))], ['ton', TEN.ton, fmt(dem(ton))], ['het', 'Bán chạy đã hết', fmt(dem(het))]]} chon={the} dat={setThe} />
+        <LocHang lop="tran" loc={locHg} dat={setLocHg} n3={n3} coCs={false} cho={150} nhanTim="Tìm mã, tên, nhóm" donVi={the === 'ton' ? 'tồn' : 'số lượng bán'} />
       </div>
 
-      {!loc(ds).length ? <Trong chu={the === 'ban' ? 'Không bán mẫu nào trong kỳ' : the === 'ton' ? 'Cửa hàng không còn tồn' : 'Không có mẫu bán chạy nào bị hết tồn'} />
+      {!loc(ds).length ? <Trong chu={coLoc(locHg) ? 'Không có mẫu nào khớp bộ lọc' : the === 'ban' ? 'Không bán mẫu nào trong kỳ' : the === 'ton' ? 'Cửa hàng không còn tồn' : 'Không có mẫu bán chạy nào bị hết tồn'} />
         : the === 'ban' ? <BangBan ds={loc(sp)} n={n} coDs={coDs} nganh={nganh} />
           : the === 'ton' ? <BangTon ds={loc(ton)} nganh={nganh} />
             : <BangHet ds={loc(het)} />}
@@ -180,6 +185,6 @@ function BangHet({ ds }) {
         <tfoot><tr><td /><td><b>Tổng {fmt(ds.length)} mẫu</b></td><td /><td className="so"><b>{fmt(ds.reduce((s, x) => s + n0(x.sl30), 0))}</b></td>
           <td className="so">{fmt(ds.reduce((s, x) => s + n0(x.sl30), 0) / 30, 1)}</td><td /></tr></tfoot>
       </table>
-      <p className="bchs-ghi">Mẫu bán tại cửa hàng từ 2 cái trong 30 ngày gần nhất mà tồn tại cửa hàng đã về 0 (tối đa 40 mẫu bán nhiều nhất) — nên đề nghị bổ sung.</p>
+      <p className="bchs-ghi">Mẫu bán tại cửa hàng từ 2 cái trong 30 ngày gần nhất mà tồn tại cửa hàng đã về 0 (tối đa 200 mẫu bán nhiều nhất) — nên đề nghị bổ sung.</p>
     </div>);
 }

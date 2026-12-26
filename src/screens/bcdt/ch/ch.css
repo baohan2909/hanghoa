@@ -170,3 +170,8 @@
 .bcch-kv.bcch-ngay th:not(.trai) button { padding: 6px 2px; gap: 2px; } .bcch-kv.bcch-ngay td.so { padding-left: 4px; padding-right: 4px; } .bcch-kv.bcch-ngay td.gia { padding-right: 9px; }
 .bcch-ngay th.ngay button i { display: none; } .bcch-ngay th.ngay.on button i { display: inline; } .bcch-ngay th.cuoi-tuan { background: #F0EDE4; } .bcch-ngay td.so.khong { color: #C9CED6; font-weight: 500; }
 @media (max-width: 760px) { .bcch-than .sc5-khung-dau .sxep { flex: 1 1 0; } .bcch-kv { min-width: calc(196px + var(--c, 12) * 86px); } }
+/* NEW - 3.258.0: dòng mở xem từng màu của mẫu nón vải */
+.bcch-mau tr.bcch-mo td { background: #F1F6F5; }
+.bcch-mau tr.bcch-mau-con > td { background: #F8FBFA; padding: 8px 10px 10px; white-space: normal; }
+.bcch-mau td.ten small { display: block; }
+.bcch-mau td.ten small.lh-mau-nut { display: inline-flex; }

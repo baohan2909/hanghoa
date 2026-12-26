@@ -1,7 +1,7 @@
 // NEW - 3.242.x: PHẦN 2 "HỆ THỐNG CỬA HÀNG" của Báo cáo doanh thu & hàng hóa (SQL 395) — props: ctx (xem BaoCaoDTHH.jsx)
 //   Thanh lọc riêng (dưới thanh thời gian chung): công tắc "Toàn bộ cửa hàng / Chiến dịch sale" · Kênh · Khu vực và Loại cửa hàng (chọn được nhiều, 3.254.0) · Chọn cửa hàng.
 //     Mọi thẻ dùng chung một bộ lọc; khu vực gửi máy chủ dạng "HCM,MB", loại cửa hàng là CD (đang triển khai sale) / KCD (chưa triển khai sale) — SQL 453.
-//   Toàn bộ cửa hàng: thẻ Doanh thu (fn_bc_ch) · Hàng hóa (fn_bc_ch_hh) · Cửa hàng (fn_bc_ch_xh) · AI giám sát (fn_bc_sgs) · Bàn làm việc (fn_bc_banlv; tự chọn ngày và bàn nên ẩn mọi bộ lọc chung).
+//   Toàn bộ cửa hàng: thẻ Doanh thu (fn_bc_ch) · Hàng hóa (fn_bc_ch_hh2) · Cửa hàng (fn_bc_ch_xh) · AI giám sát (fn_bc_sgs) · Bàn làm việc (fn_bc_banlv; tự chọn ngày và bàn nên ẩn mọi bộ lọc chung).
 //   Chiến dịch sale: nhúng màn Sale cửa hàng (SaleCuaHang nhung=…) — bộ lọc thời gian riêng (có "Từ ngày triển khai", Đợt triển khai), nên ẩn thanh lọc chung
 //     (ctx.datAnLoc). Thẻ: Doanh thu · Hàng hóa (mã của chiến dịch) · Cửa hàng (thêm cột so với ngoài chiến dịch) · Hiệu quả chiến dịch · AI giám sát
 //     · Quản lý chiến dịch (chỉ Quản trị).
@@ -15,6 +15,7 @@ import { DON_VI } from '../ten.js';
 import { KENH_CHON } from './tienIch.js';
 import { LOAI_CH } from './sapHai.js';
 import LocNhieu from './LocCh.jsx';
+import { LOC_TRONG, guiLoc, khoaLoc } from '../LocHang.jsx';
 import HoSoCuaHang from '../hoso/HoSoCuaHang.jsx';
 import '../../pthcm/pthcm.css';
 import './ch.css';
@@ -66,6 +67,7 @@ export default function PhanCuaHang({ ctx }) {
   const nhom = loai.length === 1 ? loai[0] : '';
   const [chon, setChon] = useState('');
   const [hs, setHs] = useState(null);
+  const [locHh, setLocHh] = useState(LOC_TRONG);   // 3.258.0: bộ lọc hàng hóa (loại hàng, hàng chính / sale, nhóm cấp 3, ô tìm)
   const [moIn, setMoIn] = useState(null);   // NEW - 3.247.0: null = đóng; { sx, tuan } = mở theo đúng bảng đang xem
   const [moTo, setMoTo] = useState(false);  // hộp In tờ cửa hàng
   const sale = cheDo === 'sale';
@@ -90,7 +92,7 @@ export default function PhanCuaHang({ ctx }) {
   const args = { p_token: user.token, p_tu: ctx.tu, p_den: ctx.den, p_kv: kv, p_nhom: nhom, p_ch: chon };
   const khoa = [ctx.tu, ctx.den, kv, nhom, chon, ctx.lan].join('|');
   const dt = useTai(!sale && theHt === 'dt', 'fn_bc_ch', args, khoa);
-  const hh = useTai(!sale && theHt === 'hh', 'fn_bc_ch_hh', args, khoa);
+  const hh = useTai(!sale && theHt === 'hh', 'fn_bc_ch_hh2', { ...args, p_loc: guiLoc(locHh) }, `${khoa}|${khoaLoc(locHh)}`);
   const xh = useTai(!sale && theHt === 'ch', 'fn_bc_ch_xh', args, khoa);
   const hien = theHt === 'dt' ? dt : theHt === 'hh' ? hh : theHt === 'ch' ? xh : null;
   // AI giám sát: chỉ tín hiệu của cửa hàng đang lọc (null = mọi cửa hàng được xem)
@@ -162,9 +164,9 @@ export default function PhanCuaHang({ ctx }) {
           : theHt === 'ai' ? <AiGiamSat user={user} baoToast={ctx.baoToast} lan={ctx.lan} pCh={pChAi} />
           : !hien?.d ? (!hien?.loi && <div className="bcdt-dang">Đang tải số liệu…</div>)
             : (
-              <div className={hien.dang ? 'sc5-mo-dan' : ''}>
+              <div className={hien.dang && theHt !== 'hh' ? 'sc5-mo-dan' : ''}>
                 {theHt === 'dt' && <DoanhThu d={dt.d} kenh={kenh} moHoSo={moHoSo} moIn={setMoIn} token={user.token} pham={{ kv, nhom, chon }} lan={ctx.lan} homNay={ctx.homNay} />}
-                {theHt === 'hh' && <HangHoa h={hh.d} chMap={chMap} moHoSo={moHoSo} />}
+                {theHt === 'hh' && <HangHoa h={hh.d} chMap={chMap} moHoSo={moHoSo} loc={locHh} datLoc={setLocHh} dang={hh.dang} />}
                 {theHt === 'ch' && <CuaHang x={xh.d} kenh={kenh} cheDo="tat" moHoSo={moHoSo} />}
               </div>)}
       </Suspense>
