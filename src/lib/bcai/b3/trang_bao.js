@@ -18,7 +18,7 @@ const nguoiGio = (d) => (d.nguoi > 0 ? `${so(d.nguoi)} người, ${so(d.gc)} gi�
 const deu = (d) => (d.lien >= 2 ? `${d.lien} ngày liền không có đơn` : d.k30 >= 3 ? `${d.k30} ngày không có đơn trong 30 ngày` : '');
 function dauHieu(S, d) {
   const y = viSaoGiam(S, d).filter((t) => !/cả ngày không có đơn/.test(t)); if (d.nay <= 0 && !(d.nguoi > 0)) y.unshift('không có ai chấm công');
-  const k = deu(d), z = y.some((t) => !/^mức so sánh/.test(t)) ? null : phanNgay(S, d); return [...y.slice(0, 2), z, k].filter(Boolean);
+  const k = deu(d), z = y.some((t) => !/^trung bình 7 ngày trước/.test(t)) ? null : phanNgay(S, d); return [...y.slice(0, 2), z, k].filter(Boolean);
 }
 
 /* ---------- trang báo động ---------- */
