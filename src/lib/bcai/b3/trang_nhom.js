@@ -31,7 +31,7 @@ export function bonNhom(g, S) {
     g.h2('Mỗi khu vực có bao nhiêu cửa hàng trong từng nhóm', { truoc: 16 }); const kv = S.them.gop || [], x1 = X0 + 130, r = W - 130;
     let z = X0 + 130; for (const k of NHOM) { g.hopTron(z, g.y, 10, 10, 2, k.m); z += 15 + g.chu(k.ten, z + 14, g.y + 9, { c: 9.3 }) + 16; } g.y += 20;
     for (const k of kv) { const v = N.ds.filter((d) => d.x.makv === k.ma); if (!v.length) continue; const y = g.y; g.ke(X0, y, X0 + W, y, C.ke2, 0.6); g.chu(k.ten, X0, y + 18, { c: 11, k: 'S' }); g.chu(`${v.length} cửa hàng, ${tien(sum(v, (d) => d.r))}`, X0, y + 31, { c: 8.5, m: C.chu3 }); let zz = x1; for (const h of NHOM) { const c = v.filter((d) => d.g === h.g).length, w = c / v.length * (r - 4.5); if (!c) continue; g.hop(zz, y + 8, w, 24, h.m); g.chu(String(c), zz + w / 2, y + 24.5, { c: 12.5, k: 'B', m: h.chu, a: 'g' }); zz += w + 1.5; } g.y += 41; }
-    if (rieng) g.nhoChu(`Trong nhóm thấp đặc biệt có ${rieng} cửa hàng đang có đội sale, doanh thu đợt sale ghi riêng nên chưa phải là bán kém.`); return;
+    if (rieng) g.nhoChu(`Trong nhóm thấp đặc biệt có ${rieng} cửa hàng đang có đội sale, doanh thu của đội không tính vào cửa hàng nên chưa phải là bán kém.`); return;
   }
   g.h2('Từng cửa hàng trong mỗi nhóm', { truoc: 14, nho: 'doanh thu 30 ngày, mức thay đổi so với tháng 11' });
   const dong = NHOM.flatMap((k) => { const v = N.cua(k.g); return v.length ? [{ k, n: v.length }, ...v] : []; }), y0 = g.y, nc = (DAY - y0 - 34) / Math.ceil(dong.length / 2) >= 12 ? 2 : 3, gx = nc === 2 ? 22 : 14, w = (W - gx * (nc - 1)) / nc, moi = Math.ceil(dong.length / nc), h = Math.min(18, (DAY - y0 - 34) / moi);
