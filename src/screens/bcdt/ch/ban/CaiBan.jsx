@@ -38,16 +38,18 @@ function The({ x, bat, viet, bam, danhDau, stt, kyTen, hep }) {
 export default function CaiBan({ b, bat, xoay, gon, viet, bam, danhDau }) {
   const [o, rong] = useRong(gon ? 280 : 340);
   // mọi thẻ trên một bàn cao bằng nhau (chừa chỗ cho tên hai dòng khi thẻ hẹp), nên hàng nào cũng thẳng
-  const hep = !gon && rong < 520, nhieu = (b.ch[0]?.sn || 1) > 1, soDong = bat.filter((k) => k !== 'd0').length, W = gon ? 92 : hep ? 124 : nhieu ? 222 : 198, H = (gon ? 92 : hep ? (xoay ? 150 : 116) : 82) + (nhieu ? (gon ? 13 : 16) : 0) + (bat.includes('d0') ? (gon ? 13 : hep ? 15 : 0) : 0) + soDong * (gon ? 13 : 16) + (soDong ? 8 : 0);
-  const toiThieu = xoay ? W : gon ? 74 : hep ? 100 : nhieu ? 206 : 186, moiHang = Math.max(1, Math.floor((rong + 6) / (toiThieu + 6)));
+  const hep = !gon && rong < 520, nhieu = (b.ch[0]?.sn || 1) > 1, soDong = bat.filter((k) => k !== 'd0').length, them = soDong * 16 + (soDong ? 8 : 0) + (nhieu ? 16 : 0),
+    H0 = (gon ? 92 : 116) + (nhieu ? (gon ? 13 : 16) : 0) + (bat.includes('d0') ? (gon ? 13 : 15) : 0) + soDong * (gon ? 13 : 16) + (soDong ? 8 : 0), HR = 82 + them,
+    nhoCanh = (gon || hep) && !xoay, W = nhieu ? 222 : 198, H = nhoCanh ? H0 : HR;   // xoay chữ thì thẻ ở hai mép dài luôn dùng kiểu rộng, chừa chỗ giữa bàn cho đội sale
+  const toiThieu = gon ? 74 : hep ? 100 : xoay ? W : nhieu ? 206 : 186, moiHang = Math.max(1, Math.floor((rong + 6) / (toiThieu + 6)));
   const cot = (n) => { const hang = Math.ceil(n / moiHang); return hang ? Math.ceil(n / hang) : 1; };   // chia đều các hàng của mép ngắn
   const mep = (c) => {
     const ds = b[c.k], ngang = c.k === 'tren' || c.k === 'duoi';
     return (
-      <section key={c.k} className={`blv-mep ${c.k}`} style={{ '--m': MAU_NHOM[c.n] }} aria-label={`${c.cho}: ${c.ten}, ${c.moc}`}>
+      <section key={c.k} className={`blv-mep ${c.k}`} style={{ '--m': MAU_NHOM[c.n], ...(ngang ? { '--h': (gon || hep ? H0 : HR) + 'px' } : {}) }} aria-label={`${c.cho}: ${c.ten}, ${c.moc}`}>
         <h4><i /><b>{c.ten}</b><span>{ds.length ? c.moc : 'không có'}</span></h4>
         <div className="day" style={ngang ? { '--c': cot(ds.length) } : undefined}>
-          {ds.map((x, i) => <div className="o" key={x.ma}><The x={x} stt={i + 1} kyTen={b.tenKy} hep={gon || hep} bat={bat} viet={viet} bam={bam} danhDau={danhDau} /></div>)}
+          {ds.map((x, i) => <div className="o" key={x.ma}><The x={x} stt={i + 1} kyTen={b.tenKy} hep={ngang ? gon || hep : nhoCanh} bat={bat} viet={viet} bam={bam} danhDau={danhDau} /></div>)}
         </div>
       </section>);
   };
