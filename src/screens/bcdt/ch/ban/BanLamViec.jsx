@@ -39,7 +39,7 @@ function DoiKy({ ky, chot, token, xong, baoToast, dong }) {
   const luu = () => { setDang(true); sb.rpc('fn_bc_banlv_ky_luu', { p_token: token, p_tu: tu, p_den: den }).then(({ error }) => { if (error) throw error; baoToast?.('Đã đổi kỳ xếp bàn'); xong(); }).catch((e) => { setLoi(thongBao(e)); setDang(false); }); };
   return (
     <div className="blv-doiky" role="dialog" aria-label="Đổi kỳ xếp bàn">
-      <p>Đổi kỳ thì chỗ của các thẻ thay đổi cho mọi người xem, cần xếp lại bàn thật cho khớp. Các mốc 60, 100, 200 triệu tính cho cả kỳ, nên chọn khoảng 30 ngày.</p>
+      <p>Đổi kỳ thì chỗ của các thẻ thay đổi cho mọi người xem, cần xếp lại bàn thật cho khớp. Các mốc 60.000, 100.000, 200.000 tính cho cả kỳ, nên chọn khoảng 30 ngày.</p>
       <div><DateBox label="Từ" value={tu} max={chot} onChange={(v) => v && setTu(v)} /><DateBox label="Đến" value={den} max={chot} onChange={(v) => v && setDen(v)} /><span>{n > 0 ? `${fmt(n)} ngày` : ''}</span></div>
       {(sai || loi) && <p className="loi">{sai || loi}</p>}
       <div><button type="button" className="sc5-nut on" disabled={dang || !!sai || (tu === ky.tu && den === ky.den)} onClick={luu}>{dang ? 'Đang lưu…' : 'Lưu kỳ xếp bàn'}</button><button type="button" className="sc5-nut phu" onClick={dong}>Đóng</button></div>

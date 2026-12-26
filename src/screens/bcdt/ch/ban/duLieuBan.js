@@ -10,10 +10,10 @@ import { TEN, ngh, tenSo } from '../../ten.js';
 export const THU_TU_BAN = ['MB', 'TTN', 'DNB', 'HCM', 'TNB'];   // thứ tự bàn tính từ cửa vào
 export const MAU_NHOM = { 4: '#1B7A4B', 3: '#7DBE9A', 2: '#EE9F99', 1: '#B4232A' };
 export const CANH = [   // theo thứ tự viết: cao xuống thấp
-  { k: 'tren', n: 4, ten: 'Cao đặc biệt', moc: 'trên 200 triệu', cho: 'Mép xa' },
-  { k: 'phai', n: 3, ten: 'Cao', moc: '100 đến 200 triệu', cho: 'Mép phải' },
-  { k: 'trai', n: 2, ten: 'Thấp', moc: '60 đến 100 triệu', cho: 'Mép trái' },
-  { k: 'duoi', n: 1, ten: 'Thấp đặc biệt', moc: 'dưới 60 triệu', cho: 'Mép gần cửa' },
+  { k: 'tren', n: 4, ten: 'Cao đặc biệt', moc: 'trên 200.000', cho: 'Mép xa' },
+  { k: 'phai', n: 3, ten: 'Cao', moc: '100.000 đến 200.000', cho: 'Mép phải' },
+  { k: 'trai', n: 2, ten: 'Thấp', moc: '60.000 đến 100.000', cho: 'Mép trái' },
+  { k: 'duoi', n: 1, ten: 'Thấp đặc biệt', moc: 'dưới 60.000', cho: 'Mép gần cửa' },
 ];
 export const nhomCua = (v) => (v < 60e6 ? 1 : v < 100e6 ? 2 : v <= 200e6 ? 3 : 4);
 
