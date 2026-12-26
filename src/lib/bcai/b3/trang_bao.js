@@ -1,6 +1,6 @@
 // NEW - 3.257.0 (26/12/2026): CỬA HÀNG BÁO ĐỘNG TRONG NGÀY và DANH SÁCH CẦN GỌI (chỉ báo cáo ngày).
 //   Báo động: nơi không có đội sale đang đứng mà cả ngày không có doanh thu, hoặc bán dưới một nửa ngày thường, hoặc dưới 1.000. Ngày thường = trung bình 7 ngày trước đó.
-//   Danh sách cần gọi: nơi báo động trước, rồi nơi theo dõi đặc biệt (thấp đặc biệt bán thấp thật, cao đặc biệt đang giảm). Mỗi nơi có câu hỏi đúng tình hình và dòng trống để ghi trả lời.
+//   Danh sách cần gọi (26/12/2026: bỏ khỏi báo cáo ngày, chỉ còn dùng cho tệp gọi riêng dungGoi): nơi báo động trước, rồi nơi theo dõi đặc biệt (thấp đặc biệt bán thấp thật, cao đặc biệt đang giảm). Mỗi nơi có câu hỏi đúng tình hình và dòng trống để ghi trả lời.
 //   Dấu hiệu lấy từ số liệu (duLieu, viSaoGiam của báo cáo chữ); không có dấu hiệu nào thì nói phần giảm nằm ở mũ hay nón vải. Không nêu tên nhân viên.
 import { X0, W, DAY, C, so, tien, lech, pt, ddmm, congNgay, sum, noi } from './khung.js';
 import { duLieu, viSaoGiam, phanNgay, hoa, lyTop, ganDay, tenViec } from './chu.js';

@@ -16,7 +16,7 @@ export const laPT = (kieu) => kieu === 'pt' || kieu === 'pt_tuan';   // NEW - 26
 export const tenTep = (kv, ngay, kieu) => laPT(kieu) ? tenTepPT(kv, ngay, kieu) : `Bao cao ${kieu === 'ngay' ? 'ngay' : 'tuan'} ${{ MB: 'Mien Bac', TTN: 'Trung Tay Nguyen', HCM: 'TPHCM', DNB: 'Dong Nam Bo', TNB: 'Tay Nam Bo', TAT: 'toan he thong' }[kv] || kv} ${ngay.slice(8, 10)}-${ngay.slice(5, 7)}-${ngay.slice(0, 4)}.pdf`;
 export { TEN_KV };
 
-const dsTrang = (S) => [['tổng quan', ban.tongQuan], ['báo động', baoDong], ['danh sách cần gọi', canGoi], ['4 nhóm cửa hàng', nhom.bonNhom], ['cao đặc biệt', nhom.caoDacBiet], ['thấp đặc biệt', nhom.thapDacBiet], ['hàng chính, hàng sale', ban.canDoi], ['giá trị', ban.giaTri], ...(S.TAT ? [['từng cửa hàng', ban.moiCh]] : [['đã mở sale', ban.daMo], ['chưa mở sale', ban.chuaMo]]), ['giờ công', ban.gioCong], ['chương trình sale', ban.hieuQuaSale],
+const dsTrang = (S) => [['tổng quan', ban.tongQuan], ['báo động', baoDong], ['4 nhóm cửa hàng', nhom.bonNhom], ['cao đặc biệt', nhom.caoDacBiet], ['thấp đặc biệt', nhom.thapDacBiet], ['hàng chính, hàng sale', ban.canDoi], ['giá trị', ban.giaTri], ...(S.TAT ? [['từng cửa hàng', ban.moiCh]] : [['đã mở sale', ban.daMo], ['chưa mở sale', ban.chuaMo]]), ['giờ công', ban.gioCong], ['chương trình sale', ban.hieuQuaSale],
   ['bán chạy', hang.banChay], ['size, màu', hang.sizeMau], ['tồn kho', hang.tonKho], ['thiếu mẫu', hang.thieuMau], ['hàng nằm yên', hang.namYen]];
 
 export function maAnh(goi) {   // các mã cần ảnh sản phẩm
