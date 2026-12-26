@@ -3,7 +3,7 @@
 //   Danh sách cần gọi: nơi báo động trước, rồi nơi theo dõi đặc biệt (thấp đặc biệt bán thấp thật, cao đặc biệt đang giảm). Mỗi nơi có câu hỏi đúng tình hình và dòng trống để ghi trả lời.
 //   Dấu hiệu lấy từ số liệu (duLieu, viSaoGiam của báo cáo chữ); không có dấu hiệu thì nói thẳng là phải hỏi. Không nêu tên nhân viên.
 import { X0, W, DAY, C, so, tien, lech, pt, ddmm, congNgay, sum, noi } from './khung.js';
-import { duLieu, viSaoGiam, hoa, lyTop, ganDay } from './chu.js';
+import { duLieu, viSaoGiam, hoa, lyTop, ganDay, tenViec } from './chu.js';
 
 const DUOI = 1e6, NUA = 0.5;
 export function xepBao(S) {
@@ -60,7 +60,7 @@ function cauHoi(S, d) {
   if (!d.bao && d.g === 1) y.push(d.sale ? (p7 >= 10 ? `Mở sale ${ddmm(d.sale.bat_dau)} đã lên: mẫu nào khách mua nhiều, cần thêm hàng gì?` : `Mở sale từ ${ddmm(d.sale.bat_dau)} mà chưa lên: người đi đường có thấy bảng sale không, hàng sale bày ở đâu?`) : 'Chưa mở sale: khách quanh đó có hỏi hàng sale không, cửa hàng cần gì để bán được hơn?');
   if (!d.bao && d.g === 4) y.push(`7 ngày qua thấp hơn tháng 11 ${so(-p7)}%: khách vào ít đi hay thiếu mẫu khách cần?`);
   if (g && !d.sale) y.push(`${g[2] === 'doi' ? `Đội sale tại ${g[0]}` : `${g[0]} mở sale`} cách ${so(g[1], 1)} km: khách có sang đó mua không?`); if (d.het >= 3) y.push(`Đang hết ${d.het} mẫu bán đều: khách có hỏi mà không có hàng không?`);
-  const sv = (c.su_vu || [])[0]; if (sv) y.push(`Việc báo ngày ${sv[2]} đã sửa xong chưa: ${String(sv[1] || sv[0]).trim().replace(/[.\s]+$/, '').toLowerCase().slice(0, 60)}?`); if (!(d.vg > 0.5) && y.length < 2) y.push('Khách vào chưa được ghi lại: hôm đó khoảng bao nhiêu người?');
+  const sv = (c.su_vu || [])[0]; if (sv) y.push(`Việc báo ngày ${sv[2]} đã sửa xong chưa: ${tenViec(sv)}?`); if (!(d.vg > 0.5) && y.length < 2) y.push('Khách vào chưa được ghi lại: hôm đó khoảng bao nhiêu người?');
   return y.slice(0, 2);
 }
 export function canGoi(g, S) {

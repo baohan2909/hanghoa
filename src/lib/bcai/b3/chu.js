@@ -33,7 +33,9 @@ function chamLai(S, d) {   // hàng sale bán chậm dần: 3 ngày đầu so v�
   if (!d.sale || d.soNgay < 6) return null; const v = d.ngay.slice(-d.soNgay).map((x) => x[0] + x[1]); if (v.length < 6) return null; const a = sum(v.slice(0, 3), (x) => x) / 3, b = sum(v.slice(-3), (x) => x) / 3; return b < a * 0.65 ? `sức mua đang chậm lại, 3 ngày đầu mở sale bán ${so(a)} mỗi ngày, 3 ngày gần đây còn ${so(b)}` : null;
 }
 const traLoi = (d) => { const t = (d.f.tra_loi || []).map((x) => x[2]).find((x) => x && x.length > 8); return t ? `cửa hàng cho biết: “${t.slice(0, 140)}”` : null; };
-const suVu = (d) => { const x = (d.f.su_vu || [])[0]; return x ? `còn việc chưa sửa: ${String(x[1] || x[0]).trim().replace(/[.\s]+$/, '').toLowerCase()} (báo ngày ${x[2]})` : null; };
+// việc cửa hàng báo: chỉ lấy phần nói hỏng gì, bỏ đoạn nhắc tên người
+export const tenViec = (x) => { const t = String(x[1] || x[0]).trim().toLowerCase().normalize('NFC').replace(/\s*\n\s*/g, ', ').replace(/(?<!\p{L})(dạ|ạ)(?!\p{L})/gu, '').replace(/(?<!\p{L})(đã báo|báo|nhờ|liên hệ|gọi|anh|chị|em|cô|chú|bạn|cđ)\s+\p{L}.*$/su, '').replace(/ +/g, ' ').replace(/^[\s.,;:(]+|[\s.,;:(]+$/g, ''); return (t.length >= 4 ? t : String(x[0]).trim().toLowerCase()).slice(0, 70); };
+const suVu = (d) => { const x = (d.f.su_vu || [])[0]; return x ? `còn việc chưa sửa: ${tenViec(x)} (báo ngày ${x[2]})` : null; };
 
 export function viSaoGiam(S, d) {
   const y = [], c = d.f, ngay = S.NGAY, k = c.khach || {};
