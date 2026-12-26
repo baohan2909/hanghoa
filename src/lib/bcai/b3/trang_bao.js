@@ -1,9 +1,9 @@
 // NEW - 3.257.0 (26/12/2026): CỬA HÀNG BÁO ĐỘNG TRONG NGÀY và DANH SÁCH CẦN GỌI (chỉ báo cáo ngày).
 //   Báo động: nơi không có đội sale đang đứng mà cả ngày không có doanh thu, hoặc bán dưới một nửa ngày thường, hoặc dưới 1.000. Ngày thường = trung bình 7 ngày trước đó.
 //   Danh sách cần gọi: nơi báo động trước, rồi nơi theo dõi đặc biệt (thấp đặc biệt bán thấp thật, cao đặc biệt đang giảm). Mỗi nơi có câu hỏi đúng tình hình và dòng trống để ghi trả lời.
-//   Dấu hiệu lấy từ số liệu (duLieu, viSaoGiam của báo cáo chữ); không có dấu hiệu thì nói thẳng là phải hỏi. Không nêu tên nhân viên.
+//   Dấu hiệu lấy từ số liệu (duLieu, viSaoGiam của báo cáo chữ); không có dấu hiệu nào thì nói phần giảm nằm ở mũ hay nón vải. Không nêu tên nhân viên.
 import { X0, W, DAY, C, so, tien, lech, pt, ddmm, congNgay, sum, noi } from './khung.js';
-import { duLieu, viSaoGiam, hoa, lyTop, ganDay, tenViec } from './chu.js';
+import { duLieu, viSaoGiam, phanNgay, hoa, lyTop, ganDay, tenViec } from './chu.js';
 
 const DUOI = 1e6, NUA = 0.5;
 export function xepBao(S) {
@@ -17,8 +17,8 @@ export function xepBao(S) {
 const nguoiGio = (d) => (d.nguoi > 0 ? `${so(d.nguoi)} người, ${so(d.gc)} giờ công` : 'không có ai chấm công');
 const deu = (d) => (d.lien >= 2 ? `${d.lien} ngày liền không có đơn` : d.k30 >= 3 ? `${d.k30} ngày không có đơn trong 30 ngày` : '');
 function dauHieu(S, d) {
-  const y = viSaoGiam(S, d).filter((t) => !/cả ngày không có đơn/.test(t)); if (d.nay <= 0 && !(d.nguoi > 0)) y.unshift('không có ai chấm công, cần xem cửa hàng có mở cửa không');
-  const co = y.filter((t) => !/^Số liệu chưa/.test(t)), that = co.some((t) => !/^mức so sánh/.test(t)), k = deu(d); return [...co.slice(0, 2), k, ...(that ? [] : ['số liệu chưa cho thấy nguyên nhân, phải hỏi cửa hàng'])].filter(Boolean);
+  const y = viSaoGiam(S, d).filter((t) => !/cả ngày không có đơn/.test(t)); if (d.nay <= 0 && !(d.nguoi > 0)) y.unshift('không có ai chấm công');
+  const k = deu(d), z = y.some((t) => !/^mức so sánh/.test(t)) ? null : phanNgay(S, d); return [...y.slice(0, 2), z, k].filter(Boolean);
 }
 
 /* ---------- trang báo động ---------- */

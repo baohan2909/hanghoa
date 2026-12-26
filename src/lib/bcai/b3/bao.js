@@ -7,15 +7,17 @@ import { dungSo, TEN_KV } from './so_lieu.js';
 import * as ban from './trang_ban.js';
 import * as hang from './trang_hang.js';
 import * as nhom from './trang_nhom.js';
-import { baoCaoChu } from './chu.js';
+import { dungPT, tenTepPT } from './phan_tich.js';
 import { baoDong, canGoi } from './trang_bao.js';
 
 export const MAU = 4;
-export const tenTep = (kv, ngay, kieu) => `Bao cao ${kieu === 'ngay' ? 'ngay' : 'tuan'} ${{ MB: 'Mien Bac', TTN: 'Trung Tay Nguyen', HCM: 'TPHCM', DNB: 'Dong Nam Bo', TNB: 'Tay Nam Bo', TAT: 'toan he thong' }[kv] || kv} ${ngay.slice(8, 10)}-${ngay.slice(5, 7)}-${ngay.slice(0, 4)}.pdf`;
+export { dungPT };
+export const laPT = (kieu) => kieu === 'pt' || kieu === 'pt_tuan';   // NEW - 26/12/2026: báo cáo phân tích riêng của TP.HCM
+export const tenTep = (kv, ngay, kieu) => laPT(kieu) ? tenTepPT(kv, ngay, kieu) : `Bao cao ${kieu === 'ngay' ? 'ngay' : 'tuan'} ${{ MB: 'Mien Bac', TTN: 'Trung Tay Nguyen', HCM: 'TPHCM', DNB: 'Dong Nam Bo', TNB: 'Tay Nam Bo', TAT: 'toan he thong' }[kv] || kv} ${ngay.slice(8, 10)}-${ngay.slice(5, 7)}-${ngay.slice(0, 4)}.pdf`;
 export { TEN_KV };
 
 const dsTrang = (S) => [['tổng quan', ban.tongQuan], ['báo động', baoDong], ['danh sách cần gọi', canGoi], ['4 nhóm cửa hàng', nhom.bonNhom], ['cao đặc biệt', nhom.caoDacBiet], ['thấp đặc biệt', nhom.thapDacBiet], ['hàng chính, hàng sale', ban.canDoi], ['giá trị', ban.giaTri], ...(S.TAT ? [['từng cửa hàng', ban.moiCh]] : [['đã mở sale', ban.daMo], ['chưa mở sale', ban.chuaMo]]), ['giờ công', ban.gioCong], ['chương trình sale', ban.hieuQuaSale],
-  ['bán chạy', hang.banChay], ['size, màu', hang.sizeMau], ['tồn kho', hang.tonKho], ['thiếu mẫu', hang.thieuMau], ['hàng nằm yên', hang.namYen], ...(S.kv === 'HCM' ? [['báo cáo chữ', baoCaoChu]] : [])];
+  ['bán chạy', hang.banChay], ['size, màu', hang.sizeMau], ['tồn kho', hang.tonKho], ['thiếu mẫu', hang.thieuMau], ['hàng nằm yên', hang.namYen]];
 
 export function maAnh(goi) {   // các mã cần ảnh sản phẩm
   const s = new Set(), t = goi.hang?.top || {}, L = goi.them || {}; for (const k of ['bh_c', 'bh_s', 'nv_c', 'nv_s']) for (const x of t[k] || []) s.add(x.mm); for (const x of goi.hang?.ket || []) s.add(x.mm); for (const x of (goi.ton?.ma_het || []).slice(0, 12)) s.add(x.mm);

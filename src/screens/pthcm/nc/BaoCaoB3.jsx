@@ -10,9 +10,10 @@ import { Dang, Loi } from './bo.jsx';
 import './ncb3.css';
 
 const Cu = lazy(() => import('./BaoCaoAI.jsx'));
-const TEN = { ngay: 'Báo cáo ngày', tuan: 'Báo cáo tuần' };
+const TEN = { ngay: 'Báo cáo ngày', tuan: 'Báo cáo tuần', pt: 'Báo cáo phân tích ngày', pt_tuan: 'Báo cáo phân tích tuần' };   // NEW - 3.259.0: TP.HCM có thêm báo cáo phân tích riêng, tạo cùng lúc với báo cáo ngày, tuần
+const laTuan = (b) => b.kieu === 'tuan' || b.kieu === 'pt_tuan';
 const dangLam = (b) => b.buoc === 'goi' || b.buoc === 've';
-const tieu = (b) => (b.kieu === 'tuan' ? `Tuần ${ddmm(congNgay(b.ngay, -6))} – ${ddmm(b.ngay)}` : `${thuCua(b.ngay) === 'CN' ? 'Chủ nhật' : thuCua(b.ngay).replace('T', 'Thứ ')}, ${ddmm(b.ngay)}`);
+const tieu = (b) => (laTuan(b) ? `Tuần ${ddmm(congNgay(b.ngay, -6))} – ${ddmm(b.ngay)}` : `${thuCua(b.ngay) === 'CN' ? 'Chủ nhật' : thuCua(b.ngay).replace('T', 'Thứ ')}, ${ddmm(b.ngay)}`);
 const gioVN = (s) => new Date(new Date(s).getTime() + 7 * 36e5).toISOString().slice(11, 16);
 const lech = (a, b) => (n0(b) > 0 ? (n0(a) / n0(b) - 1) * 100 : null);
 const Lech = ({ v }) => (v == null ? null : <em className={Math.abs(v) < 0.5 ? 'xam' : v > 0 ? 'tang' : 'giam'}>{v > 0 ? '+' : v < 0 ? '−' : ''}{fmt(Math.abs(v), 1)}%</em>);
@@ -70,9 +71,9 @@ export default function BaoCaoB3({ ctx }) {
               </header>
               {hoi && <div className="ncb3-hoi" role="alertdialog" aria-label="Gửi vào nhóm Telegram"><p>Gửi {TEN[r.kieu].toLowerCase()} {tenKv} {ngayVN(r.ngay)} vào nhóm Telegram nhận báo cáo?</p><div><button type="button" className="btn btn-ai" onClick={gui}>Gửi ngay</button><button type="button" className="ncb3-phu" onClick={() => setHoi(false)}>Thôi</button></div></div>}
               <dl>
-                <div><dt>{r.kieu === 'tuan' ? 'Doanh thu mỗi ngày' : 'Doanh thu'}</dt><dd>{fmt(n0(t.dt) / 1e6, 1)}<i>triệu</i></dd></div>
+                <div><dt>{laTuan(r) ? 'Doanh thu mỗi ngày' : 'Doanh thu'}</dt><dd>{fmt(n0(t.dt) / 1e6, 1)}<i>triệu</i></dd></div>
                 <div><dt>So với tháng 11</dt><dd><Lech v={lech(t.dt, t.t11)} /></dd></div>
-                <div><dt>{r.kieu === 'tuan' ? 'So với tuần trước' : 'So với 7 ngày trước'}</dt><dd><Lech v={lech(t.dt, t.truoc)} /></dd></div>
+                <div><dt>{laTuan(r) ? 'So với tuần trước' : 'So với 7 ngày trước'}</dt><dd><Lech v={lech(t.dt, t.truoc)} /></dd></div>
                 <div><dt>Trong đó hàng sale</dt><dd>{n0(t.dt) > 0 ? fmt((n0(t.sale) / n0(t.dt)) * 100, 0) : '—'}<i>%</i></dd></div>
               </dl>
               {tep.loi ? <Loi chu={tep.loi} thuLai={thuLai} /> : hep ? (!san && <Dang chu="Đang chuẩn bị tệp…" />) : san ? <iframe title={`${TEN[r.kieu]} ${tenKv} ${ngayVN(r.ngay)}`} src={tep.url + '#view=FitH&navpanes=0'} /> : <div className="ncb3-khung"><Dang chu="Đang mở tệp…" /></div>}
@@ -83,7 +84,7 @@ export default function BaoCaoB3({ ctx }) {
           <h3>Tạo báo cáo</h3>
           <DateBox label="Ngày" value={ngay} max={homNay} onChange={(v) => { if (v) setNgay(v > homNay ? homNay : v); }} />
           <div><button type="button" className="ncb3-phu" disabled={!!ban} onClick={() => tao('ngay')}>Báo cáo ngày</button><button type="button" className="ncb3-phu" disabled={!!ban} onClick={() => tao('tuan')}>Báo cáo tuần</button></div>
-          <small>Báo cáo tuần tính 7 ngày, đến hết ngày đã chọn.</small>
+          <small>Báo cáo tuần tính 7 ngày, đến hết ngày đã chọn.{kv === 'HCM' ? ' Mỗi lần tạo có thêm một báo cáo phân tích riêng.' : ''}</small>
           {ngay === homNay && <small>Hôm nay chưa bán xong, số liệu tính đến lúc tạo.</small>}
           {lam.map((b) => <p key={b.id} className="ncb3-lam" role="status"><i aria-hidden="true" />Đang tạo {TEN[b.kieu].toLowerCase()} {ddmm(b.ngay)}</p>)}
           {hong && <p className="ncb3-hong">Báo cáo {ddmm(hong.ngay)} chưa tạo được: {hong.loi || 'không rõ nguyên nhân'}</p>}
