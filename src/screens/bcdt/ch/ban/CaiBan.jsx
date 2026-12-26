@@ -10,15 +10,26 @@ function useRong(macDinh) {
   return [o, r];
 }
 
+// thẻ rộng: tổng, chính, sale thẳng cột cho cả ngày đang xem và kỳ xếp bàn; thẻ hẹp: mỗi số một dòng, kỳ chỉ ghi tổng
 function The({ x, bat, viet, bam, danhDau, stt, kyTen, hep }) {
-  const xong = viet.has(x.ma), h = huong(x), them = dongThem(x, bat);
+  const xong = viet.has(x.ma), h = huong(x), them = dongThem(x, bat), nhieu = x.sn > 1, chenh = bat.includes('d0') && <em>{x.dt || x.d0 ? lech(x) : 'không có đơn'}</em>;
   return (
     <button type="button" className={`blv-the ${h}${x.loai === 'doi' ? ' doi' : ''}${xong ? ' xong' : ''}`} onClick={() => bam(x)} aria-pressed={danhDau ? xong : undefined}
-      title={`${x.tenDu}, doanh thu ${kyTen}: ${ngh(x.ky)}`} aria-label={`${stt}. ${x.ten}: ${ngh(x.dt)} nghìn đồng, ${x.dt > x.d0 ? 'tăng' : x.dt < x.d0 ? 'giảm' : 'như hôm trước'}${xong ? ', đã viết' : ''}`}>
-      <span className="ten">{x.ten}</span>
-      <span className="hang"><b>{ngh(x.dt)}</b>{bat.includes('d0') && (x.dt || x.d0 ? <em>{lech(x)}</em> : <em>không có đơn</em>)}</span>
-      {x.loai === 'doi' && <span className="cho">{choDoi(x)}</span>}
-      <span className="ky"><i>{hep ? 'Kỳ' : kyTen}</i><u>{ngh(x.ky)}</u></span>
+      title={`${x.tenDu}. Kỳ ${kyTen}: ${ngh(x.ky)}, chính ${ngh(x.kc)}, sale ${ngh(x.ks)}`} aria-label={`${stt}. ${x.ten}: ${ngh(x.dt)} nghìn đồng, hàng chính ${ngh(x.c)}, hàng sale ${ngh(x.s)}${xong ? ', đã viết' : ''}`}>
+      {hep ? <>
+        <span className="ten">{x.ten}</span>
+        <span className="hang"><b>{ngh(x.dt)}</b>{chenh}</span>
+        {x.loai === 'doi' && <span className="cho">{choDoi(x)}</span>}
+        <span className="doc"><i>Chính</i><u className="c">{ngh(x.c)}</u><i>Sale</i><u className="s">{ngh(x.s)}</u>{nhieu && <><i>TB</i><u>{ngh(x.dt / x.sn)}</u></>}<i>Kỳ</i><u>{ngh(x.ky)}</u></span>
+      </> : <>
+        <span className="dau"><span className="ten">{x.ten}</span>{chenh}</span>
+        {x.loai === 'doi' && <span className="cho">{choDoi(x)}</span>}
+        <span className="so3">
+          <b>{ngh(x.dt)}</b><span className="c"><i>Chính</i>{ngh(x.c)}</span><span className="s"><i>Sale</i>{ngh(x.s)}</span>
+          {nhieu && <><span className="n"><i>TB ngày</i>{ngh(x.dt / x.sn)}</span><span className="n c">{ngh(x.c / x.sn)}</span><span className="n s">{ngh(x.s / x.sn)}</span></>}
+          <span className="n"><i>Kỳ</i>{ngh(x.ky)}</span><span className="n c">{ngh(x.kc)}</span><span className="n s">{ngh(x.ks)}</span>
+        </span>
+      </>}
       {them.length > 0 && <span className="them">{them.map(([k, n, v]) => <span key={k}><i>{n}</i><u>{v}</u></span>)}</span>}
       {xong && <svg className="tich" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" /><path d="M7 12.5l3.4 3.4L17 9" /></svg>}
     </button>);
@@ -27,8 +38,8 @@ function The({ x, bat, viet, bam, danhDau, stt, kyTen, hep }) {
 export default function CaiBan({ b, bat, xoay, gon, viet, bam, danhDau }) {
   const [o, rong] = useRong(gon ? 280 : 340);
   // mọi thẻ trên một bàn cao bằng nhau (chừa chỗ cho tên hai dòng khi thẻ hẹp), nên hàng nào cũng thẳng
-  const hep = !gon && rong < 520, soDong = bat.filter((k) => k !== 'd0').length, W = gon ? 92 : hep ? 112 : 168, H = (gon ? 66 : hep ? 85 : 80) + (bat.includes('d0') ? (gon ? 13 : hep ? 15 : 0) : 0) + soDong * (gon ? 13 : 16) + (soDong ? 8 : 0);
-  const toiThieu = xoay ? W : gon ? 74 : hep ? 100 : 150, moiHang = Math.max(1, Math.floor((rong + 6) / (toiThieu + 6)));
+  const hep = !gon && rong < 520, nhieu = (b.ch[0]?.sn || 1) > 1, soDong = bat.filter((k) => k !== 'd0').length, W = gon ? 92 : hep ? 124 : nhieu ? 222 : 198, H = (gon ? 92 : hep ? (xoay ? 150 : 116) : 82) + (nhieu ? (gon ? 13 : 16) : 0) + (bat.includes('d0') ? (gon ? 13 : hep ? 15 : 0) : 0) + soDong * (gon ? 13 : 16) + (soDong ? 8 : 0);
+  const toiThieu = xoay ? W : gon ? 74 : hep ? 100 : nhieu ? 206 : 186, moiHang = Math.max(1, Math.floor((rong + 6) / (toiThieu + 6)));
   const cot = (n) => { const hang = Math.ceil(n / moiHang); return hang ? Math.ceil(n / hang) : 1; };   // chia đều các hàng của mép ngắn
   const mep = (c) => {
     const ds = b[c.k], ngang = c.k === 'tren' || c.k === 'duoi';

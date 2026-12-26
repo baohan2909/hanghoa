@@ -5,7 +5,7 @@ import { docBan } from './pdfBan.js';
 export async function tepBan({ ds, d, nguoi }) {
   const { taoPdfBlob } = await import('../../../../lib/bao-cao/pdf.js');
   const luc = new Date().toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
-  const ten = `Ban lam viec ${ds.length === 1 ? ds[0].ten + ' ' : ''}${d.ngay.split('-').reverse().join('-')}.pdf`;
+  const ten = `Ban lam viec ${ds.length === 1 ? ds[0].ten + ' ' : ''}${d.sn > 1 ? d.tu.slice(8) + '-' + d.tu.slice(5, 7) + ' den ' : ''}${d.ngay.split('-').reverse().join('-')}.pdf`;
   return { blob: await taoPdfBlob(docBan({ ds, d, nguoi, luc })), ten };
 }
 export async function inBan({ ds, d, nguoi, baoToast }) {
