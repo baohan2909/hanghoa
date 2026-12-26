@@ -1,0 +1,152 @@
+// NEW: thẻ "BÀN LÀM VIỆC" (Báo cáo doanh thu & hàng hóa → Hệ thống cửa hàng) — mô phỏng 5 cái bàn thẻ cửa hàng để nhìn số và viết tay lên thẻ giấy.
+// Cách xếp thẻ: xem duLieuBan.js. Số liệu: fn_bc_banlv(token, ngày) một ngày cho mọi bàn; đổi kỳ xếp bàn: fn_bc_banlv_ky_luu (chỉ Quản trị). SQL 457.
+// Quyền do máy chủ quyết: tài khoản một khu vực chỉ nhận số của khu vực đó nên chỉ thấy một bàn.
+// Hai cách xem: Mô hình bàn · Danh sách để viết. Máy tính rộng: xem một bàn thì danh sách nằm ngay cạnh mô hình; xem được cả 5 bàn cùng lúc.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { sb } from '../../../../lib/supabase.js';
+import { DateBox } from '../../../../lib/ui.jsx';
+import { IcAlert, IcIn } from '../../../../lib/icons.jsx';
+import { fmt, ngayVN, ddmm, congNgay, thongBao } from '../../chung.js';
+import { DON_VI, ngh } from '../../ten.js';
+import CotChon from '../CotChon.jsx';
+import HoSoCuaHang from '../../hoso/HoSoCuaHang.jsx';
+import CaiBan, { BanNho, demViet } from './CaiBan.jsx';
+import DanhSachViet from './DanhSachViet.jsx';
+import { docSo, layViet, luuViet, huong, lech, thuDay, theCua, THONG, NHOM_THONG } from './duLieuBan.js';
+import { inBan } from './inBan.js';
+import '../cotChon.css';
+import './ban.css';
+
+const LS = 'ns_banlv', docLs = () => { try { return JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch { return {}; } };
+const CHU_THE = { nut: 'Thông tin trên thẻ', tieuDe: 'Thông tin trên thẻ', moTa: 'Doanh thu ngày luôn hiện lớn nhất. Bấm để thêm hoặc bỏ thông tin khác.', dem: 'thông tin đang hiện', rong: true };
+const MAC_DINH = ['d0'], CO = [1, 1.2, 1.45, 1.75];
+
+// số theo ngày, giữ lại ngày đã xem; lấy sẵn ngày liền trước để bấm lùi là có ngay
+function useNgay(token, ngay, lan) {
+  const kho = useRef(new Map()), [st, setSt] = useState({ khoa: null, d: null, loi: '' }), khoa = `${ngay || ''}|${lan}`;
+  useEffect(() => {
+    let con = true; const lay = (n) => { const k = `${n || ''}|${lan}`; if (!kho.current.has(k)) { const p = sb.rpc('fn_bc_banlv', { p_token: token, p_ngay: n || null }).then(({ data, error }) => { if (error) throw error; return data; }); kho.current.set(k, p); p.catch(() => kho.current.delete(k)); } return kho.current.get(k); };
+    lay(ngay).then((d) => { if (!con) return; kho.current.set(`${d.ngay}|${lan}`, Promise.resolve(d)); setSt({ khoa, d, loi: '' }); lay(congNgay(d.ngay, -1)).catch(() => {}); }, (e) => { if (con) setSt((s) => ({ khoa, d: s.d, loi: thongBao(e) })); });
+    return () => { con = false; };
+  }, [khoa, token]);   // eslint-disable-line react-hooks/exhaustive-deps
+  return { d: st.d, loi: st.khoa === khoa ? st.loi : '', dang: st.khoa !== khoa };
+}
+function useRongMan() { const [w, setW] = useState(() => window.innerWidth); useEffect(() => { const f = () => setW(window.innerWidth); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []); return w; }
+
+function DoiKy({ ky, chot, token, xong, baoToast, dong }) {
+  const [tu, setTu] = useState(ky.tu), [den, setDen] = useState(ky.den), [dang, setDang] = useState(false), [loi, setLoi] = useState('');
+  const n = Math.round((new Date(den) - new Date(tu)) / 864e5) + 1, sai = n < 7 ? 'Chọn ít nhất 7 ngày' : n > 92 ? 'Chọn nhiều nhất 92 ngày' : '';
+  const luu = () => { setDang(true); sb.rpc('fn_bc_banlv_ky_luu', { p_token: token, p_tu: tu, p_den: den }).then(({ error }) => { if (error) throw error; baoToast?.('Đã đổi kỳ xếp bàn'); xong(); }).catch((e) => { setLoi(thongBao(e)); setDang(false); }); };
+  return (
+    <div className="blv-doiky" role="dialog" aria-label="Đổi kỳ xếp bàn">
+      <p>Đổi kỳ thì chỗ của các thẻ thay đổi cho mọi người xem, cần xếp lại bàn thật cho khớp. Các mốc 60, 100, 200 triệu tính cho cả kỳ, nên chọn khoảng 30 ngày.</p>
+      <div><DateBox label="Từ" value={tu} max={chot} onChange={(v) => v && setTu(v)} /><DateBox label="Đến" value={den} max={chot} onChange={(v) => v && setDen(v)} /><span>{n > 0 ? `${fmt(n)} ngày` : ''}</span></div>
+      {(sai || loi) && <p className="loi">{sai || loi}</p>}
+      <div><button type="button" className="sc5-nut on" disabled={dang || !!sai || (tu === ky.tu && den === ky.den)} onClick={luu}>{dang ? 'Đang lưu…' : 'Lưu kỳ xếp bàn'}</button><button type="button" className="sc5-nut phu" onClick={dong}>Đóng</button></div>
+    </div>);
+}
+
+export default function BanLamViec({ ctx }) {
+  const luu = useMemo(docLs, []), token = ctx.user.token, w = useRongMan(), rong = w >= 1180;
+  const [ngay, setNgay] = useState(''), [lan, setLan] = useState(0);
+  const { d, loi, dang } = useNgay(token, ngay, `${ctx.lan}.${lan}`);
+  const [kieu, setKieu] = useState(luu.kieu === 'ds' ? 'ds' : 'mo'), [chon, setChon] = useState(luu.chon || ''), [xoay, setXoay] = useState(!!luu.xoay), [danhDau, setDanhDau] = useState(false), [co, setCo] = useState(0);
+  const [bat, setBat] = useState(() => (Array.isArray(luu.bat) ? luu.bat.filter((k) => THONG.some((t) => t.k === k)) : MAC_DINH));
+  const [hs, setHs] = useState(null), [moKy, setMoKy] = useState(false), [moIn, setMoIn] = useState(false), [dangIn, setDangIn] = useState(false), [viet, setViet] = useState(new Set()), vietHt = useRef(viet);
+  const datViet = (t) => { vietHt.current = t; setViet(t); };
+  useEffect(() => { try { localStorage.setItem(LS, JSON.stringify({ kieu, chon, xoay, bat })); } catch { /* bỏ qua */ } }, [kieu, chon, xoay, bat]);
+  const ds = useMemo(() => docSo(d), [d]);
+  useEffect(() => { if (d?.ngay) datViet(layViet(d.ngay)); }, [d?.ngay]);
+
+  if (!d) return loi ? <div className="odn-bao do"><IcAlert /> Không tải được: {loi}</div> : <div className="bcdt-dang">Đang tải số liệu…</div>;
+  if (!ds.length) return <div className="bcdt-trong">Tài khoản chưa được gán khu vực nào để xem.</div>;
+
+  const nhieu = ds.length > 1, tat = nhieu && rong && chon === 'TAT', b = ds.find((x) => x.kv === chon) || (tat ? null : ds[0]), xem = tat ? ds : [b];
+  const nHien = ngay || d.ngay, choNgay = dang && nHien !== d.ngay;
+  const doiNgay = (n) => { if (n && n <= d.moi) setNgay(n); };
+  const doiViet = (ma) => { const t = new Set(vietHt.current); if (t.has(ma)) t.delete(ma); else t.add(ma); datViet(t); luuViet(d.ngay, t); };
+  const boViet = () => { const bo = new Set(xem.flatMap((x) => theCua(x).map((y) => y.ma))), t = new Set([...viet].filter((m) => !bo.has(m))); datViet(t); luuViet(d.ngay, t); };
+  const bam = (x) => (danhDau ? doiViet(x.ma) : setHs(x.ch && x.loai === 'doi' ? x.ch : x.ma));
+  const daViet = xem.reduce((s, x) => { const [a, c] = demViet(x, viet); return [s[0] + a, s[1] + c]; }, [0, 0]);
+  const chayIn = async (dsIn) => { setMoIn(false); setDangIn(true); await inBan({ ds: dsIn, d, nguoi: ctx.user.ten, baoToast: ctx.baoToast }); setDangIn(false); };
+  const bamIn = () => (nhieu && !tat ? setMoIn((x) => !x) : chayIn(xem));
+  const canh = kieu === 'mo' && !tat && rong && w >= 1280;   // đủ rộng: đặt danh sách cạnh mô hình
+
+  const tong = (x) => (
+    <header className="blv-ten">
+      {nhieu && <span className="so" aria-label={`Bàn số ${x.so}`}>{x.so}</span>}
+      <div><h3>{x.ten}</h3>
+        <p><span>{fmt(x.ch.length)} cửa hàng</span><b>{ngh(x.dt)}</b><em className={huong(x)}>{lech(x)}</em></p>
+        {x.doi.length > 0 && <p><span>{fmt(x.doi.length)} đội sale</span><b>{ngh(x.dtDoi)}</b><em className={huong({ dt: x.dtDoi, d0: x.d0Doi })}>{lech({ dt: x.dtDoi, d0: x.d0Doi })}</em></p>}
+      </div>
+    </header>);
+
+  return (
+    <div className={'blv' + (choNgay ? ' cho' : '')}>
+      <section className="sc5-loc blv-thanh" aria-label="Chọn ngày và cách xem">
+        <div className="blv-ngay">
+          <button type="button" className="mui" aria-label="Lùi một ngày" onClick={() => doiNgay(congNgay(nHien, -1))}><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg></button>
+          <span className="thu">{thuDay(nHien)}</span>
+          <DateBox value={nHien} max={d.moi} onChange={doiNgay} />
+          <button type="button" className="mui" aria-label="Tới một ngày" disabled={nHien >= d.moi} onClick={() => doiNgay(congNgay(nHien, 1))}><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></svg></button>
+          {nHien !== d.chot && <button type="button" className="sc5-nut phu" onClick={() => setNgay(d.chot)}>Về {ddmm(d.chot)}</button>}
+        </div>
+        <div className="sc5-seg lon blv-kieu" role="group" aria-label="Cách xem">
+          <button type="button" className={kieu === 'mo' ? 'on' : ''} aria-pressed={kieu === 'mo'} onClick={() => setKieu('mo')}>Mô hình bàn</button>
+          <button type="button" className={kieu === 'ds' ? 'on' : ''} aria-pressed={kieu === 'ds'} onClick={() => setKieu('ds')}>Danh sách để viết</button>
+        </div>
+        <div className="blv-in">
+          <button type="button" className="sc5-nut" disabled={dangIn} aria-expanded={moIn} onClick={bamIn}><IcIn /> {dangIn ? 'Đang tạo…' : <span>In<i> danh sách</i></span>}</button>
+          {moIn && <div className="blv-in-chon" role="menu"><button type="button" role="menuitem" onClick={() => chayIn([b])}>In bàn {b.ten}</button><button type="button" role="menuitem" onClick={() => chayIn(ds)}>In cả {ds.length} bàn, mỗi bàn một trang</button></div>}
+        </div>
+      </section>
+      {loi && <div className="odn-bao do"><IcAlert /> Không tải được ngày {ngayVN(nHien)}: {loi}</div>}
+      {d.ngay === ctx.homNay && <div className="blv-nhac">Ngày {ddmm(d.ngay)} chưa chốt, số còn thay đổi đến hết ngày.</div>}
+
+      {nhieu && (
+        <nav className="blv-phong" aria-label="Chọn bàn, tính từ cửa vào">
+          <span className="cua"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v17M3 21h18M12.5 12v1.5" /></svg>Cửa vào</span>
+          {ds.map((x) => { const [a, c] = demViet(x, viet), on = !tat && b?.kv === x.kv; return (
+            <button key={x.kv} type="button" className={on ? 'on' : ''} aria-current={on ? 'true' : undefined} onClick={() => setChon(x.kv)}>
+              <BanNho b={x} viet={viet} /><span><b>{x.so}. {x.ten}</b><i>{a ? `Đã viết ${a}/${c}` : `${c} thẻ`}</i></span>
+            </button>); })}
+          {rong && <button type="button" className={'tat' + (tat ? ' on' : '')} aria-current={tat ? 'true' : undefined} onClick={() => setChon('TAT')}>Xem cả {ds.length} bàn</button>}
+        </nav>)}
+
+      <div className="blv-cong">
+        {kieu === 'mo' && <>
+          <CotChon nhom={NHOM_THONG} ds={THONG} chon={bat} macDinh={MAC_DINH} dat={setBat} chu={CHU_THE} />
+          <div className="sc5-seg" role="group" aria-label="Chiều chữ trên thẻ">
+            <button type="button" className={!xoay ? 'on' : ''} aria-pressed={!xoay} onClick={() => setXoay(false)}>Chữ thẳng</button>
+            <button type="button" className={xoay ? 'on' : ''} aria-pressed={xoay} onClick={() => setXoay(true)}>Xoay theo mép bàn</button>
+          </div>
+          {!canh && <button type="button" className={'sc5-nut blv-dd' + (danhDau ? ' on' : ' phu')} aria-pressed={danhDau} onClick={() => setDanhDau((x) => !x)}>{danhDau ? 'Đang đánh dấu, chạm vào thẻ' : 'Đánh dấu đã viết'}</button>}
+          {!tat && <div className="sc5-seg blv-co" role="group" aria-label="Cỡ bàn"><button type="button" aria-label="Thu nhỏ" disabled={co === 0} onClick={() => setCo(co - 1)}>−</button><span>{Math.round(CO[co] * 100)}%</span><button type="button" aria-label="Phóng to" disabled={co === CO.length - 1} onClick={() => setCo(co + 1)}>+</button></div>}
+        </>}
+        <span className="blv-dem">Đã viết <b>{daViet[0]}</b>/{daViet[1]} thẻ{daViet[0] > 0 && <button type="button" onClick={boViet}>Xóa đánh dấu</button>}</span>
+      </div>
+
+      {kieu === 'ds' ? xem.map((x) => <section key={x.kv} className="blv-khoi">{tong(x)}<DanhSachViet b={x} viet={viet} doi={doiViet} /></section>)
+        : (
+          <div className={'blv-san' + (tat ? ' tat' : canh ? ' canh' : '')}>
+            {xem.map((x) => (
+              <div key={x.kv} className="blv-cho">
+                {tong(x)}
+                <div className="blv-cuon"><div style={tat || !co ? undefined : { width: `${CO[co] * 100}%` }}><div style={tat || !co ? undefined : { zoom: CO[co] }}>
+                  <CaiBan b={x} bat={bat} xoay={xoay} gon={tat} viet={viet} bam={bam} danhDau={danhDau} />
+                </div></div></div>
+                <p className="blv-cua">Phía cửa vào</p>
+                {!tat && x.nghi.length > 0 && <p className="blv-nghi">Đã cất thẻ vì không bán quá 7 ngày: {x.nghi.map((y) => `${y.ten} (đến ${ddmm(y.cuoi)})`).join(', ')}.</p>}
+              </div>))}
+            {canh && <div className="blv-canh"><DanhSachViet b={b} viet={viet} doi={doiViet} hep /></div>}
+          </div>)}
+
+      <div className="blv-ghi">
+        <p>{DON_VI}. Số lớn trên thẻ là doanh thu bán tại cửa hàng ngày {ngayVN(d.ngay)}, gồm hàng chính và hàng sale; đội sale tính riêng. Màu xanh là tăng, màu đỏ là giảm so với hôm trước.</p>
+        {tat && ds.some((x) => x.nghi.length) && <p>Đội sale đã cất thẻ vì không bán quá 7 ngày: {ds.flatMap((x) => x.nghi.map((y) => `${y.ten.replace(/^Đội sale /, '')} (${x.ten}, đến ${ddmm(y.cuoi)})`)).join(', ')}.</p>}
+        <p>Chỗ của thẻ xếp theo doanh thu từ {ngayVN(d.ky.tu)} đến {ngayVN(d.ky.den)} nên không đổi khi xem ngày khác.{d.sua && !moKy && <button type="button" onClick={() => setMoKy(true)}>Đổi kỳ xếp bàn</button>}</p>
+        {moKy && <DoiKy ky={d.ky} chot={d.chot} token={token} baoToast={ctx.baoToast} dong={() => setMoKy(false)} xong={() => { setMoKy(false); setLan((x) => x + 1); }} />}
+      </div>
+      {hs && <HoSoCuaHang ma={hs} ctx={{ ...ctx, tu: d.ngay, den: d.ngay }} dong={() => setHs(null)} />}
+    </div>);
+}

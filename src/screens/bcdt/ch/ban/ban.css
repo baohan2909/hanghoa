@@ -1,0 +1,124 @@
+/* NEW: BÀN LÀM VIỆC (tiền tố blv-) — mặt bàn gỗ sáng nhìn từ trên xuống, thẻ giấy trắng nằm sát mép. Thẻ xanh nhạt = tăng, đỏ nhạt = giảm so hôm trước. */
+.blv { display: flex; flex-direction: column; gap: 14px; min-width: 0; --tang: #17693F; --giam: #B4232A; }
+.blv button { font-family: var(--font-body); }
+.blv button:focus-visible { outline: 2px solid #3FB6A8; outline-offset: 2px; }
+
+/* thanh trên: ngày, cách xem, in */
+.blv-thanh { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.blv-ngay { display: flex; align-items: center; gap: 8px; }
+.blv-ngay .mui { width: 40px; height: 40px; flex: none; display: grid; place-items: center; padding: 0; border: 1.5px solid var(--sc5-vien); border-radius: 10px; background: #fff; color: #1E5F63; cursor: pointer; }
+.blv-ngay .mui:hover:not(:disabled) { border-color: #1E5F63; } .blv-ngay .mui:disabled { opacity: .35; cursor: default; }
+.blv-ngay .mui svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.blv-ngay .thu { font: 700 15px var(--font-body); color: var(--ink); white-space: nowrap; min-width: 74px; text-align: right; }
+.blv-ngay .datebox { height: 40px; } .blv-ngay .datebox-txt { font-size: 15px; }
+.blv-in { position: relative; margin-left: auto; } .blv-in > .sc5-nut { display: inline-flex; align-items: center; gap: 7px; height: 40px; }
+.blv-in svg { width: 17px; height: 17px; } .blv-in i { font-style: normal; }
+.blv-in-chon { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; display: flex; flex-direction: column; min-width: 250px; padding: 6px; background: #fff; border: 1px solid var(--sc5-vien); border-radius: 12px; box-shadow: 0 14px 34px rgba(20, 33, 58, .16); }
+.blv-in-chon button { height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: none; text-align: left; font: 600 13.5px var(--font-body); color: var(--ink); cursor: pointer; } .blv-in-chon button:hover { background: #EEF6F5; color: #1E5F63; }
+.blv-nhac { padding: 9px 14px; border-radius: 10px; background: #FFF6E0; color: #7A4B00; font: 600 13px var(--font-body); }
+
+/* căn phòng: 5 bàn nhỏ tính từ cửa vào */
+.blv-phong { display: flex; align-items: stretch; gap: 8px; }
+.blv-phong .cua { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0 6px; font: 600 12px var(--font-body); color: var(--ink-2); white-space: nowrap; }
+.blv-phong .cua svg { width: 26px; height: 26px; fill: none; stroke: #1E5F63; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.blv-phong button { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 11px; padding: 8px 12px; border: 1.5px solid var(--sc5-vien); border-radius: 12px; background: #fff; text-align: left; color: var(--ink); cursor: pointer; transition: border-color .16s ease; }
+.blv-phong button:hover { border-color: #9CC5C1; } .blv-phong button.on { border-color: #1E5F63; box-shadow: inset 0 0 0 1px #1E5F63; background: #F2F9F8; }
+.blv-phong button b { display: block; font: 700 14px/1.3 var(--font-body); } .blv-phong button i { display: block; margin-top: 2px; font: 500 12.5px/1.3 var(--font-body); color: var(--ink-2); }
+.blv-phong .tat { flex: 0 0 auto; justify-content: center; font: 600 13px var(--font-body); color: #1E5F63; }
+.blv-nho { width: 42px; height: 62px; flex: none; } .blv-nho .mat { fill: #F3EADA; stroke: #D8C6A5; stroke-width: 1.4; }
+.blv-nho .tang { fill: #58B083; } .blv-nho .giam { fill: #DB6B70; } .blv-nho .bang { fill: #A9B2BF; } .blv-nho .doi { fill: #E3A62F; } .blv-nho .xong { fill: #fff; stroke: #C9BB9F; stroke-width: .6; }
+
+.blv-cong { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.blv-cong .cotc-khung { right: auto; left: 0; }
+.blv-co { align-items: center; } .blv-co button { width: 38px; padding: 0; font-size: 18px; line-height: 1; } .blv-co button:disabled { opacity: .35; cursor: default; } .blv-co span { min-width: 48px; text-align: center; font: 600 12.5px var(--font-body); color: var(--ink-2); font-variant-numeric: tabular-nums; border: solid var(--sc5-vien); border-width: 0 1px; line-height: 33px; }
+.blv-dem { margin-left: auto; font: 500 13px var(--font-body); color: var(--ink-2); font-variant-numeric: tabular-nums; } .blv-dem b { color: var(--ink); }
+.blv-dem button, .blv-ghi p button { border: 0; background: none; padding: 6px 0 6px 10px; font: 600 13px var(--font-body); color: #1E5F63; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+
+/* sàn và bàn */
+.blv-san { display: grid; grid-template-columns: minmax(0, 860px); justify-content: center; gap: 18px; }
+.blv-san.tat { grid-template-columns: repeat(5, minmax(246px, 1fr)); justify-content: stretch; gap: 12px; overflow-x: auto; padding-bottom: 6px; }
+.blv-san.canh { grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+.blv-cho { min-width: 0; display: flex; flex-direction: column; } .blv-san.tat .blv-cho { height: 100%; }
+.blv-ten { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; } .blv-ten > div { min-width: 0; }
+.blv-ten .so { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 2px solid #1E5F63; color: #1E5F63; font: 700 17px var(--font-body); }
+.blv-ten h3 { margin: 0; font: 700 20px/1.3 var(--font-body); color: var(--ink); } .blv-ten p { margin: 2px 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 9px; font: 500 13px/1.5 var(--font-body); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.blv-ten p span { min-width: 82px; } .blv-ten p b { font-size: 15px; color: var(--ink); } .blv-ten em { font-style: normal; font-weight: 600; } .blv em.tang { color: var(--tang); } .blv em.giam { color: var(--giam); }
+.blv-san.tat .blv-ten { gap: 8px; min-height: 78px; } .blv-san.tat .blv-ten h3 { font-size: 15.5px; } .blv-san.tat .blv-ten .so { width: 26px; height: 26px; font-size: 13.5px; } .blv-san.tat .blv-ten p { font-size: 12px; gap: 0 7px; } .blv-san.tat .blv-ten p span { min-width: 74px; } .blv-san.tat .blv-ten p b { font-size: 13px; }
+.blv-cuon { overflow: auto; overscroll-behavior-x: contain; margin: -4px; padding: 4px 4px 14px; } .blv-san.tat .blv-cuon, .blv-san.tat .blv-cuon div:has(> .blv-ban), .blv-san.tat .blv-cuon > div { flex: 1; display: flex; flex-direction: column; overflow: visible; }
+.blv-ban { padding: 9px; border-radius: 16px; background: linear-gradient(180deg, #DCC8A4, #D0B98F); box-shadow: 0 9px 0 -1px #B99F72, 0 20px 30px -8px rgba(74, 58, 28, .34); }
+.blv-san.tat .blv-ban { flex: 1; display: flex; flex-direction: column; }
+.blv-mat { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 12px; border-radius: 9px; background: repeating-linear-gradient(91deg, rgba(146, 112, 62, .05) 0 2px, transparent 2px 9px, rgba(146, 112, 62, .035) 9px 10px, transparent 10px 23px), linear-gradient(160deg, #F6EEDF, #EFE4CF); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .55); }
+.blv-giua { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.blv-mep { min-width: 0; } .blv-mep.duoi { margin-top: auto; }
+.blv-mep h4 { margin: 0 0 7px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 7px; font: 500 12.5px/1.35 var(--font-body); color: #5E5136; }
+.blv-mep h4 i { width: 10px; height: 10px; border-radius: 3px; background: var(--m, #E3A62F); align-self: center; } .blv-mep h4 b { font-weight: 700; font-size: 13.5px; color: #3B311C; }
+.blv-mep.tren h4, .blv-mep.duoi h4, .blv-mep.doi h4 { justify-content: center; } .blv-mep.phai h4 { justify-content: flex-end; }
+.blv-mep .day { display: flex; flex-direction: column; gap: 6px; }
+.blv-mep.tren .day, .blv-mep.duoi .day { display: grid; grid-template-columns: repeat(var(--c), minmax(0, 190px)); justify-content: center; direction: rtl; } .blv-mep .o { direction: ltr; min-width: 0; }
+.blv-mep.doi .day { gap: 9px; } .blv-mep .khong { margin: 0; padding: 14px 6px; text-align: center; font: 500 12.5px/1.45 var(--font-body); color: #7A6C4F; }
+
+/* thẻ giấy */
+.blv-the { position: relative; box-sizing: border-box; width: 100%; height: 100%; display: flex; flex-direction: column; padding: 7px 9px 7px; border: 0; border-radius: 4px; background: #fff; text-align: left; color: var(--ink); cursor: pointer; box-shadow: 0 0 0 1px rgba(110, 88, 48, .16), 0 2px 3px rgba(74, 58, 28, .2); transition: box-shadow .16s ease; }
+.blv-the:hover { box-shadow: 0 0 0 2px #1E5F63, 0 3px 6px rgba(74, 58, 28, .24); }
+.blv-the.tang { background: #EDF8F1; } .blv-the.giam { background: #FDEFEF; }
+.blv-the .ten { font: 600 13px/1.25 var(--font-body); overflow-wrap: anywhere; }
+.blv-the .hang { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; font-variant-numeric: tabular-nums; }
+.blv-the .hang b { font: 700 22px/1.25 var(--font-body); letter-spacing: -.2px; } .blv-the .hang em { font: 600 12.5px/1.3 var(--font-body); font-style: normal; color: var(--ink-2); white-space: nowrap; }
+.blv-the.tang em { color: var(--tang); } .blv-the.giam em { color: var(--giam); }
+.blv-the .cho { font: 500 12px/1.3 var(--font-body); color: var(--ink-2); }
+.blv-the .them { display: flex; flex-direction: column; margin-top: 4px; padding-top: 3px; border-top: 1px solid rgba(20, 33, 58, .1); } .blv-the .them span { display: flex; justify-content: space-between; gap: 6px; font: 500 11.5px/16px var(--font-body); color: var(--ink-2); white-space: nowrap; } .blv-the .them i { font-style: normal; overflow: hidden; text-overflow: ellipsis; } .blv-the .them u { text-decoration: none; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.blv-mep.trai .o, .blv-mep.phai .o, .blv-mep.tren .o, .blv-mep.duoi .o { min-height: var(--h); display: flex; } .blv-ban:not(.xoay) .blv-mep:not(.doi) .blv-the { height: auto; } .blv-the .hang { margin-top: auto; } .blv-ban:not(.gon):not(.nho) .blv-the .hang { flex-wrap: nowrap; }
+.nho .blv-the .hang, .gon .blv-the .hang { flex-direction: column; align-items: flex-start; flex-wrap: nowrap; } .nho .blv-the .cho, .gon .blv-the .cho { min-height: 2.6em; }
+.blv-the.doi { border-top: 4px solid #E3A62F; padding-top: 5px; }
+.blv-the.xong > :not(.tich) { opacity: .38; } .blv-the.xong { background: #FBFAF7; } .blv-the .tich { position: absolute; right: 5px; top: 5px; width: 18px; height: 18px; } .blv-the .tich circle { fill: #1E5F63; } .blv-the .tich path { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* cả 5 bàn: thẻ nhỏ */
+.blv-ban.gon { padding: 6px; border-radius: 12px; } .gon .blv-mat { padding: 7px; gap: 10px; } .gon .blv-giua { gap: 7px; } .gon .blv-mep .day { gap: 4px; } .gon .blv-mep.doi .day { gap: 5px; }
+.gon .blv-mep h4 { font-size: 10.5px; margin-bottom: 4px; gap: 0 4px; flex-wrap: nowrap; } .gon .blv-mep h4 b { font-size: 11.5px; } .gon .blv-mep h4 i { width: 8px; height: 8px; } .gon .blv-mep.trai h4 span, .gon .blv-mep.phai h4 span { display: none; }
+.gon .blv-the { padding: 4px 5px; } .gon .blv-the .ten { font-size: 10.5px; line-height: 1.2; } .gon .blv-the .hang b { font-size: 15px; } .gon .blv-the .hang em, .gon .blv-the .cho { font-size: 10px; } .gon .blv-the .them span { font-size: 9.5px; line-height: 13px; } .gon .blv-the .tich { width: 13px; height: 13px; right: 3px; top: 3px; }
+.gon .blv-mep .khong { font-size: 11px; padding: 8px 2px; }
+
+/* xoay chữ về mép bàn: đứng ở mép nào thì đọc thẳng mép đó */
+.xoay .blv-giua { grid-template-columns: var(--h) minmax(0, 1fr) var(--h); }
+.xoay .blv-mep.trai .o, .xoay .blv-mep.phai .o { position: relative; width: var(--h); height: var(--w); } .xoay .blv-mep.trai .blv-the, .xoay .blv-mep.phai .blv-the { position: absolute; left: 50%; top: 50%; width: var(--w); height: var(--h); overflow: hidden; }
+.xoay .blv-mep.trai .blv-the { transform: translate(-50%, -50%) rotate(90deg); } .xoay .blv-mep.phai .blv-the { transform: translate(-50%, -50%) rotate(-90deg); } .xoay .blv-mep.tren .blv-the { transform: rotate(180deg); }
+.xoay .blv-mep.trai h4 span, .xoay .blv-mep.phai h4 span { display: none; } .xoay .blv-mep.doi .day { width: min(100%, 230px); margin: 0 auto; }
+
+.blv-cua { margin: 2px 0 0; text-align: center; font: 600 12.5px var(--font-body); color: var(--ink-2); }
+.blv-nghi { margin: 6px 0 0; font: 500 12.5px/1.5 var(--font-body); color: var(--ink-2); }
+.blv.cho .blv-san, .blv.cho .blv-khoi { opacity: .45; transition: opacity .16s ease; }
+.blv-ghi { font: 500 12.5px/1.6 var(--font-body); color: var(--ink-2); } .blv-ghi p { margin: 0 0 2px; }
+.blv-doiky { margin-top: 8px; max-width: 620px; padding: 14px 16px; background: #fff; border: 1px solid var(--sc5-vien); border-radius: 12px; display: flex; flex-direction: column; gap: 12px; } .blv-doiky p { margin: 0; } .blv-doiky p.loi { color: var(--giam); font-weight: 600; } .blv-doiky > div { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+/* danh sách để viết */
+.blv-khoi { background: #fff; border: 1px solid var(--sc5-vien); border-radius: 14px; padding: 16px 18px; container-type: inline-size; } .blv-canh { container-type: inline-size; }
+.blv-ds { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; } .blv-cum { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.blv-cot header { display: flex; align-items: flex-start; gap: 9px; padding-bottom: 7px; border-bottom: 1.5px solid var(--ink); } .blv-cot header i { width: 12px; height: 12px; flex: none; margin-top: 5px; border-radius: 3px; background: var(--m); } .blv-cot header div { flex: 1; min-width: 0; }
+.blv-cot h4 { margin: 0; font: 700 16px/1.35 var(--font-body); color: var(--ink); } .blv-cot header p { margin: 0; font: 500 12.5px/1.4 var(--font-body); color: var(--ink-2); } .blv-cot header > span { font: 600 13px/24px var(--font-body); color: var(--ink-2); font-variant-numeric: tabular-nums; } .blv-cot header > span.du { color: #1E5F63; font-weight: 700; }
+.blv-cot ol { list-style: none; margin: 0; padding: 0; } .blv-cot li { border-bottom: 1px solid #ECE9E2; } .blv-cot .khong { margin: 10px 0 0; font: 500 13px var(--font-body); color: var(--ink-2); }
+.blv-dong { width: 100%; min-height: 50px; display: grid; grid-template-columns: 20px minmax(0, 1fr) auto 26px; align-items: center; gap: 9px; padding: 4px 2px; border: 0; background: none; text-align: left; color: var(--ink); cursor: pointer; }
+.blv-dong:hover { background: #F4F9F8; } .blv-dong .stt { font: 500 12.5px var(--font-body); color: var(--ink-2); text-align: right; font-variant-numeric: tabular-nums; }
+.blv-dong .ten { font: 600 16px/1.25 var(--font-body); } .blv-dong .ten small { display: block; font: 500 12.5px/1.3 var(--font-body); color: var(--ink-2); }
+.blv-dong .so { text-align: right; font-variant-numeric: tabular-nums; } .blv-dong .so b { display: block; font: 700 23px/1.15 var(--font-body); letter-spacing: -.2px; } .blv-dong .so em { display: block; font: 600 12px/1.3 var(--font-body); font-style: normal; color: var(--ink-2); } .blv-dong.tang em { color: var(--tang); } .blv-dong.giam em { color: var(--giam); }
+.blv-dong .o { width: 24px; height: 24px; box-sizing: border-box; border: 2px solid #A9B4C2; border-radius: 7px; display: grid; place-items: center; } .blv-dong .o svg { width: 18px; height: 18px; opacity: 0; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.blv-dong.xong .o { background: #1E5F63; border-color: #1E5F63; } .blv-dong.xong .o svg { opacity: 1; } .blv-dong.xong .ten, .blv-dong.xong .so { opacity: .4; }
+@container (min-width: 640px) { .blv-ds { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container (min-width: 520px) and (max-width: 639px) { .blv-ds { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (min-width: 1400px) { .blv-ds:not(.hep) { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px; } .blv-ds:not(.hep) .blv-cum { display: contents; } }
+.hep .blv-dong { grid-template-columns: 17px minmax(0, 1fr) auto 22px; gap: 6px; min-height: 46px; } .hep .blv-dong .ten { font-size: 13.5px; } .hep .blv-dong .so b { font-size: 18px; } .hep .blv-dong .so em { font-size: 11px; } .hep .blv-dong .ten small { font-size: 11.5px; } .hep .blv-dong .o { width: 21px; height: 21px; } .hep .blv-cot h4 { font-size: 14.5px; } .hep .blv-cot header p { font-size: 11.5px; }
+
+@media (max-width: 1040px) {
+  .blv-in > .sc5-nut i { display: none; } .blv-phong button { flex-direction: column; justify-content: flex-start; gap: 5px; padding: 8px 4px 7px; text-align: center; } .blv-phong button b { font-size: 13px; }
+}
+@media (max-width: 760px) {
+  .blv { gap: 12px; } .blv-thanh { gap: 10px; } .blv-ngay { width: 100%; } .blv-ngay .thu { min-width: 0; font-size: 13.5px; } .blv-ngay .datebox { flex: 1; justify-content: center; } .blv-ngay .sc5-nut { padding: 0 9px; height: 40px; }
+  .blv-ngay .mui { width: 44px; height: 44px; } .blv-ngay .datebox { height: 44px; }
+  .blv-cong .cotc { order: 1; } .blv-cong .blv-co { order: 2; margin-left: auto; } .blv-cong > * { order: 3; } .blv-dem { order: 4; }
+  .blv-kieu { flex: 1; } .blv-kieu button { flex: 1; padding: 0 6px !important; height: 40px !important; } .blv-in > .sc5-nut { padding: 0 12px; height: 42px; }
+  .blv-phong { gap: 5px; } .blv-phong .cua { display: none; } .blv-phong button { padding: 7px 2px 6px; border-radius: 10px; } .blv-phong button b { font-size: 11px; line-height: 1.25; } .blv-phong button i { font-size: 10.5px; margin-top: 1px; } .blv-nho { width: 36px; height: 53px; }
+  .blv-cong .sc5-nut { height: 38px; padding: 0 11px; } .blv-cong .sc5-seg button { height: 35px; padding: 0 10px; } .blv-co button { width: 40px; padding: 0 !important; } .blv-dem { margin-left: 0; width: 100%; }
+  .blv-ban { padding: 6px; border-radius: 12px; } .blv-mat { padding: 7px; gap: 12px; } .blv-giua { gap: 7px; } .blv-mep .day { gap: 5px; } .blv-mep.doi .day { gap: 7px; }
+  .blv-mep h4 { font-size: 11px; white-space: nowrap; } .nho .blv-giua .blv-mep h4 span { width: 100%; } .nho .blv-mep.phai h4 span { text-align: right; } .nho .blv-mep.doi h4 span { text-align: center; } .blv-mep h4 b { font-size: 13px; } .blv-the { padding: 6px 7px; } .blv-the .ten { font-size: 12px; } .blv-the .hang b { font-size: 19px; } .blv-the .hang em { font-size: 11.5px; } .blv-the .cho { font-size: 11px; } .blv-the .them span { font-size: 11px; }
+  .blv-khoi { padding: 14px 12px; } .blv-dong { min-height: 56px; grid-template-columns: 20px minmax(0, 1fr) auto 30px; } .blv-dong .o { width: 28px; height: 28px; } .blv-dong .so b { font-size: 25px; } .blv-cot header { position: sticky; top: 0; z-index: 2; background: #fff; padding-top: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .blv * { transition: none !important; } }

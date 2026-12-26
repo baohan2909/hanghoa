@@ -22,4 +22,5 @@ export const TEN = {
   ns: 'Nhân sự', gio: 'Giờ công', gion: 'Giờ / người', dtg: 'Doanh thu / giờ công', dtng: 'Doanh thu / người', hq: 'Đánh giá', sngay: 'Số ngày sale', mau: 'Mẫu',
   tk: 'Tài khoản', ng: 'Ngành hàng', ngayBan: 'Số ngày có đơn', hang: 'Hạng trong khu vực', sk: 'Điểm sức khỏe', sp: 'sản phẩm',
   ton: 'Tồn tại cửa hàng', gtt: 'Giá trị tồn', duBan: 'Đủ bán (ngày)', b30: 'Bán 30 ngày', b30n: 'Bán 30 ngày / ngày', tonDung: 'Tồn đứng (30 ngày không bán)', tbn: 'Trung bình ngày', caKy: 'Cả kỳ',
+  tb7: 'Trung bình ngày (7 ngày)', tb30: 'Trung bình ngày (30 ngày)', tb11: 'Trung bình ngày (tháng 11)', dtKy: 'Doanh thu kỳ xếp bàn', moSale: 'Ngày mở sale', doiDung: 'Đội sale đang đứng',
 };

@@ -1,0 +1,65 @@
+// NEW: BÀN LÀM VIỆC — bản in danh sách để viết: A4 dọc, mỗi bàn một trang. Trang giấy xếp đúng như mặt bàn:
+//   trên cùng là mép xa (cao đặc biệt), bên trái là mép trái (thấp), bên phải là mép phải (cao), giữa là đội sale, dưới cùng là mép gần cửa (thấp đặc biệt).
+import { MAU, KHO } from '../../../../lib/bao-cao/pdf.js';
+import { fmt, ngayVN } from '../../chung.js';
+import { DON_VI, ngh } from '../../ten.js';
+import { CANH, MAU_NHOM, choDoi, lech, thuDay } from './duLieuBan.js';
+
+const LE = 26, RONG = KHO.rong - LE * 2, KHE = 12, COT = (RONG - KHE * 2) / 3, TANG = '#17693F', GIAM = '#B4232A', DOI = '#E3A62F', VIEN = '#D9DDE5';
+const lechIn = (x) => (x.dt || x.d0 ? lech(x).replace('▲ ', '+').replace('▼ ', '−') : 'không có đơn');
+const mauLech = (x) => (x.dt > x.d0 ? TANG : x.dt < x.d0 ? GIAM : MAU.mo);
+
+// hình bàn thu nhỏ ở góc trang, để biết danh sách nào nằm ở mép nào
+function hinh(b) {
+  const R = 84, C = 108, v = (x, y, w, h, m) => ({ type: 'rect', x, y, w, h, r: 1, color: m });
+  const ngang = (n, y, m) => { const k = Math.min(10, (R - 16) / Math.max(n, 1)); return Array.from({ length: n }, (_, i) => v(R / 2 - (n * k) / 2 + i * k + 0.6, y, k - 1.2, 8, m)); };
+  const doc = (n, x, w, m) => { const k = Math.min(8, 72 / Math.max(n, 1)); return Array.from({ length: n }, (_, i) => v(x, 18 + i * k, w, k - 1, m)); };
+  return { width: R, stack: [{ canvas: [{ type: 'rect', x: 0, y: 0, w: R, h: C, r: 6, color: '#F0E6D4', lineColor: '#D8C6A5', lineWidth: 1 }, ...ngang(b.tren.length, 5, MAU_NHOM[4]), ...doc(b.trai.length, 5, 15, MAU_NHOM[2]), ...doc(b.phai.length, R - 20, 15, MAU_NHOM[3]), ...doc(b.doi.length, R / 2 - 9, 18, DOI), ...ngang(b.duoi.length, C - 13, MAU_NHOM[1])] }, { text: 'Cửa vào', fontSize: 7, color: MAU.ink2, alignment: 'center', margin: [0, 2, 0, 0] }] };
+}
+const dau = (ten, phu, mau) => ({ margin: [0, 0, 0, 2], columnGap: 5, columns: [{ width: 7, canvas: [{ type: 'rect', x: 0, y: 2.6, w: 7, h: 9, r: 1.5, color: mau }] }, { width: '*', text: [{ text: ten, bold: true, fontSize: 11 }, { text: '  ' + phu, fontSize: 7.5, color: MAU.ink2 }], noWrap: true }] });
+// một danh sách: ô vuông để đánh dấu, số thứ tự, tên, doanh thu ngày. cao = chiều cao một dòng; bàn đông thẻ thì chữ thu theo cho vừa một trang
+const NOI = 20.7;
+function bang(ds, cao, dau1 = 0) {
+  if (!ds.length) return { text: 'Không có thẻ nào', fontSize: 8.5, color: MAU.mo, margin: [0, 5, 0, 5] };
+  const f = Math.min(1, (cao - 1.2) / NOI), pad = Math.max(0.6, (cao - NOI * f) / 2), c = (v) => v * f;
+  return { table: { widths: [9, 11, '*', 'auto'], heights: NOI * f, dontBreakRows: true, body: ds.map((x, i) => [
+    { canvas: [{ type: 'rect', x: 0, y: c(5), w: c(9), h: c(9), r: 1.5, lineColor: '#7C879A', lineWidth: 0.8 }] },
+    { text: String(dau1 + i + 1), fontSize: c(7.5), color: MAU.mo, alignment: 'right', margin: [0, c(4.8), 0, 0] },
+    { stack: [{ text: x.ten, fontSize: c(x.ten.length > 17 ? 8.8 : 9.8), bold: true }, ...(x.loai === 'doi' ? [{ text: choDoi(x), fontSize: c(6.8), color: MAU.ink2 }] : [])], noWrap: true, lineHeight: 0.93, margin: [0, x.loai === 'doi' ? 0.5 : c(4.6), 0, 0] },
+    { stack: [{ text: ngh(x.dt), fontSize: c(13), bold: true, lineHeight: 0.86 }, { text: lechIn(x), fontSize: c(6.8), color: mauLech(x), lineHeight: 0.8 }], alignment: 'right', noWrap: true },
+  ]) }, layout: { hLineWidth: (i) => (i ? 0.5 : 0.9), vLineWidth: () => 0, hLineColor: (i) => (i ? VIEN : MAU.ink), paddingLeft: (i) => (i ? 3 : 0), paddingRight: () => 0, paddingTop: () => pad, paddingBottom: () => pad } };
+}
+// mép ngắn: chia ba cột, viết hết cột trái rồi sang cột giữa, cột phải
+function baCot(ds, cao) {
+  if (!ds.length) return bang(ds, cao);
+  const h = Math.ceil(ds.length / 3);
+  return { columnGap: KHE, columns: [0, 1, 2].map((i) => ({ width: COT, ...(ds.slice(i * h, (i + 1) * h).length ? bang(ds.slice(i * h, (i + 1) * h), cao, i * h) : { text: '' }) })) };
+}
+export function docBan({ ds, d, nguoi, luc }) {
+  const c = Object.fromEntries(CANH.map((x) => [x.k, x])), phuMep = (k, them) => `${c[k].cho.toLowerCase()}, ${c[k].moc}${them ? ', 1 là thẻ ngoài cùng bên phải' : ''}`;
+  const trang = (b, i) => {
+    const hang = Math.max(Math.ceil(b.tren.length / 3), 1) + Math.max(b.trai.length, b.phai.length, b.doi.length, 1) + Math.max(Math.ceil(b.duoi.length / 3), 1);
+    const cao = Math.min(29, (KHO.cao - 24 - 26 - 206) / hang) - 0.5;   // 206 = phần đầu trang và tên các mép; giãn hoặc ép dòng cho vừa đúng một trang
+    const so = (ten, dt, d0) => [{ text: ten + '  ', color: MAU.ink2 }, { text: ngh(dt), bold: true, fontSize: 12 }, { text: '  ' + lechIn({ dt, d0 }), color: mauLech({ dt, d0 }) }, { text: ' so hôm trước', color: MAU.ink2 }];
+    return { ...(i ? { pageBreak: 'before' } : {}), stack: [
+      { columns: [{ width: '*', stack: [
+        { text: `Bàn ${b.so}: ${b.ten}`, fontSize: 21, bold: true },
+        { text: `${thuDay(d.ngay)}, ngày ${ngayVN(d.ngay)}`, fontSize: 13, bold: true, color: MAU.tealDam, margin: [0, 1, 0, 6] },
+        { text: so(`${fmt(b.ch.length)} cửa hàng`, b.dt, b.d0), fontSize: 9.5 },
+        ...(b.doi.length ? [{ text: so(`${fmt(b.doi.length)} đội sale`, b.dtDoi, b.d0Doi), fontSize: 9.5, margin: [0, 2, 0, 0] }] : []),
+        { text: `${DON_VI}. Chỗ của thẻ xếp theo doanh thu ${ngayVN(d.ky.tu)} đến ${ngayVN(d.ky.den)}.`, fontSize: 8, color: MAU.ink2, margin: [0, 7, 0, 0] },
+      ] }, hinh(b)] },
+      { margin: [0, 2, 0, 0], stack: [dau(c.tren.ten, phuMep('tren', true), MAU_NHOM[4]), baCot(b.tren, cao)] },
+      { margin: [0, 9, 0, 0], columnGap: KHE, columns: [
+        { width: COT, stack: [dau(c.trai.ten, phuMep('trai'), MAU_NHOM[2]), bang(b.trai, cao)] },
+        { width: COT, stack: [dau('Đội sale', 'giữa bàn', DOI), bang(b.doi, cao)] },
+        { width: COT, stack: [dau(c.phai.ten, phuMep('phai'), MAU_NHOM[3]), bang(b.phai, cao)] }] },
+      { margin: [0, 9, 0, 0], stack: [dau(c.duoi.ten, phuMep('duoi', true), MAU_NHOM[1]), baCot(b.duoi, cao)] },
+    ] };
+  };
+  return {
+    pageSize: 'A4', pageMargins: [LE, 24, LE, 26], info: { title: `Bàn làm việc ${ngayVN(d.ngay)}`, author: 'Nón Sơn' },
+    footer: (t, n) => ({ margin: [LE, 6, LE, 0], columns: [{ text: `NÓN SƠN   In lúc ${luc}${nguoi ? ', ' + nguoi : ''}`, fontSize: 7.5, color: MAU.ink2 }, { text: `Trang ${t} / ${n}`, fontSize: 7.5, color: MAU.ink2, alignment: 'right' }] }),
+    content: ds.map(trang), defaultStyle: { font: 'BVP', fontSize: 9, color: MAU.ink, lineHeight: 1.1 },
+  };
+}
