@@ -10,14 +10,15 @@ function useRong(macDinh) {
   return [o, r];
 }
 
-function The({ x, bat, viet, bam, danhDau, stt }) {
+function The({ x, bat, viet, bam, danhDau, stt, kyTen, hep }) {
   const xong = viet.has(x.ma), h = huong(x), them = dongThem(x, bat);
   return (
     <button type="button" className={`blv-the ${h}${x.loai === 'doi' ? ' doi' : ''}${xong ? ' xong' : ''}`} onClick={() => bam(x)} aria-pressed={danhDau ? xong : undefined}
-      title={x.tenDu} aria-label={`${stt}. ${x.ten}: ${ngh(x.dt)} nghìn đồng, ${x.dt > x.d0 ? 'tăng' : x.dt < x.d0 ? 'giảm' : 'như hôm trước'}${xong ? ', đã viết' : ''}`}>
+      title={`${x.tenDu}, doanh thu ${kyTen}: ${ngh(x.ky)}`} aria-label={`${stt}. ${x.ten}: ${ngh(x.dt)} nghìn đồng, ${x.dt > x.d0 ? 'tăng' : x.dt < x.d0 ? 'giảm' : 'như hôm trước'}${xong ? ', đã viết' : ''}`}>
       <span className="ten">{x.ten}</span>
       <span className="hang"><b>{ngh(x.dt)}</b>{bat.includes('d0') && (x.dt || x.d0 ? <em>{lech(x)}</em> : <em>không có đơn</em>)}</span>
       {x.loai === 'doi' && <span className="cho">{choDoi(x)}</span>}
+      <span className="ky"><i>{hep ? 'Kỳ' : kyTen}</i><u>{ngh(x.ky)}</u></span>
       {them.length > 0 && <span className="them">{them.map(([k, n, v]) => <span key={k}><i>{n}</i><u>{v}</u></span>)}</span>}
       {xong && <svg className="tich" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" /><path d="M7 12.5l3.4 3.4L17 9" /></svg>}
     </button>);
@@ -26,7 +27,7 @@ function The({ x, bat, viet, bam, danhDau, stt }) {
 export default function CaiBan({ b, bat, xoay, gon, viet, bam, danhDau }) {
   const [o, rong] = useRong(gon ? 280 : 340);
   // mọi thẻ trên một bàn cao bằng nhau (chừa chỗ cho tên hai dòng khi thẻ hẹp), nên hàng nào cũng thẳng
-  const hep = !gon && rong < 520, soDong = bat.filter((k) => k !== 'd0').length, W = gon ? 92 : hep ? 112 : 168, H = (gon ? 52 : hep ? 67 : 61) + (bat.includes('d0') ? (gon ? 13 : hep ? 15 : 0) : 0) + soDong * (gon ? 13 : 16) + (soDong ? 8 : 0);
+  const hep = !gon && rong < 520, soDong = bat.filter((k) => k !== 'd0').length, W = gon ? 92 : hep ? 112 : 168, H = (gon ? 66 : hep ? 85 : 80) + (bat.includes('d0') ? (gon ? 13 : hep ? 15 : 0) : 0) + soDong * (gon ? 13 : 16) + (soDong ? 8 : 0);
   const toiThieu = xoay ? W : gon ? 74 : hep ? 100 : 150, moiHang = Math.max(1, Math.floor((rong + 6) / (toiThieu + 6)));
   const cot = (n) => { const hang = Math.ceil(n / moiHang); return hang ? Math.ceil(n / hang) : 1; };   // chia đều các hàng của mép ngắn
   const mep = (c) => {
@@ -35,7 +36,7 @@ export default function CaiBan({ b, bat, xoay, gon, viet, bam, danhDau }) {
       <section key={c.k} className={`blv-mep ${c.k}`} style={{ '--m': MAU_NHOM[c.n] }} aria-label={`${c.cho}: ${c.ten}, ${c.moc}`}>
         <h4><i /><b>{c.ten}</b><span>{ds.length ? c.moc : 'không có'}</span></h4>
         <div className="day" style={ngang ? { '--c': cot(ds.length) } : undefined}>
-          {ds.map((x, i) => <div className="o" key={x.ma}><The x={x} stt={i + 1} bat={bat} viet={viet} bam={bam} danhDau={danhDau} /></div>)}
+          {ds.map((x, i) => <div className="o" key={x.ma}><The x={x} stt={i + 1} kyTen={b.tenKy} hep={gon || hep} bat={bat} viet={viet} bam={bam} danhDau={danhDau} /></div>)}
         </div>
       </section>);
   };
@@ -47,7 +48,7 @@ export default function CaiBan({ b, bat, xoay, gon, viet, bam, danhDau }) {
           {mep(CANH[2])}
           <section className="blv-mep doi" aria-label="Giữa bàn: đội sale">
             <h4><i /><b>Đội sale</b>{!gon && <span>giữa bàn</span>}</h4>
-            <div className="day">{b.doi.map((x, i) => <div className="o" key={x.ma}><The x={x} stt={i + 1} bat={bat} viet={viet} bam={bam} danhDau={danhDau} /></div>)}
+            <div className="day">{b.doi.map((x, i) => <div className="o" key={x.ma}><The x={x} stt={i + 1} kyTen={b.tenKy} hep={gon || hep} bat={bat} viet={viet} bam={bam} danhDau={danhDau} /></div>)}
               {!b.doi.length && <p className="khong">Khu vực này không có đội sale đang bán</p>}</div>
           </section>
           {mep(CANH[1])}

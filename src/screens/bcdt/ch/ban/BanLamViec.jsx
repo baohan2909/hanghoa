@@ -136,15 +136,15 @@ export default function BanLamViec({ ctx }) {
                   <CaiBan b={x} bat={bat} xoay={xoay} gon={tat} viet={viet} bam={bam} danhDau={danhDau} />
                 </div></div></div>
                 <p className="blv-cua">Phía cửa vào</p>
-                {!tat && x.nghi.length > 0 && <p className="blv-nghi">Đã cất thẻ vì không bán quá 7 ngày: {x.nghi.map((y) => `${y.ten} (đến ${ddmm(y.cuoi)})`).join(', ')}.</p>}
+                {!tat && x.nghi.length > 0 && <p className="blv-nghi">Không để trên bàn vì {d.ngay > d.chot ? 'không còn bán' : `không có doanh thu ngày ${ddmm(d.ngay)}`}: {x.nghi.map((y) => `${y.ten} (bán gần nhất ${ddmm(y.cuoi)})`).join(', ')}.</p>}
               </div>))}
             {canh && <div className="blv-canh"><DanhSachViet b={b} viet={viet} doi={doiViet} hep /></div>}
           </div>)}
 
       <div className="blv-ghi">
         <p>{DON_VI}. Số lớn trên thẻ là doanh thu bán tại cửa hàng ngày {ngayVN(d.ngay)}, gồm hàng chính và hàng sale; đội sale tính riêng. Màu xanh là tăng, màu đỏ là giảm so với hôm trước.</p>
-        {tat && ds.some((x) => x.nghi.length) && <p>Đội sale đã cất thẻ vì không bán quá 7 ngày: {ds.flatMap((x) => x.nghi.map((y) => `${y.ten.replace(/^Đội sale /, '')} (${x.ten}, đến ${ddmm(y.cuoi)})`)).join(', ')}.</p>}
-        <p>Chỗ của thẻ xếp theo doanh thu từ {ngayVN(d.ky.tu)} đến {ngayVN(d.ky.den)} nên không đổi khi xem ngày khác.{d.sua && !moKy && <button type="button" onClick={() => setMoKy(true)}>Đổi kỳ xếp bàn</button>}</p>
+        {tat && ds.some((x) => x.nghi.length) && <p>Đội sale không để trên bàn vì {d.ngay > d.chot ? 'không còn bán' : `không có doanh thu ngày ${ddmm(d.ngay)}`}: {ds.flatMap((x) => x.nghi.map((y) => `${y.ten.replace(/^Đội sale /, '')} (${x.ten}, bán gần nhất ${ddmm(y.cuoi)})`)).join(', ')}.</p>}
+        <p>Thẻ xếp theo doanh thu từ {ngayVN(d.ky.tu)} đến {ngayVN(d.ky.den)}, là số nhỏ ở dưới thẻ, nên không đổi chỗ khi xem ngày khác.{d.sua && !moKy && <button type="button" onClick={() => setMoKy(true)}>Đổi kỳ xếp bàn</button>}</p>
         {moKy && <DoiKy ky={d.ky} chot={d.chot} token={token} baoToast={ctx.baoToast} dong={() => setMoKy(false)} xong={() => { setMoKy(false); setLan((x) => x + 1); }} />}
       </div>
       {hs && <HoSoCuaHang ma={hs} ctx={{ ...ctx, tu: d.ngay, den: d.ngay }} dong={() => setHs(null)} />}

@@ -2,7 +2,8 @@
 // Số liệu: fn_bc_banlv (SQL 457). Mỗi khu vực một bàn, đứng ở cửa nhìn vào:
 //   mép gần (dưới) = thấp đặc biệt · mép xa (trên) = cao đặc biệt · mép trái = thấp · mép phải = cao.
 //   Hai mép dài: cao xếp trên, giảm dần xuống dưới. Hai mép ngắn: từ phải qua trái, cao xuống thấp. Giữa bàn: đội sale, giảm dần từ trên xuống.
-//   Nhóm và thứ tự theo doanh thu của KỲ XẾP BÀN (không theo ngày đang xem), nên thẻ đứng yên một chỗ khi đổi ngày.
+//   Nhóm và thứ tự theo doanh thu của KỲ XẾP BÀN (không theo ngày đang xem), nên thẻ đứng yên một chỗ khi đổi ngày. Doanh thu kỳ luôn ghi nhỏ trên thẻ.
+//   Đội sale: chỉ để đội có doanh thu tại khu vực trong ngày đang xem; ngày hôm nay chưa chốt thì tính cả đội bán ngày liền trước (NEW - 3.255.1).
 import { tenGon, tenDoi } from '../../../pthcm/chung.js';
 import { fmt, ddmm, congNgay, KV_TEN } from '../../chung.js';
 import { TEN, ngh, tenSo } from '../../ten.js';
@@ -30,11 +31,11 @@ export function docSo(d) {
   const doi = d.doi.map(([ma, t, kv, ky, dt, don, sl, d0, b7, n7, b30, n30, b11, n11, ns, gio, ch, tuNgay, cuoi]) => ({ loai: 'doi', ma, tenDu: tenDoi(ma), ten: tenDoi(ma).replace(/ 0(\d)$/, ' $1'), kv, ky, dt, don, sl, d0, b7, n7, b30, n30, b11, n11, ns, gio, ch, tenCh: ten.get(ch) || tenThe(t), tuNgay, cuoi }));
   const dangDung = new Map(); doi.forEach((x) => { if (x.cuoi === d.ngay) dangDung.set(x.ch, [...(dangDung.get(x.ch) || []), x.ten]); });
   const ch = d.ch.map(([ma, t, kv, ky, c, s, don, sl, d0, b7, n7, b30, n30, b11, n11, ns, gio, cd, batDau]) => ({ loai: 'ch', ma, tenDu: t, ten: dem[kv + ten.get(ma)] > 1 ? tenGon(t) : ten.get(ma), kv, ky, dt: c + s, don, sl, d0, b7, n7, b30, n30, b11, n11, ns, gio, cd, batDau, doi: dangDung.get(ma) || [] }));
-  const giam = (a, b) => b.ky - a.ky || a.ma.localeCompare(b.ma), tong = (a, k) => a.reduce((s, x) => s + x[k], 0), hanDoi = congNgay(d.ngay, -6);
+  const giam = (a, b) => b.ky - a.ky || a.ma.localeCompare(b.ma), tong = (a, k) => a.reduce((s, x) => s + x[k], 0), hanDoi = d.ngay > d.chot ? congNgay(d.ngay, -1) : d.ngay, tenKy = `${ddmm(d.ky.tu)}–${ddmm(d.ky.den)}`;
   return THU_TU_BAN.filter((kv) => ch.some((c) => c.kv === kv)).map((kv) => {
-    const a = ch.filter((c) => c.kv === kv).sort(giam), ds = doi.filter((x) => x.kv === kv).sort(giam), con = ds.filter((x) => x.cuoi >= hanDoi);   // đội không bán quá 7 ngày thì cất thẻ
+    const a = ch.filter((c) => c.kv === kv).sort(giam), ds = doi.filter((x) => x.kv === kv).sort(giam), con = ds.filter((x) => x.dt || x.cuoi >= hanDoi);
     const canh = Object.fromEntries(CANH.map((c) => [c.k, a.filter((x) => nhomCua(x.ky) === c.n)]));
-    return { kv, so: THU_TU_BAN.indexOf(kv) + 1, ten: KV_TEN[kv], ...canh, doi: con, nghi: ds.filter((x) => x.cuoi < hanDoi), ch: a, dt: tong(a, 'dt'), d0: tong(a, 'd0'), dtDoi: tong(con, 'dt'), d0Doi: tong(con, 'd0') };
+    return { kv, tenKy, so: THU_TU_BAN.indexOf(kv) + 1, ten: KV_TEN[kv], ...canh, doi: con, nghi: ds.filter((x) => !con.includes(x)), ch: a, dt: tong(a, 'dt'), d0: tong(a, 'd0'), dtDoi: tong(ds, 'dt'), d0Doi: tong(ds, 'd0') };
   });
 }
 // chỗ đứng của đội sale; ngày đó không bán thì ghi lần bán gần nhất
@@ -48,7 +49,6 @@ export const THONG = [
   { k: 'b7', o: 'dt', ten: TEN.tb7, nhan: '7 ngày', v: (x) => chia(x.b7, x.n7) },
   { k: 'b30', o: 'dt', ten: TEN.tb30, nhan: '30 ngày', v: (x) => chia(x.b30, x.n30) },
   { k: 'b11', o: 'dt', ten: TEN.tb11, nhan: 'Tháng 11', v: (x) => chia(x.b11, x.b11 ? x.n11 : 0) },
-  { k: 'ky', o: 'dt', ten: TEN.dtKy, nhan: 'Kỳ xếp bàn', v: (x) => ngh(x.ky) },
   { k: 'don', o: 'don', ten: TEN.don, nhan: TEN.don, v: (x) => fmt(x.don) },
   { k: 'gtd', o: 'don', ten: TEN.gtd, nhan: '1 đơn', v: (x) => chia(x.dt, x.don) },
   { k: 'gsp', o: 'don', ten: TEN.gsp, nhan: '1 sản phẩm', v: (x) => chia(x.dt, x.sl) },

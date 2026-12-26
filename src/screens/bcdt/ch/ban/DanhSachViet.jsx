@@ -11,7 +11,7 @@ function Cot({ ten, cho, mau, k, ds, viet, doi }) {
       <header><i /><div><h4>{ten}</h4><p>{cho}, {huongDi[k]}</p></div>{ds.length > 0 && <span className={xong === ds.length ? 'du' : ''}>{xong}/{ds.length}</span>}</header>
       {ds.length ? <ol>{ds.map((x, i) => { const on = viet.has(x.ma); return (
         <li key={x.ma}><button type="button" className={`blv-dong ${huong(x)}${on ? ' xong' : ''}`} aria-pressed={on} onClick={() => doi(x.ma)}>
-          <span className="stt">{i + 1}</span><span className="ten">{x.ten}{x.loai === 'doi' && <small>{choDoi(x)}</small>}</span>
+          <span className="stt">{i + 1}</span><span className="ten">{x.ten}<small>Kỳ {ngh(x.ky)}</small>{x.loai === 'doi' && <small>{choDoi(x)}</small>}</span>
           <span className="so"><b>{ngh(x.dt)}</b><em>{x.dt || x.d0 ? lech(x) : 'không có đơn'}</em></span>
           <span className="o" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5.5 12.5l4.2 4.2L18.5 8" /></svg></span>
         </button></li>); })}</ol> : <p className="khong">Không có thẻ nào ở đây</p>}

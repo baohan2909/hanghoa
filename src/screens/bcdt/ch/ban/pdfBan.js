@@ -17,6 +17,7 @@ function hinh(b) {
   return { width: R, stack: [{ canvas: [{ type: 'rect', x: 0, y: 0, w: R, h: C, r: 6, color: '#F0E6D4', lineColor: '#D8C6A5', lineWidth: 1 }, ...ngang(b.tren.length, 5, MAU_NHOM[4]), ...doc(b.trai.length, 5, 15, MAU_NHOM[2]), ...doc(b.phai.length, R - 20, 15, MAU_NHOM[3]), ...doc(b.doi.length, R / 2 - 9, 18, DOI), ...ngang(b.duoi.length, C - 13, MAU_NHOM[1])] }, { text: 'Cửa vào', fontSize: 7, color: MAU.ink2, alignment: 'center', margin: [0, 2, 0, 0] }] };
 }
 const dau = (ten, phu, mau) => ({ margin: [0, 0, 0, 2], columnGap: 5, columns: [{ width: 7, canvas: [{ type: 'rect', x: 0, y: 2.6, w: 7, h: 9, r: 1.5, color: mau }] }, { width: '*', text: [{ text: ten, bold: true, fontSize: 11 }, { text: '  ' + phu, fontSize: 7.5, color: MAU.ink2 }], noWrap: true }] });
+const dongKy = (x) => `Kỳ ${ngh(x.ky)}${x.loai === 'doi' ? `, ${x.dt ? x.tenCh : choDoi(x).toLowerCase()}` : ''}`;
 // một danh sách: ô vuông để đánh dấu, số thứ tự, tên, doanh thu ngày. cao = chiều cao một dòng; bàn đông thẻ thì chữ thu theo cho vừa một trang
 const NOI = 20.7;
 function bang(ds, cao, dau1 = 0) {
@@ -25,7 +26,7 @@ function bang(ds, cao, dau1 = 0) {
   return { table: { widths: [9, 11, '*', 'auto'], heights: NOI * f, dontBreakRows: true, body: ds.map((x, i) => [
     { canvas: [{ type: 'rect', x: 0, y: c(5), w: c(9), h: c(9), r: 1.5, lineColor: '#7C879A', lineWidth: 0.8 }] },
     { text: String(dau1 + i + 1), fontSize: c(7.5), color: MAU.mo, alignment: 'right', margin: [0, c(4.8), 0, 0] },
-    { stack: [{ text: x.ten, fontSize: c(x.ten.length > 17 ? 8.8 : 9.8), bold: true }, ...(x.loai === 'doi' ? [{ text: choDoi(x), fontSize: c(6.8), color: MAU.ink2 }] : [])], noWrap: true, lineHeight: 0.93, margin: [0, x.loai === 'doi' ? 0.5 : c(4.6), 0, 0] },
+    { stack: [{ text: x.ten, fontSize: c(x.ten.length > 17 ? 8.8 : 9.8), bold: true }, { text: dongKy(x), fontSize: c(Math.min(6.8, 6.8 * 25 / dongKy(x).length)), color: MAU.ink2 }], noWrap: true, lineHeight: 0.93, margin: [0, 0.5, 0, 0] },
     { stack: [{ text: ngh(x.dt), fontSize: c(13), bold: true, lineHeight: 0.86 }, { text: lechIn(x), fontSize: c(6.8), color: mauLech(x), lineHeight: 0.8 }], alignment: 'right', noWrap: true },
   ]) }, layout: { hLineWidth: (i) => (i ? 0.5 : 0.9), vLineWidth: () => 0, hLineColor: (i) => (i ? VIEN : MAU.ink), paddingLeft: (i) => (i ? 3 : 0), paddingRight: () => 0, paddingTop: () => pad, paddingBottom: () => pad } };
 }
@@ -47,7 +48,7 @@ export function docBan({ ds, d, nguoi, luc }) {
         { text: `${thuDay(d.ngay)}, ngày ${ngayVN(d.ngay)}`, fontSize: 13, bold: true, color: MAU.tealDam, margin: [0, 1, 0, 6] },
         { text: so(`${fmt(b.ch.length)} cửa hàng`, b.dt, b.d0), fontSize: 9.5 },
         ...(b.doi.length ? [{ text: so(`${fmt(b.doi.length)} đội sale`, b.dtDoi, b.d0Doi), fontSize: 9.5, margin: [0, 2, 0, 0] }] : []),
-        { text: `${DON_VI}. Chỗ của thẻ xếp theo doanh thu ${ngayVN(d.ky.tu)} đến ${ngayVN(d.ky.den)}.`, fontSize: 8, color: MAU.ink2, margin: [0, 7, 0, 0] },
+        { text: `${DON_VI}. Thẻ xếp theo doanh thu ${ngayVN(d.ky.tu)} đến ${ngayVN(d.ky.den)}, ghi nhỏ ở dòng Kỳ.`, fontSize: 8, color: MAU.ink2, margin: [0, 7, 0, 0] },
       ] }, hinh(b)] },
       { margin: [0, 2, 0, 0], stack: [dau(c.tren.ten, phuMep('tren', true), MAU_NHOM[4]), baCot(b.tren, cao)] },
       { margin: [0, 9, 0, 0], columnGap: KHE, columns: [
