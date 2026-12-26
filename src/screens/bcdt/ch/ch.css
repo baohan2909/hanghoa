@@ -41,12 +41,12 @@
 .bcch-than .sc5-bang td.gia { text-align: right; padding-right: 12px; }
 
 /* khu vực → cửa hàng */
-.bcch-kv { min-width: calc(250px + var(--c, 12) * 86px); }
+.bcch-kv { min-width: calc(262px + var(--c, 12) * 88px); }
 .bcch-kv col.c-ten { width: 230px; }
-.bcch-kv tr.bcch-kvr td { background: #FBFAF7; font-weight: 700; }
-.bcch-kv tr.bcch-kvr td.ten b { display: flex; align-items: center; }
-.bcch-kv tr.bcch-kvr td.dinh { background: #FBFAF7; }
-.bcch-kv tr.bcch-con td.ten { padding-left: 28px; }
+.bcch-kv tr.bcch-kvr td { font-weight: 700; }
+.bcch-kv tr.bcch-kvr td.ten b { display: flex; align-items: center; } .bcch-kv tr.bcch-kvr td.ten b span { margin-left: 7px; font-weight: 500; color: var(--ink-2); }
+.bcch-kv tr.bcch-kvr td { padding-top: 7px; padding-bottom: 7px; background: #F1F6F5; border-bottom-color: #DCE8E6; }
+.bcch-kv tr.bcch-kvr td.dinh { background: #F1F6F5; }
 .bcch-mui { display: inline-block; width: 8px; height: 8px; border-right: 2px solid #1E5F63; border-bottom: 2px solid #1E5F63; transform: rotate(-45deg); transition: transform .15s; }
 .bcch-mui.mo { transform: rotate(45deg); }
 .sc5-bang th.bcch-tt { background: #EEF7F5; color: #1E5F63; }
@@ -141,7 +141,6 @@
   .sch-nhung-cd { margin-left: 0; justify-content: flex-start; text-align: left; }
   .bcch-kv col.c-ten, .bcch-xh col.c-ten, .bcch-pb col.c-ten, .bcch-mau col.c-ten, .bcch-het col.c-ten, .bcch-dung col.c-ten { width: 150px; }
   .bcch-kv { min-width: calc(190px + var(--c, 12) * 84px); }
-  .bcch-kv tr.bcch-con td.ten { padding-left: 16px; }
   .bcch-bd .ptbd-map { height: 360px; }
   .bcch-mau-ds li { grid-template-columns: 16px minmax(0, 1fr) 52px 48px 72px; }
   .bcch-mau-ds li .vach { display: none; }
@@ -156,8 +155,18 @@
 @media (max-width: 760px) { .bcch-in-cum { width: 100%; } .bcch-in-cum .bcch-in { flex: 1 1 0; justify-content: center; padding: 0 8px; } }
 
 /* NEW - 3.253.0: cột bật tắt được ở hai bảng cửa hàng */
-.bcch-kv col.c-hq, .bcch-ngay col.c-hq { width: 184px; }
+.bcch-kv col.c-hq { width: 170px; } .bcch-kv col.c-ns { width: 176px; } .bcch-kv col.c-v { width: 92px; } .bcch-kv col.c-dt { width: 114px; }
 .sc5-bang td.bcch-dam { font-weight: 700; color: #1E5F63; }
 .bcch-than .sc5-khung-dau .cotc { flex: none; }
 @media (max-width: 760px) { .bcch-than .sc5-khung-dau .cotc, .bcch-than .sc5-khung-dau .cotc-nut { flex: 1 1 0; justify-content: center; } .bcch-than .sc5-khung-dau > .bcch-in { flex: 1 1 0; justify-content: center; } }
 @media (min-width: 761px) and (max-width: 1240px) { .bcch-than .sc5-khung-dau h2 { flex: 1 1 0; min-width: 260px; } }
+@media (min-width: 761px) { .bcch-kv.rong col.c-ten { width: 274px; } }
+/* NEW - 3.254.0: hai bảng cửa hàng — số nhỏ dưới ô, nhãn sale, đơn vị tiền của khối thẻ số */
+.bcch-phu { display: block; margin-top: 2px; font: 500 11px/1.35 var(--font-body); color: #7A8594; font-variant-numeric: tabular-nums; }
+.sc5-bang tr.tong .bcch-phu, .bcch-kvr .bcch-phu { font-weight: 500; }
+.sc5-bang td.ten small em.bcch-sale { margin-left: 6px; padding: 0 6px; border-radius: 5px; background: #FFF3DC; color: #8A5300; font-weight: 600; }
+.bcch-donvi { margin: 0 2px 8px; font: 500 12.5px var(--font-body); color: var(--ink-2); }
+.bcch-bdn svg { overflow: visible; } .bcch-bdn .ptb-tk { font-size: 11px; }
+.bcch-kv.bcch-ngay th:not(.trai) button { padding: 6px 2px; gap: 2px; } .bcch-kv.bcch-ngay td.so { padding-left: 4px; padding-right: 4px; } .bcch-kv.bcch-ngay td.gia { padding-right: 9px; }
+.bcch-ngay th.ngay button i { display: none; } .bcch-ngay th.ngay.on button i { display: inline; } .bcch-ngay th.cuoi-tuan { background: #F0EDE4; } .bcch-ngay td.so.khong { color: #C9CED6; font-weight: 500; }
+@media (max-width: 760px) { .bcch-than .sc5-khung-dau .sxep { flex: 1 1 0; } .bcch-kv { min-width: calc(196px + var(--c, 12) * 86px); } }

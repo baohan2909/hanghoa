@@ -3,7 +3,8 @@
 //   Online công ty / tổng: nguồn → tài khoản · Online cửa hàng: khu vực → tài khoản (cửa hàng ghi dưới tên).
 import { Fragment, useMemo, useState } from 'react';
 import { fmt, n0, KV_MAU, KV_TEN, KV_THU_TU } from '../chung.js';
-import { tr, tyPt, NGUON_MAU, NGUON_NGAN, ND_TEN, ND_MAU, ND_THU_TU } from './chung.js';
+import { TEN, ngh, moiNgay } from '../ten.js';
+import { tyPt, NGUON_MAU, NGUON_NGAN, ND_TEN, ND_MAU, ND_THU_TU } from './chung.js';
 import { ThSx, Chev, ChamMau, ThanhTy, useSx, sapXep } from './ui.jsx';
 
 const SO0 = () => ({ live: 0, video: 0, the: 0, khac: 0, dt: 0, don: 0 });
@@ -47,7 +48,7 @@ export default function NoiDung({ h, d, n, phan }) {
   if (!(tong.dt > 0)) return <div className="bconl-trong">Không có đơn TikTok trong kỳ.</div>;
   const bat = (id) => setMo((s) => { const m = new Set(s); if (m.has(id)) m.delete(id); else m.add(id); return m; });
   const oLoai = (so, l) => (
-    <td className="phai"><span className="bconl-o2"><b>{tr(so[l] / n)}</b><small>{tyPt(so[l], so.dt, 0)}</small></span></td>);
+    <td className="phai"><span className="bconl-o2"><b>{ngh(so[l] / n)}</b><small>{tyPt(so[l], so.dt, 0)}</small></span></td>);
   const dong = (x, cap) => {
     const coCon = x.con?.length > 0, dangMo = mo.has(x.id);
     return (
@@ -60,7 +61,7 @@ export default function NoiDung({ h, d, n, phan }) {
               <span className="bconl-ten-chu"><b title={x.ten}>{x.ten}</b>{x.phu && <small>{x.phu}</small>}</span>
             </div>
           </td>
-          <td className="phai so-chinh">{tr(x.so.dt / n)}</td>
+          <td className="phai so-chinh">{ngh(x.so.dt / n)}</td>
           <td className="giua co-thanh"><ThanhTy ds={ND_THU_TU.map((l) => ({ k: l, ten: ND_TEN[l], v: x.so[l], mau: ND_MAU[l] }))} /></td>
           {ND_THU_TU.map((l) => <Fragment key={l}>{oLoai(x.so, l)}</Fragment>)}
           <td className="giua">{fmt(x.so.don / n, x.so.don / n < 10 ? 1 : 0)}</td>
@@ -74,8 +75,8 @@ export default function NoiDung({ h, d, n, phan }) {
         {ND_THU_TU.map((l) => (
           <div key={l} className="bconl-nd-o" style={{ '--m': ND_MAU[l] }}>
             <span><i />{ND_TEN[l]}</span>
-            <b>{tr(tong[l] / n)}</b>
-            <small>{tyPt(tong[l], tong.dt)} doanh thu TikTok · TB/ngày</small>
+            <b>{ngh(tong[l] / n)}</b>
+            <small>{tyPt(tong[l], tong.dt)} doanh thu TikTok</small>
           </div>))}
       </div>
       <div className="bconl-bang-khung">
@@ -83,17 +84,17 @@ export default function NoiDung({ h, d, n, phan }) {
           <thead>
             <tr>
               <ThSx k="ten" sx={sx} doi={doiSx} chu canh="trai" lop="ten">{phan === 'ch' ? 'Khu vực / tài khoản' : 'Nguồn / tài khoản'}</ThSx>
-              <ThSx k="dt" sx={sx} doi={doiSx} canh="phai" phu="TB/ngày">Doanh thu</ThSx>
+              <ThSx k="dt" sx={sx} doi={doiSx} canh="phai" >{moiNgay(TEN.dt, n === 1)}</ThSx>
               <th className="giua"><span className="bconl-th-tinh"><b>Cơ cấu</b><small>LIVE · Video · Trưng bày · Khác</small></span></th>
-              {ND_THU_TU.map((l) => <ThSx key={l} k={l} sx={sx} doi={doiSx} canh="phai" phu="TB/ngày · tỷ trọng">{ND_TEN[l]}</ThSx>)}
-              <ThSx k="don" sx={sx} doi={doiSx} phu="TB/ngày">Số đơn</ThSx>
+              {ND_THU_TU.map((l) => <ThSx key={l} k={l} sx={sx} doi={doiSx} canh="phai" phu="doanh thu, tỷ trọng">{ND_TEN[l]}</ThSx>)}
+              <ThSx k="don" sx={sx} doi={doiSx} >{moiNgay(TEN.don, n === 1)}</ThSx>
             </tr>
           </thead>
           <tbody>{xep.map((x) => dong(x, 0))}</tbody>
           <tfoot>
             <tr>
               <td className="trai ten"><div className="bconl-ten"><span className="bconl-chev-trong" /><b>Tổng cộng</b></div></td>
-              <td className="phai so-chinh">{tr(tong.dt / n)}</td>
+              <td className="phai so-chinh">{ngh(tong.dt / n)}</td>
               <td className="giua co-thanh"><ThanhTy ds={ND_THU_TU.map((l) => ({ k: l, ten: ND_TEN[l], v: tong[l], mau: ND_MAU[l] }))} /></td>
               {ND_THU_TU.map((l) => <Fragment key={l}>{oLoai(tong, l)}</Fragment>)}
               <td className="giua">{fmt(tong.don / n, 0)}</td>

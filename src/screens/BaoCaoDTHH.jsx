@@ -7,6 +7,7 @@ import { useApp } from '../App.jsx';
 import { DateBox } from '../lib/ui.jsx';
 import { IcRefresh, IcIn } from '../lib/icons.jsx';
 import { useTaiPt, ngayVN, ddmm, isoNgay, congNgay, soNgay, fmt, KY, tinhKy, KV_MAU, PHAM_VI_TEN } from './bcdt/chung.js';
+import { DON_VI } from './bcdt/ten.js';
 import './bcdt/bcdt.css';
 
 const PHAN = [
@@ -49,14 +50,14 @@ export default function BaoCaoDTHH({ dau, dangXuat, chuyenCu, moPhanTich }) {
   const ctx = { user, q, tu, den, ky, n, kv, kvDs, lan, baoToast, homNay, homQua, cheDoDau: dau?.cheDo, moi: tt.d?.moi, datPhan: setPhan, datKv: setKv, datAnLoc: setAnLoc };
   const Man = PHAN.find(([k]) => k === phan)?.[2];
   const phamVi = q ? (q.tong ? 'Toàn hệ thống' : (q.pham_vi || []).map((p) => PHAM_VI_TEN[p] || p).join(' · ') || 'Chưa được gán quyền xem') : '';
-  const coKv = phan !== 'tq' && kvDs.length > 0;
+  const coKv = phan === 'onl' && kvDs.length > 0;   // 3.254.0: Hệ thống cửa hàng có bộ lọc khu vực riêng, chọn được nhiều (PhanCuaHang.jsx)
 
   return (
     <>
       <div className="cmdbar dh-cmd">
         <div className="dh-cmd-chu">
           <h1>Báo cáo doanh thu &amp; hàng hóa</h1>
-          <div className="sub">{phamVi}{tt.d?.moi ? ` · số liệu bán đến ${ngayVN(tt.d.moi)}` : ''}{tt.d?.cap_nhat ? `, cập nhật ${String(tt.d.cap_nhat).slice(11, 16)}` : ''}</div>
+          <div className="sub">{phamVi}{tt.d?.moi ? ` · số liệu bán đến ${ngayVN(tt.d.moi)}` : ''}{tt.d?.cap_nhat ? `, cập nhật ${String(tt.d.cap_nhat).slice(11, 16)}` : ''}<em className="bcdt-dv">{DON_VI}</em></div>
         </div>
         <div className="dh-cmd-nut">
           {moPhanTich && q && (q.kv || []).length > 0 && <button className="dh-nut-trang" onClick={moPhanTich}>Phân tích khu vực</button>}

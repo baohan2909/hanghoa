@@ -2,7 +2,8 @@
 //   Nguồn: fn_bc_onl_them (bảng gom bc_onl_ngay từ tt_don / nh_don — cùng phạm vi kênh, cùng cách loại túi / bao bì như bcn).
 import { useMemo, useState } from 'react';
 import { fmt, n0, KV_MAU, KV_TEN, KV_THU_TU, KENH_TEN } from '../chung.js';
-import { tr, nghin, tyPt, tyLeSo, diemChu, gioChu, NGUON_MAU, NGUON_NGAN, gomHuy } from './chung.js';
+import { TEN, ngh, nghDau, moiNgay, tenSo } from '../ten.js';
+import { tyPt, tyLeSo, diemChu, gioChu, NGUON_MAU, NGUON_NGAN, gomHuy } from './chung.js';
 import { ThSx, ChamMau, useSx, sapXep } from './ui.jsx';
 
 const lopDiem = (v) => (v == null ? 'xam' : v >= 0.5 ? 'giam' : v <= -0.5 ? 'tang' : 'xam');   // huỷ tăng là xấu
@@ -47,12 +48,12 @@ export function HuyNguon({ h, n, phan }) {
     <div className="bconl-bang-khung">
       <table className="bconl-bang gon">
         <thead><tr>
-          <ThSx k="ten" sx={sx} doi={doiSx} chu canh="trai" lop="ten">{phan === 'ch' ? 'Khu vực' : 'Nguồn'}</ThSx>
-          <ThSx k="dat" sx={sx} doi={doiSx} phu="TB/ngày">Đơn đặt</ThSx>
+          <ThSx k="ten" sx={sx} doi={doiSx} chu canh="trai" lop="ten">{phan === 'ch' ? TEN.kv : 'Nguồn'}</ThSx>
+          <ThSx k="dat" sx={sx} doi={doiSx} >{moiNgay('Đơn đặt', n === 1)}</ThSx>
           <ThSx k="huy" sx={sx} doi={doiSx} phu="/ đơn đặt">Huỷ</ThSx>
-          <ThSx k="dhuy" sx={sx} doi={doiSx} phu="so kỳ trước">± huỷ</ThSx>
+          <ThSx k="dhuy" sx={sx} doi={doiSx} phu={tenSo(n).toLowerCase()}>± huỷ</ThSx>
           <ThSx k="hoan" sx={sx} doi={doiSx} phu="/ đơn đặt">Hoàn</ThSx>
-          <ThSx k="dhoan" sx={sx} doi={doiSx} phu="so kỳ trước">± hoàn</ThSx>
+          <ThSx k="dhoan" sx={sx} doi={doiSx} phu={tenSo(n).toLowerCase()}>± hoàn</ThSx>
         </tr></thead>
         <tbody>{xep.map((r) => (
           <tr key={r.id}><td className="trai ten"><div className="bconl-ten"><ChamMau mau={r.mau} /><span className="bconl-ten-chu"><b>{r.ten}</b></span></div></td>{o(r)}</tr>))}</tbody>
@@ -83,20 +84,20 @@ export function VanChuyen({ h, n }) {
     <td className="giua">{tyPt(r.hoan, r.don)}</td>
     <td className="giua">{fmt(r.giao / n, r.giao / n < 10 ? 1 : 0)}</td>
     <td className="giua">{gioChu(r.gio)}</td>
-    <td className="phai">{r.phi == null ? '—' : fmt(Math.round(r.phi / 1000)) + 'k'}</td>
+    <td className="phai">{r.phi == null ? '—' : ngh(r.phi)}</td>
   </>);
   return (
     <div className="bconl-bang-khung">
       <table className="bconl-bang gon">
         <thead><tr>
           <ThSx k="dv" sx={sx} doi={doiSx} chu canh="trai" lop="ten">Đơn vị vận chuyển</ThSx>
-          <ThSx k="don" sx={sx} doi={doiSx} phu="TB/ngày">Đơn đặt</ThSx>
-          <ThSx k="ty" sx={sx} doi={doiSx}>Tỷ trọng</ThSx>
+          <ThSx k="don" sx={sx} doi={doiSx} >{moiNgay('Đơn đặt', n === 1)}</ThSx>
+          <ThSx k="ty" sx={sx} doi={doiSx}>{TEN.ty}</ThSx>
           <ThSx k="huy" sx={sx} doi={doiSx} phu="/ đơn đặt">Huỷ</ThSx>
           <ThSx k="hoan" sx={sx} doi={doiSx} phu="/ đơn đặt">Hoàn</ThSx>
-          <ThSx k="giao" sx={sx} doi={doiSx} phu="TB/ngày">Đã giao</ThSx>
+          <ThSx k="giao" sx={sx} doi={doiSx} >{moiNgay('Đã giao', n === 1)}</ThSx>
           <ThSx k="gio" sx={sx} doi={doiSx} phu="đặt → giao">Thời gian giao</ThSx>
-          <ThSx k="phi" sx={sx} doi={doiSx} canh="phai" phu="/ đơn có phí">Phí ship TB</ThSx>
+          <ThSx k="phi" sx={sx} doi={doiSx} canh="phai" phu="đơn có phí">Phí ship TB 1 đơn</ThSx>
         </tr></thead>
         <tbody>{xep.map((r) => <tr key={r.dv}>{o(r)}</tr>)}</tbody>
         <tfoot><tr>{o(tg, true)}</tr></tfoot>
@@ -128,12 +129,12 @@ export function NhanVien({ h, n, dtNguon }) {
   const o = (r, i, tong) => (<>
     <td className="giua hang">{i == null ? '' : i + 1}</td>
     <td className="trai ten"><div className="bconl-ten"><span className="bconl-ten-chu"><b title={r.nv}>{r.nv}</b></span></div></td>
-    <td className="phai so-chinh">{tr(r.dt / n)}</td>
+    <td className="phai so-chinh">{ngh(r.dt / n)}</td>
     <td className="giua">{tong ? '100%' : tyPt(r.dt, tg.dt)}</td>
     <td className="giua">{fmt(r.don / n, r.don / n < 10 ? 1 : 0)}</td>
-    <td className="phai">{nghin(r.don > 0 ? r.dt / r.don : null)}</td>
-    <td className="phai">{tr(r.web / n)}</td>
-    <td className="phai">{tr(r.xh / n)}</td>
+    <td className="phai">{ngh(r.don > 0 ? r.dt / r.don : null)}</td>
+    <td className="phai">{ngh(r.web / n)}</td>
+    <td className="phai">{ngh(r.xh / n)}</td>
   </>);
   const chenh = dtNguon != null ? tg.dt - dtNguon : null;
   return (
@@ -143,12 +144,12 @@ export function NhanVien({ h, n, dtNguon }) {
           <thead><tr>
             <th className="giua hang">#</th>
             <ThSx k="nv" sx={sx} doi={doiSx} chu canh="trai" lop="ten">Nhân viên</ThSx>
-            <ThSx k="dt" sx={sx} doi={doiSx} canh="phai" phu="TB/ngày">Doanh thu</ThSx>
-            <ThSx k="ty" sx={sx} doi={doiSx}>Tỷ trọng</ThSx>
-            <ThSx k="don" sx={sx} doi={doiSx} phu="TB/ngày">Số đơn</ThSx>
-            <ThSx k="aov" sx={sx} doi={doiSx} canh="phai" phu="/ đơn">Giá trị TB</ThSx>
-            <ThSx k="web" sx={sx} doi={doiSx} canh="phai" phu="TB/ngày">Website</ThSx>
-            <ThSx k="xh" sx={sx} doi={doiSx} canh="phai" phu="TB/ngày">Mạng xã hội</ThSx>
+            <ThSx k="dt" sx={sx} doi={doiSx} canh="phai" >{moiNgay(TEN.dt, n === 1)}</ThSx>
+            <ThSx k="ty" sx={sx} doi={doiSx}>{TEN.ty}</ThSx>
+            <ThSx k="don" sx={sx} doi={doiSx} >{moiNgay(TEN.don, n === 1)}</ThSx>
+            <ThSx k="aov" sx={sx} doi={doiSx} canh="phai" >{TEN.gtd}</ThSx>
+            <ThSx k="web" sx={sx} doi={doiSx} canh="phai" >{moiNgay('Website', n === 1)}</ThSx>
+            <ThSx k="xh" sx={sx} doi={doiSx} canh="phai" >{moiNgay('Mạng xã hội', n === 1)}</ThSx>
           </tr></thead>
           <tbody>
             {hien.map((r, i) => <tr key={r.nv}>{o(r, i)}</tr>)}
@@ -160,7 +161,7 @@ export function NhanVien({ h, n, dtNguon }) {
       {ds.length > 15 && <button type="button" className="bconl-nut-phu them" onClick={() => setDu((x) => !x)}>{du ? 'Thu gọn còn 15 người' : `Xem đủ ${fmt(ds.length)} người`}</button>}
       <p className="bconl-ghi">
         Nhân viên bán ghi trên đơn Nhanh.vn (chưa ghi thì lấy người tạo đơn), chỉ đơn Website và Mạng xã hội; đã loại đơn huỷ / hoàn và túi / bao bì.
-        {chenh != null && Math.abs(chenh / n) >= 50000 ? ` Tổng theo nhân viên tính trên từng đơn Nhanh.vn nên lệch ${chenh > 0 ? '+' : '−'}${tr(Math.abs(chenh) / n, 2)}/ngày so với Website + Mạng xã hội của bảng nguồn (lớp số liệu chung).` : ' Khớp tổng Website + Mạng xã hội của bảng nguồn.'}
+        {chenh != null && Math.abs(chenh / n) >= 50000 ? ` Tổng theo nhân viên tính trên từng đơn Nhanh.vn nên lệch ${nghDau(chenh / n)} mỗi ngày so với Website + Mạng xã hội của bảng nguồn (lớp số liệu chung).` : ' Khớp tổng Website + Mạng xã hội của bảng nguồn.'}
       </p>
     </div>);
 }

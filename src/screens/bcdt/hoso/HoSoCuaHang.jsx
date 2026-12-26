@@ -13,6 +13,7 @@ import { createPortal } from 'react-dom';
 import { DateBox } from '../../../lib/ui.jsx';
 import { useTaiPt, fmt, ngayVN, ddmm, isoNgay, soNgay, tinhKy, KV_MAU, KV_TEN } from '../chung.js';
 import { NHOM_CH } from '../../pthcm/chung.js';
+import { TEN, DON_VI } from '../ten.js';
 import { gopNgay, gopKy0 } from './tienIch.js';
 import { Seg } from './ThanhPhan.jsx';
 import TheSoHs from './TheSoHs.jsx';
@@ -25,7 +26,7 @@ import ChienDich from './ChienDich.jsx';
 import './hoso.css';
 
 const KY_HS = [['ctx', 'Kỳ đang xem'], ['7', '7 ngày'], ['30', '30 ngày'], ['tn', 'Tháng này'], ['tt', 'Tháng trước']];
-const MUC_NAV = [['bchs-cd', 'Chiến dịch sale'], ['bchs-so', 'Số liệu kỳ'], ['bchs-ngay', 'Theo ngày'], ['bchs-hang', 'Hàng và tồn'], ['bchs-suco', 'Sự cố'], ['bchs-sk', 'Sức khỏe'], ['bchs-diachi', 'Địa chỉ'], ['bchs-tt', 'TikTok']];
+const MUC_NAV = [['bchs-cd', 'Chiến dịch sale'], ['bchs-so', 'Số liệu kỳ'], ['bchs-ngay', 'Theo ngày'], ['bchs-hang', 'Hàng và tồn'], ['bchs-suco', 'Sự cố'], ['bchs-sk', 'Sức khỏe'], ['bchs-diachi', 'Địa chỉ'], ['bchs-tt', TEN.ONL_CH]];
 
 export default function HoSoCuaHang({ ma, ctx, dong, cheDo }) {
   const c = ctx || {};
@@ -105,7 +106,7 @@ export default function HoSoCuaHang({ ma, ctx, dong, cheDo }) {
               <DateBox label="Từ" value={tu} onChange={datTu} />
               <DateBox label="Đến" value={den} onChange={datDen} />
             </div>
-            <span className="bchs-ky-chu">{ddmm(tu)}{tu !== den ? ` – ${ddmm(den)}` : ''} · {fmt(d?.n || soNgay(tu, den))} ngày{d ? ` · so với ${ddmm(d.tu0)} – ${ddmm(d.den0)}` : ''}</span>
+            <span className="bchs-ky-chu">{ddmm(tu)}{tu !== den ? ` – ${ddmm(den)}` : ''} · {fmt(d?.n || soNgay(tu, den))} ngày{d ? ` · so với ${ddmm(d.tu0)}${d.tu0 !== d.den0 ? ` – ${ddmm(d.den0)}` : ''}` : ''}<em className="bcdt-dv">{DON_VI}</em></span>
           </section>
 
           {s.loi && <div className="bchs-bao do">{/không được xem/i.test(s.loi) ? 'Tài khoản không được xem cửa hàng này.' : 'Không tải được hồ sơ: ' + s.loi}
@@ -113,7 +114,7 @@ export default function HoSoCuaHang({ ma, ctx, dong, cheDo }) {
           {!d && !s.loi && <div className="bchs-dang">Đang tải hồ sơ cửa hàng…</div>}
 
           {d && hc && (<>
-            <div className="bchs-bao">Tài khoản đang xem theo quyền Online cửa hàng — hồ sơ chỉ hiện phần TikTok của cửa hàng và địa chỉ. Số bán tại cửa hàng thuộc quyền khu vực {tenKv}.</div>
+            <div className="bchs-bao">Tài khoản đang xem theo quyền Online cửa hàng — hồ sơ chỉ hiện phần Online cửa hàng và địa chỉ. Số bán tại cửa hàng thuộc quyền khu vực {tenKv}.</div>
             <TikTokCh d={d} n={n} />
             <DiaChi ch={ch} />
           </>)}

@@ -2,10 +2,6 @@
 import { useMemo, useState } from 'react';
 import { fmt, n0, dsNgay } from '../chung.js';
 
-// tiền: triệu đồng ("19,9 tr") · nghìn đồng cho ô bảng ("16.300") · "632k" cho giá trị đơn / giá bán
-export const tr = (d, le = 1) => (d == null || !isFinite(Number(d)) ? '—' : fmt(n0(d) / 1e6, le) + ' tr');
-export const nghin = (d) => (d == null || !isFinite(Number(d)) ? '—' : fmt(Math.round(n0(d) / 1000)) + 'k');
-export const ng = (d) => (d == null || !isFinite(Number(d)) ? '—' : fmt(Math.round(n0(d) / 1000)));
 export const chia = (a, b) => (n0(b) > 0 ? n0(a) / n0(b) : null);
 export const ptSo = (a, b) => (a == null || b == null || !(n0(b) > 0) ? null : (n0(a) / n0(b) - 1) * 100);
 export const ptChu = (v) => {
