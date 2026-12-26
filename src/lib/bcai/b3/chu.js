@@ -38,7 +38,7 @@ export function phanRa(S, ma, ngay = false) {
 }
 
 // câu cho riêng ngày báo cáo; ngày không có đơn thì nói theo 7 ngày qua
-export const phanNgay = (S, d) => { if (S.NGAY && d.nay > 0) return phanRa(S, d.ma, true)?.chu; const z = phanRa(S, d.ma)?.chu; return z && S.NGAY ? `tính 7 ngày qua, ${z}` : z; };
+export const phanNgay = (S, d) => { if (S.NGAY && d.nay > 0) return phanRa(S, d.ma, true)?.chu; const z = phanRa(S, d.ma)?.chu; return z && `${S.NGAY ? '7 ngày qua so với tháng 11' : 'so với tháng 11'}, ${z}`; };
 
 /* ---------- nguyên nhân ---------- */
 export const kmChu = (g) => `cách ${so(g[1], 1)} km ${g[2] === 'doi' ? `có đội sale đang bán tại ${g[0]}` : `${g[0]} mở sale từ ${ddmm(g[3])}`}`;
