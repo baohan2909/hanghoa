@@ -45,8 +45,8 @@ export const phanNgay = (S, d) => { if (S.NGAY && d.nay > 0) return phanRa(S, d.
 /* ---------- nguyên nhân ---------- */
 export const kmChu = (g) => (g[2] === 'doi' ? `đội sale đang bán tại ${g[0]}, cách ${so(g[1], 1)} km` : `${g[0]} cách ${so(g[1], 1)} km đã mở sale từ ${ddmm(g[3])}`);
 export const ganDay = (d, km = 1.2) => (d.f.gan || []).filter((g) => g[1] <= km).slice(0, 2);
-export function chamLai(S, d) {   // hàng sale bán chậm dần: 3 ngày đầu so với 3 ngày gần đây
-  if (!d.sale || d.soNgay < 6) return null; const v = d.ngay.slice(-d.soNgay).map((x) => x[0] + x[1]); if (v.length < 6) return null; const a = sum(v.slice(0, 3), (x) => x) / 3, b = sum(v.slice(-3), (x) => x) / 3; return b < a * 0.65 ? `sức mua đang chậm lại, 3 ngày đầu mở sale bán ${so(a)} mỗi ngày, 3 ngày gần đây còn ${so(b)}` : null;
+export function chamLai(S, d, soLieu = false) {   // hàng sale bán chậm dần: 3 ngày đầu so với 3 ngày gần đây
+  if (!d.sale || d.soNgay < 6) return null; const v = d.ngay.slice(-d.soNgay).map((x) => x[0] + x[1]); if (v.length < 6) return null; const a = sum(v.slice(0, 3), (x) => x) / 3, b = sum(v.slice(-3), (x) => x) / 3; if (soLieu) return b < a * 0.65 ? { dau: a, cuoi: b } : null; return b < a * 0.65 ? `sức mua đang chậm lại, 3 ngày đầu mở sale bán ${so(a)} mỗi ngày, 3 ngày gần đây còn ${so(b)}` : null;
 }
 // việc cửa hàng báo: chỉ lấy phần nói hỏng gì, bỏ đoạn nhắc tên người
 export const tenViec = (x) => { const t = String(x[1] || x[0]).trim().toLowerCase().normalize('NFC').replace(/\s*\n\s*/g, ', ').replace(/(?<!\p{L})(dạ|ạ)(?!\p{L})/gu, '').replace(/(?<!\p{L})(đã báo|báo|nhờ|liên hệ|gọi|anh|chị|em|cô|chú|bạn|cđ)\s+\p{L}.*$/su, '').replace(/ +/g, ' ').replace(/^[\s.,;:(]+|[\s.,;:(]+$/g, ''); return (t.length >= 4 ? t : String(x[0]).trim().toLowerCase()).slice(0, 70); };
