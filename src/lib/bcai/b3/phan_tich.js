@@ -120,7 +120,7 @@ function phanSale(g, S, { X, q }) {
   const bs = q('bh_s', 'n7'), ns = q('nv_s', 'n7'), cl = ds.filter((d) => d.sale && !d.coDoi).map((d) => [d, chamLai(S, d)]).filter((x) => x[1]).sort((a, b) => b[0].r - a[0].r).slice(0, 4), ls = [];
   ls.push(['Kết quả chung', `${sl.length} cửa hàng bán ${B(tien(a1))} mỗi ngày từ khi mở sale, tháng 11 là ${tien(a0)}.${kc?.pt != null ? ` Các cửa hàng chưa mở sale ${sv(kc.pt)} so với tháng 11.` : ''}`]);
   ls.push(['Hàng sale bán mỗi ngày', [`Mũ bảo hiểm: ${so(bs.sl)} cái, doanh thu ${tien(bs.dt)}, TB 1 sản phẩm ${tien(bs.gia)}.`, `Nón vải: ${so(ns.sl)} cái, doanh thu ${tien(ns.dt)}, TB 1 sản phẩm ${tien(ns.gia)}.`]]);
-  const dong = (x) => { const d = X.cua(x.ma); return `${B(`${x.ten}:`)} ${tien(x.tu_tk)} mỗi ngày, tháng 11 là ${tien(x.t11)}${d?.coDoi ? ', đang có đội sale' : x.so_ngay <= 7 && x.pt < 20 ? `, mới mở ${x.so_ngay} ngày` : ''}.`; };
+  const dong = (x) => { const d = X.cua(x.ma); return `${B(`${x.ten}:`)} ${tien(x.tu_tk)} mỗi ngày, tháng 11 là ${tien(x.t11)}${d?.coDoi ? ', đang có đội sale' : x.so_ngay <= 2 || (x.so_ngay <= 7 && x.pt < 20) ? `, mới mở ${x.so_ngay} ngày` : ''}.`; };
   ls.push(['Hiệu quả nhất', hq2.slice(0, 5).map(dong)]); if (ch2.length) ls.push(['Chưa hiệu quả', ch2.slice(0, 6).map(dong)]); if (cl.length) ls.push(['Cần để ý', `${noi(cl.map(([d]) => d.ten))}: hàng sale bán chậm lại so với 3 ngày đầu mở sale.`]); yRut(g, ls);
 }
 

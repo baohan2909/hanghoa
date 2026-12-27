@@ -60,7 +60,7 @@ export function viSaoGiam(S, d, ke = false) {
   y.push(bao); const l = ngay ? lyTop(c.ly_do1) : null; if (l) { const kg = (k.vao || 0) - (k.mua || 0); y.push(`${so(kg)} khách vào rồi ra về, ${l[1] >= kg ? 'đều' : `${l[1]} người`} nói ${l[0]}`); }
   const den = d.ngay.slice(-8, -1).map((x) => x[0] + x[1]), dinh = Math.max(...den), kh = (sum(den, (x) => x) - dinh) / 6, jd = den.indexOf(dinh);
   if (d.gc0 >= 15 && d.gc < d.gc0 * 0.72 && d.gc > 0) y.push(`chỉ có ${so(d.nguoi)} người làm ${so(d.gc)} giờ, ngày thường ${so(d.gc0)} giờ công`);
-  y.push(chamLai(S, d)); const g = ganDay(d); if (g.length && !d.sale) y.push(noi(g.map(kmChu)));
+  y.push(chamLai(S, d)); const g = ganDay(d).filter((v) => !d.sale || (v[3] && Date.parse(S.D) - Date.parse(v[3]) < 3 * 864e5)); if (g.length) y.push(noi(g.map(kmChu)));   // nơi đã mở sale: chỉ nêu điểm sale mới mở trong 3 ngày
   if (d.roi) y.push(`đội sale vừa rời đi ngày ${ddmm(d.roi)}`); if (d.het >= 3) y.push(`đang hết ${d.het} mẫu bán đều`); if (c.mua?.mm >= 5) y.push(`trời mưa ${so(c.mua.mm)} mm trong giờ bán`); y.push(suVu(d));
   if (ngay && dinh > Math.max(kh, 1) * 2.6 && dinh > 6000) y.push(`trung bình 7 ngày trước cao vì riêng ngày ${ddmm(congNgay(S.D, jd - 7))} bán tới ${so(dinh)}`);
   const r = y.filter(Boolean).slice(0, 3); if (!r.some((t) => !/cả ngày không có đơn|trung bình 7 ngày trước/.test(t))) { const z = phanNgay(S, d); if (z) r.push(z); } return r.slice(0, 4);
