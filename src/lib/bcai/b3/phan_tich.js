@@ -1,18 +1,19 @@
 // NEW - 26/12/2026 (3.259.0): BÁO CÁO PHÂN TÍCH TP.HCM, tệp riêng, tách khỏi báo cáo ngày (kieu 'pt' đi với báo cáo ngày, 'pt_tuan' đi với báo cáo tuần).
 //   Tên trên báo cáo: "Báo cáo khu vực Sài Gòn" (anh Hân đặt 27/12). Thứ tự: bốn số chính → thông tin thêm từ cửa hàng → thực trạng và việc cần làm → ba nhóm theo dõi → từng cửa hàng → các phần phân tích khu vực.
 //   Báo cáo ngày thì số chính ở mọi phần là số của NGÀY báo cáo, trung bình chỉ nằm ở một dòng để đối chiếu.
-//   Ba nhóm theo dõi mỗi ngày (thay cách chia theo doanh thu 30 ngày): cao đặc biệt từ 7 triệu; thấp đặc biệt dưới 2 triệu, không tính nơi đội sale bán trên 15 triệu; 5 nơi hiệu quả giờ công cao nhất. Cùng tiêu chí với danh sách mời chia sẻ ở app Chấm công.
+//   Ba nhóm theo dõi mỗi ngày (thay cách chia theo doanh thu 30 ngày): 6 nơi cao đặc biệt bán từ 7 triệu; mọi nơi thấp đặc biệt dưới 2 triệu, không tính nơi đội sale bán trên 15 triệu; 5 nơi hiệu quả giờ công cao nhất. Cùng tiêu chí với danh sách mời chia sẻ ở app Chấm công.
+//   Doanh thu, nhân sự, giờ công chỉ tính của cửa hàng; đội sale nêu riêng.
 //   Câu ngắn, dễ hiểu, ít số, không câu nước đôi. Việc nào chưa có cách làm thì để dòng trống để ghi tay. Không nêu tên nhân viên.
 import { To, X0, W, DAY, C, so, tien, lech, pt, mauLech, ddmm, congNgay, sum, noi } from './khung.js';
 import { KHO } from './ve.js';
 import { dungSo } from './so_lieu.js';
-import { duLieu, viSaoGiam, viSaoTang, chamLai, hoa, cau, sv, LY } from './chu.js';
+import { duLieu, viSaoGiam, chamLai, hoa, cau, sv, LY } from './chu.js';
 import { xepKe, rutRa, gioMay, don } from './cua_hang_bao.js';
 
 const THU = ['Chủ nhật', 'thứ Hai', 'thứ Ba', 'thứ Tư', 'thứ Năm', 'thứ Sáu', 'thứ Bảy'], thu = (d) => THU[new Date(d + 'T12:00:00Z').getUTCDay()], B = (t) => `**${t}**`;
 const X1 = '#EAF5EF', D1 = '#FCEDEC', TEN_BC = { HCM: 'Sài Gòn' }, tenBC = (S) => TEN_BC[S.kv] || S.tenKv;
 const CAO = 7e6, THAP = 2e6, DOI_CAO = 15e6;   // ngưỡng ba nhóm theo dõi, theo doanh thu trong cửa hàng của ngày
-const VIEC_HANG = 'Làm việc với phòng điều phối hàng hóa để chuyển hàng đến cửa hàng vào lần đi hàng gần nhất.';
+const VIEC_SALE = 'Tất cả cửa hàng trên toàn hệ thống đã có kế hoạch sale.', VIEC_HANG = 'Làm việc với phòng điều phối hàng hóa để chuyển hàng đến cửa hàng vào lần đi hàng gần nhất.';
 
 /* ---------- khung vẽ ---------- */
 const con = (g, h) => { if (g.y + h > DAY) trangTiep(g); };
@@ -35,7 +36,7 @@ function yRut(g, ds) {
 function bangViec(g, S, ds) {
   const cx = [X0 + 6, X0 + 120, X0 + 330], r1 = cx[2] - cx[1] - 14, r2 = X0 + W - cx[2], o = { c: 9.6, lh: 1.38 }, dau = () => { for (const [t, x] of [['Cửa hàng', cx[0]], ['Thực trạng', cx[1]], ['Việc cần làm để thay đổi', cx[2]]]) g.chu(t, x, g.y + 9, { c: 9, k: 'S', m: C.chu2 }); g.y += 15; };
   // chung = một câu cho cả nhóm, ghi một lần ở cột phải
-  const nhom = [['Hàng sale', ds.filter((k) => k.viec.sale).map((k) => [k, ...k.viec.sale])], ['Hàng hóa', ds.filter((k) => k.viec.hang).map((k) => [k, k.viec.hang, '']), VIEC_HANG], ['Mặt tiền và lối vào', ds.filter((k) => k.viec.ngoai).map((k) => [k, k.viec.ngoai, ''])]].filter((x) => x[1].length); dau();
+  const nhom = [['Hàng sale', ds.filter((k) => k.viec.sale).map((k) => [k, k.viec.sale[0] + (k.viec.sale[1] ? ` ${k.viec.sale[1]}.` : ''), '']), VIEC_SALE], ['Hàng hóa', ds.filter((k) => k.viec.hang).map((k) => [k, k.viec.hang, '']), VIEC_HANG], ['Mặt tiền và lối vào', ds.filter((k) => k.viec.ngoai).map((k) => [k, k.viec.ngoai, ''])]].filter((x) => x[1].length); dau();
   for (const [ten, v, chung] of nhom) {
     v.sort((a, b) => a[0].q7 - b[0].q7); const cao = (x) => Math.max(g.caoDoan(x[1], r1, o) + 9, chung ? 24 : x[2] ? g.caoDoan(x[2], r2, o) + 9 : 38), hc = chung ? g.caoDoan(chung, r2, o) + 9 : 0; if (g.y + 18 + Math.max(cao(v[0]), hc) > DAY) { trangTiep(g); dau(); } g.hop(X0, g.y, W, 17, C.nen); g.chu(ten, cx[0], g.y + 12, { c: 10.2, k: 'B' }); g.y += 17; let y0 = g.y; if (chung) g.doan(chung, cx[2], g.y + 4, r2, { ...o, k: 'S' });
     v.forEach((x, i) => { const h = cao(x); if (g.y + h > DAY) { trangTiep(g); dau(); y0 = g.y; if (chung) g.doan(chung, cx[2], g.y + 4, r2, { ...o, k: 'S' }); } else if (i) g.ke(X0, g.y, chung ? cx[2] - 12 : X0 + W, g.y, C.ke, 0.6); g.chuVua(x[0].ten, cx[0], g.y + 14, cx[1] - cx[0] - 8, { c: 10, k: 'B' }); g.doan(x[1], cx[1], g.y + 4, r1, o); if (!chung) { if (x[2]) g.doan(x[2], cx[2], g.y + 4, r2, o); else for (const y of [g.y + h - 20, g.y + h - 5]) g.ke(cx[2], y, X0 + W, y, '#A9B3BC', 0.6, '1 2.4'); } g.y += h; }); g.y = Math.max(g.y, y0 + hc); g.ke(X0, g.y, X0 + W, g.y, C.ke, 0.6); g.y += 5; }
@@ -44,16 +45,17 @@ function bangViec(g, S, ds) {
 /* ---------- ba nhóm cửa hàng theo dõi ---------- */
 export function nhomTheoDoi(S, X) {   // chọn theo doanh thu trong cửa hàng của kỳ báo cáo
   const tb = (d) => S.goi.pt?.tb30?.[d.ma] ?? sum(d.ngay.slice(0, -1), (v) => v[0] + v[1]) / Math.max(1, d.ngay.length - 1) * 1000, v = X.ds.map((d) => ({ d, tb: tb(d), doi: d.doi?.nay || 0, gio: d.gc > 0 ? d.nay / d.gc : 0 }));
-  const cao = v.filter((x) => x.d.nay >= CAO).sort((a, b) => b.d.nay - a.d.nay), thap = v.filter((x) => x.d.nay < THAP && x.doi <= DOI_CAO).sort((a, b) => a.d.nay - b.d.nay), gio = v.filter((x) => x.gio > 0).sort((a, b) => b.gio - a.gio).slice(0, 5), manh = new Set([...cao].filter((x) => x.d.nay > x.tb).sort((a, b) => (b.d.nay - b.tb) - (a.d.nay - a.tb)).slice(0, 5).map((x) => x.d.ma));
+  const gio = v.filter((x) => x.gio > 0).sort((a, b) => b.gio - a.gio).slice(0, 5), thap = v.filter((x) => x.d.nay < THAP && x.doi <= DOI_CAO).sort((a, b) => a.d.nay - b.d.nay), tang = v.filter((x) => x.d.nay >= CAO).sort((a, b) => (b.d.nay - b.tb) - (a.d.nay - a.tb)), manh = new Set(tang.filter((x) => x.d.nay > x.tb).slice(0, 5).map((x) => x.d.ma));
+  const cao = [...new Set([...tang.slice(0, 5), ...gio.filter((x) => x.d.nay >= CAO), ...tang])].slice(0, 6).sort((a, b) => b.d.nay - a.d.nay);   // 5 nơi tăng mạnh nhất và nơi hiệu quả giờ công bán từ 7 triệu, đủ 6 nơi
   const nhom = {}; for (const x of gio) nhom[x.d.ma] = 'gio'; for (const x of thap) nhom[x.d.ma] = 'thap'; for (const x of cao) nhom[x.d.ma] = 'cao'; return { cao, thap, gio, manh, nhom, hang: Object.fromEntries(gio.map((x, i) => [x.d.ma, i + 1])), v: Object.fromEntries(v.map((x) => [x.d.ma, x])) };
 }
-function bangNhom(g, S, T, daKe) {
-  const cot = [['Doanh thu', 156], ['Hàng chính', 208], ['Hàng sale', 256], ['Số đơn', 292], ['Giờ công', 334], ['Bán/giờ công', 393], ['TB 30 ngày', 446], ['So với TB', W - 6]], H = 18, dau = () => { g.chu('Cửa hàng', X0 + 6, g.y + 9, { c: 8.6, k: 'S', m: C.chu2 }); for (const [t, x] of cot) g.chu(t, X0 + x, g.y + 9, { c: 8, k: 'S', m: C.chu2, a: 'r' }); g.y += 14; };
-  const ds = [['Cao đặc biệt', `bán từ ${tien(CAO)} trở lên`, T.cao, C.xanh], ['Thấp đặc biệt', `bán dưới ${tien(THAP)}, không tính nơi có đội sale bán trên ${tien(DOI_CAO)}`, T.thap, C.do], ['Hiệu quả giờ công', '5 cửa hàng bán được nhiều nhất trên mỗi giờ công', T.gio, C.chinh]]; con(g, 80); dau();
-  for (const [ten, phu, v, m] of ds) {
-    if (g.y + 20 + H * Math.min(2, v.length) > DAY) { trangTiep(g); dau(); } g.hop(X0, g.y, W, 18, C.nen); g.hop(X0, g.y, 3, 18, m); const w = g.chu(ten, X0 + 9, g.y + 12.6, { c: 10.4, k: 'B' }); g.chu(v === T.gio ? phu : `${phu}, có ${v.length} cửa hàng`, X0 + 9 + w + 7, g.y + 12.6, { c: 9, m: C.chu2 }); g.y += 18;
-    v.forEach((x, i) => { if (g.y + H > DAY) { trangTiep(g); dau(); } else if (i) g.ke(X0, g.y, X0 + W, g.y, C.ke2, 0.5); const q = x.d.x.q[S.P], p = lech(x.d.nay, x.tb), y = g.y + 12.6, ke = daKe.has(x.d.ma), manh = v === T.cao && T.manh.has(x.d.ma); if (manh) g.hopTron(X0 + W - 62, g.y + 2, 62, H - 4, 3, X1); g.chuVua(x.d.ten, X0 + 6, y, 116, { c: 9.8, k: ke ? 'B' : 'R' });
-      const gt = [[tien(x.d.nay), 'B'], [tien(q.c)], [tien(q.s)], [so(q.d, S.NGAY ? 0 : 1)], [x.d.gc > 0 ? so(x.d.gc, 1) : '—'], [x.gio ? tien(x.gio) : '—', v === T.gio ? 'B' : 'R'], [tien(x.tb)], [pt(p), 'S', mauLech(p)]]; gt.forEach(([t, k, mm], j) => g.chu(t, X0 + cot[j][1], y, { c: j ? 9.4 : 10.2, k: k || 'R', m: mm || C.chu, a: 'r' })); g.y += H; }); g.ke(X0, g.y, X0 + W, g.y, C.ke, 0.6); g.y += 6; }
+function bangNhom(g, S, T) {
+  const cot = [['Doanh thu', 156], ['Hàng chính', 208], ['Hàng sale', 256], ['Số đơn', 292], ['Giờ công', 334], ['Bán/giờ công', 393], ['TB tháng 11', 446], ['So với tháng 11', W - 6]], H = 18, dau = () => { g.chu('Cửa hàng', X0 + 6, g.y + 9, { c: 8.6, k: 'S', m: C.chu2 }); for (const [t, x] of cot) g.chu(t, X0 + x, g.y + 9, { c: 8, k: 'S', m: C.chu2, a: 'r' }); g.y += 14; };
+  const ds = [['Cao đặc biệt', T.cao, C.xanh], ['Thấp đặc biệt', T.thap, C.do], ['Hiệu quả giờ công', T.gio, C.chinh]]; con(g, 80); dau();
+  for (const [ten, v, m] of ds) {
+    if (g.y + 20 + H * Math.min(2, v.length) > DAY) { trangTiep(g); dau(); } g.hop(X0, g.y, W, 18, C.nen); g.hop(X0, g.y, 3, 18, m); const w = g.chu(ten, X0 + 9, g.y + 12.6, { c: 10.4, k: 'B' }); g.chu(`${v.length} cửa hàng`, X0 + 9 + w + 7, g.y + 12.6, { c: 9, m: C.chu2 }); g.y += 18;
+    v.forEach((x, i) => { if (g.y + H > DAY) { trangTiep(g); dau(); } else if (i) g.ke(X0, g.y, X0 + W, g.y, C.ke2, 0.5); const q = x.d.x.q[S.P], t11 = S.dt(x.d.x, 't11'), p = lech(x.d.nay, t11), y = g.y + 12.6; g.chuVua(x.d.ten, X0 + 6, y, 116, { c: 9.8, k: 'M' });
+      const gt = [[tien(x.d.nay), 'B'], [tien(q.c)], [tien(q.s)], [so(q.d, S.NGAY ? 0 : 1)], [x.d.gc > 0 ? so(x.d.gc, 1) : '—'], [x.gio ? tien(x.gio) : '—', v === T.gio ? 'B' : 'R'], [tien(t11)], [pt(p), 'S', mauLech(p)]]; gt.forEach(([t, k, mm], j) => g.chu(t, X0 + cot[j][1], y, { c: j ? 9.4 : 10.2, k: k || 'R', m: mm || C.chu, a: 'r' })); g.y += H; }); g.ke(X0, g.y, X0 + W, g.y, C.ke, 0.6); g.y += 6; }
   g.y += 2;
 }
 /* ---------- hai hình: giờ khách mua, mức giá khách mua ---------- */
@@ -67,15 +69,15 @@ function haiHinh(g, S, ds) {
 function bonO(S, k) {
   if (k.so) {   // báo cáo ngày: số của riêng ngày báo cáo
     const n = `ngày ${S.nhan.nay}`, ct = (h) => { const a = k.so.ct?.[`${h}_BH`]?.[1] || 0, b = k.so.ct?.[`${h}_NV`]?.[1] || 0, v = [a && `${so(a)} mũ bảo hiểm`, b && `${so(b)} nón vải`].filter(Boolean); return v.join(', ') || 'không bán'; };
-    const a = [[k.dang ? 'Doanh thu trong cửa hàng' : `Doanh thu ${n}`, tien(k.so.nay), `hôm trước ${tien(k.so.hom)}`, k.so.hom > 0 ? lech(k.so.nay, k.so.hom) : null], ['Số đơn', so(k.so.don), `hôm trước ${so(k.so.donHom)}`, null]], dn = k.doiNay || 0;
-    return k.dang ? [...a, [`Đội sale bán ${n}`, tien(dn), `trung bình ${tien(k.x.doi.dt)} mỗi ngày`, null], ['Đội sale bán từ', ddmm(k.px.doi?.tu || k.x.doi.tu), `${so(k.x.doi.n)} ngày`, null]] : [...a, ['Hàng chính', tien(k.so.c), ct('C'), null], ['Hàng sale', tien(k.so.s), ct('S'), null]];
+    const a = [[`Doanh thu ${n}`, tien(k.so.nay), `hôm trước ${tien(k.so.hom)}`, k.so.hom > 0 ? lech(k.so.nay, k.so.hom) : null], ['Số đơn', so(k.so.don), `hôm trước ${so(k.so.donHom)}`, null]];
+    return [...a, ['Hàng chính', tien(k.so.c), ct('C'), null], ['Hàng sale', tien(k.so.s), ct('S'), null]];
   }   // [nhãn, số 7 ngày qua, dòng dưới, chênh lệch | null]
   const t11 = (v, f = tien) => `tháng 11: ${f(v)}`, dt = ['Doanh thu ngày', tien(k.s.dt7), t11(k.s.dt11), k.q7]; if (k.dang) { const q = k.px.doi; return [['Đội sale bán mỗi ngày', tien(k.x.doi.dt), `${so(k.x.doi.don)} đơn mỗi ngày`, null], q && q.n >= 12 ? ['Đội sale 7 ngày gần đây', tien(q.cuoi), `7 ngày đầu: ${tien(q.dau)}`, lech(q.cuoi, q.dau)] : ['Đội sale bán từ', ddmm(q?.tu || k.x.doi.tu), `${so(k.x.doi.n)} ngày`, null], ['Doanh thu trong cửa hàng', tien(k.s.dt7), t11(k.s.dt11), null], ['Số đơn trong cửa hàng', don(k.x.doi.trong), t11(k.s.don11, don), null]]; }
   return [dt, ['Số đơn ngày', don(k.s.don7), t11(k.s.don11, don), lech(k.s.don7, k.s.don11)], ...(k.ra ? [['Mũ bảo hiểm', tien(k.ra.bh), t11(k.ra.bh0), lech(k.ra.bh, k.ra.bh0)], ['Nón vải', tien(k.ra.nv), t11(k.ra.nv0), lech(k.ra.nv, k.ra.nv0)]] : [])];
 }
 function theKe(g, S, k, ngay, chiDo) {
   const xt = X0 + 128, r = W - 128, o = { c: g._gon ? 9.3 : 9.6, lh: g._gon ? 1.36 : 1.4 }, C1 = (ds) => ds.map((t) => hoa(t).replace(/[.\s]+$/, '') + '.').join(' '), gm = k.gioM, gio = [k.gioK && `cửa hàng đông khách vào ${k.gioK[0]}`, gm && `số đơn 30 ngày nhiều nhất từ ${gm.tu} đến ${gm.den} giờ`].filter(Boolean);
-  const tbM = k.so && !k.dang ? `7 ngày qua ${tien(k.s.dt7)}${k.sale && k.sale.n >= 3 && k.sale.n !== 7 ? `, từ khi mở sale ${tien(k.sale.dt)}` : ''}, tháng 11 là ${tien(k.s.dt11)}.` : k.so ? `trong cửa hàng 7 ngày qua ${tien(k.s.dt7)}, tháng 11 là ${tien(k.s.dt11)}.` : '';
+  const tbM = k.so ? `7 ngày qua ${tien(k.s.dt7)}${k.sale && k.sale.n >= 3 && k.sale.n !== 7 ? `, từ khi mở sale ${tien(k.sale.dt)}` : ''}, tháng 11 là ${tien(k.s.dt11)}.` : '';
   const ds = [[`Chia sẻ từ cửa hàng${k.so && k.ngay !== S.D ? ` ngày ${ddmm(k.ngay)}` : ''}`, C1(k.ke)], ['Khách hỏi mua', C1(k.tim)], ['Tồn kho', C1(k.ton)], ['Giờ khách mua', C1(gio)], ['Trung bình mỗi ngày', tbM], ['Nhận xét', C1(k.so1)]].filter((x) => x[1]).map(([a, b]) => `**${a}:** ${b}`), HO = 41;
   const h = Math.max(96, 17 + HO + 5 + sum(ds, (t) => g.caoDoan(t, r, o) + 2.6) + 7); if (chiDo) return h; const y = g.y; g.hopTron(X0, y, 116, h - 6, 4, C.nen); g.chuVua(k.ten, X0 + 8, y + 15, 102, { c: 11, k: 'B' }); if (k.g) g.chuVua(k.g, X0 + 8, y + 27, 102, { c: 8.4, m: C.chu2 });
   // 14 ngày gần đây trong cửa hàng: hàng chính, hàng sale
@@ -90,9 +92,9 @@ function xepThe(g, S, K, X) { const v = [...K], ng = (k) => X.cua(k.ma)?.ngay; w
 // tiêu đề và câu đầu của từng cửa hàng theo ngày báo cáo, để biết vì sao nơi đó được theo dõi
 function theoNgay(S, X, T, k) {
   const t = T.nhom[k.ma], d = X.cua(k.ma), n = `ngày ${S.nhan.nay}`, so7 = ['giu', 'nv', 'mat', 'mat2', 're', 'giam'].includes(k.loai), moc = k.sale && k.sale.n >= 3 ? [k.sale.dt, 'từ khi mở sale'] : d?.tr > 0 ? [d.tr, '7 ngày trước'] : null, p = moc && lech(k.so.nay, moc[0]);
-  k.g = { cao: 'Nhóm cao đặc biệt', thap: 'Nhóm thấp đặc biệt', gio: 'Nhóm hiệu quả giờ công' }[t] || null; k.doiNay = d?.doi?.nay || 0; if (so7 && k.so1[0]) k.so1 = [`7 ngày qua ${k.so1[0]}`, ...k.so1.slice(1)];
+  k.g = { cao: 'Nhóm cao đặc biệt', thap: 'Nhóm thấp đặc biệt', gio: 'Nhóm hiệu quả giờ công' }[t] || null; if (so7 && k.so1[0]) k.so1 = [`7 ngày qua ${k.so1[0]}`, ...k.so1.slice(1)];
   if (p != null && !k.dang && k.loai !== 'sale_moi' && Math.abs(p) >= 5) k.so1 = [`${n} bán ${sv(p)} so với trung bình ${moc[1]}`, ...k.so1]; if (t === 'gio' || (T.hang[k.ma] && t !== 'thap')) k.so1.push(`mỗi giờ công bán ${tien(T.v[k.ma].gio)}, đứng thứ ${T.hang[k.ma]} khu vực`);
-  if (k.dang || k.loai === 'sale_moi') return; [k.nhan, k.m] = t === 'cao' ? [T.manh.has(k.ma) ? 'Doanh thu tăng mạnh' : 'Doanh thu cao', C.xanh] : t === 'gio' ? ['Bán hiệu quả trên giờ công', C.xanh] : t === 'thap' ? (k.sale ? [k.so.nay < k.sale.dt * 0.9 ? `Đang sale, ${n} bán thấp` : 'Đang sale, doanh thu còn thấp', C.vang] : ['Doanh thu thấp, chưa mở sale', C.do]) : [k.nhan, k.m];
+  if (k.dang && k.x.doi) k.so1.push(`đội sale bán tại đây từ ${ddmm(k.px.doi?.tu || k.x.doi.tu)}`); if (k.dang || k.loai === 'sale_moi') return; [k.nhan, k.m] = t === 'cao' ? [T.manh.has(k.ma) ? 'Doanh thu tăng mạnh' : 'Doanh thu cao', C.xanh] : t === 'gio' ? ['Bán hiệu quả trên giờ công', C.xanh] : t === 'thap' ? (k.sale ? [k.so.nay < k.sale.dt * 0.9 ? `Đang sale, ${n} bán thấp` : 'Đang sale, doanh thu còn thấp', C.vang] : ['Doanh thu thấp, chưa mở sale', C.do]) : [k.nhan, k.m];
 }
 function veHet(g, S) {
   g._stt = 0; const X = duLieu(S), { ds, M } = X, { G, P, A, NGAY } = S, T7 = S.T7, nay = NGAY ? `ngày ${S.nhan.nay}` : '7 ngày qua', moi = NGAY ? '' : ' mỗi ngày', T = nhomTheoDoi(S, X), K0 = xepKe(S), daKe = new Set(K0.map((k) => k.ma)), th = { cao: 0, gio: 1, thap: 2 }, vt = (k) => th[T.nhom[k.ma]] ?? 3;
@@ -101,16 +103,14 @@ function veHet(g, S) {
   g.moTrang('Tổng hợp', `Báo cáo ${NGAY ? '' : 'tuần '}khu vực ${tenBC(S)} ${NGAY ? S.nhan.nay : S.nhan.n7}/${S.D.slice(0, 4)}`, '');
 
   // bốn số chính
-  const gc = S.nsT(S.ch, P, 'gq'), ng = S.nsT(S.ch, P, 'nq'), gc11 = S.nsT(S.ch, 't11', 'gq'), dg = A.dt / gc, dg11 = S.B.dt / gc11, p11 = lech(A.dt, S.B.dt), p7 = lech(A.dt, G[T7].tong.dt), ph = lech(A.dt, G.hom.tong.dt), n7 = (S.goi.tong?.ngay35 || []).slice(-7), tb = sum(n7, (x) => x.dt) / (n7.length || 1);
-  oSo(g, S, [[`Doanh thu khu vực ${nay}`, tien(A.dt), `${pt(p11)} so với TB ngày tháng 11`, mauLech(p11)], NGAY ? ['So với hôm trước', pt(ph), `hôm trước ${tien(G.hom.tong.dt)}`, mauLech(ph)] : ['So với 7 ngày trước đó', pt(p7), `${tien(G[T7].tong.dt)} mỗi ngày`, mauLech(p7)], [`Giờ công${moi}`, so(gc), `${so(ng)} lượt người làm`, C.chu3], ['Doanh thu / giờ công', tien(dg), `${pt(lech(dg, dg11))} so với tháng 11`, mauLech(lech(dg, dg11))]]);
+  const gc = S.nsT(S.ch, P, 'gq'), ng = S.nsT(S.ch, P, 'nq'), nsu = NGAY ? S.goi.pt?.nsu : null, gc11 = S.nsT(S.ch, 't11', 'gq'), dg = A.dt / gc, dg11 = S.B.dt / gc11, p11 = lech(A.dt, S.B.dt), p7 = lech(A.dt, G[T7].tong.dt), ph = lech(A.dt, G.hom.tong.dt), n7 = (S.goi.tong?.ngay35 || []).slice(-7), tb = sum(n7, (x) => x.dt) / (n7.length || 1);
+  oSo(g, S, [[`Doanh thu khu vực ${nay}`, tien(A.dt), `${pt(p11)} so với TB ngày tháng 11`, mauLech(p11)], NGAY ? ['So với hôm trước', pt(ph), `hôm trước ${tien(G.hom.tong.dt)}`, mauLech(ph)] : ['So với 7 ngày trước đó', pt(p7), `${tien(G[T7].tong.dt)} mỗi ngày`, mauLech(p7)], [`Giờ công cửa hàng${moi}`, so(gc), nsu ? `${so(nsu.ch[0])} nhân sự làm việc` : `${so(ng)} người mỗi ngày`, C.chu3], ['Doanh thu / giờ công', tien(dg), `${pt(lech(dg, dg11))} so với tháng 11`, mauLech(lech(dg, dg11))]]);
   g.y += g.doan('Cửa hàng, khu vực nào cần hỗ trợ hoặc có thắc mắc thì liên hệ để cùng xử lý.', X0, g.y, W, { c: 10.2, k: 'M', m: C.chu2, lh: 1.4 }) + 2;
   if (K.length) { muc(g, S, 'Thông tin thêm từ cửa hàng'); yRut(g, rutRa(S, K0)); haiHinh(g, S, K); if (K.some((k) => k.viec.sale || k.viec.hang || k.viec.ngoai)) { muc(g, S, 'Thực trạng và việc cần làm', 130); bangViec(g, S, K); } }
 
   // ba nhóm theo dõi
   const soV = NGAY ? '7 ngày trước' : '7 ngày trước đó', the7 = (d) => [lech(d.nay, d.tr) >= 100 ? `${pt(lech(d.nay, d.tr))} ${soV}` : `${pt(lech(d.nay, d.tr))} so với ${soV}`, mauLech(lech(d.nay, d.tr))];
-  muc(g, S, 'Các nhóm cửa hàng cần theo dõi', 150); doan(g, S, `Chọn theo doanh thu trong cửa hàng ${NGAY ? `của ${nay}` : 'trung bình mỗi ngày của 7 ngày qua'}, gồm cả hàng chính và hàng sale.${K.length ? ` ${B('Tên in đậm')} là cửa hàng đã gửi chia sẻ, ô xanh là 5 nơi tăng mạnh nhất. Cửa hàng được mời chia sẻ gồm 5 nơi tăng mạnh nhất trong nhóm cao, các nơi thuộc nhóm thấp và 5 nơi hiệu quả giờ công.` : ''}`); bangNhom(g, S, T, daKe);
-  const caoC = conLai(T.cao.map((x) => x.d)), thapC = conLai(T.thap.map((x) => x.d)); if (caoC.length) { nhoMuc(g, S, `Vì sao bán cao${K.length ? ', các nơi chưa có chia sẻ' : ''}`); for (const d of caoC.slice(0, 8)) the(g, S, d.ten, tien(d.nay), ...the7(d), null, null, d.nay < d.tr * 0.95 ? cau(['vẫn thuộc nhóm cao nhưng đang giảm', ...viSaoGiam(S, d)]) : cau(viSaoTang(S, d)), X1); }
-  if (thapC.length) { nhoMuc(g, S, `Vì sao bán thấp${K.length ? ', các nơi chưa có chia sẻ' : ''}`); for (const d of thapC.slice(0, 8)) the(g, S, d.ten, tien(d.nay), ...the7(d), null, null, cau(viSaoGiam(S, d)), D1); }
+  muc(g, S, 'Các nhóm cửa hàng cần theo dõi', 150); bangNhom(g, S, T); g.y -= 3; g.nhoChu('Doanh thu, giờ công chỉ tính của cửa hàng, không gồm đội sale.', { truoc: 0 }); g.y += 4;
 
   // từng cửa hàng
   if (K.length) { muc(g, S, 'Từng cửa hàng', 170); g.y -= 3; g.nhoChu(NGAY ? `Số to là số của ngày ${S.nhan.nay}. Hình nhỏ là doanh thu 14 ngày trong cửa hàng: xanh là hàng chính, vàng là hàng sale.` : 'Số to là trung bình mỗi ngày của 7 ngày qua, số nhỏ bên dưới là trung bình mỗi ngày của tháng 11. Hình nhỏ là doanh thu 14 ngày trong cửa hàng: xanh là hàng chính, vàng là hàng sale.', { truoc: 0 }); g.y += 6; xepThe(g, S, K, X); }
@@ -125,23 +125,27 @@ function veHet(g, S) {
 
   // giảm nhiều nhất
   const giam = ds.filter((d) => d.tr - d.nay > 0).sort((a, b) => (b.tr - b.nay) - (a.tr - a.nay)).slice(0, 7);
-  muc(g, S, `Giảm nhiều nhất so với ${soV}`, 110); const daNeu = new Set([...caoC.slice(0, 8), ...thapC.slice(0, 8)].map((d) => d.ma)), giamN = giam.filter((d) => daNeu.has(d.ma)); for (const d of conLai(giam)) if (!daNeu.has(d.ma)) the(g, S, d.ten, tien(d.nay), ...the7(d), null, null, cau(viSaoGiam(S, d)), D1); if (daNoi(giam)) doan(g, S, daNoi(giam)); if (giamN.length) doan(g, S, `${noi(giamN.map((d) => d.ten))}: xem ở phần Các nhóm cửa hàng cần theo dõi.`);
+  muc(g, S, `Giảm nhiều nhất so với ${soV}`, 110); for (const d of conLai(giam)) the(g, S, d.ten, tien(d.nay), ...the7(d), null, null, cau(viSaoGiam(S, d)), D1); if (daNoi(giam)) doan(g, S, daNoi(giam));
 
   // giờ công
-  const t7 = S.nsT(S.ch, 'n7', 'gq'); muc(g, S, 'Hiệu quả giờ công', 120);
-  doan(g, S, `${hoa(nay)} khu vực có ${B(`${so(ng)} lượt người`)} làm ${B(`${so(gc)} giờ công`)}${moi}, mỗi giờ công bán ${B(tien(dg))}, tháng 11 là ${tien(dg11)}. Trong 7 ngày qua, giờ công ${sv(lech(t7, gc11))} và doanh thu ${sv(lech(G.n7.tong.dt, S.B.dt))} so với tháng 11${lech(G.n7.tong.dt, S.B.dt) > lech(t7, gc11) ? '' : ', giờ công tăng nhanh hơn doanh thu'}.`);
-  const q0 = (d) => d.x.q[P], loiHay = (d) => cau([`${so(d.nguoi, NGAY ? 0 : 1)} người làm ${so(d.gc, 1)} giờ công${moi}, bán ${tien(d.nay)} với ${so(q0(d).d, NGAY ? 0 : 1)} đơn`, d.sale ? `mở sale từ ${ddmm(d.sale.bat_dau)}, hàng sale ${so(q0(d).s / (d.nay || 1) * 100)}% doanh thu` : `chủ yếu bán hàng chính, trung bình một sản phẩm ${tien(d.nay / (q0(d).sl || 1))}`, d.f.hang?.[0] && NGAY && d.f.hang[0][1] >= 2 ? `bán nhiều nhất là ${d.f.hang[0][0]}, ${so(d.f.hang[0][1])} cái` : null]);
+  muc(g, S, 'Hiệu quả giờ công', 120);
+  if (nsu) doan(g, S, `${hoa(nay)}, các cửa hàng có tổng cộng ${B(`${so(nsu.ch[0])} nhân sự`)} làm việc với ${B(`${so(gc)} giờ công`)}, mỗi giờ công mang về doanh thu ${B(tien(dg))}, tháng 11 là ${tien(dg11)}.${nsu.doi?.[0] ? ` Đội sale tại khu vực có ${so(nsu.doi[0])} nhân sự với ${so(nsu.doi[1])} giờ công, tính riêng, không gộp vào số trên.` : ''}`);
+  else doan(g, S, `${hoa(nay)}, các cửa hàng có trung bình ${B(`${so(ng)} nhân sự`)} làm việc mỗi ngày với ${B(`${so(gc)} giờ công`)}, mỗi giờ công mang về doanh thu ${B(tien(dg))}, tháng 11 là ${tien(dg11)}.`);
+  const q0 = (d) => d.x.q[P], loiHay = (d) => cau([`${so(d.nguoi, NGAY ? 0 : 1)} người làm ${so(d.gc, 1)} giờ công${moi}, bán ${tien(d.nay)} với ${so(q0(d).d, NGAY ? 0 : 1)} đơn`, d.sale ? `mở sale từ ${ddmm(d.sale.bat_dau)}, hàng sale ${so(q0(d).s / (d.nay || 1) * 100)}% doanh thu` : `chủ yếu bán hàng chính, trung bình 1 sản phẩm ${tien(d.nay / (q0(d).sl || 1))}`, d.f.hang?.[0] && NGAY && d.f.hang[0][1] >= 2 ? `bán nhiều nhất là ${d.f.hang[0][0]}, ${so(d.f.hang[0][1])} cái` : null]);
   nhoMuc(g, S, `5 cửa hàng hiệu quả nhất trên giờ công, mức chung của khu vực là ${tien(dg)}`); for (const { d, gio } of T.gio) the(g, S, d.ten, tien(gio), 'một giờ công', C.xanh, null, null, loiHay(d), X1);
 
   // sản phẩm, giá, tỷ trọng
   muc(g, S, 'Sản phẩm, giá bán và tỷ trọng', 120); const q = (k, h = P) => G[h][k], ty = (a, b) => (b ? a / b * 100 : 0), bh = ty(q('bh').dt, A.dt), sa = ty(q('s').dt, A.dt), saSl = ty(q('s').sl, A.sl);
-  oSo(g, S, [['TB 1 sản phẩm', tien(A.gia), `tháng 11 là ${tien(S.B.gia)}`], ['TB 1 đơn', tien(A.gtd), `tháng 11 là ${tien(S.B.gtd)}`], ['Mũ bảo hiểm / nón vải', `${so(bh)}% / ${so(100 - bh)}%`, `tháng 11 là ${so(ty(q('bh', 't11').dt, S.B.dt))}% / ${so(100 - ty(q('bh', 't11').dt, S.B.dt))}%`], ['Hàng sale', `${so(sa)}%`, `${so(saSl)}% số lượng bán ra`]]);
-  const gc0 = lech(q('c').gia, q('c', 't11').gia), kh = S.goi.khach?.so || {}, ld = (S.goi.khach?.ly_do || []).filter((x) => LY[x.ten]).sort((a, b) => b.n7 - a.n7), tp = (k) => S.goi.hang?.top?.[k]?.[0], ls = [];
+  oSo(g, S, [['Trung bình 1 sản phẩm', tien(A.gia), `tháng 11 là ${tien(S.B.gia)}`], ['Trung bình 1 đơn', tien(A.gtd), `tháng 11 là ${tien(S.B.gtd)}`], ['Mũ bảo hiểm / nón vải', `${so(bh)}% / ${so(100 - bh)}%`, `tháng 11 là ${so(ty(q('bh', 't11').dt, S.B.dt))}% / ${so(100 - ty(q('bh', 't11').dt, S.B.dt))}%`], ['Hàng sale', `${so(sa)}%`, `${so(saSl)}% số lượng bán ra`]]);
+  const gc0 = lech(q('c').gia, q('c', 't11').gia), kh = S.goi.khach?.so || {}, tp = (k) => S.goi.hang?.top?.[k]?.[0], ls = [];
   const giaGiu = Math.abs(gc0) < 8, tt = ['bh_c', 'bh_s', 'nv_c', 'nv_s'].map((k) => [k, tp(k)]).filter((x) => x[1]), tk = { bh_c: 'Mũ bảo hiểm chính', bh_s: 'Mũ bảo hiểm sale', nv_c: 'Nón vải chính', nv_s: 'Nón vải sale' };
-  ls.push(['Giá bán', `TB 1 sản phẩm ${A.gia < S.B.gia ? 'giảm' : 'tăng'} từ ${tien(S.B.gia)} ${A.gia < S.B.gia ? 'còn' : 'lên'} ${B(tien(A.gia))} vì ${B(`${so(saSl)}% số lượng`)} bán ra là hàng sale. Hàng chính TB 1 sản phẩm ${tien(q('c').gia)}, ${giaGiu ? 'gần như không đổi' : sv(gc0)} so với tháng 11.`]);
+  ls.push(['Giá bán', `Trung bình 1 sản phẩm ${A.gia < S.B.gia ? 'giảm' : 'tăng'} từ ${tien(S.B.gia)} ${A.gia < S.B.gia ? 'còn' : 'lên'} ${B(tien(A.gia))} vì ${B(`${so(saSl)}% số lượng`)} bán ra là hàng sale. Hàng chính trung bình 1 sản phẩm ${tien(q('c').gia)}, ${giaGiu ? 'gần như không đổi' : sv(gc0)} so với tháng 11.`]);
   ls.push(['Mũ bảo hiểm', `Chiếm ${B(`${so(bh)}%`)} doanh thu, trong đó hàng sale ${so(ty(q('bh_s').dt, q('bh').dt))}%.`], ['Nón vải', `Chiếm ${B(`${so(100 - bh)}%`)} doanh thu, trong đó hàng sale ${so(ty(q('nv_s').dt, q('nv').dt))}%. Doanh thu nón vải ${sv(lech(q('nv').dt, q('nv', 't11').dt))} so với tháng 11.`]);
   if (tt.length) ls.push(['Bán chạy nhất 7 ngày', tt.map(([k, x]) => `${tk[k]}: ${B(x.mm)}, ${so(x.sl_7n ?? x.sl_n7 * 7)} cái.`)]);
-  if (kh.n7?.khong_pt != null && kh.t11?.khong_pt != null) ls.push(['Khách không mua', `Cứ 100 khách vào có ${B(so(kh.n7.khong_pt))} người không mua, tháng 11 là ${so(kh.t11.khong_pt)}.${ld[0] ? ` Lý do nhiều nhất: ${noi(ld.slice(0, 2).map((x) => LY[x.ten]))}.` : ''}`]);
+  if (kh.n7?.khong_pt != null && kh.t11?.khong_pt != null) {   // tỷ lệ mua hàng = số khách mua trên số khách vào
+    const m7 = 100 - kh.n7.khong_pt, m11 = 100 - kh.t11.khong_pt, l11 = (S.goi.pt?.ld11 || []).filter((x) => LY[x[0]]).slice(0, 2).map((x) => LY[x[0]]), ts = S.NGAY && kh.nay?.khach >= 50 ? `, riêng ngày ${S.nhan.nay} là ${so(100 - kh.nay.khong_pt)}%` : '';
+    ls.push(['Tỷ lệ mua hàng', [`7 ngày qua, cứ 100 khách vào thì có ${B(`${so(m7)} khách mua`)}, tỷ lệ mua hàng là ${B(`${so(m7)}%`)}${ts}. Tháng 11 là ${so(m11)}%.`, ...(l11.length ? [`Tháng 11, khách không mua nhiều nhất vì ${noi(l11)}. Lúc đó cửa hàng chưa mở sale nên khách hay nói giá cao.`] : [])]]);
+  }
   yRut(g, ls);
 
   // cửa hàng mở sale
@@ -152,7 +156,7 @@ function phanSale(g, S, { X, q }) {
   oSo(g, S, [['Đã mở sale', `${sl.length} cửa hàng`, `trong ${S.ch.length} cửa hàng`], ['Từ khi mở sale', tien(a1), `${pt(lech(a1, a0))} so với tháng 11`, mauLech(lech(a1, a0))], ['Có hiệu quả', `${hq2.length} cửa hàng`, `${ch2.length} nơi chưa hiệu quả`], ['Hàng sale bù được', c0 > 0 ? `${so(s1 / c0, 1)} lần` : '—', 'phần hàng chính giảm']]);
   const bs = q('bh_s', 'n7'), ns = q('nv_s', 'n7'), cl = ds.filter((d) => d.sale && !d.coDoi).map((d) => [d, chamLai(S, d)]).filter((x) => x[1]).sort((a, b) => b[0].r - a[0].r).slice(0, 4), ls = [];
   ls.push(['Kết quả chung', `${sl.length} cửa hàng bán ${B(tien(a1))} mỗi ngày từ khi mở sale, tháng 11 là ${tien(a0)}.${kc?.pt != null ? ` Các cửa hàng chưa mở sale ${sv(kc.pt)} so với tháng 11.` : ''}`]);
-  ls.push(['Hàng sale bán mỗi ngày', [`Mũ bảo hiểm: ${so(bs.sl)} cái, doanh thu ${tien(bs.dt)}, TB 1 sản phẩm ${tien(bs.gia)}.`, `Nón vải: ${so(ns.sl)} cái, doanh thu ${tien(ns.dt)}, TB 1 sản phẩm ${tien(ns.gia)}.`]]);
+  ls.push(['Hàng sale bán mỗi ngày', [`Mũ bảo hiểm: ${so(bs.sl)} cái, doanh thu ${tien(bs.dt)}, trung bình 1 sản phẩm ${tien(bs.gia)}.`, `Nón vải: ${so(ns.sl)} cái, doanh thu ${tien(ns.dt)}, trung bình 1 sản phẩm ${tien(ns.gia)}.`]]);
   const dong = (x) => { const d = X.cua(x.ma); return `${B(`${x.ten}:`)} ${tien(x.tu_tk)} mỗi ngày, tháng 11 là ${tien(x.t11)}${d?.coDoi ? ', đang có đội sale' : x.so_ngay <= 2 || (x.so_ngay <= 7 && x.pt < 20) ? `, mới mở ${x.so_ngay} ngày` : ''}.`; };
   ls.push(['Hiệu quả nhất', hq2.slice(0, 5).map(dong)]); if (ch2.length) ls.push(['Chưa hiệu quả', ch2.slice(0, 6).map(dong)]); if (cl.length) ls.push(['Cần để ý', `${noi(cl.map(([d]) => d.ten))}: hàng sale bán chậm lại so với 3 ngày đầu mở sale.`]); yRut(g, ls);
 }
