@@ -300,7 +300,7 @@ export default function XinHang() {
     // NEW - 3.242.x (SQL 395): gọi bản có kiểm phiên (p_token) — bản cũ chỉ p_ma_ch sẽ bị thu quyền anon sau khi phát hành
     sb.rpc('fn_sale_ch_cua_ch', { p_token: user.token, p_ma_ch: maCH }).then(({ data }) => { if (!huy) {
       setSaleCH(data || null);
-      if (data?.so_ma > 0) setNhomXem((x) => (x === 'BH_C' ? 'BH_S' : x));   // NEW - 3.233.1: cửa hàng sale mở sẵn thẻ Bảo hiểm — sale
+      if (data?.so_ma > 0 && (data.nhom || 'SALE') === 'SALE') setNhomXem((x) => (x === 'BH_C' ? 'BH_S' : x));   // NEW - 3.233.1: cửa hàng sale mở sẵn thẻ Bảo hiểm — sale
     } });
     return () => { huy = true; };
   }, [maCH, user.token]);
@@ -689,7 +689,9 @@ export default function XinHang() {
         <div className="lich-banner-thin sale-ch-banner">
           <span className="lbt-txt">
             <b>Cửa hàng thuộc chiến dịch {saleCH.ten}</b> từ {String(saleCH.bat_dau || '').split('-').reverse().slice(0, 2).join('/')} — được đề nghị
-            {' '}<b>{Number(saleCH.so_ma || 0).toLocaleString('vi')} mã sale</b>, kể cả mã đang thu hồi — nằm ở thẻ <b>Bảo hiểm — sale</b> và <b>Nón vải — sale</b>; mã ngoài danh sách bị khoá. Mã đã bán sẽ được AI tự đề nghị bổ sung.
+            {/* NEW - 3.260.0 (SQL 466): cửa hàng Chính + Sale được xin cả hàng chính lẫn hàng sale */}
+            {saleCH.nhom && saleCH.nhom !== 'SALE' && <> cả <b>hàng chính</b> và</>}
+            {' '}<b>{Number(saleCH.so_ma || 0).toLocaleString('vi')} mã sale</b>, kể cả mã đang thu hồi — nằm ở thẻ <b>Bảo hiểm — sale</b> và <b>Nón vải — sale</b>{saleCH.nhom && saleCH.nhom !== 'SALE' ? '.' : '; mã ngoài danh sách bị khoá.'} Mã đã bán sẽ được AI tự đề nghị bổ sung.
           </span>
         </div>
       )}
