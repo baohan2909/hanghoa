@@ -22,7 +22,7 @@ const tenGon = (t) => String(t || '').replace(/^(Cửa hàng|CH)\s+/i, '').repla
 const tenNgan = (t) => tenGon(t).replace(/^[A-ZĐ]{2,3}\s+/, '') || t;   // đầu cột: bỏ mã tỉnh
 const TEN_NHOM = { SALE: 'Cửa hàng Sale', CHINH: 'Cửa hàng Chính', CH_CS: 'Cửa hàng: Chính + Sale', DB_CS: 'Cửa hàng: Chính + Sale', DOI: 'Đội sale' };
 const NHOM_LOC = [['', 'Tất cả nhóm'], ['SALE', 'Cửa hàng Sale'], ['CHINH', 'Cửa hàng Chính'], ['CH_CS', 'Cửa hàng: Chính + Sale'], ['DOI', 'Đội sale']];
-const MAN = { chia_sale: 'Chia hàng sale', de_nghi: 'Đề nghị hàng', chia_moi: 'Chia hàng mới', doi_sale: 'Đội Sale', tao_don: 'Tạo đơn trực tiếp',
+const MAN = { chia_sale: 'Chia hàng sale', chia_chinh: 'Chia hàng chính', de_nghi: 'Đề nghị hàng', chia_moi: 'Chia hàng mới', doi_sale: 'Đội Sale', tao_don: 'Tạo đơn trực tiếp',
   sua_don: 'Sửa đơn', dieu_phoi: 'Yêu cầu ĐP' };
 const TOI_DA = 200;   // máy chủ nhận tối đa 200 đơn mỗi lần gửi
 const khopNhom = (c, k) => !k || (k === 'CH_CS' ? c.nhom === 'CH_CS' || c.nhom === 'DB_CS' : c.nhom === k);
@@ -74,7 +74,7 @@ export default function NhanBanDon({ id, odoo, onDong, onXong }) {
   const don = d?.don;
   const man = don?.man || 'tao_don';
   const sp = useMemo(() => (d?.sp || []).map((r, i) => ({ i, bc: r[0], ma: r[1], sku: r[2], ten: r[3], hinh: r[4], sl: r[5] || 0, ng: r[6],
-    kd: d.don.co_ton ? (r[7] ?? 0) : null, sch: !!r[8], cs: !!r[9] })), [d]);
+    kd: d.don.co_ton ? (r[7] ?? 0) : null, sch: !!r[8], cs: !!r[9], hc: !!r[10] })), [d]);
   const dsCh = useMemo(() => (d?.ch || []).map(([ma, ten, kv2, hd, nhom]) => ({ ma, ten, kv: kv2, hd, nhom })), [d]);
   const chMap = useMemo(() => new Map(dsCh.map((c) => [c.ma, c])), [dsCh]);
   const tongGoc = useMemo(() => sp.reduce((s, p) => s + p.sl, 0), [sp]);
@@ -83,10 +83,12 @@ export default function NhanBanDon({ id, odoo, onDong, onXong }) {
   const chanCa = useCallback((c) => {
     if (!c) return 'Không có trong danh sách cửa hàng';
     if (man === 'chia_sale' && !['SALE', 'CH_CS', 'DB_CS'].includes(c.nhom)) return `Nhóm "${TEN_NHOM[c.nhom] || 'chưa có nhóm'}" không nhận hàng ở màn Chia hàng sale`;
+    if (man === 'chia_chinh' && !['CHINH', 'CH_CS', 'DB_CS'].includes(c.nhom)) return `Nhóm "${TEN_NHOM[c.nhom] || 'chưa có nhóm'}" không nhận hàng chính`;   // NEW - 3.261.0
     return '';
   }, [man]);
   const duoc = useCallback((c, p) => {
     if (!c || chanCa(c)) return false;
+    if (man === 'chia_chinh') return p.hc;   // NEW - 3.261.0: chỉ mã trong danh sách hàng chính
     if (c.nhom === 'SALE' || man === 'chia_sale') return p.ng === 'PK' || (c.nhom === 'SALE' ? p.sch : p.cs);
     return true;
   }, [chanCa, man]);
