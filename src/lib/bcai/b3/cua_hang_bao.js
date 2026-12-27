@@ -63,7 +63,7 @@ export function loiKe(S, ma) {   // không có lời kể thì trả null
   else if (sa) {
     const r = tb(sa.don, s.don11), q = tb(sa.dt, s.dt11), gs = tb(sa.dt, sa.don);
     if (sa.n <= 2) { loai = 'sale_moi'; nhan = 'Mới mở sale'; m = C.xanh; so1.push(`mới mở sale từ ${ddmm(sa.tu)}, ${sa.n < 2 ? 'ngày đầu' : 'mỗi ngày'} bán ${tien(sa.dt)} với ${so(sa.don, sa.don % 1 ? 1 : 0)} đơn`); }
-    else if (r >= 1.3 && q >= 1.2) { loai = 'sale_tot'; nhan = 'Mở sale có hiệu quả'; m = C.xanh; so1.push(`mở sale từ ${ddmm(sa.tu)}, lượng khách và doanh thu đều tăng${ra?.hn < 0 ? ', chủ yếu nhờ mũ bảo hiểm' : ''}`); }
+    else if (r >= 1.3 && q >= 1.2) { loai = 'sale_tot'; nhan = 'Mở sale có hiệu quả'; m = C.xanh; so1.push(`mở sale từ ${ddmm(sa.tu)}, lượng khách và doanh thu đều tăng so với tháng 11${ra?.hn < 0 ? ', chủ yếu nhờ mũ bảo hiểm' : ''}`); }
     else if (r >= 1.3) { loai = 'sale_re'; nhan = 'Khách tăng, doanh thu chưa tăng'; m = C.vang; so1.push(`mở sale từ ${ddmm(sa.tu)}, số đơn gấp ${don(r)} lần nhưng doanh thu ngày ${q < 0.95 ? 'vẫn thấp hơn' : 'chỉ ngang'} trung bình tháng 11, vì khách chọn sản phẩm giá thấp thay vì mua hàng chính`); }
     else { loai = 'sale_chua'; nhan = 'Mở sale chưa có hiệu quả'; m = C.do; so1.push(`mở sale từ ${ddmm(sa.tu)} nhưng lượng khách chưa tăng`); }
   } else if (q7 >= -9) { loai = 'giu'; nhan = q7 > 9 ? 'Đang bán tốt hơn tháng 11' : 'Giữ được mức bán'; m = C.xanh; so1.push(`doanh thu ${q7 > 3 ? 'cao hơn' : q7 < -3 ? 'thấp hơn một chút so với' : 'ngang'} trung bình tháng 11${mix ? `, ${mix}` : ''}`); }
@@ -79,7 +79,8 @@ export function loiKe(S, ma) {   // không có lời kể thì trả null
   // câu ngắn để ghép vào bảng khác
   const tot = ['giu', 'sale_tot', 'sale_moi'].includes(loai), mm = mo.flat(), ngan = (tot ? mm.find((c) => /nhờ|từ khi/i.test(c)) : mm.find((c) => /hỏi hàng sale|chuyển sang|không có|đang hết|đã hết|thiếu|bị rào|thi công|giá sale|giảm/i.test(c)) || viSao[0]) || mm[0] || ke[0] || '';
   const cach = theo(/kinh nghiệm|chia ca|(?<!phân )cách|hàng hóa/i).sort((a, b) => /hiệu quả|^nên |chủ động/i.test(b) - /hiệu quả|^nên |chủ động/i.test(a)).filter((c) => /bán hiệu quả|(^|cũng |thì |, )nên (xin|chia|sắp|tư vấn|giới thiệu|hỏi|có)|khóa xe|giữ xe|hai người|hỏi rõ|mua 2 tặng 1|xin hàng|chủ động|hẹn/i.test(c) && !/chưa có nhiều|mong được/i.test(c)), ngoai0 = NGOAI.filter(([re]) => tat.some((c) => re.test(c) && !/đỡ hơn$/.test(c))).map((v) => v[1]), ngoai = [...ngoai0, ...can.filter((c) => (c.l === 'duong' || c.l === 'sua') && !NGOAI.some(([re]) => re.test(c.t)) && !ngoai0.some((q) => trung(q, c.t) > 0.5)).map((c) => thuong(c.t))];
-  const kq = { ma, ten: x.ten, ngay, n: x.n, ke, ngan, can, gioK, gioM, tim: tim.filter((c) => !ke.some((q) => trung(q, c) > 0.7)), ton, gia, so1, thieuMau, maHoi, keHoach: (S.them.kh_sale || []).includes(ma), nhan, m, loai, s, q7, r7, ra, hoiSale, dang, sale: sa, sap, x, px, het, hetMau, sizeIt, hoiMau, cach, ngoai, g: null, nvMau: hoiMau.filter(nvHoi), keGiam, keThieu: tat.some((c) => /số lượng hàng sale ít|hàng sale số lượng ít/i.test(c)) }; const su = x.sua; if (su) { const { viec, them: th, ...q } = su; Object.assign(kq, q); if (th) kq.so1 = [...kq.so1, ...th]; kq.ngan = su.ke?.[0] || kq.ngan; }
+  const kq = { ma, ten: x.ten, ngay, n: x.n, ke, ngan, can, gioK, gioM, tim: tim.filter((c) => !ke.some((q) => trung(q, c) > 0.7)), ton, gia, so1, thieuMau, maHoi, keHoach: (S.them.kh_sale || []).includes(ma), nhan, m, loai, s, q7, r7, ra, hoiSale, dang, sale: sa, sap, x, px, het, hetMau, sizeIt, hoiMau, cach, ngoai, g: null, nvMau: hoiMau.filter(nvHoi), keGiam, keThieu: tat.some((c) => /số lượng hàng sale ít|hàng sale số lượng ít/i.test(c)) }; const xn = S.NGAY && S.ch.find((v) => v.ma === ma)?.q; if (xn) kq.so = { nay: xn.nay.dt, hom: xn.hom.dt, don: xn.nay.d, donHom: xn.hom.d, c: xn.nay.c, s: xn.nay.s, ct: P.ct?.[ma] || {} };   // số của riêng ngày báo cáo
+  const su = x.sua; if (su) { const { viec, them: th, ...q } = su; Object.assign(kq, q); if (th) kq.so1 = [...kq.so1, ...th]; kq.ngan = su.ke?.[0] || kq.ngan; }
   kq.viec = viecCan(S, kq); if (su?.viec) Object.assign(kq.viec, su.viec); kho.set(ma, kq); return kq;
 }
 // các mẫu hết hàng, gộp size: "BTG-ĐN123 size L, XL"
@@ -88,20 +89,16 @@ export function gomHet(ds) { const m = new Map(); for (const h of ds) m.set(h.mm
 /* ---------- thực trạng và việc cần làm ---------- */
 // trả { sale: [thực trạng, việc] | null, hang: [thực trạng, việc] | null, ngoai: thực trạng | '' }. Việc để trống thì trong báo cáo có dòng chấm để ghi tay
 function viecCan(S, k) {
-  const tt = [], vi = [], bs = [], soSanh = `doanh thu ngày ${tien(k.s.dt7)}, trung bình tháng 11 là ${tien(k.s.dt11)}`;
-  const sale = !k.sale && (k.keHoach || k.sap || (k.hoiSale && !k.dang && k.q7 < -9)) ? [k.dang ? 'Đội sale đang bán tại cửa hàng' : `${k.hoiSale ? 'Khách hỏi hàng sale, ' : ''}${soSanh}`, k.keHoach || k.sap ? 'Đã có kế hoạch triển khai sale' : ''] : null;
+  const tt = [], soSanh = S.NGAY && k.so ? `ngày ${S.nhan.nay} bán ${tien(k.so.nay)}, trung bình tháng 11 là ${tien(k.s.dt11)}` : `doanh thu ngày ${tien(k.s.dt7)}, trung bình tháng 11 là ${tien(k.s.dt11)}`;
+  const sale = !k.sale && (k.keHoach || k.sap || (k.hoiSale && !k.dang && k.q7 < -9)) ? [k.dang ? 'Đội sale đang bán tại cửa hàng' : `${k.hoiSale ? 'Khách hỏi hàng sale, ' : ''}${soSanh}`, k.sap ? `Triển khai sale ngày ${ddmm(k.sap)}` : ''] : null;
   if (k.dang) { const hv = k.can.some((c) => /hoa văn|họa tiết/i.test(c.t)), sz = k.can.map((c) => c.t.match(/size ([A-Z]+)( và size ([A-Z]+))?[^.]*hoa văn/)).find(Boolean), z = sz ? [sz[1], sz[3]].filter(Boolean).join(', ') : '';
-    for (const [m, t] of k.thieuMau) { tt.push(`đội sale hết mũ màu ${m} size ${t}`); bs.push(`mũ màu ${m} size ${t}`); }
-    if (hv) { tt.push(z ? `mũ hoa văn, họa tiết hết size ${z}` : 'mũ họa tiết khách hỏi đã hết size'); bs.push(`mũ hoa văn, họa tiết ${z ? `size ${z}` : 'đủ size'}`); }
-    if (k.keThieu) { tt.push('hàng sale số lượng ít, khách mua nhiều mẫu thì hết hàng'); if (!bs.length) vi.push('bổ sung thêm mũ sale cho đội sale'); } if (bs.length) vi.push(`bổ sung cho đội sale ${nhomTu(bs)}`); }
-  const h = (k.hetMau.length ? k.hetMau : k.het.filter((t) => t.ban >= 5)).filter((t) => t.kho > 0).slice(0, 5), ma2 = [...new Set(h.map((t) => t.mm))].slice(0, 2), h2 = h.filter((t) => ma2.includes(t.mm)); if (h2.length) { tt.push(`${k.dang ? 'trong cửa hàng ' : ''}hết ${gomHet(h2)}`); vi.push(`xin kho ${gomHet(h2)} (kho còn hàng)`); }
-  const coSan = [...k.maHoi.filter((m) => m.t >= 3).map((m) => `mũ ${m.ma}`), ...k.nvMau.filter((m) => (k.px.mau?.NV?.[MAU[m]]?.ton || 0) >= 3).map((m) => `nón vải màu ${m}`)]; if (coSan.length) { tt.push(`khách tìm ${nhomTu(coSan)}, cửa hàng đang có sẵn`); vi.push('bày các mẫu này ra chỗ dễ thấy'); }
-  if (k.loai === 'sale_re') { tt.push('khách chủ yếu mua mũ sale giá thấp'); vi.push('bày nón vải và hàng chính cạnh quầy sale, mời khách mua kèm'); }
-  if (!tt.length) { const c = k.can.filter((v) => v.l === 'hang' && /thiếu|không có|chưa có|hết/i.test(v.t) && !/chưa lấp đầy/.test(v.t)).map((v) => thuong(v.t)); tt.push(...c.slice(0, 2)); }   // chưa có hướng xử lý: để trống ô việc
-  const C1 = (ds) => ds.map((t) => hoa(t) + '.').join(' '); return { sale: sale && [hoa(sale[0]) + '.', sale[1]], hang: tt.length ? [C1(tt), C1(vi)] : null, ngoai: k.ngoai.length ? C1(k.ngoai) : '' };
+    for (const [m, t] of k.thieuMau) tt.push(`đội sale hết mũ màu ${m} size ${t}`); if (hv) tt.push(z ? `mũ hoa văn, họa tiết hết size ${z}` : 'mũ họa tiết khách hỏi đã hết size'); if (k.keThieu) tt.push('hàng sale số lượng ít, khách mua nhiều mẫu thì hết hàng'); }
+  const h = (k.hetMau.length ? k.hetMau : k.het.filter((t) => t.ban >= 5)).filter((t) => t.kho > 0).slice(0, 5), ma2 = [...new Set(h.map((t) => t.mm))].slice(0, 2), h2 = h.filter((t) => ma2.includes(t.mm)); if (h2.length) tt.push(`${k.dang ? 'trong cửa hàng ' : ''}hết ${gomHet(h2)}`);
+  if (!tt.length) { const c = k.can.filter((v) => v.l === 'hang' && /thiếu|không có|chưa có|hết/i.test(v.t) && !/chưa lấp đầy/.test(v.t)).map((v) => thuong(v.t)); tt.push(...c.slice(0, 2)); }
+  const C1 = (ds) => ds.map((t) => hoa(t) + '.').join(' '); return { sale: sale && [hoa(sale[0]) + '.', sale[1]], hang: tt.length ? C1(tt) : null, ngoai: k.ngoai.length ? C1(k.ngoai) : '' };
 }
 // câu ghép vào các phần khác; toi = chỉ dùng lời kể trong bấy nhiêu ngày gần đây. Lời kể của ngày khác ngày báo cáo thì ghi rõ ngày
-export const cauKe = (S, ma, toi = 7) => { const k = loiKe(S, ma); return k && k.ngan && Date.parse(S.D) - Date.parse(k.ngay) < toi * 864e5 ? `**Cửa hàng báo${k.ngay === S.D ? '' : ` ngày ${ddmm(k.ngay)}`}:** ${k.ngan}` : null; };
+export const cauKe = (S, ma, toi = 7) => { const k = loiKe(S, ma); return k && k.ngan && Date.parse(S.D) - Date.parse(k.ngay) < toi * 864e5 ? `**Chia sẻ từ cửa hàng${k.ngay === S.D ? '' : ` ngày ${ddmm(k.ngay)}`}:** ${k.ngan}` : null; };
 
 /* ---------- xếp và rút ra ---------- */
 const TT = ['mat', 'mat2', 'sale_chua', 'nv', 're', 'giam', 'sale_re', 'doi', 'giu', 'sale_moi', 'sale_tot'];

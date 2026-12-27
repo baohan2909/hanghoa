@@ -43,7 +43,7 @@ export function phanRa(S, ma, ngay = false) {
 export const phanNgay = (S, d) => { if (S.NGAY && d.nay > 0) return phanRa(S, d.ma, true)?.chu; const z = phanRa(S, d.ma)?.chu; return z && `${S.NGAY ? '7 ngày qua so với tháng 11' : 'so với tháng 11'}, ${z}`; };
 
 /* ---------- nguyên nhân ---------- */
-export const kmChu = (g) => `cách ${so(g[1], 1)} km ${g[2] === 'doi' ? `có đội sale đang bán tại ${g[0]}` : `${g[0]} mở sale từ ${ddmm(g[3])}`}`;
+export const kmChu = (g) => (g[2] === 'doi' ? `đội sale đang bán tại ${g[0]}, cách ${so(g[1], 1)} km` : `${g[0]} cách ${so(g[1], 1)} km đã mở sale từ ${ddmm(g[3])}`);
 export const ganDay = (d, km = 1.2) => (d.f.gan || []).filter((g) => g[1] <= km).slice(0, 2);
 export function chamLai(S, d) {   // hàng sale bán chậm dần: 3 ngày đầu so với 3 ngày gần đây
   if (!d.sale || d.soNgay < 6) return null; const v = d.ngay.slice(-d.soNgay).map((x) => x[0] + x[1]); if (v.length < 6) return null; const a = sum(v.slice(0, 3), (x) => x) / 3, b = sum(v.slice(-3), (x) => x) / 3; return b < a * 0.65 ? `sức mua đang chậm lại, 3 ngày đầu mở sale bán ${so(a)} mỗi ngày, 3 ngày gần đây còn ${so(b)}` : null;
@@ -60,7 +60,7 @@ export function viSaoGiam(S, d, ke = false) {
   y.push(bao); const l = ngay ? lyTop(c.ly_do1) : null; if (l) { const kg = (k.vao || 0) - (k.mua || 0); y.push(`${so(kg)} khách vào rồi ra về, ${l[1] >= kg ? 'đều' : `${l[1]} người`} nói ${l[0]}`); }
   const den = d.ngay.slice(-8, -1).map((x) => x[0] + x[1]), dinh = Math.max(...den), kh = (sum(den, (x) => x) - dinh) / 6, jd = den.indexOf(dinh);
   if (d.gc0 >= 15 && d.gc < d.gc0 * 0.72 && d.gc > 0) y.push(`chỉ có ${so(d.nguoi)} người làm ${so(d.gc)} giờ, ngày thường ${so(d.gc0)} giờ công`);
-  y.push(chamLai(S, d)); const g = ganDay(d).filter((v) => !d.sale || (v[3] && Date.parse(S.D) - Date.parse(v[3]) < 3 * 864e5)); if (g.length) y.push(noi(g.map(kmChu)));   // nơi đã mở sale: chỉ nêu điểm sale mới mở trong 3 ngày
+  y.push(chamLai(S, d)); const g = ganDay(d).filter((v) => !d.sale || (v[3] && Date.parse(S.D) - Date.parse(v[3]) < 3 * 864e5)); if (g.length) y.push(g.map(kmChu).join('; '));   // nơi đã mở sale: chỉ nêu điểm sale mới mở trong 3 ngày
   if (d.roi) y.push(`đội sale vừa rời đi ngày ${ddmm(d.roi)}`); if (d.het >= 3) y.push(`đang hết ${d.het} mẫu bán đều`); if (c.mua?.mm >= 5) y.push(`trời mưa ${so(c.mua.mm)} mm trong giờ bán`); y.push(suVu(d));
   if (ngay && dinh > Math.max(kh, 1) * 2.6 && dinh > 6000) y.push(`trung bình 7 ngày trước cao vì riêng ngày ${ddmm(congNgay(S.D, jd - 7))} bán tới ${so(dinh)}`);
   const r = y.filter(Boolean).slice(0, 3); if (!r.some((t) => !/cả ngày không có đơn|trung bình 7 ngày trước/.test(t))) { const z = phanNgay(S, d); if (z) r.push(z); } return r.slice(0, 4);
@@ -81,7 +81,7 @@ export function viSaoCao(S, X, d) {   // [nhãn, màu, chữ]
   const bao = cauKe(S, d.ma); y.push(`cao vì ${manh.length ? manh.slice(0, 2).join('; ') : `giữ được ${so(d.don, 1)} đơn đều mỗi ngày với giờ công ít`}`);
   if (d.tl && d.tl < M.tl - 0.08) y.push(`điểm yếu là ${so((1 - d.tl) * 100)}% khách vào rồi ra về${l ? `, nhiều nhất vì ${l[0]}` : ''}, đây là chỗ còn bán thêm được`); else if (l && l[1] >= 5) y.push(`khách không mua nhiều nhất vì ${l[0]}, ${so(l[1])} lượt trong 7 ngày`);
   if (d.coDoi) y.push(`đội sale đang bán tại chỗ, tính chung thì ngày ${S.nhan.nay} nơi này bán ${tien(S.dt(d.x, 'nay') + d.doi.nay)}, nên số của cửa hàng thấp xuống chưa phải là yếu đi`);
-  else if (p7 < -10) { const z = phanRa(S, d.ma), t = viSaoGiam(S, d).filter((q) => /^cách|mở sale|đội sale vừa|đang hết/.test(q)); y.push(`7 ngày qua ${pt(p7)} so với tháng 11${z ? `, ${z.chu}` : ''}`); if (t.length) y.push(t[0]); }
+  else if (p7 < -10) { const z = phanRa(S, d.ma), t = viSaoGiam(S, d).filter((q) => / km|mở sale|đội sale vừa|đang hết/.test(q)); y.push(`7 ngày qua ${pt(p7)} so với tháng 11${z ? `, ${z.chu}` : ''}`); if (t.length) y.push(t[0]); }
   if (bao) y.push(bao);
   return [d.coDoi ? 'Cao thật' : p7 < -10 ? 'Cao nhưng đang giảm' : 'Cao thật', d.coDoi || !(p7 < -10) ? C.xanh : C.vang, cau(y)];
 }
@@ -89,6 +89,6 @@ export function viSaoThap(S, X, d) {
   const { M } = X, y = [], p7 = lech(d.n7, d.t11), l = lyTop(d.f.ly_do), it = d.vao && d.vao < M.vao * 0.75, g = ganDay(d, 1.8), nhan = p7 >= 10 ? (d.sale ? 'Đang lên nhờ sale' : 'Đang lên') : d.sale ? 'Mở sale chưa lên' : 'Thấp thật';
   if (it) y.push(`ít khách vào, ${so(d.vao, 1)} khách mỗi ngày, mức chung của khu vực là ${so(M.vao, 1)}`); else if (d.vao) y.push(`khách vào không ít, ${so(d.vao, 1)} người mỗi ngày${d.tl < M.tl - 0.05 ? `, nhưng chỉ ${so(d.tl * 100)}% mua` : ''}`); else { const z = phanRa(S, d.ma); if (z) y.push(z.chu); }
   if (l && !(d.tl > M.tl + 0.1)) y.push(`khách không mua nhiều nhất vì ${l[0]}`); if (d.sale) y.push(p7 >= 10 ? `từ khi mở sale ${ddmm(d.sale.bat_dau)}, 7 ngày qua bán ${tien(d.n7)} mỗi ngày, tháng 11 là ${tien(d.t11)}. ${d.n7 * 30 >= 60e6 ? 'Giữ được mức này thì sẽ ra khỏi nhóm thấp đặc biệt' : 'Có lên nhưng mức này vẫn thuộc nhóm thấp đặc biệt'}` : `mở sale từ ${ddmm(d.sale.bat_dau)} nhưng 7 ngày qua mới ${tien(d.n7)} mỗi ngày, tháng 11 là ${tien(d.t11)}`);
-  else if (g.length) y.push(`chưa mở sale, trong khi ${noi(g.map(kmChu))}`); else y.push('chưa mở sale'); if (d.ng0 >= 3) y.push(`${d.ng0} ngày trong 30 ngày có người làm mà không có đơn`); if (d.gsp < M.gsp * 0.85 && d.sale) y.push(`TB 1 sản phẩm ${tien(d.gsp)}, chủ yếu bán hàng sale giá thấp`);
+  else if (g.length) y.push(`chưa mở sale, trong khi ${g.map(kmChu).join('; ')}`); else y.push('chưa mở sale'); if (d.ng0 >= 3) y.push(`${d.ng0} ngày trong 30 ngày có người làm mà không có đơn`); if (d.gsp < M.gsp * 0.85 && d.sale) y.push(`TB 1 sản phẩm ${tien(d.gsp)}, chủ yếu bán hàng sale giá thấp`);
   if (d.g7 && M.g7 && d.g7 < M.g7 * 0.6) y.push(`mỗi giờ công chỉ bán ${tien(d.g7)}, khu vực ${tien(M.g7)}`); const bao = cauKe(S, d.ma), k = loiKe(S, d.ma); return [nhan, p7 >= 10 ? C.xanh : nhan === 'Thấp thật' ? C.do : C.vang, cau([...y.slice(0, bao ? 3 : 4), bao, k && ['re', 'mat2', 'sale_re'].includes(k.loai) ? k.so1.find((t) => /mỗi đơn/.test(t)) : null])];
 }
