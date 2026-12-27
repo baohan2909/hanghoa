@@ -222,7 +222,7 @@ function TheoDoiSP({ nguoi, onXem, onLoc }) {
 }
 
 export default function Dashboard({ chonTab = () => {} }) {
-  const { user } = useApp();
+  const { user, baoToast } = useApp();
   const [d, setD] = useState(null);
   const [luc, setLuc] = useState(null);
   const [tai, setTai] = useState(false);

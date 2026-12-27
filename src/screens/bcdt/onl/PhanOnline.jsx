@@ -156,7 +156,7 @@ export default function PhanOnline({ ctx }) {
 
       {a.loi && <div className="odn-bao do">Không tải được số liệu online: {a.loi} <button type="button" className="bconl-nut-phu" onClick={() => setLanRieng((x) => x + 1)}>Thử lại</button></div>}
       {!d && !a.loi && <div className="bconl-trong">Đang tải số liệu {tenTab?.toLowerCase()}…</div>}
-      {d && <NoiDungPhan d={d} h={h} hLoi={b.loi} n={n} p={p} ctx={ctx} hs={hs} setHs={setHs} />}
+      {d && <NoiDungPhan d={d} h={h} hLoi={b.loi} n={n} p={p} ctx={ctx} hs={hs} setHs={setHs} args={args} khoa={khoa} />}
     </div>
   );
 }
@@ -177,7 +177,7 @@ function DauTin({ d, ctx, p, h, dang }) {
     </div>);
 }
 
-function NoiDungPhan({ d, h, hLoi, n, p, ctx, hs, setHs }) {   // FIX - 3.254.0: hs, setHs, ctx chưa được truyền xuống nên thẻ Online cửa hàng bị lỗi
+function NoiDungPhan({ d, h, hLoi, n, p, ctx, hs, setHs, args, khoa }) {   // FIX - 3.254.0: hs, setHs, ctx chưa được truyền xuống nên thẻ Online cửa hàng bị lỗi
   const { cay, tong, tenCot } = useMemo(() => dungCay(d, h, p), [d, h, p]);
   const tk = useMemo(() => {
     if (p !== 'ch') return null;
