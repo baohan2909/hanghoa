@@ -42,7 +42,8 @@ const NGOAI = [[/bảng sale[^.]*che/i, 'bảng sale đang che hết đèn logo 
 
 /* ---------- một cửa hàng ---------- */
 export function loiKe(S, ma) {   // không có lời kể thì trả null
-  const x = S.goi.bao?.ch?.[ma]; if (!x || !(x.tra || []).length) return null; const kho = (S._ke ||= new Map()); if (kho.has(ma)) return kho.get(ma);
+  // NEW - 28/12/2026 (anh Hân): báo cáo ngày chỉ dùng lời gửi cho đúng ngày báo cáo; cửa hàng chưa gửi thì bỏ qua, không lấy lời của ngày trước. Mở ra mà chưa trả lời câu nào thì coi như chưa gửi
+  let x = S.goi.bao?.ch?.[ma]; if (!x || (S.NGAY && x.ngay !== S.D)) return null; x = { ...x, tra: (x.tra || []).filter((t) => (t.y || []).length || (t.can || []).length) }; if (!x.tra.length) return null; const kho = (S._ke ||= new Map()); if (kho.has(ma)) return kho.get(ma);
   const P = S.goi.pt || {}, px = P.ch?.[ma] || {}, ngay = x.ngay, hs = S.them.n11?.[ma] && S.them.n11[ma] < 30 ? 30 / S.them.n11[ma] : 1, s = { ...x.so, dt11: (x.so?.dt11 || 0) * hs, don11: (x.so?.don11 || 0) * hs }, d = x.doi, sa = s.sale, k = x.vao || {}, dang = !!d && Date.parse(S.D) - Date.parse(d.den) < 2 * 864e5 && !(sa && d.den < S.D && sa.tu > d.den), tb = (a, b) => (b > 0 ? a / b : null), sap = (S.goi.sale?.sap_mo || []).find((v) => v.ma === ma)?.bat_dau;
   const y = x.tra.flatMap((t) => (t.y || []).map(([a, b]) => [a, cauSach(b, ngay)])), mo = x.tra.map((t) => cauSach(t.mo, ngay)), can = x.tra.flatMap((t) => t.can || []).map((t) => ({ t: chuan(t).replace(/[.\s]+$/, '').replace(/, (nhờ ban quản lý|nhân viên (không|thấy|cũng))[^,;]*$/i, ''), l: loaiViec(t) }));
   const theo = (re, bo) => y.filter((v) => re.test(v[0]) && !(bo && bo.test(v[0]))).flatMap((v) => v[1]), tat = [...mo.flat(), ...y.flatMap((v) => v[1]), ...can.map((v) => v.t)], co = (re) => tat.some((c) => re.test(c));
@@ -102,8 +103,8 @@ export const cauKe = (S, ma, toi = 7) => { const k = loiKe(S, ma); return k && k
 
 /* ---------- xếp và rút ra ---------- */
 const TT = ['mat', 'mat2', 'sale_chua', 'nv', 're', 'giam', 'sale_re', 'doi', 'giu', 'sale_moi', 'sale_tot'];
-// báo cáo ngày: chỉ lấy lời báo của ngày báo cáo và ngày liền trước, lời cũ hơn đã nằm trong báo cáo trước
-export function xepKe(S) { return (S._xepKe ||= Object.keys(S.goi.bao?.ch || {}).map((m) => loiKe(S, m)).filter((k) => k && (!S.NGAY || Date.parse(S.D) - Date.parse(k.ngay) < 2 * 864e5)).sort((a, b) => TT.indexOf(a.loai) - TT.indexOf(b.loai) || a.q7 - b.q7)); }
+// báo cáo ngày: loiKe chỉ trả lời báo của đúng ngày báo cáo
+export function xepKe(S) { return (S._xepKe ||= Object.keys(S.goi.bao?.ch || {}).map((m) => loiKe(S, m)).filter(Boolean).sort((a, b) => TT.indexOf(a.loai) - TT.indexOf(b.loai) || a.q7 - b.q7)); }
 const ten = (v) => noi(v.map((k) => k.ten));
 const monHoi = (k) => { if (k.mon) return k.mon;   // những mẫu khách hỏi ở một cửa hàng, viết gọn
   const v = k.can.filter((c) => c.l === 'hang' && !/chưa lấp đầy/.test(c.t)).map((c) => thuong(c.t.replace(/^(khách tìm|khách cần|cần bổ sung thêm|cần bổ sung|bổ sung thêm|bổ sung|thêm) /i, '').replace(/,? ?(hiện )?(đã thu hồi|cửa hàng không có|đã hết|nhất là màu [^,]*đã hết)$/i, '').replace(/^size cho/i, 'đủ size cho'))).filter((t) => !/^(mũ bảo hiểm |mũ )?màu đen$/.test(t)); for (const m of k.maHoi) v.push(`mũ ${m.ma}`); for (const m of k.nvMau) v.push(`nón vải màu ${m}`); const r = []; for (const t of v) { const i = r.findIndex((q) => trung(q, t) > 0.75 && !/\d/.test(t)); if (i < 0) r.push(t); else if (t.length > r[i].length) r[i] = t; } return r.slice(0, 4);

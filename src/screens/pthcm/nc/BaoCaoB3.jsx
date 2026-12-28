@@ -10,7 +10,7 @@ import { Dang, Loi } from './bo.jsx';
 import './ncb3.css';
 
 const Cu = lazy(() => import('./BaoCaoAI.jsx'));
-const TEN = { ngay: 'Báo cáo ngày', tuan: 'Báo cáo tuần', pt: 'Báo cáo phân tích ngày', pt_tuan: 'Báo cáo phân tích tuần' };   // NEW - 3.259.0: TP.HCM có thêm báo cáo phân tích riêng, tạo cùng lúc với báo cáo ngày, tuần
+const TEN = { ngay: 'Số liệu chi tiết ngày', tuan: 'Số liệu chi tiết tuần', pt: 'Báo cáo ngày', pt_tuan: 'Báo cáo tuần' };   // NEW - 3.263.1: bản số liệu đổi tên thành "Số liệu chi tiết"; "Báo cáo ngày", "Báo cáo tuần" là bản có chia sẻ từ cửa hàng, chỉ TP.HCM có, tạo cùng lúc
 const laTuan = (b) => b.kieu === 'tuan' || b.kieu === 'pt_tuan';
 const dangLam = (b) => b.buoc === 'goi' || b.buoc === 've';
 const tieu = (b) => (laTuan(b) ? `Tuần ${ddmm(congNgay(b.ngay, -6))} – ${ddmm(b.ngay)}` : `${thuCua(b.ngay) === 'CN' ? 'Chủ nhật' : thuCua(b.ngay).replace('T', 'Thứ ')}, ${ddmm(b.ngay)}`);
@@ -83,8 +83,8 @@ export default function BaoCaoB3({ ctx }) {
         <section className="ncb3-tao">
           <h3>Tạo báo cáo</h3>
           <DateBox label="Ngày" value={ngay} max={homNay} onChange={(v) => { if (v) setNgay(v > homNay ? homNay : v); }} />
-          <div><button type="button" className="ncb3-phu" disabled={!!ban} onClick={() => tao('ngay')}>Báo cáo ngày</button><button type="button" className="ncb3-phu" disabled={!!ban} onClick={() => tao('tuan')}>Báo cáo tuần</button></div>
-          <small>Báo cáo tuần tính 7 ngày, đến hết ngày đã chọn.{kv === 'HCM' ? ' Mỗi lần tạo có thêm một báo cáo phân tích riêng.' : ''}</small>
+          <div><button type="button" className="ncb3-phu" disabled={!!ban} onClick={() => tao('ngay')}>Số liệu ngày</button><button type="button" className="ncb3-phu" disabled={!!ban} onClick={() => tao('tuan')}>Số liệu tuần</button></div>
+          <small>Số liệu tuần tính 7 ngày, đến hết ngày đã chọn.{kv === 'HCM' ? ' Mỗi lần tạo có thêm một bản báo cáo khu vực Sài Gòn, dùng chia sẻ cửa hàng đã gửi cho đúng ngày đó.' : ''}</small>
           {ngay === homNay && <small>Hôm nay chưa bán xong, số liệu tính đến lúc tạo.</small>}
           {lam.map((b) => <p key={b.id} className="ncb3-lam" role="status"><i aria-hidden="true" />Đang tạo {TEN[b.kieu].toLowerCase()} {ddmm(b.ngay)}</p>)}
           {hong && <p className="ncb3-hong">Báo cáo {ddmm(hong.ngay)} chưa tạo được: {hong.loi || 'không rõ nguyên nhân'}</p>}

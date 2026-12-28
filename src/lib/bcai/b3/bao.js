@@ -10,10 +10,11 @@ import * as nhom from './trang_nhom.js';
 import { dungPT, tenTepPT } from './phan_tich.js';
 import { baoDong, canGoi } from './trang_bao.js';
 
+// NEW - 28/12/2026 (anh Hân đặt tên): bản số liệu tự gửi lúc 0 giờ (kieu 'ngay', 'tuan') tên là "Số liệu chi tiết"; bản có chia sẻ của cửa hàng (kieu 'pt', 'pt_tuan') tên là "Báo cáo ngày", "Báo cáo tuần" khu vực Sài Gòn.
 export const MAU = 4;
 export { dungPT };
 export const laPT = (kieu) => kieu === 'pt' || kieu === 'pt_tuan';   // NEW - 26/12/2026: báo cáo phân tích riêng của TP.HCM
-export const tenTep = (kv, ngay, kieu) => laPT(kieu) ? tenTepPT(kv, ngay, kieu) : `Bao cao ${kieu === 'ngay' ? 'ngay' : 'tuan'} ${{ MB: 'Mien Bac', TTN: 'Trung Tay Nguyen', HCM: 'TPHCM', DNB: 'Dong Nam Bo', TNB: 'Tay Nam Bo', TAT: 'toan he thong' }[kv] || kv} ${ngay.slice(8, 10)}-${ngay.slice(5, 7)}-${ngay.slice(0, 4)}.pdf`;
+export const tenTep = (kv, ngay, kieu) => laPT(kieu) ? tenTepPT(kv, ngay, kieu) : `So lieu chi tiet ${{ MB: 'khu vuc Mien Bac', TTN: 'khu vuc Trung Tay Nguyen', HCM: 'khu vuc TPHCM', DNB: 'khu vuc Dong Nam Bo', TNB: 'khu vuc Tay Nam Bo', TAT: 'toan he thong' }[kv] || kv} ${kieu === 'ngay' ? 'ngay' : 'tuan'} ${ngay.slice(8, 10)}-${ngay.slice(5, 7)}-${ngay.slice(0, 4)}.pdf`;
 export { TEN_KV };
 
 const dsTrang = (S) => [['tổng quan', ban.tongQuan], ['báo động', baoDong], ['4 nhóm cửa hàng', nhom.bonNhom], ['cao đặc biệt', nhom.caoDacBiet], ['thấp đặc biệt', nhom.thapDacBiet], ['hàng chính, hàng sale', ban.canDoi], ['giá trị', ban.giaTri], ...(S.TAT ? [['từng cửa hàng', ban.moiCh]] : [['đã mở sale', ban.daMo], ['chưa mở sale', ban.chuaMo]]), ['giờ công', ban.gioCong], ['chương trình sale', ban.hieuQuaSale],
@@ -25,7 +26,7 @@ export function maAnh(goi) {   // các mã cần ảnh sản phẩm
 }
 export function dungB3(goi, kieu, PDFDocument, phong, { anh = new Map() } = {}) {
   const S = dungSo(goi, kieu), canh = []; for (const x of S.ch) x.makv = S.them.kv_ch?.[x.ma] || S.kv; if (!(S.A.dt > 0) || !(S.B.dt > 0)) throw new Error('Gói số chưa có doanh thu của kỳ báo cáo');
-  const ten = `${S.TAT ? '' : 'Khu vực '}${S.tenKv}`, g = new To(PDFDocument, phong, { anh, tieu: `Báo cáo ${S.NGAY ? 'ngày' : 'tuần'} ${S.tenKv} ${ddmm(S.D)}/${S.D.slice(0, 4)}`, kieu: `Báo cáo ${S.NGAY ? 'ngày' : 'tuần'}`, noi: `${ten}, ${S.ngayChu}` });
+  const ten = `${S.TAT ? '' : 'Khu vực '}${S.tenKv}`, g = new To(PDFDocument, phong, { anh, tieu: `Số liệu chi tiết ${S.TAT ? 'toàn hệ thống' : `khu vực ${S.tenKv}`} ${S.NGAY ? 'ngày' : 'tuần'} ${ddmm(S.D)}/${S.D.slice(0, 4)}`, kieu: `Số liệu chi tiết ${S.NGAY ? 'ngày' : 'tuần'}`, noi: `${ten}, ${S.ngayChu}` });
   for (const [t, f] of dsTrang(S)) { const n = g.tr.length, o0 = g.o0, dai = g.o.length; try { f(g, S); if (g.y > 812) canh.push(`Trang ${g.tr.length} (${t}) tràn ${Math.round(g.y - 806)} điểm`); } catch (e) { canh.push(`Trang ${t} không vẽ được: ${String(e?.message || e).slice(0, 160)}`); g.tr.length = n; g.o = g.tr[n - 1]; g.o.length = dai; g.o0 = o0; } }
   const chan = (o, i, n) => { o.chu('Doanh thu bán tại cửa hàng, gồm hàng chính và hàng sale. Đơn vị tiền: nghìn đồng.', X0, KHO.cao - 20, { c: 8, m: C.chu3 }); o.chu(`Trang ${i}/${n}`, X0 + W, KHO.cao - 20, { c: 8, m: C.chu3, a: 'r' }); };
   return { doc: g.ghi(chan), trang: g.tr.length, canh: [...canh, ...g.canh] };

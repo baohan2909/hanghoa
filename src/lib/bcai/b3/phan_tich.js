@@ -100,7 +100,7 @@ function veHet(g, S) {
   g._stt = 0; const X = duLieu(S), { ds, M } = X, { G, P, A, NGAY } = S, T7 = S.T7, nay = NGAY ? `ngày ${S.nhan.nay}` : '7 ngày qua', moi = NGAY ? '' : ' mỗi ngày', T = nhomTheoDoi(S, X), K0 = xepKe(S), daKe = new Set(K0.map((k) => k.ma)), th = { cao: 0, gio: 1, thap: 2 }, vt = (k) => th[T.nhom[k.ma]] ?? 3;
   if (NGAY && !S._theoNgay) { S._theoNgay = true; for (const k of K0) theoNgay(S, X, T, k); } const K = NGAY ? [...K0].sort((a, b) => vt(a) - vt(b) || b.so.nay - a.so.nay) : K0;
   const daNoi = (v) => { const t = v.filter((d) => daKe.has(d.ma)); return t.length ? `${noi(t.map((d) => d.ten))}: xem ở phần Từng cửa hàng.` : ''; }, conLai = (v) => v.filter((d) => !daKe.has(d.ma));
-  g.moTrang('Tổng hợp', `Báo cáo ${NGAY ? '' : 'tuần '}khu vực ${tenBC(S)} ${NGAY ? S.nhan.nay : S.nhan.n7}/${S.D.slice(0, 4)}`, '');
+  g.moTrang('Tổng hợp', `Báo cáo ${NGAY ? 'ngày' : 'tuần'} khu vực ${tenBC(S)} ${NGAY ? S.nhan.nay : S.nhan.n7}/${S.D.slice(0, 4)}`, '');
 
   // bốn số chính
   const gc = S.nsT(S.ch, P, 'gq'), ng = S.nsT(S.ch, P, 'nq'), nsu = NGAY ? S.goi.pt?.nsu : null, gc11 = S.nsT(S.ch, 't11', 'gq'), dg = A.dt / gc, dg11 = S.B.dt / gc11, p11 = lech(A.dt, S.B.dt), p7 = lech(A.dt, G[T7].tong.dt), ph = lech(A.dt, G.hom.tong.dt), n7 = (S.goi.tong?.ngay35 || []).slice(-7), tb = sum(n7, (x) => x.dt) / (n7.length || 1);
@@ -161,10 +161,10 @@ function phanSale(g, S, { X, q }) {
 }
 
 /* ---------- dựng tệp ---------- */
-export const tenTepPT = (kv, ngay, kieu) => `Bao cao ${kieu === 'pt_tuan' ? 'tuan ' : ''}khu vuc ${{ HCM: 'Sai Gon' }[kv] || kv} ${ngay.slice(8, 10)}-${ngay.slice(5, 7)}-${ngay.slice(0, 4)}.pdf`;
+export const tenTepPT = (kv, ngay, kieu) => `Bao cao ${kieu === 'pt_tuan' ? 'tuan' : 'ngay'} khu vuc ${{ HCM: 'Sai Gon' }[kv] || kv} ${ngay.slice(8, 10)}-${ngay.slice(5, 7)}-${ngay.slice(0, 4)}.pdf`;
 export function dungPT(goi, kieu, PDFDocument, phong) {
   const S = dungSo(goi, kieu === 'pt_tuan' ? 'tuan' : 'ngay'); if (!(S.A.dt > 0) || !(S.B.dt > 0)) throw new Error('Gói số chưa có doanh thu của kỳ báo cáo'); if (!goi.nn?.ch || !goi.nhom?.ch) throw new Error('Gói số thiếu phần nguyên nhân hoặc nhóm cửa hàng');
-  const ve = (gon) => { const g = new To(PDFDocument, phong, { anh: new Map(), tieu: `Báo cáo khu vực ${tenBC(S)} ${ddmm(S.D)}/${S.D.slice(0, 4)}`, kieu: 'Báo cáo khu vực', noi: `Khu vực ${tenBC(S)}, ${S.ngayChu}` }); g._gon = gon; veHet(g, S); return g; };
+  const ve = (gon) => { const g = new To(PDFDocument, phong, { anh: new Map(), tieu: `Báo cáo ${S.NGAY ? 'ngày' : 'tuần'} khu vực ${tenBC(S)} ${ddmm(S.D)}/${S.D.slice(0, 4)}`, kieu: `Báo cáo ${S.NGAY ? 'ngày' : 'tuần'}`, noi: `Khu vực ${tenBC(S)}, ${S.ngayChu}` }); g._gon = gon; veHet(g, S); return g; };
   let g = ve(false); if (g.y < 330) { const g2 = ve(true); if (g2.tr.length < g.tr.length) g = g2; }   // trang cuối chỉ có vài dòng thì vẽ lại cho gọn hơn một trang
   const chan = (o, i, n) => { o.chu('Doanh thu bán tại cửa hàng, gồm hàng chính và hàng sale. Đơn vị tiền: nghìn đồng.', X0, KHO.cao - 20, { c: 8, m: C.chu3 }); o.chu(`Trang ${i}/${n}`, X0 + W, KHO.cao - 20, { c: 8, m: C.chu3, a: 'r' }); };
   return { doc: g.ghi(chan), trang: g.tr.length, canh: g.canh, ds: xepKe(S) };
