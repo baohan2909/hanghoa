@@ -20,18 +20,19 @@ export const CANH = [   // theo thứ tự viết: cao xuống thấp
 export const tenKn = (n) => (n === 7 ? 'Tuần' : n >= 28 && n <= 31 ? 'Tháng' : 'Kỳ');   // tên ngắn của kỳ xếp bàn ghi trên thẻ
 export const nhomCua = (v, n = 30) => { const t = Math.round((v / n) * 30); return t < 60e6 ? 1 : t < 100e6 ? 2 : t <= 200e6 ? 3 : 4; };   // v: doanh thu cả kỳ n ngày
 
-// NEW - 3.262.0: hai thẻ màu dán trên thẻ cửa hàng đã mở sale. Thẻ 1: trung bình ngày từ khi mở sale (trong kỳ xếp bàn) so trung bình ngày tháng 11 là lúc chưa sale.
+// NEW - 3.262.0: hai thẻ màu dán trên thẻ cửa hàng đã mở sale. Thẻ 1 (NEW - 3.263.0): PHẦN TRĂM tăng / giảm, trung bình ngày từ NGÀY MỞ SALE tới ngày đang xem so trung bình ngày tháng 11, không tính ngày có đội sale đứng bán ở cửa hàng (tháng 11 còn dưới 5 ngày như vậy thì lấy thêm tháng 10). Mới mở, không có số cũ thì không ghi phần trăm.
 //   Thẻ 2 theo TỒN KHO hiện tại (anh Hân 28/12): cửa hàng không còn hàng chính là sale 100%, còn hàng chính là chính + sale. Sót tới SOT cái lẻ vẫn coi như hết hàng chính.
 //   Chưa mở sale thì không dán; mở rồi mà chưa bán được món sale nào thì chưa có thẻ 1.
 export const SOT = 5;
 export const THE_MAU = { tang: { ten: 'Tăng', nen: '#2ECC5B', chu: '#04330F' }, giam: { ten: 'Giảm', nen: '#FF7DB2', chu: '#4D0424' }, het: { ten: 'Sale 100%', gon: 'Sale', nen: '#1B6FE0', chu: '#FFFFFF' }, nua: { ten: 'Chính + sale', gon: 'C + S', nen: '#FF9429', chu: '#3D1C00' } };
 export function theMau(x) {
-  if (x.loai !== 'ch' || !(x.cd || x.saleN) || !(x.tonSale > 0)) return null;   // mở sale trên lịch nhưng chưa có hàng sale trong kho thì cũng chưa dán
-  const co = x.saleN > 0 && x.saleS > 0, tb = co ? x.saleDt / x.saleN : 0, cu = x.n11 ? x.b11 / x.n11 : 0;
-  return { a: co && cu > 0 ? (tb >= cu ? 'tang' : 'giam') : null, b: x.tonChinh <= SOT ? 'het' : 'nua', tb, cu, tc: x.tonChinh, ts: x.tonSale, n: x.saleN };
+  if (x.loai !== 'ch' || !(x.cd || x.moN) || !(x.tonSale > 0)) return null;   // mở sale trên lịch nhưng chưa có hàng sale trong kho thì cũng chưa dán
+  const co = x.moN > 0 && x.moS > 0, tb = co ? x.moDt / x.moN : 0, cu = x.nenN ? x.nenDt / x.nenN : 0, pt = co && cu > 0 ? Math.round((tb / cu - 1) * 100) : null;
+  return { a: pt == null ? null : tb >= cu ? 'tang' : 'giam', b: x.tonChinh <= SOT ? 'het' : 'nua', pt, co, tb, cu, tc: x.tonChinh, ts: x.tonSale, n: x.moN, nenN: x.nenN, tu: x.batDau };
 }
 export const demMau = (b) => b.ch.reduce((d, x) => { const m = theMau(x); if (!m) return { ...d, chua: d.chua + 1 }; if (m.a) d[m.a] += 1; d[m.b] += 1; return { ...d }; }, { tang: 0, giam: 0, het: 0, nua: 0, chua: 0 });
-export const giaiMau = (m) => `${m.a ? `Từ ngày mở sale trong kỳ (${m.n} ngày): trung bình ${ngh(m.tb)} một ngày, tháng 11 chưa sale ${ngh(m.cu)}. ` : 'Chưa bán được hàng sale trong kỳ. '}Tồn kho: hàng chính ${fmt(m.tc)}, hàng sale ${fmt(m.ts)}`;
+export const chuPt = (m) => `${m.a === 'giam' ? '−' : '+'}${fmt(Math.abs(m.pt))}%`;
+export const giaiMau = (m) => `${m.a ? `Mở sale ${ddmm(m.tu)}, đã ${fmt(m.n)} ngày: trung bình ${ngh(m.tb)} một ngày, trước khi sale ${ngh(m.cu)} (${fmt(m.nenN)} ngày không có đội), ${chuPt(m)}. ` : m.co ? `Mở sale ${ddmm(m.tu)}: cửa hàng mới, chưa có số cũ để so. ` : 'Chưa bán được hàng sale. '}Tồn kho: hàng chính ${fmt(m.tc)}, hàng sale ${fmt(m.ts)}`;
 
 // tên ngắn trên thẻ: bỏ mã tỉnh đứng đầu; điểm bán "Đồng Nai 07 - Nhơn Trạch 2" chỉ giữ tên riêng
 export function tenThe(t) {
@@ -45,7 +46,7 @@ export function docSo(d) {
   d.ch.forEach((c) => { const k = c[2] + ten.get(c[0]); dem[k] = (dem[k] || 0) + 1; });
   const doi = d.doi.map(([ma, t, kv, ky, dt, don, sl, d0, b7, n7, b30, n30, b11, n11, ns, gio, ch, tuNgay, cuoi, c, s, kc, ks]) => ({ loai: 'doi', sn, kn, c, s, kc, ks, ma, tenDu: tenDoi(ma), ten: tenDoi(ma).replace(/ 0(\d)$/, ' $1'), kv, ky, dt, don, sl, d0, b7, n7, b30, n30, b11, n11, ns, gio, ch, tenCh: ten.get(ch) || tenThe(t), tuNgay, cuoi }));
   const dangDung = new Map(); doi.forEach((x) => { if (x.cuoi === d.ngay) dangDung.set(x.ch, [...(dangDung.get(x.ch) || []), x.ten]); });
-  const ch = d.ch.map(([ma, t, kv, ky, c, s, don, sl, d0, b7, n7, b30, n30, b11, n11, ns, gio, cd, batDau, kc, ks, saleDt = 0, saleS = 0, saleN = 0, tonChinh = null, tonSale = null]) => ({ loai: 'ch', sn, kn, saleDt, saleS, saleN, tonChinh, tonSale, c, s, kc, ks, ma, tenDu: t, ten: dem[kv + ten.get(ma)] > 1 ? tenGon(t) : ten.get(ma), kv, ky, dt: c + s, don, sl, d0, b7, n7, b30, n30, b11, n11, ns, gio, cd, batDau, doi: dangDung.get(ma) || [] }));
+  const ch = d.ch.map(([ma, t, kv, ky, c, s, don, sl, d0, b7, n7, b30, n30, b11, n11, ns, gio, cd, batDau, kc, ks, saleDt = 0, saleS = 0, saleN = 0, tonChinh = null, tonSale = null, moDt = 0, moS = 0, moN = 0, nenDt = 0, nenN = 0]) => ({ loai: 'ch', sn, kn, saleDt, saleS, saleN, tonChinh, tonSale, moDt, moS, moN, nenDt, nenN, c, s, kc, ks, ma, tenDu: t, ten: dem[kv + ten.get(ma)] > 1 ? tenGon(t) : ten.get(ma), kv, ky, dt: c + s, don, sl, d0, b7, n7, b30, n30, b11, n11, ns, gio, cd, batDau, doi: dangDung.get(ma) || [] }));
   // NEW - 3.262.1: xem một khoảng ngày thì mọi số lớn là TRUNG BÌNH MỘT NGÀY như khi xem một ngày; cong = tổng cả khoảng
   const trung = sn > 1 && d.tu === d.ky.tu && d.ngay === d.ky.den;   // đang xem đúng kỳ xếp bàn: số lớn đã là trung bình của kỳ, không ghi lại lần nữa
   [...ch, ...doi].forEach((x) => { x.trung = trung; x.cong = x.dt; x.congC = x.c; x.congS = x.s; if (sn > 1) ['dt', 'c', 's', 'don', 'sl', 'd0'].forEach((k) => { x[k] = (x[k] || 0) / sn; }); });

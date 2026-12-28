@@ -1,9 +1,9 @@
 // NEW: BÀN LÀM VIỆC — bản in danh sách để viết: A4 dọc, mỗi bàn một trang. Trang giấy xếp đúng như mặt bàn:
 //   trên cùng là mép xa (cao đặc biệt), bên trái là mép trái (thấp), bên phải là mép phải (cao), giữa là đội sale, dưới cùng là mép gần cửa (thấp đặc biệt).
 import { MAU, KHO } from '../../../../lib/bao-cao/pdf.js';
-import { fmt, ngayVN } from '../../chung.js';
+import { ddmm, fmt, ngayVN } from '../../chung.js';
 import { DON_VI, ngh } from '../../ten.js';
-import { CANH, MAU_NHOM, THE_MAU, choDoi, demMau, lech, tenKn, theMau, thuDay, tenXem, soVoi } from './duLieuBan.js';
+import { CANH, MAU_NHOM, THE_MAU, choDoi, chuPt, demMau, lech, tenKn, theMau, thuDay, tenXem, soVoi } from './duLieuBan.js';
 
 const LE = 26, RONG = KHO.rong - LE * 2, KHE = 12, COT = (RONG - KHE * 2) / 3, TANG = '#17693F', GIAM = '#B4232A', DOI = '#E3A62F', VIEN = '#D9DDE5';
 const lechIn = (x) => (x.dt || x.d0 ? lech(x).replace('▲ ', '+').replace('▼ ', '−') : 'không có đơn');
@@ -23,12 +23,13 @@ function dongNho(x) {
   const o = (t, v, m) => [{ text: t + ' ', color: MAU.ink2 }, { text: ngh(v), bold: true, color: m }], cs = x.loai === 'ch' || x.c ? [...o('Chính', x.c, CH), ...o('  Sale', x.s, SA), { text: '  ' }] : [];
   return [...cs, ...(x.sn > 1 ? o('Cộng', x.cong, MAU.ink) : o(`TB ${tenKn(x.kn).toLowerCase()}`, x.ky / x.kn, MAU.ink)), ...(x.loai === 'doi' && !(cs.length && x.sn > 1) ? [{ text: `, ${x.dt ? x.tenCh : choDoi(x).toLowerCase()}`, color: MAU.ink2 }] : [])];
 }
-// NEW - 3.262.0: hai miếng màu cạnh tên: tăng / giảm trước, 100% sale / chính + sale sau; mũi tên trong miếng đầu để in đen trắng vẫn đọc được
+// NEW - 3.262.0: hai miếng màu cạnh tên: tăng / giảm trước, 100% sale / chính + sale sau; mũi tên trong miếng đầu để in đen trắng vẫn đọc được; NEW - 3.263.0: phần trăm từ ngày mở sale ghi dưới hai miếng
 function mieng(x, c) {
-  const m = theMau(x), w = c(9), h = c(13), y = c(3.6), r = (k, i) => ({ type: 'rect', x: i * (w + 1), y, w, h, r: 1, color: THE_MAU[k].nen });
+  const m = theMau(x), w = c(9), h = c(m && m.a ? 9 : 13), y = c(m && m.a ? 2.2 : 3.6), r = (k, i) => ({ type: 'rect', x: i * (w + 1), y, w, h, r: 1, color: THE_MAU[k].nen });
   if (!m) return { rowSpan: 2, text: '' };
-  const g = w / 2, t = c(2.4), mt = m.a && { type: 'polyline', closePath: true, color: THE_MAU[m.a].chu, points: m.a === 'tang' ? [{ x: g, y: y + h / 2 - t }, { x: g - t, y: y + h / 2 + t }, { x: g + t, y: y + h / 2 + t }] : [{ x: g, y: y + h / 2 + t }, { x: g - t, y: y + h / 2 - t }, { x: g + t, y: y + h / 2 - t }] };
-  return { rowSpan: 2, canvas: [...(m.a ? [r(m.a, 0), mt] : [{ type: 'rect', x: 0, y, w, h, r: 1, lineColor: VIEN, lineWidth: 0.6 }]), r(m.b, 1)] };
+  const g = w / 2, t = c(m.a ? 1.9 : 2.4), mt = m.a && { type: 'polyline', closePath: true, color: THE_MAU[m.a].chu, points: m.a === 'tang' ? [{ x: g, y: y + h / 2 - t }, { x: g - t, y: y + h / 2 + t }, { x: g + t, y: y + h / 2 + t }] : [{ x: g, y: y + h / 2 + t }, { x: g - t, y: y + h / 2 - t }, { x: g + t, y: y + h / 2 - t }] };
+  const hinhMau = { canvas: [...(m.a ? [r(m.a, 0), mt] : [{ type: 'rect', x: 0, y, w, h, r: 1, lineColor: VIEN, lineWidth: 0.6 }]), r(m.b, 1)] };
+  return { rowSpan: 2, stack: [hinhMau, ...(m.a ? [{ text: chuPt(m), fontSize: c(chuPt(m).length > 5 ? 5.9 : 6.9), bold: true, noWrap: true, color: m.a === 'tang' ? TANG : GIAM, lineHeight: 0.9, margin: [0, c(1), 0, 0] }] : [])] };
 }
 // một danh sách: ô vuông để đánh dấu có số thứ tự ở trên, hai miếng màu, tên, doanh thu ngày. cao = chiều cao một dòng; bàn đông thẻ thì chữ thu theo cho vừa một trang
 const NOI = 20.7;
@@ -39,7 +40,7 @@ function bang(ds, cao, dau1 = 0) {
     [{ rowSpan: 2, stack: [{ text: String(dau1 + i + 1), fontSize: c(6.8), color: MAU.ink2, alignment: 'center', lineHeight: 0.95 }, { canvas: [{ type: 'rect', x: 0.4, y: 0, w: c(9), h: c(9), r: 1.5, lineColor: '#7C879A', lineWidth: 0.8 }] }] }, mieng(x, c),
       { text: x.ten, fontSize: c(x.ten.length > 17 ? 8.4 : x.ten.length > 14 ? 9.2 : 9.8), bold: true, noWrap: true, lineHeight: 0.93, margin: [0, c(1), 0, 0] }, { text: ngh(x.dt), fontSize: c(13), bold: true, lineHeight: 0.8, alignment: 'right', noWrap: true }],
     [{}, {}, { colSpan: 2, columnGap: 2, columns: [{ width: '*', text: nho, noWrap: true, fontSize: c(Math.min(6.9, 6.9 * (x.sn > 1 ? 33 : 35) / l)), lineHeight: 0.93 }, { width: 'auto', text: lechIn(x), fontSize: c(6.8), color: mauLech(x), lineHeight: 0.93 }] }, {}]]; });
-  return { table: { widths: [10, 19, '*', 'auto'], heights: (i) => (i % 2 ? c(8) : c(12.7)), dontBreakRows: true, body }, layout: { hLineWidth: (i) => (i === 0 ? 0.9 : i % 2 ? 0 : 0.5), vLineWidth: () => 0, hLineColor: (i) => (i ? VIEN : MAU.ink), paddingLeft: (i) => (i ? 3 : 0), paddingRight: () => 0, paddingTop: (i) => (i % 2 ? 0 : pad), paddingBottom: (i) => (i % 2 ? pad : 0) } };
+  return { table: { widths: [10, 20, '*', 'auto'], heights: (i) => (i % 2 ? c(8) : c(12.7)), dontBreakRows: true, body }, layout: { hLineWidth: (i) => (i === 0 ? 0.9 : i % 2 ? 0 : 0.5), vLineWidth: () => 0, hLineColor: (i) => (i ? VIEN : MAU.ink), paddingLeft: (i) => (i ? 3 : 0), paddingRight: () => 0, paddingTop: (i) => (i % 2 ? 0 : pad), paddingBottom: (i) => (i % 2 ? pad : 0) } };
 }
 // mép ngắn: chia ba cột, viết hết cột trái rồi sang cột giữa, cột phải
 function baCot(ds, cao) {
@@ -60,7 +61,7 @@ export function docBan({ ds, d, nguoi, luc }) {
         { text: so(`${fmt(b.ch.length)} cửa hàng`, b.dt, b.d0, [b.c, b.s], b.cong), fontSize: sn > 1 ? 8.8 : 9.5, noWrap: true },
         ...(b.doi.length ? [{ text: so(`${fmt(b.doi.length)} đội sale`, b.dtDoi, b.d0Doi, null, b.congDoi), fontSize: 9.5, margin: [0, 2, 0, 0] }] : []),
         { margin: [0, 6, 0, 0], columnGap: 3, columns: ((m) => [['tang', 'Tăng'], ['giam', 'Giảm'], ['het', 'Sale 100%'], ['nua', 'Chính + sale'], [null, 'Chưa sale']].flatMap(([k, t]) => [{ width: 9, canvas: [{ type: 'rect', x: 0, y: 1, w: 9, h: 9, r: 1, ...(k ? { color: THE_MAU[k].nen } : { lineColor: '#9AA3B2', lineWidth: 0.7 }) }] }, { width: t.length * 4.5 + 24, text: [{ text: t + ' ' }, { text: fmt(k ? m[k] : m.chua), bold: true }], fontSize: 9, noWrap: true }]))(demMau(b)) },
-        { text: `${DON_VI}. Thẻ xếp theo doanh thu trung bình ngày ${ngayVN(d.ky.tu)} đến ${ngayVN(d.ky.den)}${sn > 1 ? '' : `, ghi nhỏ ở chữ TB ${tenKn(b.kn).toLowerCase()}`}. Tăng, giảm: từ khi mở sale so với tháng 11. Sale 100%: tồn kho không còn hàng chính.`, fontSize: 7.6, color: MAU.ink2, margin: [0, 4, 0, 0] },
+        { text: `${DON_VI}. Thẻ xếp theo doanh thu trung bình ngày ${ngayVN(d.ky.tu)} đến ${ngayVN(d.ky.den)}${sn > 1 ? '' : `, ghi nhỏ ở chữ TB ${tenKn(b.kn).toLowerCase()}`}. Phần trăm: trung bình ngày từ khi mở sale tới ${ddmm(d.ngay > d.chot ? d.chot : d.ngay)} so với tháng 11, không tính ngày có đội sale đứng bán. Sale 100%: tồn kho không còn hàng chính.`, fontSize: 7.6, color: MAU.ink2, margin: [0, 4, 0, 0] },
       ] }, hinh(b)] },
       { margin: [0, 2, 0, 0], stack: [dau(c.tren.ten, phuMep('tren', true), MAU_NHOM[4]), baCot(b.tren, cao)] },
       { margin: [0, 9, 0, 0], columnGap: KHE, columns: [

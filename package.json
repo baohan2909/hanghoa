@@ -1,7 +1,7 @@
 {
   "name": "hanghoa",
   "private": true,
-  "version": "3.262.1",
+  "version": "3.263.0",
   "type": "module",
   "scripts": {
     "dev": "vite",

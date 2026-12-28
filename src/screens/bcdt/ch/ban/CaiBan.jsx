@@ -2,8 +2,8 @@
 // Props CaiBan: b (một phần tử của docSo), bat [mã thông tin thêm], xoay (chữ quay về mép bàn), gon (thẻ nhỏ khi xem cả 5 bàn), viet Set(mã), bam(thẻ), danhDau
 import { useEffect, useRef, useState } from 'react';
 import { ngh } from '../../ten.js';
-import { ddmm } from '../../chung.js';
-import { CANH, MAU_NHOM, THE_MAU, choDoi, dongThem, giaiMau, huong, lech, tenKn, theCua, theMau } from './duLieuBan.js';
+import { ddmm, fmt } from '../../chung.js';
+import { CANH, MAU_NHOM, THE_MAU, choDoi, chuPt, dongThem, giaiMau, huong, lech, tenKn, theCua, theMau } from './duLieuBan.js';
 
 function useRong(macDinh) {
   const o = useRef(null), [r, setR] = useState(macDinh);
@@ -16,7 +16,7 @@ export function ThePhu({ x, kieu = 'rong' }) {
   const m = theMau(x); if (x.loai !== 'ch') return null;
   if (!m) return <span className={`blv-dan trong ${kieu}`}>{kieu === 'rong' ? (x.batDau ? `Mở sale ${ddmm(x.batDau)}` : 'Chưa sale') : ''}</span>;
   const o = (k, chu) => k && <i key={k} style={{ '--n': THE_MAU[k].nen, '--c': THE_MAU[k].chu }}>{kieu === 'gon' ? '' : chu}</i>, a = m.a && THE_MAU[m.a], b = THE_MAU[m.b];
-  return <span className={`blv-dan ${kieu}`} role="img" title={giaiMau(m)} aria-label={`${a ? a.ten + ', ' : ''}${b.ten}. ${giaiMau(m)}`}>{o(m.a, kieu === 'rong' ? (m.n < 3 ? `${a?.ten} (${m.n} ngày)` : `${a?.ten} ${ngh(Math.abs(m.tb - m.cu))}`) : a?.ten)}{o(m.b, kieu === 'rong' ? b.ten : b.gon)}</span>;
+  return <span className={`blv-dan ${kieu}`} role="img" title={giaiMau(m)} aria-label={`${a ? a.ten + ', ' : ''}${b.ten}. ${giaiMau(m)}`}>{o(m.a, m.a && (kieu === 'rong' ? `${a.ten} ${fmt(Math.abs(m.pt))}% từ ${ddmm(m.tu)}` : chuPt(m)))}{o(m.b, kieu === 'rong' ? (m.co && !m.a ? `${b.ten} từ ${ddmm(m.tu)}` : b.ten) : b.gon)}</span>;
 }
 
 // thẻ rộng: tổng, chính, sale thẳng cột cho cả ngày đang xem và kỳ xếp bàn; thẻ hẹp: mỗi số một dòng, kỳ chỉ ghi tổng
