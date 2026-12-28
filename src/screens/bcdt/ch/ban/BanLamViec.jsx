@@ -12,7 +12,7 @@ import CotChon from '../CotChon.jsx';
 import HoSoCuaHang from '../../hoso/HoSoCuaHang.jsx';
 import CaiBan, { BanNho, demViet } from './CaiBan.jsx';
 import DanhSachViet from './DanhSachViet.jsx';
-import { docSo, layViet, luuViet, huong, lech, thuDay, theCua, khoaXem, tenXem, thongCua, soVoi, THONG, NHOM_THONG } from './duLieuBan.js';
+import { docSo, demMau, layViet, luuViet, huong, lech, thuDay, theCua, khoaXem, tenXem, thongCua, soVoi, THONG, NHOM_THONG, THE_MAU, TY_SALE } from './duLieuBan.js';
 import { inBan } from './inBan.js';
 import '../cotChon.css';
 import './ban.css';
@@ -35,12 +35,14 @@ function useRongMan() { const [w, setW] = useState(() => window.innerWidth); use
 
 function DoiKy({ ky, chot, token, xong, baoToast, dong }) {
   const [tu, setTu] = useState(ky.tu), [den, setDen] = useState(ky.den), [dang, setDang] = useState(false), [loi, setLoi] = useState('');
+  const t2 = congNgay(chot, -((new Date(chot + 'T12:00:00Z').getUTCDay() + 6) % 7)), cn = congNgay(t2, 6) <= chot ? congNgay(t2, 6) : congNgay(t2, -1);   // tuần trọn gần nhất, thứ Hai đến Chủ nhật
   const n = Math.round((new Date(den) - new Date(tu)) / 864e5) + 1, sai = n < 7 ? 'Chọn ít nhất 7 ngày' : n > 92 ? 'Chọn nhiều nhất 92 ngày' : '';
   const luu = () => { setDang(true); sb.rpc('fn_bc_banlv_ky_luu', { p_token: token, p_tu: tu, p_den: den }).then(({ error }) => { if (error) throw error; baoToast?.('Đã đổi kỳ xếp bàn'); xong(); }).catch((e) => { setLoi(thongBao(e)); setDang(false); }); };
   return (
     <div className="blv-doiky" role="dialog" aria-label="Đổi kỳ xếp bàn">
-      <p>Đổi kỳ thì chỗ của các thẻ thay đổi cho mọi người xem, cần xếp lại bàn thật cho khớp. Các mốc 60.000, 100.000, 200.000 tính cho cả kỳ, nên chọn khoảng 30 ngày.</p>
-      <div><DateBox label="Từ" value={tu} max={chot} onChange={(v) => v && setTu(v)} /><DateBox label="Đến" value={den} max={chot} onChange={(v) => v && setDen(v)} /><span>{n > 0 ? `${fmt(n)} ngày` : ''}</span></div>
+      <p>Đổi kỳ thì chỗ của các thẻ thay đổi cho mọi người xem, cần xếp lại bàn thật cho khớp. Thẻ xếp theo trung bình một ngày của kỳ nên chọn một tuần hay một tháng đều được.</p>
+      <div><DateBox label="Từ" value={tu} max={chot} onChange={(v) => v && setTu(v)} /><DateBox label="Đến" value={den} max={chot} onChange={(v) => v && setDen(v)} /><span>{n > 0 ? `${fmt(n)} ngày` : ''}</span>
+        {[['Tuần vừa rồi', congNgay(cn, -6), cn], ['30 ngày', congNgay(chot, -29), chot]].map(([t, a, z]) => <button key={t} type="button" className={'sc5-nut' + (tu === a && den === z ? ' on' : ' phu')} onClick={() => { setTu(a); setDen(z); }}>{t}</button>)}</div>
       {(sai || loi) && <p className="loi">{sai || loi}</p>}
       <div><button type="button" className="sc5-nut on" disabled={dang || !!sai || (tu === ky.tu && den === ky.den)} onClick={luu}>{dang ? 'Đang lưu…' : 'Lưu kỳ xếp bàn'}</button><button type="button" className="sc5-nut phu" onClick={dong}>Đóng</button></div>
     </div>);
@@ -79,8 +81,11 @@ export default function BanLamViec({ ctx }) {
       <div><h3>{x.ten}</h3>
         <p><span>{fmt(x.ch.length)} cửa hàng</span><b>{ngh(x.dt)}</b><em className={huong(x)}>{lech(x)}</em><span className="cs2"><i>Chính</i><u className="c">{ngh(x.c)}</u><i>Sale</i><u className="s">{ngh(x.s)}</u></span>{sn > 1 && <span className="cs2"><i>TB ngày</i><u>{ngh(x.dt / sn)}</u></span>}</p>
         {x.doi.length > 0 && <p><span>{fmt(x.doi.length)} đội sale</span><b>{ngh(x.dtDoi)}</b><em className={huong({ dt: x.dtDoi, d0: x.d0Doi })}>{lech({ dt: x.dtDoi, d0: x.d0Doi })}</em>{sn > 1 && <span className="cs2"><i>TB ngày</i><u>{ngh(x.dtDoi / sn)}</u></span>}</p>}
+        {mauCua(x)}
       </div>
     </header>);
+
+  const mauCua = (x) => { const m = demMau(x), o = (k, ten) => <span key={k}><i style={{ background: THE_MAU[k].nen }} />{ten} <b>{fmt(m[k])}</b></span>; return <p className="blv-mau">{o('tang', 'Tăng')}{o('giam', 'Giảm')}{o('het', 'Sale 100%')}{o('nua', 'Chính + sale')}<span><i className="trong" />Chưa sale <b>{fmt(m.chua)}</b></span></p>; };
 
   return (
     <div className={'blv' + (choNgay ? ' cho' : '')}>
@@ -150,9 +155,10 @@ export default function BanLamViec({ ctx }) {
           </div>)}
 
       <div className="blv-ghi">
-        <p>{DON_VI}. Số lớn trên thẻ là doanh thu bán tại cửa hàng {tenXem(d)}; Chính là hàng chính, Sale là hàng sale{sn > 1 ? ', TB là trung bình ngày' : ''}; đội sale tính riêng. Màu xanh là tăng, màu đỏ là giảm {soVoi(sn)}.</p>
+        <p>{DON_VI}. Số lớn trên thẻ là doanh thu bán tại cửa hàng {tenXem(d)}; Chính là hàng chính, Sale là hàng sale{sn > 1 ? ', TB là trung bình ngày' : ''}; đội sale tính riêng. Mũi tên xanh là tăng, đỏ là giảm {soVoi(sn)}.</p>
+        <p>Hai thẻ màu dán ở cửa hàng đã mở sale. Thẻ trước: xanh lá là doanh thu trung bình ngày từ khi mở sale cao hơn tháng 11, hồng là thấp hơn. Thẻ sau: xanh dương là bán 100% hàng sale (hàng sale từ {TY_SALE * 100}% doanh thu trở lên), cam là vừa chính vừa sale. Mới mở sale 1 hoặc 2 ngày thì ghi rõ số ngày, chưa nên kết luận.</p>
         {tat && ds.some((x) => x.nghi.length) && <p>Đội sale không để trên bàn vì {d.ngay > d.chot ? 'không còn bán' : `không có doanh thu ${tenXem(d)}`}: {ds.flatMap((x) => x.nghi.map((y) => `${y.ten.replace(/^Đội sale /, '')} (${x.ten}, bán gần nhất ${ddmm(y.cuoi)})`)).join(', ')}.</p>}
-        <p>Thẻ xếp theo doanh thu từ {ngayVN(d.ky.tu)} đến {ngayVN(d.ky.den)}, ghi ở dòng Kỳ (tổng, chính, sale), nên không đổi chỗ khi xem ngày khác.{d.sua && !moKy && <button type="button" onClick={() => setMoKy(true)}>Đổi kỳ xếp bàn</button>}</p>
+        <p>Thẻ xếp theo doanh thu trung bình ngày từ {ngayVN(d.ky.tu)} đến {ngayVN(d.ky.den)}, ghi ở dòng nhỏ dưới cùng (tổng, chính, sale), nên không đổi chỗ khi xem ngày khác. Mốc một tháng 30 ngày là 60.000, 100.000 và 200.000, chia ra một ngày là 2.000, 3.333 và 6.667.{d.sua && !moKy && <button type="button" onClick={() => setMoKy(true)}>Đổi kỳ xếp bàn</button>}</p>
         {moKy && <DoiKy ky={d.ky} chot={d.chot} token={token} baoToast={ctx.baoToast} dong={() => setMoKy(false)} xong={() => { setMoKy(false); setLan((x) => x + 1); }} />}
       </div>
       {hs && <HoSoCuaHang ma={hs} ctx={{ ...ctx, tu: d.tu || d.ngay, den: d.ngay }} dong={() => setHs(null)} />}
