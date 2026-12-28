@@ -12,7 +12,7 @@ import CotChon from '../CotChon.jsx';
 import HoSoCuaHang from '../../hoso/HoSoCuaHang.jsx';
 import CaiBan, { BanNho, demViet } from './CaiBan.jsx';
 import DanhSachViet from './DanhSachViet.jsx';
-import { docSo, demMau, layViet, luuViet, huong, lech, thuDay, theCua, khoaXem, tenXem, thongCua, soVoi, THONG, NHOM_THONG, THE_MAU, TY_SALE } from './duLieuBan.js';
+import { docSo, demMau, layViet, luuViet, huong, lech, thuDay, theCua, khoaXem, tenXem, thongCua, soVoi, THONG, NHOM_THONG, THE_MAU, SOT } from './duLieuBan.js';
 import { inBan } from './inBan.js';
 import '../cotChon.css';
 import './ban.css';
@@ -79,8 +79,8 @@ export default function BanLamViec({ ctx }) {
     <header className="blv-ten">
       {nhieu && <span className="so" aria-label={`Bàn số ${x.so}`}>{x.so}</span>}
       <div><h3>{x.ten}</h3>
-        <p><span>{fmt(x.ch.length)} cửa hàng</span><b>{ngh(x.dt)}</b><em className={huong(x)}>{lech(x)}</em><span className="cs2"><i>Chính</i><u className="c">{ngh(x.c)}</u><i>Sale</i><u className="s">{ngh(x.s)}</u></span>{sn > 1 && <span className="cs2"><i>TB ngày</i><u>{ngh(x.dt / sn)}</u></span>}</p>
-        {x.doi.length > 0 && <p><span>{fmt(x.doi.length)} đội sale</span><b>{ngh(x.dtDoi)}</b><em className={huong({ dt: x.dtDoi, d0: x.d0Doi })}>{lech({ dt: x.dtDoi, d0: x.d0Doi })}</em>{sn > 1 && <span className="cs2"><i>TB ngày</i><u>{ngh(x.dtDoi / sn)}</u></span>}</p>}
+        <p><span>{fmt(x.ch.length)} cửa hàng</span><b>{ngh(x.dt)}</b><em className={huong(x)}>{lech(x)}</em><span className="cs2"><i>Chính</i><u className="c">{ngh(x.c)}</u><i>Sale</i><u className="s">{ngh(x.s)}</u></span>{sn > 1 && <span className="cs2"><i>Cộng {fmt(sn)} ngày</i><u>{ngh(x.cong)}</u></span>}</p>
+        {x.doi.length > 0 && <p><span>{fmt(x.doi.length)} đội sale</span><b>{ngh(x.dtDoi)}</b><em className={huong({ dt: x.dtDoi, d0: x.d0Doi })}>{lech({ dt: x.dtDoi, d0: x.d0Doi })}</em>{sn > 1 && <span className="cs2"><i>Cộng {fmt(sn)} ngày</i><u>{ngh(x.congDoi)}</u></span>}</p>}
         {mauCua(x)}
       </div>
     </header>);
@@ -155,8 +155,8 @@ export default function BanLamViec({ ctx }) {
           </div>)}
 
       <div className="blv-ghi">
-        <p>{DON_VI}. Số lớn trên thẻ là doanh thu bán tại cửa hàng {tenXem(d)}; Chính là hàng chính, Sale là hàng sale{sn > 1 ? ', TB là trung bình ngày' : ''}; đội sale tính riêng. Mũi tên xanh là tăng, đỏ là giảm {soVoi(sn)}.</p>
-        <p>Hai thẻ màu dán ở cửa hàng đã mở sale. Thẻ trước: xanh lá là doanh thu trung bình ngày từ khi mở sale cao hơn tháng 11, hồng là thấp hơn. Thẻ sau: xanh dương là bán 100% hàng sale (hàng sale từ {TY_SALE * 100}% doanh thu trở lên), cam là vừa chính vừa sale. Mới mở sale 1 hoặc 2 ngày thì ghi rõ số ngày, chưa nên kết luận.</p>
+        <p>{DON_VI}. Số lớn trên thẻ là doanh thu {sn > 1 ? 'trung bình một ngày ' : ''}bán tại cửa hàng {tenXem(d)}; Chính là hàng chính, Sale là hàng sale{sn > 1 ? `, Cộng là tổng ${sn} ngày` : ''}; đội sale tính riêng. Mũi tên xanh là tăng, đỏ là giảm {soVoi(sn)}.</p>
+        <p>Hai thẻ màu dán ở cửa hàng đã mở sale. Thẻ trước: xanh lá là doanh thu trung bình ngày từ khi mở sale cao hơn tháng 11, hồng là thấp hơn. Thẻ sau tính theo tồn kho hiện tại: xanh dương là cửa hàng không còn hàng chính (sót tới {SOT} cái lẻ vẫn tính là hết), cam là còn cả hàng chính và hàng sale. Mới mở sale 1 hoặc 2 ngày thì ghi rõ số ngày, chưa nên kết luận.</p>
         {tat && ds.some((x) => x.nghi.length) && <p>Đội sale không để trên bàn vì {d.ngay > d.chot ? 'không còn bán' : `không có doanh thu ${tenXem(d)}`}: {ds.flatMap((x) => x.nghi.map((y) => `${y.ten.replace(/^Đội sale /, '')} (${x.ten}, bán gần nhất ${ddmm(y.cuoi)})`)).join(', ')}.</p>}
         <p>Thẻ xếp theo doanh thu trung bình ngày từ {ngayVN(d.ky.tu)} đến {ngayVN(d.ky.den)}, ghi ở dòng nhỏ dưới cùng (tổng, chính, sale), nên không đổi chỗ khi xem ngày khác. Mốc một tháng 30 ngày là 60.000, 100.000 và 200.000, chia ra một ngày là 2.000, 3.333 và 6.667.{d.sua && !moKy && <button type="button" onClick={() => setMoKy(true)}>Đổi kỳ xếp bàn</button>}</p>
         {moKy && <DoiKy ky={d.ky} chot={d.chot} token={token} baoToast={ctx.baoToast} dong={() => setMoKy(false)} xong={() => { setMoKy(false); setLan((x) => x + 1); }} />}

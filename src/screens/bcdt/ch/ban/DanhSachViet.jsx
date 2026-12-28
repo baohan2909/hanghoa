@@ -16,7 +16,7 @@ function Cot({ ten, cho, mau, k, ds, viet, doi, hep }) {
           <span className="stt">{i + 1}{hep && <ThePhu x={x} kieu="gon" />}</span><span className="ten">{x.ten}{x.loai === 'doi' ? <small>{choDoi(x)}</small> : !hep && <ThePhu x={x} kieu="hep" />}</span>
           <span className="so"><b>{ngh(x.dt)}</b></span>
           <span className="d2"><small className="cs"><i>Chính</i><u className="c">{ngh(x.c)}</u><i>Sale</i><u className="s">{ngh(x.s)}</u></small>{x.sn === 1 && chenh(x)}</span>
-          {x.sn > 1 ? <span className="d2 ky"><small className="cs"><i>TB ngày</i><u>{ngh(x.dt / x.sn)}</u>{!hep && <><i>TB {tenKn(x.kn).toLowerCase()}</i><u>{ngh(x.ky / x.kn)}</u></>}</small>{chenh(x)}</span>
+          {x.sn > 1 ? <span className="d2 ky"><small className="cs"><i>Cộng</i><u>{ngh(x.cong)}</u>{!hep && !x.trung && <><i>TB {tenKn(x.kn).toLowerCase()}</i><u>{ngh(x.ky / x.kn)}</u></>}</small>{chenh(x)}</span>
             : <small className="cs ky"><i>TB {tenKn(x.kn).toLowerCase()}</i><u>{ngh(x.ky / x.kn)}</u><u className="c">{ngh(x.kc / x.kn)}</u><u className="s">{ngh(x.ks / x.kn)}</u></small>}
           <span className="o" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5.5 12.5l4.2 4.2L18.5 8" /></svg></span>
         </button></li>); })}</ol> : <p className="khong">Không có thẻ nào ở đây</p>}
