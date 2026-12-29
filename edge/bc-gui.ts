@@ -1,4 +1,4 @@
-// NS FLOW — Edge Function: bc-gui (NEW - 3.267.0, SQL 479): gửi TỆP số liệu và tờ bàn làm việc vào nhóm sau giờ chốt 23 giờ (485). Zalo có câu chào, câu nhắn trước các tờ bàn và lời chúc sau tệp cuối cùng (SQL 482, 485), không kèm tin nhắn nào khác.
+// NS FLOW — Edge Function: bc-gui (NEW - 3.267.0, SQL 479): gửi TỆP số liệu và tờ bàn làm việc vào nhóm: số liệu sau giờ chốt 23 giờ, bàn làm việc 6 giờ sáng hôm sau (485, 486). Zalo có câu chào, câu nhắn trước các tờ bàn và lời chúc sau tệp cuối cùng (SQL 482, 485), không kèm tin nhắn nào khác.
 //   NEW - 3.270.0 (SQL 484): bàn làm việc là tệp PDF; hình biểu đồ của câu trả lời (kieu 've') gửi thành ảnh, xem ngay trong khung chat.
 //   Kênh do máy chủ quyết (_fn_gui_lay): 'zalo' (Zalo Bot) khi đã nối nhóm, chưa nối thì 'telegram'.
 //   · Máy chủ gọi {viec:'gui', ds:[{b,id}]} + đầu x-bcai-khoa → gửi lần lượt, ghi kết quả từng tệp (_fn_gui_xong)
@@ -25,7 +25,7 @@ async function rpc(fn: string, body: unknown): Promise<any> {
 const TEP_KV: any = { TAT: "Toan he thong", HCM: "Ho Chi Minh", MB: "Mien Bac", TTN: "Trung Tay Nguyen", DNB: "Dong Nam Bo", TNB: "Tay Nam Bo" }, TEN_KV: any = { HCM: "Hồ Chí Minh", MB: "Miền Bắc", TTN: "Trung Tây Nguyên", DNB: "Đông Nam Bộ", TNB: "Tây Nam Bộ" };
 const TEP_KIEU: any = { ngay: "So lieu chi tiet", tuan: "So lieu chi tiet tuan", pt: "Bao cao ngay", pt_tuan: "Bao cao tuan", hq: "Hieu qua cua hang", ban: "Ban lam viec" };
 const nt = (s: string, g: string) => `${s.slice(8, 10)}${g}${s.slice(5, 7)}`;
-const tenTep = (x: any) => x.kieu === "ve" ? "Hinh bieu do.png" : `${TEP_KV[x.kv] || x.kv} - ${TEP_KIEU[x.kieu] || x.kieu} ${x.tu ? nt(x.tu, "-") + " den " : ""}${nt(x.ngay, "-")}.${/\.png$/.test(x.duong || "") ? "png" : "pdf"}`;
+const tenTep = (x: any) => x.kieu === "ve" ? "Hinh bieu do.png" : `${TEP_KV[x.kv] || x.kv} - ${TEP_KIEU[x.kieu] || x.kieu} ${x.tu ? nt(x.tu, "-") + " den " : ""}${nt(x.ngay, "-")}${x.hau_to ? " " + x.hau_to : ""}.${/\.png$/.test(x.duong || "") ? "png" : "pdf"}`;
 const GOC: any = { zalo: "https://bot-api.zaloplatforms.com/bot", telegram: "https://api.telegram.org/bot" };
 async function goi(kenh: string, bot: string, viec: string, body: FormData | any, ms = 60000): Promise<any> {
   try { const r = await fetch(`${GOC[kenh]}${bot}/${viec}`, { method: "POST", signal: AbortSignal.timeout(ms), ...(body instanceof FormData ? { body } : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }) }), j = await r.json().catch(() => ({})); return { ok: !!j.ok, result: j.result, ma: Number(j.error_code) || r.status, chu: String(j.description || "").slice(0, 160), cho: Number(j.parameters?.retry_after) || 0 }; }
@@ -48,11 +48,13 @@ async function guiMot(g: any, x: any, im: boolean): Promise<any> {
   } catch (e) { kq.loi = che(e); kq.thu_lai = true; }
   return kq;
 }
-async function gui(ds: any[], ghi = true) {
+// loiRieng = lời viết sẵn cho một lần gửi đặc biệt {chao, ban, cuoi, hau_to}; hau_to thêm vào tên tệp để phân biệt với tệp đã gửi trước (486)
+async function gui(ds: any[], ghi = true, loiRieng: any = null) {
   const g = await rpc("_fn_gui_lay", { p_ds: ds }); if (!g?.bot || !g.chat || !g.ds?.length) { if (ghi) for (const e of ds) await rpc("_fn_gui_xong", { p_b: e.b, p_id: e.id, p: { ok: false, loi: "Chưa nối nhóm nhận hoặc chưa có tệp", thu_lai: true } }).catch(() => {}); throw new Error("Chưa nối nhóm nhận hoặc chưa có tệp"); }
   // 482: tệp số liệu trước, bàn làm việc sau; Zalo có câu chào đứng đầu và câu nhắn đứng trước các tờ bàn. Lời không gửi được thì vẫn gửi tệp
   g.ds = [...g.ds.filter((x: any) => x.kieu !== "ban"), ...g.ds.filter((x: any) => x.kieu === "ban")];
-  const loi: any = g.kenh === "zalo" ? await rpc("_fn_gui_loi", { p_ds: ds }).catch((e) => { console.error("bc-gui loi", che(e)); return {}; }) : {};
+  if (loiRieng?.hau_to) for (const x of g.ds) x.hau_to = String(loiRieng.hau_to).replace(/[^\w ]/g, "").slice(0, 20);
+  const loi: any = g.kenh === "zalo" ? loiRieng || await rpc("_fn_gui_loi", { p_ds: ds }).catch((e) => { console.error("bc-gui loi", che(e)); return {}; }) : {};
   const nhan = async (chu: any) => { if (!chu) return; const r = await goi("zalo", g.bot, "sendMessage", { chat_id: String(g.chat), text: String(chu).slice(0, 1990) }, 30000); if (!r.ok) console.error("bc-gui loi", r.ma, r.chu); await nghi(600); };
   await nhan(loi?.chao); let daBan = false;
   const kq: any[] = []; for (const [i, x] of g.ds.entries()) { if (x.kieu === "ban" && !daBan) { daBan = true; await nhan(loi?.ban); } const r = await guiMot(g, x, i > 0); kq.push({ ten: tenTep(x), ...r }); if (ghi) await rpc("_fn_gui_xong", { p_b: x.b, p_id: x.id, p: r }).catch((e) => console.error("bc-gui ghi", che(e))); await nghi(g.kenh === "telegram" ? 1200 : 500); }
@@ -73,7 +75,7 @@ Deno.serve(async (req: Request) => {
   const biMat = req.headers.get("x-bot-api-secret-token"), khoa = req.headers.get("x-bcai-khoa");
   try {
     if (biMat) { const r = await rpc("_fn_zl_nhan", { p_bi_mat: biMat, p: b?.result || b || {} }).catch(() => null); return tra({ ok: !!r?.ok }, r && !r.ok ? 403 : 200); }
-    if (khoa) { if ((await rpc("_fn_bcai_khoa_dung", { p_khoa: khoa })) !== true) return tra({ ok: false }, 401); if (!["gui", "gui_hoi"].includes(b.viec) || !b.ds?.length) return tra({ ok: false }, 400); const v = (b.viec === "gui_hoi" ? guiHoi(b.ds) : gui(b.ds) as Promise<unknown>).catch((e) => console.error("bc-gui", che(e))); if (typeof EdgeRuntime !== "undefined") { EdgeRuntime.waitUntil(v); return tra({ ok: true, nhan: b.ds.length }); } await v; return tra({ ok: true }); }
+    if (khoa) { if ((await rpc("_fn_bcai_khoa_dung", { p_khoa: khoa })) !== true) return tra({ ok: false }, 401); if (!["gui", "gui_hoi"].includes(b.viec) || !b.ds?.length) return tra({ ok: false }, 400); const v = (b.viec === "gui_hoi" ? guiHoi(b.ds) : gui(b.ds, true, b.loi || null) as Promise<unknown>).catch((e) => console.error("bc-gui", che(e))); if (typeof EdgeRuntime !== "undefined") { EdgeRuntime.waitUntil(v); return tra({ ok: true, nhan: b.ds.length }); } await v; return tra({ ok: true }); }
     if (!/^[0-9a-f-]{36}$/i.test(String(b.token || ""))) return tra({ ok: false, loi: "Phiên đăng nhập không hợp lệ" }, 401);
     try { await rpc("_fn_zl_quyen_edge", { p_token: b.token }); } catch (e) { return tra({ ok: false, loi: che(e) }, 403); }
     if (b.viec === "luu") {
