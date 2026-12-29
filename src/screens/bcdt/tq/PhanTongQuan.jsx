@@ -22,8 +22,7 @@ const docLs = () => { try { return JSON.parse(localStorage.getItem(LS) || '{}');
 export default function PhanTongQuan({ ctx }) {
   const luu = docLs();
   const [ss, setSs] = useState(SS.some(([k]) => k === luu.ss) ? luu.ss : 't11');
-  const [che, setChe] = useState(luu.che === 'tong' ? 'tong' : 'tb');
-  useEffect(() => { try { localStorage.setItem(LS, JSON.stringify({ ss, che })); } catch { /* bỏ qua */ } }, [ss, che]);
+  useEffect(() => { try { localStorage.setItem(LS, JSON.stringify({ ss })); } catch { /* bỏ qua */ } }, [ss]);
   const k = [ctx.tu, ctx.den, ss, ctx.lan].join('|');
   const s = useTaiPt(true, 'fn_bc_tq', { p_token: ctx.user.token, p_tu: ctx.tu, p_den: ctx.den, p_ss: ss }, k);
   const d = s.d;
@@ -65,8 +64,8 @@ export default function PhanTongQuan({ ctx }) {
       {d && (
         <div className={'bctq-noi' + (s.dang ? ' sc5-mo-dan' : '')}>
           <TheSo d={d} />
-          <BangKenh d={d} che={che} setChe={setChe} />
-          <BangKv d={d} ctx={ctx} che={che} setChe={setChe} />
+          <BangKenh d={d} />
+          <BangKv d={d} ctx={ctx} />
           <BieuDoNgay d={d} />
           <HangHoa ctx={ctx} ss={ss} />
           <ViecXuLy d={d} ctx={ctx} />

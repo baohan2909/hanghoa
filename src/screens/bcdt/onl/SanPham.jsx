@@ -1,5 +1,6 @@
 // NEW - 3.242.x: PHẦN ONLINE — sản phẩm bán chạy (mã mẫu) theo ngành Mũ bảo hiểm / Nón vải (fn_bc_onl_sp, SQL 461: 60 mẫu / ngành + tổng ngành)
 //   3.258.0: nón vải gom theo mẫu (bỏ màu, bỏ size); bộ lọc LocHang: ô tìm, loại hàng, hàng chính / sale, nhóm cấp 3
+//   3.268.0: cùng thứ tự cột với bảng Mẫu bán chạy của Hệ thống cửa hàng và Tổng quan: số lượng, số lượng / ngày, doanh thu, doanh thu / ngày…
 //   Dòng "Còn lại" + dòng "Tổng" để bảng cộng khớp tổng ngành. Phụ kiện không vào bảng sản phẩm.
 import { useMemo, useState } from 'react';
 import { fmt, n0, useTaiPt } from '../chung.js';
@@ -30,7 +31,13 @@ export default function SanPham({ args, khoa, n, tenTk = 'Tài khoản bán' }) 
   const cl = hien.reduce((a, x) => ({ sl: a.sl + n0(x.sl), dt: a.dt + n0(x.dt), dt_s: a.dt_s + n0(x.dt_s), dt0: a.dt0 + n0(x.dt0) }), { sl: 0, dt: 0, dt_s: 0, dt0: 0 });
   const con = { sl: n0(tong.sl) - cl.sl, dt: n0(tong.dt) - cl.dt, dt_s: n0(tong.dt_s) - cl.dt_s, dt0: tongDt0 - cl.dt0, so: n0(tong.so) - hien.length };
   const ten = NG.find((x) => x[0] === ng)[1];
-  const bx = useBangXem('onl_sp', `Sản phẩm bán online: ${ten.toLowerCase()}`, { an: ['Số lượng cả kỳ', 'Doanh thu cả kỳ', '% số lượng', TEN.gsp], truoc: () => setDu(true) });
+  const bx = useBangXem('onl_sp', `Sản phẩm bán online: ${ten.toLowerCase()}`, { an: ['% số lượng'], truoc: () => setDu(true) });
+  const mot = n === 1;
+  // các ô số của một dòng: mẫu, Còn lại, Tổng dùng chung nên luôn cùng cột
+  const o = (x, tk) => <>
+    <td className="giua so-chinh">{fmt(x.sl)}</td>{!mot && <td className="giua">{fmt(n0(x.sl) / n, n0(x.sl) / n < 10 ? 1 : 0)}</td>}<td className="giua">{tyPt(x.sl, tong.sl)}</td>
+    <td className="phai so-chinh">{ngh(x.dt)}</td>{!mot && <td className="phai">{ngh(n0(x.dt) / n)}</td>}<td className="giua">{tyPt(x.dt, tong.dt)}</td>
+    <td className="giua"><Pt v={ptSo(x.dt, x.dt0)} /></td><td className="phai">{ngh(n0(x.sl) > 0 ? x.dt / x.sl : null)}</td><td className="giua">{tyPt(x.dt_s, x.dt, 0)}</td><td className="giua">{tk}</td></>;
   const rieng = (a) => a.filter((x) => x.g === ng);
   return (
     <div className="bconl-sp">
@@ -47,13 +54,13 @@ export default function SanPham({ args, khoa, n, tenTk = 'Tài khoản bán' }) 
               <tr>
                 <ThSx k="hang" sx={sx} doi={doiSx} lop="hang">#</ThSx>
                 <ThSx k="ten" sx={sx} doi={doiSx} chu canh="trai" lop="ten">{TEN.mau}</ThSx>
-                <ThSx k="sl" sx={sx} doi={doiSx} >{moiNgay(TEN.sl, n === 1)}</ThSx>
-                <ThSx k="dt" sx={sx} doi={doiSx} canh="phai" >{moiNgay(TEN.dt, n === 1)}</ThSx>
-                <th className="giua"><span className="bconl-th-tinh"><b>{TEN.ty}</b></span></th>
-                <ThSx k="pt" sx={sx} doi={doiSx} >{tenSo(n)}</ThSx>
+                <ThSx k="sl" sx={sx} doi={doiSx}>{TEN.sl}</ThSx>{!mot && <ThSx k="sl" sx={{}} doi={doiSx}>{moiNgay(TEN.sl, false)}</ThSx>}<ThSx k="sl" sx={{}} doi={doiSx}>% số lượng</ThSx>
+                <ThSx k="dt" sx={sx} doi={doiSx} canh="phai">{TEN.dt}</ThSx>{!mot && <ThSx k="dt" sx={{}} doi={doiSx} canh="phai">{moiNgay(TEN.dt, false)}</ThSx>}
+                <ThSx k="dt" sx={{}} doi={doiSx}>% doanh thu</ThSx>
+                <ThSx k="pt" sx={sx} doi={doiSx} phu="doanh thu">{tenSo(n)}</ThSx>
+                <ThSx k="gsp" sx={sx} doi={doiSx} canh="phai">{TEN.gsp}</ThSx>
                 <ThSx k="sale" sx={sx} doi={doiSx} >{TEN.psale}</ThSx>
                 <ThSx k="tk" sx={sx} doi={doiSx} phu="trong kỳ">{tenTk}</ThSx>
-                <ThSx k="gsp" sx={sx} doi={doiSx} canh="phai">{TEN.gsp}</ThSx><ThSx k="sl" sx={{}} doi={doiSx}>% số lượng</ThSx><ThSx k="sl" sx={{}} doi={doiSx}>Số lượng cả kỳ</ThSx><ThSx k="dt" sx={{}} doi={doiSx} canh="phai">Doanh thu cả kỳ</ThSx>
               </tr>
             </thead>
             <tbody>
@@ -66,35 +73,20 @@ export default function SanPham({ args, khoa, n, tenTk = 'Tài khoản bán' }) 
                       <span className="bconl-ten-chu"><b title={x.ten}>{x.mm}</b><small>{x.n3 || x.ten}{ng === 'NV' && n0(x.so_mau) > 0 ? ` · ${fmt(x.so_mau)} màu` : ''}</small></span>
                     </div>
                   </td>
-                  <td className="giua">{fmt(n0(x.sl) / n, n0(x.sl) / n < 10 ? 1 : 0)}</td>
-                  <td className="phai so-chinh">{ngh(n0(x.dt) / n)}</td>
-                  <td className="giua">{tyPt(x.dt, tong.dt)}</td>
-                  <td className="giua"><Pt v={ptSo(x.dt, x.dt0)} /></td>
-                  <td className="giua">{tyPt(x.dt_s, x.dt, 0)}</td>
-                  <td className="giua">{fmt(x.so_tk)}</td><td className="phai">{ngh(n0(x.sl) > 0 ? x.dt / x.sl : null)}</td><td className="giua">{tyPt(x.sl, tong.sl)}</td><td className="giua">{fmt(x.sl)}</td><td className="phai">{ngh(x.dt)}</td>
+                  {o(x, fmt(x.so_tk))}
                 </tr>))}
               {con.so > 0 && (
                 <tr className="con-lai">
                   <td className="giua hang" />
                   <td className="trai ten"><div className="bconl-sp-ten"><span className="bconl-ten-chu"><b>Còn lại · {fmt(con.so)} mẫu</b></span></div></td>
-                  <td className="giua">{fmt(con.sl / n, con.sl / n < 10 ? 1 : 0)}</td>
-                  <td className="phai so-chinh">{ngh(con.dt / n)}</td>
-                  <td className="giua">{tyPt(con.dt, tong.dt)}</td>
-                  <td className="giua"><Pt v={ptSo(con.dt, con.dt0)} /></td>
-                  <td className="giua">{tyPt(con.dt_s, con.dt, 0)}</td>
-                  <td className="giua">—</td><td className="phai">{ngh(n0(con.sl) > 0 ? con.dt / con.sl : null)}</td><td className="giua">{tyPt(con.sl, tong.sl)}</td><td className="giua">{fmt(con.sl)}</td><td className="phai">{ngh(con.dt)}</td>
+                  {o(con, '—')}
                 </tr>)}
             </tbody>
             <tfoot>
               <tr>
                 <td className="giua hang" />
                 <td className="trai ten"><div className="bconl-sp-ten"><b>Tổng {ten.toLowerCase()} · {fmt(tong.so)} mẫu</b></div></td>
-                <td className="giua">{fmt(n0(tong.sl) / n, 0)}</td>
-                <td className="phai so-chinh">{ngh(n0(tong.dt) / n)}</td>
-                <td className="giua">100%</td>
-                <td className="giua"><Pt v={ptSo(tong.dt, tongDt0)} /></td>
-                <td className="giua">{tyPt(tong.dt_s, tong.dt, 0)}</td>
-                <td className="giua">—</td><td className="phai">{ngh(n0(tong.sl) > 0 ? tong.dt / tong.sl : null)}</td><td className="giua">{tyPt(tong.sl, tong.sl)}</td><td className="giua">{fmt(tong.sl)}</td><td className="phai">{ngh(tong.dt)}</td>
+                {o(tong, '—')}
               </tr>
             </tfoot>
           </table>

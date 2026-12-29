@@ -86,7 +86,7 @@
 .bcch-chu-giai p { margin: 4px 0 0; font-size: 12px; color: var(--ink-2); }
 
 /* hàng hóa */
-.bcch-mau { min-width: 1812px; }
+.bcch-mau { min-width: 1812px; } .bcch-mau.he { min-width: 1984px; } .bcch-mau.he col.c-ten { width: 176px; } .bcch-mau col.c-tien, .bcch-pb col.c-tien { width: 108px; } .sc5-bang.bcch-mau.he th, .sc5-bang.bcch-mau.he td { padding-left: 7px; padding-right: 7px; }
 .bcch-mau col.c-anh, .bcch-het col.c-anh, .bcch-dung col.c-anh { width: 52px; }
 .bcch-mau col.c-ten { width: 200px; }
 .sc5-bang td.bcch-anh { padding: 4px; }

@@ -339,3 +339,9 @@ button.bctq-mk:active { background: #F5FAF9; }
 /* NEW - 3.254.0: tên cột đầy đủ thì xuống dòng, không đẩy bảng rộng ra */
 .bctq-bang th, .bctq-bang th button { white-space: normal; } .bctq-th-chu b { min-width: 58px; }
 .bctq-mk-luoi small { white-space: normal !important; overflow: visible !important; }
+
+/* NEW - 3.268.0: hàng hóa dùng chung khuôn với Hệ thống cửa hàng; bảng kênh, khu vực có cả tổng và trung bình ngày */
+.bctq-hang { container-type: inline-size; display: flex; flex-direction: column; gap: 12px; min-width: 0; scroll-margin-top: 70px; } .bctq-hang > .bctq-khoi-dau { padding: 4px 2px 0; } .bctq-hang > .bctq-khoi-dau h2 { font-size: 17px; }
+.sc5-bang.bctq-tgb { min-width: 580px; } .bctq-tgb col.c-anh { width: 50px; } .bctq-tgb col.c-ten { width: 27%; } .bctq-tgb col.c-tien { width: 98px; } .sc5-bang.bctq-tgb th, .sc5-bang.bctq-tgb td { padding-left: 6px; padding-right: 6px; }
+@container (max-width: 1320px) { .bctq-hang .tyt-hai { grid-template-columns: minmax(0, 1fr); } }
+.bctq-bang.kv td { padding-left: 8px; padding-right: 8px; } .bctq-bang.kv td:first-child { padding-left: 10px; } .bctq-bang.kv td.ten small { white-space: normal; max-width: 170px; } .bctq-bang.kv th:last-child .bctq-th-chu b { min-width: 92px; }

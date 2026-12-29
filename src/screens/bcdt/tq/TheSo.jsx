@@ -59,6 +59,7 @@ export default function TheSo({ d }) {
           <i style={{ width: tyBh + '%', background: MAU.bhC }} /><i style={{ width: 100 - tyBh + '%', background: MAU.nvC }} />
         </div>
         <div className="bctq-the-phu bctq-ty-chu">
+          {!mot && <span>Cả kỳ {fmt(n)} ngày: <b>{fmt(sl.v)}</b></span>}
           <span><em style={{ background: MAU.bhC }} />{TEN.bh} <b>{fmt(bh.tb, 0)}</b> {coSs && <small className={'bctq-pt ' + lopPt(ptSo(bh.tb, bh.ss))}>{ptChu(ptSo(bh.tb, bh.ss))}</small>}</span>
           <span><em style={{ background: MAU.nvC }} />{TEN.nv} <b>{fmt(nv.tb, 0)}</b> {coSs && <small className={'bctq-pt ' + lopPt(ptSo(nv.tb, nv.ss))}>{ptChu(ptSo(nv.tb, nv.ss))}</small>}</span>
         </div>
