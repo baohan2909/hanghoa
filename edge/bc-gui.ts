@@ -1,4 +1,4 @@
-// NS FLOW — Edge Function: bc-gui (NEW - 3.267.0, SQL 479): gửi TỆP số liệu và tờ bàn làm việc vào nhóm lúc 0 giờ. Zalo có thêm câu chào và câu nhắn trước các tờ bàn (SQL 482), không kèm tin nhắn nào khác.
+// NS FLOW — Edge Function: bc-gui (NEW - 3.267.0, SQL 479): gửi TỆP số liệu và tờ bàn làm việc vào nhóm sau giờ chốt 23 giờ (485). Zalo có câu chào, câu nhắn trước các tờ bàn và lời chúc sau tệp cuối cùng (SQL 482, 485), không kèm tin nhắn nào khác.
 //   NEW - 3.270.0 (SQL 484): bàn làm việc là tệp PDF; hình biểu đồ của câu trả lời (kieu 've') gửi thành ảnh, xem ngay trong khung chat.
 //   Kênh do máy chủ quyết (_fn_gui_lay): 'zalo' (Zalo Bot) khi đã nối nhóm, chưa nối thì 'telegram'.
 //   · Máy chủ gọi {viec:'gui', ds:[{b,id}]} + đầu x-bcai-khoa → gửi lần lượt, ghi kết quả từng tệp (_fn_gui_xong)
@@ -56,7 +56,7 @@ async function gui(ds: any[], ghi = true) {
   const nhan = async (chu: any) => { if (!chu) return; const r = await goi("zalo", g.bot, "sendMessage", { chat_id: String(g.chat), text: String(chu).slice(0, 1990) }, 30000); if (!r.ok) console.error("bc-gui loi", r.ma, r.chu); await nghi(600); };
   await nhan(loi?.chao); let daBan = false;
   const kq: any[] = []; for (const [i, x] of g.ds.entries()) { if (x.kieu === "ban" && !daBan) { daBan = true; await nhan(loi?.ban); } const r = await guiMot(g, x, i > 0); kq.push({ ten: tenTep(x), ...r }); if (ghi) await rpc("_fn_gui_xong", { p_b: x.b, p_id: x.id, p: r }).catch((e) => console.error("bc-gui ghi", che(e))); await nghi(g.kenh === "telegram" ? 1200 : 500); }
-  return kq;
+  await nhan(loi?.cuoi); return kq;
 }
 // 483: tệp do người trong nhóm nhờ trợ lý gửi; mỗi dòng zl_gui một tệp, tệp làm hỏng thì báo lại một câu
 async function guiHoi(ids: number[]) {

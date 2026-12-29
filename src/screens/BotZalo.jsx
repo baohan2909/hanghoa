@@ -1,4 +1,4 @@
-// NEW - 3.267.0: BOT ZALO — nối bot Zalo với nhóm nhận tệp số liệu lúc 0 giờ (SQL 479, Edge bc-gui). Chỉ Quản trị.
+// NEW - 3.267.0: BOT ZALO — nối bot Zalo với nhóm nhận tệp số liệu chốt lúc 23 giờ (SQL 479, 485, Edge bc-gui). Chỉ Quản trị.
 //   1 dán mã token của bot (cất kín trên máy chủ, không hiện lại) · 2 nối nhóm bằng mã 6 số gõ trong nhóm · 3 gửi thử.
 //   Chưa nối xong thì tệp vẫn gửi nhóm Telegram cũ; nối xong thì chuyển hẳn sang Zalo.
 // NEW - 3.269.0 (SQL 483): 4 trợ lý trả lời câu hỏi trong nhóm (bật / tắt, xem lại câu hỏi) · 5 hỏi thử ngay trong app, không gửi gì vào nhóm.
@@ -34,7 +34,7 @@ function TroLy({ user, baoToast, noi }) {
   return (<>
     <section className={'card ts2-khung zlb-tt' + (d.bat ? ' ok' : '')}>
       <h3><i className="zlb-so">4</i> Trả lời câu hỏi trong nhóm {d.bat && <IcCheck />}</h3>
-      <div className="zlb-hang"><p>{d.bat ? <>Đang bật. Ai trong nhóm gõ <b>@</b> chọn tên bot rồi hỏi thì trợ lý trả lời.{d.hom_nay?.so ? ` Hôm nay đã trả lời ${d.hom_nay.so} câu.` : ''}</> : 'Đang tắt. Bot chỉ gửi tệp lúc 0 giờ, chưa trả lời ai trong nhóm.'}</p>
+      <div className="zlb-hang"><p>{d.bat ? <>Đang bật. Ai trong nhóm gõ <b>@</b> chọn tên bot rồi hỏi thì trợ lý trả lời.{d.hom_nay?.so ? ` Hôm nay đã trả lời ${d.hom_nay.so} câu.` : ''}</> : 'Đang tắt. Bot chỉ gửi tệp sau 23 giờ, chưa trả lời ai trong nhóm.'}</p>
         <button type="button" className={d.bat ? 'odn-nut-phu' : 'btn btn-ai'} disabled={!!ban || !noi} onClick={() => goi('bat', 'fn_zl_hoi_bat', { p_bat: !d.bat })}>{d.bat ? 'Tắt trả lời' : 'Bật trả lời'}</button></div>
       {d.nhom?.length > 0 && <ul className="zlb-hoi">{d.nhom.map((x) => <li key={x.id}><button type="button" aria-expanded={mo === x.id} onClick={() => setMo(mo === x.id ? null : x.id)}><b>{x.hoi}</b><small>{x.nguoi || 'Thành viên'}, {luc(x.luc)}{x.tt === 'loi' ? ', chưa trả lời được' : x.giay ? `, ${Math.round(x.giay)} giây` : ''}</small></button>{mo === x.id && <p>{x.dap || x.loi || 'Đang trả lời…'}</p>}</li>)}</ul>}
     </section>
@@ -76,7 +76,7 @@ export default function BotZalo({ user, baoToast }) {
     <div className="ts2-cot zlb">
       <section className={'card ts2-khung zlb-tt' + (zalo ? ' ok' : '')}>
         <h3>{zalo ? <IcCheck /> : <IcGuiLen />} {zalo ? 'Đang gửi qua Zalo' : 'Chưa nối Zalo, tệp vẫn gửi nhóm Telegram cũ'}</h3>
-        <p className="ts2-ghi">Đúng 0 giờ mỗi ngày gửi ba báo cáo PDF của từng khu vực: số liệu chi tiết, hiệu quả cửa hàng, bàn làm việc, kèm lời chào và lời nhắn ngắn của trợ lý.</p>
+        <p className="ts2-ghi">Mỗi ngày chốt số lúc 23 giờ, khoảng 10 phút sau gửi vào nhóm: lời chào và số liệu chi tiết trước, bàn làm việc sau, cuối cùng là lời chúc ngủ ngon.</p>
         {d.lan?.length > 0 && <ul className="zlb-lan">{d.lan.map((x) => <li key={x.ngay}><b>Số liệu {ddmm(x.ngay)}</b><span>{x.gui ? `đã gửi ${x.gui} tệp lúc ${luc(x.luc)}` : 'chưa gửi'}{x.gui && x.cho ? `, còn ${x.cho} tệp` : ''}</span>{x.loi && <em>{x.loi}</em>}</li>)}</ul>}
       </section>
 
