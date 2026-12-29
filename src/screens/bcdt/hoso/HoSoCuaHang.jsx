@@ -23,6 +23,7 @@ import { SuCo, SucKhoe } from './SuCoSk.jsx';
 import DiaChi from './DiaChi.jsx';
 import TikTokCh from './TikTokCh.jsx';
 import ChienDich from './ChienDich.jsx';
+import { CoBoiCanh } from '../BangXem.jsx';
 import './hoso.css';
 
 const KY_HS = [['ctx', 'Kỳ đang xem'], ['7', '7 ngày'], ['30', '30 ngày'], ['tn', 'Tháng này'], ['tt', 'Tháng trước']];
@@ -71,6 +72,7 @@ export default function HoSoCuaHang({ ma, ctx, dong, cheDo }) {
   const tenKv = KV_TEN[ch.kv] || ch.kv_ten || '';
 
   return createPortal(
+    <CoBoiCanh phan="Hồ sơ cửa hàng" pham={[ch.ten, ma, KV_TEN[ch.kv]].filter(Boolean).join(', ')} loc="" ky={tu === den ? `Ngày ${ngayVN(den)}` : `${ngayVN(tu)} đến ${ngayVN(den)} (${fmt(n)} ngày)`} kyNgan={`${ch.ten || ma} ${ddmm(tu).replace('/', '-')} den ${ddmm(den).replace('/', '-')}`} donVi={DON_VI}>
     <div className="bchs-nen" onMouseDown={(e) => { if (e.target === e.currentTarget) dong?.(); }}>
       <div className="bchs-hop" role="dialog" aria-modal="true" aria-label={'Hồ sơ cửa hàng ' + (ch.ten || ma)}>
         <header className="bchs-dau">
@@ -136,5 +138,6 @@ export default function HoSoCuaHang({ ma, ctx, dong, cheDo }) {
           </>)}
         </div>
       </div>
-    </div>, document.body);
+    </div>
+    </CoBoiCanh>, document.body);
 }

@@ -402,12 +402,30 @@ export function docBaoCao(b, { nguoi, luc: lucXuat }) {
       { ten: TEN.ty, rong: 32, canh: 'center', f: (r) => pt(r.sl, tong.sl) },
     ], dongMa, { coChu: 6.9, tong: { tong: true, sl: tong.sl, dt: tong.dt } });
   };
+  // 3.266.0 (SQL 478): tỷ trọng theo ngành hàng cấp 3 và theo giá bán (giá trên tem, tách chính / sale)
+  const bangTy = (ng, ds, tenDau, laGia) => {
+    const a = (ds || []).filter((r) => r.ng === ng), T = { sl: a.reduce((s, r) => s + n0(r.sl), 0), dt: a.reduce((s, r) => s + n0(r.dt), 0) };
+    const top = [...a].sort((x, y) => n0(y.sl) - n0(x.sl) || n0(y.dt) - n0(x.dt)).slice(0, 10), du = a.filter((r) => !top.includes(r));
+    const dong = [...(laGia ? a.filter((r) => top.includes(r)) : top), ...(du.length ? [{ khac: true, so: du.length, sl: du.reduce((s, r) => s + n0(r.sl), 0), dt: du.reduce((s, r) => s + n0(r.dt), 0) }] : [])];
+    return bang([
+      { ten: tenDau, rong: '*', f: (r) => (r.tong ? 'Tổng' : r.khac ? { text: `Còn lại (${so(r.so)})`, italics: true, color: MAU.ink2 } : laGia ? { text: [{ text: n0(r.gia) ? ngh(r.gia) : 'Chưa có giá', bold: true }, { text: r.cs === 'S' ? '  sale' : '  chính', color: r.cs === 'S' ? '#B4004F' : MAU.tealDam }] } : { text: r.n3, bold: true }) },
+      { ten: mn(TEN.sl), rong: 36, canh: 'center', f: (r) => so(tbN(r.sl), tbN(r.sl) >= 10 || motNgay ? 0 : 1) },
+      { ten: '% số lượng', rong: 34, canh: 'center', f: (r) => pt(r.sl, T.sl) },
+      { ten: mn(TEN.dt), rong: 40, canh: 'right', f: (r) => ngh(tbN(r.dt)) },
+      { ten: '% doanh thu', rong: 36, canh: 'center', f: (r) => pt(r.dt, T.dt) },
+    ], dong, { coChu: 6.9, tong: { tong: true, ...T } });
+  };
+  const haiTy = (tieu, phu, ds, tenDau, laGia) => ((ds || []).length ? khoi(muc(tieu, phu),
+    haiCot([{ text: TEN.bh, bold: true, fontSize: 9, color: MAU.tealDam, margin: [0, 0, 0, 3] }, bangTy('BH', ds, tenDau, laGia)],
+      [{ text: TEN.nv, bold: true, fontSize: 9, color: '#B07D2B', margin: [0, 0, 0, 3] }, bangTy('NV', ds, tenDau, laGia)])) : null);
   const mau = hh.mau || [];
   const mauKhac = n0(hh.mau_tong) - mau.reduce((s, m) => s + n0(m.sl), 0);
   const khoiHh = [
     khoi(muc('Mẫu bán chạy', 'top 10 theo số lượng'),
       haiCot([{ text: TEN.bh, bold: true, fontSize: 9, color: MAU.tealDam, margin: [0, 0, 0, 3] }, bangMa(hh.bh)],
         [{ text: TEN.nv, bold: true, fontSize: 9, color: '#B07D2B', margin: [0, 0, 0, 3] }, bangMa(hh.nv)])),
+    haiTy('Theo ngành hàng cấp 3', '10 ngành hàng bán nhiều nhất', hh.nhom3, 'Ngành hàng', false),
+    haiTy('Theo giá bán', 'giá trên tem: hàng sale lấy giá sale, hàng chính lấy giá niêm yết', hh.gia, 'Giá bán', true),
     mau.length ? khoi(muc('Màu được chọn nhiều', 'Mũ bảo hiểm + Nón vải, theo số lượng'),
       thanhTyTrong([...mau.map((m) => ({ ten: m.ten, v: n0(m.sl), mau: m.hex && m.hex.toUpperCase() !== '#F2F2F2' ? m.hex : m.hex ? '#D9DDE3' : MAU.mo })),
         ...(mauKhac > 0 ? [{ ten: 'Màu khác', v: mauKhac, mau: '#EEF1F5' }] : [])], { cao: 10 })) : null,

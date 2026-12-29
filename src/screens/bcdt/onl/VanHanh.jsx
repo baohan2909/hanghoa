@@ -5,12 +5,13 @@ import { fmt, n0, KV_MAU, KV_TEN, KV_THU_TU, KENH_TEN } from '../chung.js';
 import { TEN, ngh, nghDau, moiNgay, tenSo } from '../ten.js';
 import { tyPt, tyLeSo, diemChu, gioChu, NGUON_MAU, NGUON_NGAN, gomHuy } from './chung.js';
 import { ThSx, ChamMau, useSx, sapXep } from './ui.jsx';
+import { useBangXem, NutBang } from '../BangXem.jsx';
 
 const lopDiem = (v) => (v == null ? 'xam' : v >= 0.5 ? 'giam' : v <= -0.5 ? 'tang' : 'xam');   // huỷ tăng là xấu
 
 // --- huỷ / hoàn theo nguồn (Online công ty, tổng) hoặc theo khu vực (Online cửa hàng)
 export function HuyNguon({ h, n, phan }) {
-  const [sx, doiSx] = useSx({ k: 'dat', tang: false });
+  const [sx, doiSx] = useSx({ k: 'dat', tang: false }), bx = useBangXem('onl_huy', 'Huỷ và hoàn');
   const ds = useMemo(() => {
     const g = gomHuy(h?.huy, (k, ng, kv) => (phan === 'ch' ? (kv || '?') : phan === 'tong' && k === 'ONL_CH' ? 'tt_ch' : ng));
     return Object.entries(g).map(([id, x]) => ({
@@ -45,7 +46,7 @@ export function HuyNguon({ h, n, phan }) {
     </>);
   };
   return (
-    <div className="bconl-bang-khung">
+    <><div className="bx-hang"><NutBang b={bx} /></div><div className="bconl-bang-khung" ref={bx.ref}>
       <table className="bconl-bang gon">
         <thead><tr>
           <ThSx k="ten" sx={sx} doi={doiSx} chu canh="trai" lop="ten">{phan === 'ch' ? TEN.kv : 'Nguồn'}</ThSx>
@@ -59,12 +60,12 @@ export function HuyNguon({ h, n, phan }) {
           <tr key={r.id}><td className="trai ten"><div className="bconl-ten"><ChamMau mau={r.mau} /><span className="bconl-ten-chu"><b>{r.ten}</b></span></div></td>{o(r)}</tr>))}</tbody>
         <tfoot><tr><td className="trai ten"><div className="bconl-ten"><b>Tổng cộng</b></div></td>{o({ x: tg })}</tr></tfoot>
       </table>
-    </div>);
+    </div></>);
 }
 
 // --- vận chuyển theo đơn vị: [đơn vị, đơn, huỷ, hoàn, đã giao, giờ TB, phí TB, tổng giờ, tổng phí, số đơn có phí]
 export function VanChuyen({ h, n }) {
-  const [sx, doiSx] = useSx({ k: 'don', tang: false });
+  const [sx, doiSx] = useSx({ k: 'don', tang: false }), bx = useBangXem('onl_vc', 'Vận chuyển theo đơn vị');
   const ds = useMemo(() => (h?.vc || []).map(([dv, don, huy, hoan, giao, gio, phi, gioT, phiT, soPhi]) => ({
     dv, don: n0(don), huy: n0(huy), hoan: n0(hoan), giao: n0(giao), gio: gio == null ? null : n0(gio), phi: phi == null ? null : n0(phi),
     gioT: gioT == null ? n0(gio) * n0(giao) : n0(gioT), phiT: phiT == null ? n0(phi) * n0(don) : n0(phiT), soPhi: soPhi == null ? (phi ? n0(don) : 0) : n0(soPhi),
@@ -87,7 +88,7 @@ export function VanChuyen({ h, n }) {
     <td className="phai">{r.phi == null ? '—' : ngh(r.phi)}</td>
   </>);
   return (
-    <div className="bconl-bang-khung">
+    <><div className="bx-hang"><NutBang b={bx} /></div><div className="bconl-bang-khung" ref={bx.ref}>
       <table className="bconl-bang gon">
         <thead><tr>
           <ThSx k="dv" sx={sx} doi={doiSx} chu canh="trai" lop="ten">Đơn vị vận chuyển</ThSx>
@@ -102,12 +103,12 @@ export function VanChuyen({ h, n }) {
         <tbody>{xep.map((r) => <tr key={r.dv}>{o(r)}</tr>)}</tbody>
         <tfoot><tr>{o(tg, true)}</tr></tfoot>
       </table>
-    </div>);
+    </div></>);
 }
 
 // --- nhân viên chốt đơn (Website + Mạng xã hội trên Nhanh.vn): [nhân viên, nguồn, đơn, dt]
 export function NhanVien({ h, n, dtNguon }) {
-  const [sx, doiSx] = useSx({ k: 'dt', tang: false });
+  const [sx, doiSx] = useSx({ k: 'dt', tang: false }), bx = useBangXem('onl_nv', 'Nhân viên chốt đơn');
   const [du, setDu] = useState(false);
   const ds = useMemo(() => {
     const m = new Map();
@@ -139,7 +140,8 @@ export function NhanVien({ h, n, dtNguon }) {
   const chenh = dtNguon != null ? tg.dt - dtNguon : null;
   return (
     <div className="bconl-nv">
-      <div className="bconl-bang-khung">
+      <div className="bx-hang"><NutBang b={bx} /></div>
+      <div className="bconl-bang-khung" ref={bx.ref}>
         <table className="bconl-bang gon co-hang">
           <thead><tr>
             <th className="giua hang">#</th>

@@ -11,6 +11,9 @@ import { createPortal } from 'react-dom';
 import { Sel } from '../../lib/ui.jsx';
 import { tien, Doi, Th, sapXep, tyLe } from './DoanhThu.jsx';
 import { ChonNhom, OTim, khopTim, nhomN3 } from '../bcdt/LocHang.jsx';
+import { useBangXem, NutBang } from '../bcdt/BangXem.jsx';
+import TyTrong, { BonDong } from '../bcdt/TyTrong.jsx';
+import { MAU as MAU_BC } from '../bcdt/chung.js';
 
 const n0 = (v) => Number(v) || 0;
 const fmt = (n) => Number(n || 0).toLocaleString('vi-VN');
@@ -42,6 +45,7 @@ function Gia({ x }) {
   if (!x.sale) return x.goc ? <span className="sc5-gia">{giaGon(x.goc)}</span> : null;
   return <span className="sc5-gia sale"><small>Sale</small><b>{x.g1 === x.g2 ? giaGon(x.g1) : `${giaGon(x.g1)}–${giaGon(x.g2)}`}</b>{x.goc > x.g2 && <s>{giaGon(x.goc)}</s>}</span>;
 }
+const pt1 = (a, b) => (n0(b) > 0 ? (a / b * 100).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + '%' : '—');
 const chuDu = (v) => (v === null ? '—' : v > 365 ? 'trên 1 năm' : fmt(Math.max(1, Math.round(v))) + ' ngày');
 // tăng / giảm so kỳ trước — kỳ trước chưa bán mà kỳ này có bán thì ghi "Mới" (như khu vực)
 const DoiSp = ({ sl, sl0, nho }) => (n0(sl0) <= 0 && n0(sl) > 0 ? <span className={'sc5-doi sc5-sp-moi' + (nho ? ' nho' : '')}>Mới</span> : <Doi v={tyLe(n0(sl), n0(sl0))} nho={nho} />);
@@ -79,6 +83,7 @@ export default function SanPhamBc({ d, goiCt }) {
   const [mo, setMo] = useState(null);
   const [gioi, setGioi] = useState(90);
   const canh = useRef(null);
+  const bx = useBangXem('cd_sp', 'Chiến dịch sale: sản phẩm', { an: ['Doanh thu / ngày', '% số lượng', '% doanh thu', 'Số lượng kỳ trước', 'TB 1 sản phẩm', 'Cửa hàng bán nhiều nhất'], truoc: () => setGioi(99999) });
   const tat = useMemo(() => (d.ds || []).map((r) => doc(r, nNgay)), [d, nNgay]);
   const locTru = useMemo(() => tat.filter((x) => (!loai || (loai === 'sale' ? x.sale : !x.sale)) && (!ng || x.ng === ng) && khopTim(q, x)), [tat, loai, ng, q]);   // mọi bộ lọc trừ nhóm cấp 3
   const dsN3 = useMemo(() => nhomN3(locTru, (x) => x.sl), [locTru]);
@@ -101,18 +106,30 @@ export default function SanPhamBc({ d, goiCt }) {
   const T = loc.reduce((s, x) => { const c = ng === 'PK' || x.ng !== 'PK'; return { sl: s.sl + (c ? x.sl : 0), sl0: s.sl0 + (c ? x.sl0 : 0), dt: s.dt + x.dt, dtn: s.dtn + (c ? x.dt : 0), ton: s.ton + (c ? x.ton : 0), sale: s.sale + (x.sale ? x.sl : 0) }; }, { sl: 0, sl0: 0, dt: 0, dtn: 0, ton: 0, sale: 0 });
   const max = Math.max(1, ...ds.map((x) => x.sl));
   const kvCo = useMemo(() => KV_MAU.filter(([k]) => tat.some((x) => x.kv[k] > 0)), [tat]);
-  const bang = sapXep(loc, sxB, { mm: (x) => x.mm, gia: (x) => (x.sale ? x.g1 : x.goc) });
+  const bang = sapXep(loc, sxB, { mm: (x) => x.mm, gia: (x) => (x.sale ? x.g1 : x.goc), gtb: (x) => (x.sl > 0 ? x.dt / x.sl : null) });
   const xem = (kieu === 'bang' ? bang : ds).slice(0, gioi);
+  // 3.266.0: bốn nhóm hàng và tỷ trọng theo ngành hàng cấp 3, theo giá bán — cộng từ đúng các mẫu đang lọc
+  const nonLoc = useMemo(() => loc.filter((x) => x.ng !== 'PK'), [loc]);
+  const cc = useMemo(() => [['BH', 'C'], ['BH', 'S'], ['NV', 'C'], ['NV', 'S']].map(([g, c]) => nonLoc.filter((x) => x.ng === g && x.sale === (c === 'S')).reduce((s, x) => ({ ...s, sl: s.sl + x.sl, dt: s.dt + x.dt, ton: s.ton + x.ton }), { ng: g, cs: c, sl: 0, dt: 0, ton: 0 })).filter((r) => r.sl || r.ton), [nonLoc]);
+  const gom = (khoa) => ['BH', 'NV'].map((g) => { const m = new Map(); nonLoc.filter((x) => x.ng === g).forEach((x) => { const [k, dau] = khoa(x), a = m.get(k) || { k, ...dau, sl: 0, dt: 0, sl0: 0, ton: 0, dt_s: 0 }; a.sl += x.sl; a.dt += x.dt; a.sl0 += x.sl0; a.ton += x.ton; if (x.sale) a.dt_s += x.dt; m.set(k, a); }); return { g, ds: [...m.values()].filter((r) => r.sl || r.ton) }; });
+  const theoN3 = useMemo(() => gom((x) => { const t = x.n3 || 'Chưa rõ nhóm'; return [t, { ten: t }]; }), [nonLoc]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const theoGia = useMemo(() => gom((x) => { const v = x.sale ? x.g1 : x.goc; return [v + (x.sale ? 'S' : 'C'), { ten: v ? giaGon(v) : 'Chưa có giá', xep: v * 10 + (x.sale ? 1 : 0), nhan: x.sale ? 'sale' : 'chính', mau: x.sale ? (x.ng === 'NV' ? MAU_BC.nvS : MAU_BC.bhS) : x.ng === 'NV' ? MAU_BC.nvC : MAU_BC.bhC }]; }).map((n) => ({ ...n, ds: n.ds.map(({ dt_s, ...r }) => r) })), [nonLoc]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="sc5-trang">
       <div className="sc5-kpi sc5-sp-kpi">
-        <div className="sc5-k chinh"><span>Sản phẩm bán ra</span><b>{fmt(T.sl)}</b><em>{fmt(loc.filter((x) => x.sl > 0).length)} mẫu có bán · TB {fmtTb(T.sl / nNgay)} / ngày</em></div>
+        <div className="sc5-k chinh"><span>Sản phẩm bán ra</span><b>{fmt(T.sl)}</b><em>{fmt(loc.filter((x) => x.sl > 0).length)} mẫu có bán · TB {fmtTb(T.sl / nNgay)} / ngày{ng !== 'PK' && <BonDong cc={cc} so={(r) => fmt(r.sl)} v={(r) => r.sl} />}</em></div>
         <div className="sc5-k"><span>So với kỳ trước</span><b className="sc5-k-doi"><Doi v={tyLe(T.sl, T.sl0)} /></b><em>Kỳ trước {fmt(T.sl0)} sản phẩm</em></div>
-        <div className="sc5-k"><span>Doanh thu</span><b>{tien(T.dt)}</b><em>Giá bán TB {T.sl ? tien(T.dtn / T.sl) : '—'} / sản phẩm</em></div>
+        <div className="sc5-k"><span>Doanh thu</span><b>{tien(T.dt)}</b><em>TB {tien(T.dt / nNgay)} / ngày · giá bán TB {T.sl ? tien(T.dtn / T.sl) : '—'} / sản phẩm{ng !== 'PK' && <BonDong cc={cc} so={(r) => tien(r.dt)} v={(r) => r.dt} />}</em></div>
         <div className="sc5-k"><span>Hàng sale chiến dịch</span><b>{fmt(T.sale)}</b><em>{T.sl ? Math.round(T.sale / T.sl * 100) : 0}% số lượng bán · {fmt(loc.filter((x) => x.sale && x.sl > 0).length)} mẫu</em></div>
-        <div className="sc5-k"><span>Tồn tại cửa hàng</span><b>{fmt(T.ton)}</b><em>Đủ bán ≈ {T.sl ? chuDu(T.ton / (T.sl / nNgay)) : '—'}</em></div>
+        <div className="sc5-k"><span>Tồn tại cửa hàng</span><b>{fmt(T.ton)}</b><em>Đủ bán ≈ {T.sl ? chuDu(T.ton / (T.sl / nNgay)) : '—'}{ng !== 'PK' && <BonDong cc={cc} so={(r) => fmt(r.ton)} v={(r) => r.ton} />}</em></div>
       </div>
+
+      {ng !== 'PK' && nonLoc.length > 0 && (
+        <div className="tyt-hai">
+          <TyTrong id="cd_n3" tieu="Theo ngành hàng cấp 3" moTa="bấm một dòng để lọc" dau="ngành hàng" n={nNgay} coSo nhom={theoN3} bam={(k) => setN3(n3.includes(k) ? n3.filter((x) => x !== k) : [...n3, k])} dangChon={n3} an={['TB 1 sản phẩm', 'So kỳ trước']} />
+          <TyTrong id="cd_gia" tieu="Theo giá bán" moTa="giá trên tem, tách giá sale và giá chính" dau="giá bán" n={nNgay} nhom={theoGia} sxDau="xep" sxTang />
+        </div>)}
 
       <section className="sc5-khung">
         <div className="sc5-khung-dau sc5-sp-thanh">
@@ -127,6 +144,7 @@ export default function SanPhamBc({ d, goiCt }) {
           <ChonNhom n3={dsN3} chon={n3} dat={setN3} ng={ng} donVi="số lượng bán" />
           <OTim v={q} doi={setQ} cho={150} nhan="Tìm mã, nhóm cấp 3" />
           <span className="sc5-dem"><b>{fmt(loc.length)}</b> mẫu</span>
+          {kieu === 'bang' && <NutBang b={bx} />}
         </div>
         {kieu === 'the' && kvCo.length > 1 && <div className="xb-cg sc5-cg">{kvCo.map(([k, m]) => <span key={k}><i style={{ background: m }} />{k}</span>)}<span className="mo">· thanh màu = tỷ trọng số bán theo khu vực</span></div>}
 
@@ -141,26 +159,28 @@ export default function SanPhamBc({ d, goiCt }) {
                     <span className="thanh"><i style={{ width: `${(x.sl / max) * 100}%` }} /></span></span>
                 </button>))}</div>)
               : (
-                <div className="sc5-bang-o keo">
+                <div className="sc5-bang-o keo" ref={bx.ref}>
                   <table className="sc5-bang sc5-spb">
-                    <colgroup><col className="c-anh" /><col className="c-mm" /><col /><col /><col /><col /><col /><col /><col /><col /><col /><col /></colgroup>
+                    <colgroup><col className="c-anh" /><col className="c-mm" />{Array.from({ length: 16 }, (_, i) => <col key={i} />)}</colgroup>
                     <thead><tr>
                       <th className="dinh d0" /><Th k="mm" sx={sxB} onSx={setSxB} trai cls="dinh dm">Mẫu</Th>
-                      <Th k="gia" sx={sxB} onSx={setSxB}>Giá bán</Th><Th k="sl" sx={sxB} onSx={setSxB}>Số lượng bán</Th><Th k="tb" sx={sxB} onSx={setSxB}>TB / ngày</Th>
-                      <Th k="doi" sx={sxB} onSx={setSxB}>So kỳ trước</Th><Th k="dt" sx={sxB} onSx={setSxB}>Doanh thu</Th><Th k="soCh" sx={sxB} onSx={setSxB}>Cửa hàng bán</Th>
+                      <Th k="gia" sx={sxB} onSx={setSxB}>Giá bán</Th><Th k="sl" sx={sxB} onSx={setSxB}>Số lượng bán</Th><Th k="tb" sx={sxB} onSx={setSxB}>TB / ngày</Th><Th k="sl" sx={{}} onSx={setSxB}>% số lượng</Th>
+                      <Th k="doi" sx={sxB} onSx={setSxB}>So kỳ trước</Th><Th k="sl0" sx={sxB} onSx={setSxB}>Số lượng kỳ trước</Th><Th k="dt" sx={sxB} onSx={setSxB}>Doanh thu</Th><Th k="dt" sx={{}} onSx={setSxB}>Doanh thu / ngày</Th><Th k="dt" sx={{}} onSx={setSxB}>% doanh thu</Th>
+                      <Th k="gtb" sx={sxB} onSx={setSxB}>TB 1 sản phẩm</Th><Th k="soCh" sx={sxB} onSx={setSxB}>Cửa hàng bán</Th><Th k="topSl" sx={sxB} onSx={setSxB}>Cửa hàng bán nhiều nhất</Th>
                       <Th k="ton" sx={sxB} onSx={setSxB}>Tồn tại cửa hàng</Th><Th k="soChTon" sx={sxB} onSx={setSxB}>Cửa hàng có tồn</Th>
                       <Th k="du" sx={sxB} onSx={setSxB} title="Tồn tại cửa hàng ÷ số bán TB / ngày">Đủ bán</Th><Th k="kho" sx={sxB} onSx={setSxB}>Kho tổng</Th>
                     </tr></thead>
                     <tbody>
                       <tr className="tong"><td className="dinh d0" /><td className="trai dinh dm"><b>Tổng {fmt(loc.length)} mẫu</b></td><td />
-                        <td className="so dam">{fmt(T.sl)}</td><td className="so">{fmtTb(T.sl / nNgay)}</td><td><Doi v={tyLe(T.sl, T.sl0)} /></td><td className="so">{tien(T.dt)}</td>
-                        <td /><td className="so">{fmt(T.ton)}</td><td /><td className="so">{T.sl ? chuDu(T.ton / (T.sl / nNgay)) : '—'}</td><td /></tr>
+                        <td className="so dam">{fmt(T.sl)}</td><td className="so">{fmtTb(T.sl / nNgay)}</td><td className="so">100%</td><td><Doi v={tyLe(T.sl, T.sl0)} /></td><td className="so">{fmt(T.sl0)}</td><td className="so">{tien(T.dt)}</td><td className="so">{tien(T.dt / nNgay)}</td><td className="so">100%</td>
+                        <td className="so">{T.sl ? tien(T.dtn / T.sl) : '—'}</td><td /><td /><td className="so">{fmt(T.ton)}</td><td /><td className="so">{T.sl ? chuDu(T.ton / (T.sl / nNgay)) : '—'}</td><td /></tr>
                       {xem.map((x) => (
                         <tr key={x.mm} onClick={() => setMo(x.mm)} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') setMo(x.mm); }}>
                           <td className="anh dinh d0"><Anh url={x.hinh} ma={x.mm} /></td>
                           <td className="trai ten dinh dm"><b>{x.mm}</b><small>{x.n3 || NGANH[x.ng] || 'Khác'}{x.soMa ? ` · ${x.soMa} mã có bán` : ''}</small></td>
-                          <td><Gia x={x} /></td><td className="so dam">{fmt(x.sl)}</td><td className="so">{fmtTb(x.tb)}</td><td><DoiSp sl={x.sl} sl0={x.sl0} /></td>
-                          <td className="so">{x.dt ? tien(x.dt) : '—'}</td><td className="so">{fmt(x.soCh)}</td><td className="so">{fmt(x.ton)}</td><td className="so">{fmt(x.soChTon)}</td>
+                          <td><Gia x={x} /></td><td className="so dam">{fmt(x.sl)}</td><td className="so">{fmtTb(x.tb)}</td><td className="so">{pt1(x.sl, T.sl)}</td><td><DoiSp sl={x.sl} sl0={x.sl0} /></td><td className="so">{fmt(x.sl0)}</td>
+                          <td className="so">{x.dt ? tien(x.dt) : '—'}</td><td className="so">{x.dt ? tien(x.dt / nNgay) : '—'}</td><td className="so">{pt1(x.dt, T.dt)}</td><td className="so">{x.sl > 0 ? tien(x.dt / x.sl) : '—'}</td>
+                          <td className="so">{fmt(x.soCh)}</td><td className="so">{x.topTen ? <>{x.topTen}<small className="sc5-phu">{fmt(x.topSl)} cái</small></> : '—'}</td><td className="so">{fmt(x.ton)}</td><td className="so">{fmt(x.soChTon)}</td>
                           <td className="so">{x.sl ? <span className={x.du !== null && x.du <= 7 ? 'sc5-the-so do' : ''}>{chuDu(x.du)}</span> : <span className="sc5-mo">chưa bán</span>}</td>
                           <td className="so">{fmt(x.kho)}</td>
                         </tr>))}

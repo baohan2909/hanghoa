@@ -5,6 +5,7 @@ import { fmt, n0 } from '../chung.js';
 import { TEN, ngh, moiNgay, tenSo } from '../ten.js';
 import { chia, ptSo, LOAI_TT, useSx } from './tienIch.js';
 import { Muc, Th, Chip, Trong } from './ThanhPhan.jsx';
+import { useBangXem, NutBang } from '../BangXem.jsx';
 
 export default function TikTokCh({ d, n }) {
   const rows = useMemo(() => {
@@ -14,12 +15,12 @@ export default function TikTokCh({ d, n }) {
     return [...m.values()].map((r) => ({ ...r, tb: r.dt / n, gtd: chia(r.dt, r.don), pt: ptSo(r.dt, r.dt0) }));
   }, [d, n]);
   const { ds, sx, bam } = useSx(rows, 'dt');
-  const p = { sx, bam };
+  const p = { sx, bam }, bx = useBangXem('hs_tt', 'Online cửa hàng');
   const T = rows.reduce((o, r) => ({ dt: o.dt + r.dt, don: o.don + r.don, sl: o.sl + r.sl, dt0: o.dt0 + r.dt0 }), { dt: 0, don: 0, sl: 0, dt0: 0 });
   return (
     <Muc id="bchs-tt" ten={TEN.ONL_CH} phu="Tài khoản TikTok gắn mã cửa hàng · cột riêng, không cộng vào doanh thu cửa hàng">
       {!rows.length ? <Trong chu="Cửa hàng chưa có tài khoản TikTok được ghi nhận và không có đơn TikTok trong kỳ." /> : (
-        <div className="bchs-bang-khung">
+        <><div className="bx-hang"><NutBang b={bx} /></div><div className="bchs-bang-khung" ref={bx.ref}>
           <table className="bchs-bang">
             <thead><tr>
               <Th k="tk" lop="" chu {...p}>{TEN.tk}</Th>
@@ -50,6 +51,6 @@ export default function TikTokCh({ d, n }) {
             </tfoot>
           </table>
           <p className="bchs-ghi">Doanh thu = Mũ bảo hiểm + Nón vải của đơn trên tài khoản gắn cửa hàng.</p>
-        </div>)}
+        </div></>)}
     </Muc>);
 }

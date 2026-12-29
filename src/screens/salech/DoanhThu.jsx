@@ -9,6 +9,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { laMayBang } from '../../lib/mayBang.js';
 import { tenNhomSale, BangNganhSl, gopKv, tenKv } from './chung.jsx';
+import { useBangXem, NutBang } from '../bcdt/BangXem.jsx';
 
 const n0 = (v) => Number(v) || 0;
 const fmt = (n) => Number(n || 0).toLocaleString('vi-VN');
@@ -85,6 +86,7 @@ const oSl = (v, n, cls = '') => <td className={'so sc5-cs-ng ' + cls}>{n ? fmt(v
 // NEW - 3.237.0: TỔNG QUAN THEO KHU VỰC — cửa hàng + điểm bán tính chung; mỗi khu vực: số cửa hàng, doanh thu, TB / cửa hàng / ngày,
 //   so với kỳ trước, tỷ trọng sale, Bảo hiểm / Nón vải tách Chính · Sale · Tổng (dòng nhỏ: TB / cửa hàng / ngày). Bấm khu vực → lọc cả màn theo khu vực đó.
 function BangKv({ ds, kyTen, onKv }) {
+  const bx = useBangXem('cd_kv', 'Chiến dịch sale: tổng quan theo khu vực');
   const [sx, setSx] = useState({ k: 'dt', tang: false });
   const kvs = useMemo(() => gopKv(ds), [ds]);
   const T = useMemo(() => kvs.reduce((s, x) => { Object.keys(s).forEach((k) => { s[k] += n0(x[k]); }); return s; },
@@ -101,8 +103,9 @@ function BangKv({ ds, kyTen, onKv }) {
     <section className="sc5-khung" aria-label="Tổng quan theo khu vực">
       <div className="sc5-khung-dau">
         <h2>Tổng quan theo khu vực<small>{kvs.length} khu vực · cửa hàng và điểm bán tính chung · tiền: nghìn đồng · dòng nhỏ dưới số lượng: TB / cửa hàng / ngày</small></h2>
+        <NutBang b={bx} />
       </div>
-      <div className="sc5-bang-o keo">
+      <div className="sc5-bang-o keo" ref={bx.ref}>
         <table className="sc5-bang sc5-cs sc5-kvb">
           <colgroup><col className="c-ten" /><col className="c-ch" /><col className="c-dt" /><col className="c-dt" /><col className="c-doi" /><col className="c-pt" />
             {Array.from({ length: 6 }, (_, i) => <col key={i} />)}</colgroup>
@@ -156,6 +159,7 @@ export default function DoanhThu({ d, onChon, tk, onKv }) {
   const doiTach = (v) => { setTach(v); try { localStorage.setItem(LS_TACH, v ? '1' : '0'); } catch { /* bỏ qua */ } };
   const [tim, setTim] = useState('');
   const [sx, setSx] = useState({ k: 'dt', tang: false });
+  const bxNg = useBangXem('cd_ngay', 'Chiến dịch sale: doanh thu theo ngày'), bxCs = useBangXem('cd_cs', 'Chiến dịch sale: chỉ số bán hàng');
   const ngay = useMemo(() => cacNgay(d.tu, d.den), [d]);
   const nKy = ngay.length;
   const [theo, theoHs] = useMemo(() => {   // NEW - 3.212.4: thêm doanh thu hàng sale từng ngày để tách hàng sale / hàng chính
@@ -234,11 +238,12 @@ export default function DoanhThu({ d, onChon, tk, onKv }) {
             <input value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm cửa hàng" aria-label="Tìm cửa hàng" />
             {tim && <button onClick={() => setTim('')} aria-label="Xóa nội dung tìm">×</button>}
           </label>
+          {xem === 'ngay' ? <NutBang key="ngay" b={bxNg} /> : <NutBang key="cs" b={bxCs} />}
         </div>
 
         {xem === 'ngay' ? (<>
           {tach && <div className="sc5-tach-chu">Dưới mỗi số: <b className="s">hàng sale chiến dịch</b> · <b className="c">hàng chính</b></div>}
-          <div className="sc5-bang-o keo">
+          <div className="sc5-bang-o keo" ref={bxNg.ref}>
             <table className={'sc5-bang sc5-ngay' + (nhieu ? ' nhieu' : '') + (tach ? ' tach' : '')} style={{ '--n': nKy }}>
               <colgroup>
                 <col className="c-so" /><col className="c-ten" />
@@ -290,7 +295,7 @@ export default function DoanhThu({ d, onChon, tk, onKv }) {
             </table>
           </div>
         </>) : (
-          <div className="sc5-bang-o keo">
+          <div className="sc5-bang-o keo" ref={bxCs.ref}>
             <table className="sc5-bang sc5-cs">
               <colgroup><col className="c-so" /><col className="c-ten" />{Array.from({ length: 16 }, (_, i) => <col key={i} />)}</colgroup>
               <thead>

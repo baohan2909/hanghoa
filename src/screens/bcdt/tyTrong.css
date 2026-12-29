@@ -1,0 +1,29 @@
+/* NEW - 3.266.0: tỷ trọng hàng bán theo ngành hàng cấp 3, giá bán, size (tyt-) */
+.tyt-hai { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.tyt { min-width: 0; }
+.tyt-ds { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.tyt-ds > .sc5-bang-o.keo { max-height: none; }
+.tyt-bang col.c-ten { width: 25%; } .tyt-bang col.c-gia { width: 128px; } .tyt-bang col.c-tien { width: 94px; } .tyt-bang col.c-ton { width: 72px; }
+.sc5-bang.tyt-bang th, .sc5-bang.tyt-bang td { padding-left: 6px; padding-right: 6px; } .sc5-bang.tyt-bang th.trai, .sc5-bang.tyt-bang td.trai { padding-left: 12px; }
+.tyt-bang td.ten b { display: inline; font-weight: 700; white-space: normal; } .tyt-bang td.trai { white-space: normal; }
+.sc5-bang.tyt-bang th.trai, .sc5-bang.tyt-bang th.trai button { text-align: left; justify-content: flex-start; }
+.tyt-nho { display: block; font: 500 10.5px/1.3 var(--font-body); white-space: nowrap; color: var(--ink-2); }
+.tyt-pt { position: relative; }
+.tyt-vach { display: block; height: 4px; margin: 3px auto 0; width: 82%; border-radius: 2px; background: #EEF0EE; overflow: hidden; } .tyt-vach i { display: block; height: 100%; border-radius: 2px; min-width: 1px; }
+.tyt-nhan { display: inline-block; margin-left: 7px; padding: 1px 7px; border-radius: 6px; font: 700 10.5px/1.5 var(--font-body); background: #EAF1F1; color: #1E5F63; vertical-align: 1px; } .tyt-nhan.sale { background: #FDEAF3; color: #B4004F; }
+.sc5-bang tr.tyt-on td { background: #E3F3F1; } .sc5-bang tr.tyt-mo td { color: var(--ink-2); }
+.tyt-du { margin-left: 6px; padding: 0; border: 0; background: none; font: 700 12px var(--font-body); color: #1E5F63; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.sc5-k > em .tyt-bon { margin-top: 7px; padding-top: 7px; border-top: 1px solid #F0EEE8; } .sc5-k > em .tyt-doi + .tyt-bon { margin-top: 0; padding-top: 0; border-top: 0; margin-bottom: 4px; }
+.tyt-bon { display: flex; flex-direction: column; gap: 3px; width: 100%; }
+.tyt-bon.tyt-bon > span { display: flex; align-items: center; gap: 7px; font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
+.tyt-bon.tyt-bon i { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; } .tyt-bon.tyt-bon b { margin-left: auto; font: 700 13px var(--font-mono); color: var(--ink); text-align: right; white-space: nowrap; } .tyt-bon.tyt-bon em { font-style: normal; min-width: 46px; font: 600 12px var(--font-mono); text-align: right; color: var(--ink-2); }
+.tyt-doi { display: flex; height: 8px; border-radius: 4px; overflow: hidden; gap: 2px; background: #F1EFE9; margin: 4px 0 6px; } .tyt-doi i { display: block; min-width: 2px; }
+@media (max-width: 1240px) { .tyt-hai { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+  .tyt-hai { gap: 10px; }
+  .tyt-bang col.c-ten { width: 150px; }
+  .tyt-bon.tyt-bon > span { font-size: 11.5px; gap: 5px; } .tyt-bon.tyt-bon b { font-size: 12px; } .tyt-bon.tyt-bon em { display: none; } .bcch-cs em { display: block; }
+}
+.bcch-diem { font: 700 12px var(--font-body); color: var(--ink); }
+.tyt-chu { font: 700 12px var(--font-mono) !important; color: var(--ink); }
+.bconl-ty { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 24px; } .bconl-ty .tyt-bon { flex-direction: row; flex-wrap: wrap; width: auto; gap: 4px 22px; }

@@ -7,6 +7,7 @@ import { AnhSp } from '../../../lib/bao-cao/thanhPhan.jsx';
 import { TEN, ngh, moiNgay } from '../ten.js';
 import { chia, ptSo, tyLe, useSx } from './tienIch.js';
 import { Muc, Th, Chip, Trong } from './ThanhPhan.jsx';
+import { useBangXem, NutBang } from '../BangXem.jsx';
 
 function The({ ten, chu, children }) {
   return (
@@ -22,7 +23,7 @@ export default function ChienDich({ cd }) {
   const tb = (v, n) => (n > 0 ? n0(v) / n : null);
   const top = (cd.top || []).map((x) => ({ ...x, tb: tb(x.sl, ns) }));
   const { ds, sx, bam } = useSx(top, 'sl');
-  const p = { sx, bam };
+  const p = { sx, bam }, bx = useBangXem('hs_cd', 'Mã sale bán chạy từ ngày triển khai');
   const tTop = top.reduce((o, x) => ({ sl: o.sl + n0(x.sl), dt: o.dt + n0(x.dt), ton: o.ton + n0(x.ton) }), { sl: 0, dt: 0, ton: 0 });
   const conSl = n0(s.sl_sale) - tTop.sl, conDt = n0(s.dt_sale) - tTop.dt, conMa = n0(cd.so_ma_ban) - top.length;
   const dot = cd.bat_dau ? `Đợt ${ddmm(cd.bat_dau)}` : 'Chưa triển khai';
@@ -53,7 +54,7 @@ export default function ChienDich({ cd }) {
         </div>
 
         {!top.length ? <Trong chu="Chưa bán mã sale nào từ ngày triển khai." /> : (
-          <div className="bchs-bang-khung cao">
+          <><div className="bx-hang"><NutBang b={bx} /></div><div className="bchs-bang-khung cao" ref={bx.ref}>
             <table className="bchs-bang">
               <thead><tr>
                 <th className="anh" />
@@ -91,7 +92,7 @@ export default function ChienDich({ cd }) {
               </tfoot>
             </table>
             <p className="bchs-ghi">Từ {ngayVN(cd.bat_dau)} đến {ngayVN(cd.den)} ({fmt(ns)} ngày). Tổng cộng khớp thẻ Hàng sale.</p>
-          </div>)}
+          </div></>)}
       </>)}
     </Muc>);
 }

@@ -4,10 +4,11 @@ import { fmt, n0, ngayVN, KV_MAU, KV_TEN, KV_THU_TU } from '../chung.js';
 import { TEN, ngh, moiNgay, tenSo, tenKyTruoc } from '../ten.js';
 import { ptSo, tyPt, conSo, cong, SO0 } from './chung.js';
 import { Seg, ThSx, Pt, ChamMau, useSx, sapXep } from './ui.jsx';
+import { useBangXem, NutBang } from '../BangXem.jsx';
 
 // --- xếp hạng tài khoản: d.bang (tt_ch) + LIVE / Video từ h.nd
 export function XepHangTk({ d, h, n, moHoSo }) {   // NEW - 3.242.1: bấm tên cửa hàng → hồ sơ cửa hàng
-  const [sx, doiSx] = useSx({ k: 'dt', tang: false });
+  const [sx, doiSx] = useSx({ k: 'dt', tang: false }), bx = useBangXem('onl_tk', 'Tài khoản TikTok cửa hàng', { truoc: () => setDu(true) });
   const [du, setDu] = useState(false);
   const ds = useMemo(() => {
     const nd = new Map();
@@ -32,7 +33,8 @@ export function XepHangTk({ d, h, n, moHoSo }) {   // NEW - 3.242.1: bấm tên 
   if (!ds.length) return <div className="bconl-trong">Không có tài khoản TikTok cửa hàng phát sinh đơn trong kỳ.</div>;
   return (
     <div className="bconl-xh">
-      <div className="bconl-bang-khung">
+      <div className="bx-hang"><NutBang b={bx} /></div>
+      <div className="bconl-bang-khung" ref={bx.ref}>
         <table className="bconl-bang co-hang">
           <thead><tr>
             <th className="giua hang">#</th>
@@ -99,7 +101,7 @@ export function CuaHangThieu({ d, n }) {
   const th = d.thieu || { so_ch: 0, co_tk: 0, co_don: 0, ds: [] };
   const chua = (th.ds || []).filter((x) => x.loai === 'chua'), khong = (th.ds || []).filter((x) => x.loai === 'khong');
   const [loai, setLoai] = useState(khong.length && !chua.length ? 'khong' : 'chua');
-  const [sx, doiSx] = useSx({ k: 'kv', tang: true });
+  const [sx, doiSx] = useSx({ k: 'kv', tang: true }), bx = useBangXem('onl_thieu', 'Có tài khoản, không có đơn');
   const ds = loai === 'chua' ? chua : khong;
   const lay = (x, k) => (k === 'ten' ? x.ten : k === 'kv' ? String(KV_THU_TU.indexOf(x.kv)).padStart(2, '0') + x.ten : k === 'cuoi' ? (x.cuoi || '') : k === 'dt0' ? n0(x.dt0) : x.ma);
   const xep = useMemo(() => sapXep(ds, sx, lay), [ds, sx]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -127,7 +129,7 @@ export function CuaHangThieu({ d, n }) {
             </div>))}
         </div>
       ) : (
-        <div className="bconl-bang-khung cao">
+        <><div className="bx-hang"><NutBang b={bx} /></div><div className="bconl-bang-khung cao" ref={bx.ref}>
           <table className="bconl-bang gon">
             <thead><tr>
               <ThSx k="ten" sx={sx} doi={doiSx} chu canh="trai" lop="ten">Cửa hàng / điểm bán</ThSx>
@@ -145,6 +147,6 @@ export function CuaHangThieu({ d, n }) {
                 {loai === 'khong' && <td className="phai">{n0(x.dt0) > 0 ? ngh(x.dt0) : '—'}</td>}
               </tr>))}</tbody>
           </table>
-        </div>)}
+        </div></>)}
     </div>);
 }

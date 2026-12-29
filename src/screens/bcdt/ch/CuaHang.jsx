@@ -8,6 +8,7 @@ import { useSx, DauSx } from '../../pthcm/bd/Bang.jsx';
 import '../../pthcm/bd.css';
 import { TEN, ngh, moiNgay, tenSo } from '../ten.js';
 import { kenhCua, tenKenh, tenNhom, chia, pt, ptChu, lech, lop, lechChu, sapXep, MUC_SK, mucSk } from './tienIch.js';
+import { useBangXem, NutBang } from '../BangXem.jsx';
 
 const Doi = ({ v }) => <span className={'sc5-doi nho ' + lop(v)}>{lechChu(v)}</span>;
 const Kpi = ({ ten, so, phu, lop: l }) => <div className={'sc5-k' + (l ? ' ' + l : '')}><span>{ten}</span><b>{so}</b><em>{phu}</em></div>;
@@ -66,6 +67,7 @@ export default function CuaHang({ x, kenh, cheDo, moHoSo }) {
     + (c.sk != null ? `<br>Điểm sức khỏe <em>${fmt(c.sk, 0)}</em> (${mucSk(c.sk)[1]})` : ''), [mot, chuSo]);
   const dsBd = useMemo(() => ds.filter((c) => c.lat != null && c.lng != null), [ds]);
   const cc = chon ? ds.find((c) => c.ma === chon) : null;
+  const bx = useBangXem('ch_xh', 'Bảng xếp hạng cửa hàng', { phu: tenKenh(kenh) });
 
   return (
     <div className="bcch-than">
@@ -123,8 +125,9 @@ export default function CuaHang({ x, kenh, cheDo, moHoSo }) {
               <button className={!mucLoc ? 'on' : ''} onClick={() => setMucLoc('')}>Tất cả<i>{ds.length}</i></button>
               {MUC_SK.map(([k, t]) => dem[k] ? <button key={k} className={mucLoc === k ? 'on' : ''} onClick={() => setMucLoc(k)}>{t}<i>{dem[k]}</i></button> : null)}
             </div>)}
+          <NutBang b={bx} />
         </div>
-        <div className="sc5-bang-o keo">
+        <div className="sc5-bang-o keo" ref={bx.ref}>
           <table className={'sc5-bang bcch-xh' + (sale ? ' co-cd' : '')}>
             <colgroup><col className="c-so" /><col className="c-ten" /><col /><col /><col /><col /><col /><col /><col /><col /><col />{sale && <col />}<col className="c-ly" /></colgroup>
             <thead><tr>

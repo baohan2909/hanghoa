@@ -14,6 +14,8 @@ import CotChon, { useCot } from './CotChon.jsx';
 import SapXep, { DauHai, useSapXep } from './SapXep.jsx';
 import { OMat, HopNguoi, dsNguoi, soNguoi } from './NhanSuCot.jsx';
 import { useNs, useT11, useNguoi } from './dungNs.js';
+import { BON, BonDong } from '../TyTrong.jsx';
+import { useBangXem, NutBang } from '../BangXem.jsx';
 
 const Doi = ({ moi, cu, nho }) => { const v = lech(moi, cu); return <span className={'sc5-doi ' + lop(v) + (nho ? ' nho' : '')}>{lechChu(v)}</span>; };
 const Kpi = ({ ten, so, phu, lop: l }) => <div className={'sc5-k' + (l ? ' ' + l : '')}><span>{ten}</span><b>{so}</b><em>{phu}</em></div>;
@@ -27,6 +29,9 @@ export default function DoanhThu({ d, kenh, moHoSo, moIn, token, pham = {}, lan 
   const ngayKy = useMemo(() => (d ? dsNgay(d.tu, d.den) : []), [d]);
   const nt = useMemo(() => theoNgay(d, kenh, ngayKy), [d, kenh, ngayKy]);
   const coSale = T.bhs + T.nvs, tat = kenh === 'TAT';
+  // 3.266.0: bốn nhóm hàng của kỳ, và hàng chính / hàng sale so kỳ trước
+  const cc = [['BH', 'C', 'bhc', 'sbhc'], ['BH', 'S', 'bhs', 'sbhs'], ['NV', 'C', 'nvc', 'snvc'], ['NV', 'S', 'nvs', 'snvs']].map(([ng, cs, d1, s1]) => ({ ng, cs, dt: T[d1], sl: T[s1] }));
+  const coChinh = T.dt - coSale, dtc0 = T.dt0 - T.dts0, diem = T.dt && T.dt0 ? pt(coSale, T.dt) - pt(T.dts0, T.dt0) : null;
   // cột đang hiện của hai bảng cửa hàng, nhớ trên máy; cột nhân sự, giờ công, tháng 11 có bật thì mới tải thêm
   const [cotKv, datCotKv] = useCot('ns_bcdt_cot_ch4', COT_CH0), [cotNg, datCotNg] = useCot('ns_bcdt_cot_ngay4', COT_NG0), den = String(d?.den || '').slice(0, 10), tu = String(d?.tu || '').slice(0, 10);
   const bat = [...cotKv, ...cotNg], can = (k) => bat.some((x) => k.includes(x)), pv = { tu, den, ...pham };
@@ -47,8 +52,11 @@ export default function DoanhThu({ d, kenh, moHoSo, moIn, token, pham = {}, lan 
           <Kpi ten={TEN.gsp} so={T.sl ? ngh(T.dt / T.sl) : '—'}
             phu={<>{TEN.bh} {T.sbhc + T.sbhs ? ngh((T.bhc + T.bhs) / (T.sbhc + T.sbhs)) : '—'} · {TEN.nv} {T.snvc + T.snvs ? ngh((T.nvc + T.nvs) / (T.snvc + T.snvs)) : '—'}</>} />
           <Kpi ten={moiNgay(TEN.sl, mot)} so={sl1(T.sl / n)}
-            phu={<>{TEN.bh} {sl1((T.sbhc + T.sbhs) / n)} · {TEN.nv} {sl1((T.snvc + T.snvs) / n)} <Doi moi={T.sl} cu={T.sl0} nho /></>} />
-          <Kpi ten={TEN.psale} so={ptChu(pt(coSale, T.dt))} phu={<>{moiNgay(TEN.sale, mot)} {ngh(coSale / n)}<br />{hoa(cu)} {ptChu(pt(T.dts0, T.dt0))}</>} />
+            phu={<>{!mot && <>Cả kỳ {fmt(T.sl)} </>}<Doi moi={T.sl} cu={T.sl0} nho /> so với {cu}<BonDong cc={cc} so={(r) => sl1(r.sl / n)} v={(r) => r.sl} /></>} />
+          <Kpi ten={TEN.psale} so={ptChu(pt(coSale, T.dt))} phu={<>{diem != null && <><b className="bcch-diem">{(diem > 0 ? '+' : diem < 0 ? '−' : '±') + fmt(Math.abs(diem), 1)} điểm</b> so với {cu} ({ptChu(pt(T.dts0, T.dt0))})</>}
+            <span className="tyt-doi" aria-hidden="true">{BON.map(([g, c, ten, mau]) => { const v = cc.find((x) => x.ng === g && x.cs === c).dt; return v > 0 && <i key={ten} style={{ flex: v, background: mau }} title={`${ten}: ${ptChu(pt(v, T.dt))}`} />; })}</span>
+            <span className="tyt-bon bcch-cs"><span><i style={{ background: MAU.bhC }} />{moiNgay(TEN.chinh, mot)}<b>{ngh(coChinh / n)}</b><em><Doi moi={coChinh} cu={dtc0} nho /></em></span><span><i style={{ background: MAU.bhS }} />{moiNgay(TEN.sale, mot)}<b>{ngh(coSale / n)}</b><em><Doi moi={coSale} cu={T.dts0} nho /></em></span></span>
+            Sale trong mũ bảo hiểm {ptChu(pt(T.bhs, T.bhc + T.bhs))} · trong nón vải {ptChu(pt(T.nvs, T.nvc + T.nvs))}</>} />
           <Kpi ten={moiNgay(TEN.dtCh, mot)} so={soCh ? ngh(T.dt / n / soCh) : '—'} phu={<>{fmt(soCh)} cửa hàng đang hoạt động<br />{fmt(ds.filter((c) => c.dt > 0).length)} cửa hàng có doanh thu trong kỳ</>} />
           <Kpi ten={moiNgay(TEN.pk, mot)} so={ngh(T.pk / n)} phu={<>{fmt(T.spk)} cái{mot ? '' : ' cả kỳ'}<br />Tính riêng, không cộng vào doanh thu</>} />
         </div>
@@ -99,17 +107,17 @@ function CoCau({ T, n }) {
     { k: 'nvc', ten: TEN.nvc, dt: T.nvc, sl: T.snvc, mau: MAU.nvC },
     { k: 'nvs', ten: TEN.nvs, dt: T.nvs, sl: T.snvs, mau: MAU.nvS },
   ];
-  const lat = dong.filter((x) => x.mau);
+  const lat = dong.filter((x) => x.mau), bx = useBangXem('ch_cc', 'Cơ cấu doanh thu');
   return (
     <section className="sc5-khung">
-      <div className="sc5-khung-dau"><h2>Cơ cấu doanh thu <small>{DON_VI}. Phụ kiện tính riêng, không cộng vào tổng</small></h2></div>
+      <div className="sc5-khung-dau"><h2>Cơ cấu doanh thu <small>{DON_VI}. Phụ kiện tính riêng, không cộng vào tổng</small></h2><NutBang b={bx} /></div>
       <div className="bcch-thanh" role="img" aria-label="Tỷ trọng doanh thu">
         {lat.map((x) => x.dt > 0 && <i key={x.k} style={{ flex: x.dt, background: x.mau }} title={`${x.ten}: ${ptChu(pt(x.dt, T.dt))}`} />)}
       </div>
       <div className="ptb-cg bcch-cg">
         {lat.map((x) => <span key={x.k}><i style={{ background: x.mau }} />{x.ten} {ptChu(pt(x.dt, T.dt))}</span>)}
       </div>
-      <div className="sc5-bang-o">
+      <div className="sc5-bang-o" ref={bx.ref}>
         <table className="sc5-bang bcch-cc">
           <colgroup><col className="c-ten" /></colgroup>
           <thead><tr><th className="trai">Nhóm hàng</th>{!mot && <th>{TEN.dt}</th>}<th>{moiNgay(TEN.dt, mot)}</th><th>{TEN.ty}</th>{!mot && <th>{TEN.sl}</th>}<th>{moiNgay(TEN.sl, mot)}</th><th>{TEN.gsp}</th></tr></thead>
@@ -190,6 +198,7 @@ function BangCh({ dong, n, kenh, ns, t11, nguoi, moHoSo, moIn, moNguoi, dangBan,
   const coHq = !!ns.m && cot.some((c) => COT_NS.includes(c.k)), hqDung = coHq ? hq : 0;
   const ds = useMemo(() => (hqDung ? dong.filter((r) => r.hq === hqDung) : dong), [dong, hqDung]);
   const nhom = chiaNhom(ds, sx, lay, n, n), tong = useMemo(() => congDs(ds, n, n), [ds, n]), mocHq = useMemo(() => demHq(dong), [dong]);
+  const bx = useBangXem('ch_dtch', 'Doanh thu theo cửa hàng', { phu: tenKenh(kenh) });
   const o0 = oCua({ cot, nguoi, kenh, moNguoi }), o = (r, laTong) => o0(r, laTong, r === tong ? ds : nhom.find((g) => g.tong === r)?.ds || []);
   return (
     <section className="sc5-khung">
@@ -199,11 +208,12 @@ function BangCh({ dong, n, kenh, ns, t11, nguoi, moHoSo, moIn, moNguoi, dangBan,
         <SapXep sx={sx} dat={datSx} cot={cot} nhieuKv={nhieuKv} />
         <CotChon nhom={NHOM_COT} ds={themT11(tatCot)} chon={chon} macDinh={COT_CH0} dat={dat} />
         {moIn && <NutIn bam={() => moIn({ ...veIn(sx), cot: chon, loc: hqDung ? 'hq' + hqDung : '', moc: 'ky0' })} />}
+        <NutBang b={bx} cot={false} in={false} />
       </div>
       {coHq && mocHq.some(([, v]) => v) && <div className="hqo-loc" role="group" aria-label="Lọc theo đánh giá"><span>{TEN.hq}:</span>
         {mocHq.map(([h, v]) => <button key={h} type="button" className={HQ[h][1] + (hqDung === h ? ' on' : '')} aria-pressed={hqDung === h} onClick={() => setHq(hq === h ? 0 : h)}><i aria-hidden="true" />{HQ[h][0]} <b>{fmt(v)}</b></button>)}
         {hqDung > 0 && <button type="button" onClick={() => setHq(0)}>Xem tất cả</button>}</div>}
-      <div className="sc5-bang-o keo">
+      <div className="sc5-bang-o keo" ref={bx.ref}>
         <table className={'sc5-bang bcch-kv' + (nhieuKv && !nhom[0]?.kv ? ' rong' : '')} style={{ '--c': cot.length + 0.3 + (cot.some((c) => c.k === 'hq') ? 1.2 : 0) + (cot.some((c) => c.k === 'nvk') && nguoi?.xem ? 1 : 0) }}>
           <colgroup><col className="c-so" /><col className="c-ten" />{cot.map((c) => <col key={c.k} className={c.k === 'hq' ? 'c-hq' : c.k === 'nvk' && nguoi?.xem ? 'c-ns' : c.k === 'dtn' ? 'c-dt' : ''} />)}</colgroup>
           <thead><tr><th className="dinh d1">#</th><DauHai k="ten" sx={sx} dat={datSx} cls="trai dinh d2">{TEN.ch}</DauHai>{cot.map((c) => <DauHai key={c.k} k={c.k} sx={sx} dat={datSx}>{c.ten}</DauHai>)}</tr></thead>
@@ -233,6 +243,7 @@ function BangNgay({ dong, n, kenh, ns, t11, nguoi, moHoSo, moIn, moNguoi, dangBa
   const chonDs = [...(n > 1 ? [{ k: 'ngay', o: 'bang', ten: tuan ? 'Từng tuần' : 'Từng ngày' }] : []), ...themT11(tatCot)];
   const o0 = oCua({ cot, nguoi, kenh, moNguoi, cls: (c) => (c.k === 'dtn' ? 'tb' : '') });
   const o = (r, laTong) => <>{o0(r, laTong, r === tong ? ds : nhom.find((g) => g.tong === r)?.ds || [])}{dsNg.map((c) => { const x = v(r, c); return <td key={c.k} className={'so' + (x ? '' : ' khong')}>{x ? ngh(x) : '0'}</td>; })}</>;
+  const bx = useBangXem('ch_dtng', `Doanh thu từng cửa hàng theo ${tuan ? 'tuần' : 'ngày'}`, { phu: tenKenh(kenh) });
   const rong = cot.reduce((s, c) => s + (c.k === 'hq' ? 174 : c.k === 'nvk' && nguoi?.xem ? 176 : 92), 0);
   return (
     <section className="sc5-khung">
@@ -242,8 +253,9 @@ function BangNgay({ dong, n, kenh, ns, t11, nguoi, moHoSo, moIn, moNguoi, dangBa
         <SapXep sx={sx} dat={datSx} cot={cot} nhieuKv={nhieuKv} />
         <CotChon nhom={NHOM_COT} ds={chonDs} chon={chon} macDinh={COT_NG0} dat={dat} />
         {moIn && <NutIn bam={() => moIn({ ...veIn(sx), tuan, cot: chon, loc: '', moc: 'ky0' })} />}
+        <NutBang b={bx} cot={false} in={false} />
       </div>
-      <div className="sc5-bang-o keo">
+      <div className="sc5-bang-o keo" ref={bx.ref}>
         <table className={'sc5-bang bcch-kv bcch-ngay' + (nhieuKv && !nhom[0]?.kv ? ' rong' : '')} style={{ minWidth: 266 + rong + dsNg.length * (tuan ? 74 : 62) }}>
           <colgroup><col className="c-so" /><col className="c-ten" />{cot.map((c) => <col key={c.k} className={c.k === 'hq' ? 'c-hq' : c.k === 'nvk' && nguoi?.xem ? 'c-ns' : 'c-v'} />)}{dsNg.map((c) => <col key={c.k} />)}</colgroup>
           <thead><tr><th className="dinh d1">#</th><DauHai k="ten" sx={sx} dat={datSx} cls="trai dinh d2">{TEN.ch}</DauHai>

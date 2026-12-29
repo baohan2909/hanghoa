@@ -86,7 +86,7 @@
 .bcch-chu-giai p { margin: 4px 0 0; font-size: 12px; color: var(--ink-2); }
 
 /* hàng hóa */
-.bcch-mau { min-width: 1240px; }
+.bcch-mau { min-width: 1812px; }
 .bcch-mau col.c-anh, .bcch-het col.c-anh, .bcch-dung col.c-anh { width: 52px; }
 .bcch-mau col.c-ten { width: 200px; }
 .sc5-bang td.bcch-anh { padding: 4px; }

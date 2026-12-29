@@ -7,6 +7,7 @@ import { fmt } from '../chung.js';
 import { TEN, ngh, moiNgay, tenSo } from '../ten.js';
 import { ptSo, tyPt, tyLeSo } from './chung.js';
 import { ThSx, Chev, Pt, ChamMau, useSx, sapXep } from './ui.jsx';
+import { useBangXem, NutBang } from '../BangXem.jsx';
 
 const giaTri = (nd, k, n, tong) => {
   const s = nd.so;
@@ -41,7 +42,7 @@ function OHuy({ h }) {
 export default function BangCay({ cay, tong, n, tenCot = 'Nguồn', cotThem = [], moDau = 1, tenTk = 'Tài khoản' }) {
   const [sx, doiSx] = useSx({ k: 'dt', tang: false });
   const [mo, setMo] = useState(() => new Set(moDau >= 1 ? cay.map((x) => x.id) : []));
-  const t = tong.so, mot = n === 1;
+  const t = tong.so, mot = n === 1, bx = useBangXem('onl_cay', 'Doanh thu online theo ' + tenCot.toLowerCase());
   const coHuy = cotThem.includes('huy'), coTk = cotThem.includes('tk');
 
   const xep = useMemo(() => {
@@ -89,8 +90,9 @@ export default function BangCay({ cay, tong, n, tenCot = 'Nguồn', cotThem = []
           <button type="button" onClick={() => setMo(new Set(tatCaId))}>Mở tất cả</button>
           <button type="button" onClick={() => setMo(new Set())}>Thu gọn</button>
         </span>
+        <NutBang b={bx} />
       </div>
-      <div className="bconl-bang-khung">
+      <div className="bconl-bang-khung" ref={bx.ref}>
         <table className="bconl-bang">
           <thead>
             <tr>

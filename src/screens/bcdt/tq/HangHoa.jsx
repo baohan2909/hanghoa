@@ -9,6 +9,8 @@ import { ptSo, ptChu, lopPt, sapXep, doiSx, ganSs, NG_TEN } from './chung.js';
 import { ThSx, Hinh } from './ui.jsx';
 import { Sel } from '../../../lib/ui.jsx';
 import LocHang, { LOC_TRONG, coLoc, guiLoc, khoaLoc } from '../LocHang.jsx';
+import { useBangXem, NutBang } from '../BangXem.jsx';
+import TyTrong, { BonDong, nhomN3, nhomGia } from '../TyTrong.jsx';
 
 const NG = [['', 'Tất cả nón'], ['BH', 'Mũ bảo hiểm'], ['NV', 'Nón vải'], ['PK', 'Phụ kiện']];
 // dòng phụ dưới mã: nhóm cấp 3 (nón vải thêm số màu có bán)
@@ -35,21 +37,22 @@ export default function HangHoa({ ctx, ss }) {
       </div>
       {s.loi && <div className="bctq-bao do">Không tải được hàng hóa: {s.loi}</div>}
       {!s.d && !s.loi && <div className="bctq-cho">Đang tải hàng hóa…</div>}
-      {s.d && <div className={s.dang ? 'sc5-mo-dan' : ''}><NoiDung d={s.d} /></div>}
+      {s.d && <div className={s.dang ? 'sc5-mo-dan' : ''}><NoiDung d={s.d} loc={loc} datLoc={setLoc} /></div>}
     </section>
   );
 }
 
-function NoiDung({ d }) {
+function NoiDung({ d, loc, datLoc }) {
+  const cc = d.co_cau || [];
   const [sx, setSx] = useState({ k: null, tang: false });
-  const [het, setHet] = useState(false);
+  const [het, setHet] = useState(false), bx = useBangXem('tq_mau', 'Mẫu bán chạy toàn hệ thống', { an: ['Doanh thu cả kỳ', 'Số lượng cả kỳ', '% số lượng', TEN.gsp, 'Tổng tồn'], truoc: () => setHet(true) });
   const ky = d.ky || {}, t = d.tong || {};
   const n = ky.n || 1, mot = n === 1, ns = ky.ss_nd || 0, bn = ky.bn || 0;
   const so = ganSs(ky);
   const ds = useMemo(() => (d.mau_sp || []).map((x, i) => {
     const ton = n0(x.ton_db) + n0(x.ton_kho) + n0(x.ton_onl);
     const sb = bn > 0 ? n0(x.sl_b) / bn : null;
-    return { ...x, hang: i + 1, dt_tb: n0(x.dt) / n, sl_tb: n0(x.sl) / n, ss_tb: ns > 0 ? n0(x.sl0) / ns : null, ton, nd: sb > 0 ? ton / sb : null,
+    return { ...x, hang: i + 1, dt_tb: n0(x.dt) / n, sl_tb: n0(x.sl) / n, ss_tb: ns > 0 ? n0(x.sl0) / ns : null, ton, nd: sb > 0 ? ton / sb : null, gsp: n0(x.sl) > 0 ? n0(x.dt) / n0(x.sl) : null,
       ty: n0(t.dt) > 0 ? (n0(x.dt) / n0(t.dt)) * 100 : null };
   }), [d, n, ns, bn, t.dt]);
   const gt = (x, k) => (k === 'pt' ? ptSo(x.sl_tb, x.ss_tb) : k === 'mm' ? x.mm : x[k]);
@@ -62,19 +65,22 @@ function NoiDung({ d }) {
   const clSo = n0(cl.so) + an.length;
   const doi = (k, chu) => setSx((x) => doiSx(x, k, chu));
   const tySale = n0(t.dt) > 0 ? (n0(t.dt_s) / n0(t.dt)) * 100 : null;
+  const tySaleNg = (g) => { const a = cc.filter((r) => r.ng === g), b = a.reduce((s, r) => s + n0(r.dt), 0); return b > 0 ? fmt((n0(a.find((r) => r.cs === 'S')?.dt) / b) * 100, 1) + '%' : '—'; };
   const ptT = ns > 0 ? ptSo(n0(t.dt) / n, n0(t.dt0) / ns) : null;
 
   return (
     <div className="bctq-hh">
       <div className="bctq-hh-so">
-        <div><span>{moiNgay(TEN.dt, mot)}</span><b>{ngh(n0(t.dt) / n)}</b>{ptT != null && <small className={'bctq-pt ' + lopPt(ptT)}>{ptChu(ptT)} so {so}</small>}</div>
-        <div><span>{moiNgay(TEN.sl, mot)}</span><b>{fmt(n0(t.sl) / n, 0)}</b>{ns > 0 && <small className={'bctq-pt ' + lopPt(ptSo(n0(t.sl) / n, n0(t.sl0) / ns))}>{ptChu(ptSo(n0(t.sl) / n, n0(t.sl0) / ns))} so {so}</small>}</div>
-        <div><span>Số mẫu có bán</span><b>{fmt(t.so_mm)}</b><small>Cả kỳ: {TEN.dt.toLowerCase()} {ngh(t.dt)} · {TEN.sl.toLowerCase()} {fmt(t.sl)}</small></div>
-        <div><span>{TEN.psale}</span><b>{tySale == null ? '—' : fmt(tySale, 1) + '%'}</b><small>{moiNgay('Số lượng hàng sale', mot)}: {fmt(n0(t.sl_s) / n, 0)}</small></div>
+        <div><span>{moiNgay(TEN.dt, mot)}</span><b>{ngh(n0(t.dt) / n)}</b>{ptT != null && <small className={'bctq-pt ' + lopPt(ptT)}>{ptChu(ptT)} so {so}</small>}<BonDong cc={cc} so={(r) => ngh(n0(r.dt) / n)} v={(r) => r.dt} /></div>
+        <div><span>{moiNgay(TEN.sl, mot)}</span><b>{fmt(n0(t.sl) / n, 0)}</b>{ns > 0 && <small className={'bctq-pt ' + lopPt(ptSo(n0(t.sl) / n, n0(t.sl0) / ns))}>{ptChu(ptSo(n0(t.sl) / n, n0(t.sl0) / ns))} so {so}</small>}<BonDong cc={cc} so={(r) => fmt(n0(r.sl) / n, 0)} v={(r) => r.sl} /></div>
+        <div><span>Số mẫu có bán</span><b>{fmt(t.so_mm)}</b><small>Cả kỳ: {TEN.dt.toLowerCase()} {ngh(t.dt)} · {TEN.sl.toLowerCase()} {fmt(t.sl)}</small><small>Tồn toàn hệ thống (điểm bán, kho, online):</small><BonDong cc={cc} so={(r) => fmt(r.ton)} v={(r) => r.ton} /></div>
+        <div><span>{TEN.psale}</span><b>{tySale == null ? '—' : fmt(tySale, 1) + '%'}</b><small>{moiNgay('Số lượng hàng sale', mot)}: {fmt(n0(t.sl_s) / n, 0)}</small>
+          <small>{moiNgay(TEN.chinh, mot)}: <b className="tyt-chu">{ngh((n0(t.dt) - n0(t.dt_s)) / n)}</b> · {moiNgay(TEN.sale, mot)}: <b className="tyt-chu">{ngh(n0(t.dt_s) / n)}</b></small>
+          <small>Sale trong mũ bảo hiểm {tySaleNg('BH')} · trong nón vải {tySaleNg('NV')}</small></div>
       </div>
 
-      <div className="bctq-phu-dau"><b>Mẫu bán chạy</b><span>Xếp theo doanh thu · tồn hiện tại · đủ bán (ngày) = tồn toàn hệ thống ÷ số lượng / ngày{bn < n ? ' (không tính hôm nay)' : ''}</span></div>
-      <div className="bctq-bang-o bctq-rong">
+      <div className="bctq-phu-dau"><b>Mẫu bán chạy</b><span>Xếp theo doanh thu · tồn hiện tại · đủ bán (ngày) = tồn toàn hệ thống ÷ số lượng / ngày{bn < n ? ' (không tính hôm nay)' : ''}</span><NutBang b={bx} /></div>
+      <div className="bctq-bang-o bctq-rong" ref={bx.ref}>
         <table className="bctq-bang sp">
           <thead><tr>
             <th className="giua hang">#</th>
@@ -88,6 +94,7 @@ function NoiDung({ d }) {
             <ThSx k="ton_kho" sx={sx} doi={doi} phu="kho tổng, khu vực">Tồn kho</ThSx>
             <ThSx k="ton_onl" sx={sx} doi={doi} phu="Nhanh.vn">Tồn online</ThSx>
             <ThSx k="nd" sx={sx} doi={doi} >{TEN.duBan}</ThSx>
+            <ThSx k="ton" sx={sx} doi={doi}>Tổng tồn</ThSx><ThSx k="gsp" sx={sx} doi={doi} canh="phai">{TEN.gsp}</ThSx><ThSx k="sl_tb" sx={{}} doi={doi}>% số lượng</ThSx><ThSx k="sl_tb" sx={{}} doi={doi}>Số lượng cả kỳ</ThSx><ThSx k="dt_tb" sx={{}} doi={doi} canh="phai">Doanh thu cả kỳ</ThSx>
           </tr></thead>
           <tbody>
             {hien.map((x) => {
@@ -108,6 +115,7 @@ function NoiDung({ d }) {
                   <td className="giua so">{fmt(x.ton_kho)}</td>
                   <td className="giua so">{fmt(x.ton_onl)}</td>
                   <td className="giua">{x.nd == null ? <span className="bctq-mo">—</span> : <span className={'bctq-nd ' + (x.ton <= 0 || x.nd < 7 ? 'do' : x.nd < 14 ? 'vang' : '')}>{x.ton <= 0 ? 'Hết hàng' : x.nd > 365 ? '> 365' : fmt(x.nd, 0)}</span>}</td>
+                  <td className="giua so">{fmt(x.ton)}</td><td className="phai so">{ngh(x.gsp)}</td><td className="giua so">{n0(t.sl) > 0 ? fmt((n0(x.sl) / n0(t.sl)) * 100, 1) + '%' : '—'}</td><td className="giua so">{fmt(x.sl)}</td><td className="phai so">{ngh(x.dt)}</td>
                 </tr>);
             })}
             {clSo > 0 && (
@@ -119,7 +127,8 @@ function NoiDung({ d }) {
                 <td className="giua so">{fmt(clSl / n, 1)}</td>
                 <td className="giua">{ns > 0 && clSl0 > 0 ? <span className={'bctq-pt ' + lopPt(ptSo(clSl / n, clSl0 / ns))}>{ptChu(ptSo(clSl / n, clSl0 / ns))}</span> : <span className="bctq-mo">—</span>}</td>
                 <td className="giua so">{fmt(n0(cl.sl_s) + an.reduce((s, x) => s + n0(x.sl_s), 0))}</td>
-                <td colSpan={4} className="giua bctq-mo">Xem đủ tồn ở Báo cáo hàng hóa 360°</td>
+                <td colSpan={5} className="giua bctq-mo">Xem đủ tồn ở Báo cáo hàng hóa 360°</td>
+                <td className="phai so">{clSl > 0 ? ngh(clDt / clSl) : '—'}</td><td className="giua so">{n0(t.sl) > 0 ? fmt((clSl / n0(t.sl)) * 100, 1) + '%' : '—'}</td><td className="giua so">{fmt(clSl)}</td><td className="phai so">{ngh(clDt)}</td>
               </tr>)}
             <tr className="tong">
               <td />
@@ -129,7 +138,8 @@ function NoiDung({ d }) {
               <td className="giua so">{fmt(n0(t.sl) / n, 1)}</td>
               <td className="giua">{ns > 0 ? <span className={'bctq-pt ' + lopPt(ptSo(n0(t.sl) / n, n0(t.sl0) / ns))}>{ptChu(ptSo(n0(t.sl) / n, n0(t.sl0) / ns))}</span> : '—'}</td>
               <td className="giua so">{fmt(t.sl_s)}</td>
-              <td colSpan={4} />
+              <td colSpan={5} />
+              <td className="phai so">{n0(t.sl) > 0 ? ngh(n0(t.dt) / n0(t.sl)) : '—'}</td><td className="giua so">100%</td><td className="giua so">{fmt(t.sl)}</td><td className="phai so">{ngh(t.dt)}</td>
             </tr>
           </tbody>
         </table>
@@ -161,6 +171,11 @@ function NoiDung({ d }) {
       </div>
       {xep.length > 15 && <button type="button" className="bctq-nut-phu them" onClick={() => setHet((x) => !x)}>{het ? 'Thu gọn còn 15 mẫu' : `Xem đủ ${xep.length} mẫu`}</button>}
 
+      <div className="tyt-hai">
+        <TyTrong id="tq_n3" tieu="Theo ngành hàng cấp 3" moTa="bấm một dòng để lọc" dau="ngành hàng" n={n} nhom={nhomN3(d.nhom3)} bam={(k) => datLoc({ ...loc, n3: loc.n3.includes(k) ? loc.n3.filter((x) => x !== k) : [...loc.n3, k] })} dangChon={loc.n3} an={[TEN.gsp]} />
+        <TyTrong id="tq_gia" tieu="Theo giá bán" moTa="giá trên tem, tách giá sale và giá chính" dau="giá bán" n={n} nhom={nhomGia(d.gia)} sxDau="xep" sxTang
+          ghi="Tồn là tồn hiện tại toàn hệ thống (điểm bán, kho, online). TB 1 sản phẩm là tiền thật thu chia số lượng." />
+      </div>
       <div className="bctq-hh-luoi">
         <Mau d={d} n={n} ns={ns} so={so} />
         <TangGiam ds={d.tang} ten="Tăng mạnh" lop="tang" n={n} ns={ns} so={so} />

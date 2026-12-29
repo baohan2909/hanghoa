@@ -7,6 +7,8 @@ import { TEN, ngh, moiNgay, tenSo } from '../ten.js';
 import { ptSo, tyPt } from './chung.js';
 import { ThSx, Pt, Hinh, useSx, sapXep } from './ui.jsx';
 import LocHang, { LOC_TRONG, coLoc, guiLoc, khoaLoc } from '../LocHang.jsx';
+import { useBangXem, NutBang } from '../BangXem.jsx';
+import TyTrong, { BonDong, nhomN3, nhomGia } from '../TyTrong.jsx';
 
 const NG = [['BH', TEN.bh], ['NV', TEN.nv]];
 
@@ -23,11 +25,13 @@ export default function SanPham({ args, khoa, n, tenTk = 'Tài khoản bán' }) 
   const tongDt0 = n0(tong.dt0);
   const ds = useMemo(() => (g.ds || []).map((x, i) => ({ ...x, hang: i + 1 })), [g]);
   const hien = ds.slice(0, du ? 60 : 15);
-  const lay = (x, k) => (k === 'ten' ? x.mm : k === 'sl' ? n0(x.sl) : k === 'dt' ? n0(x.dt) : k === 'pt' ? ptSo(x.dt, x.dt0) : k === 'sale' ? (n0(x.dt) > 0 ? x.dt_s / x.dt : null) : k === 'tk' ? n0(x.so_tk) : k === 'hang' ? -x.hang : n0(x.dt));
+  const lay = (x, k) => (k === 'ten' ? x.mm : k === 'sl' ? n0(x.sl) : k === 'dt' ? n0(x.dt) : k === 'pt' ? ptSo(x.dt, x.dt0) : k === 'sale' ? (n0(x.dt) > 0 ? x.dt_s / x.dt : null) : k === 'tk' ? n0(x.so_tk) : k === 'hang' ? -x.hang : k === 'gsp' ? (n0(x.sl) > 0 ? x.dt / x.sl : null) : n0(x.dt));
   const xep = useMemo(() => sapXep(hien, sx, lay), [hien, sx]);   // eslint-disable-line react-hooks/exhaustive-deps
   const cl = hien.reduce((a, x) => ({ sl: a.sl + n0(x.sl), dt: a.dt + n0(x.dt), dt_s: a.dt_s + n0(x.dt_s), dt0: a.dt0 + n0(x.dt0) }), { sl: 0, dt: 0, dt_s: 0, dt0: 0 });
   const con = { sl: n0(tong.sl) - cl.sl, dt: n0(tong.dt) - cl.dt, dt_s: n0(tong.dt_s) - cl.dt_s, dt0: tongDt0 - cl.dt0, so: n0(tong.so) - hien.length };
   const ten = NG.find((x) => x[0] === ng)[1];
+  const bx = useBangXem('onl_sp', `Sản phẩm bán online: ${ten.toLowerCase()}`, { an: ['Số lượng cả kỳ', 'Doanh thu cả kỳ', '% số lượng', TEN.gsp], truoc: () => setDu(true) });
+  const rieng = (a) => a.filter((x) => x.g === ng);
   return (
     <div className="bconl-sp">
       <div className="bconl-bd-thanh">
@@ -36,7 +40,8 @@ export default function SanPham({ args, khoa, n, tenTk = 'Tài khoản bán' }) 
       </div>
       {s.loi && <div className="bconl-trong">Không tải được sản phẩm: {s.loi}</div>}
       {!d ? !s.loi && <div className="bconl-trong">Đang tải sản phẩm…</div> : !ds.length ? <div className="bconl-trong">{coLoc({ ...loc, ng: '' }) ? `Không có ${ten.toLowerCase()} nào khớp bộ lọc.` : `Không có ${ten.toLowerCase()} bán ra trong kỳ.`}</div> : (
-        <div className={'bconl-bang-khung' + (s.dang ? ' sc5-mo-dan' : '')}>
+        <><div className="bconl-ty"><BonDong cc={(d.co_cau || []).filter((r) => r.ng === ng)} so={(r) => ngh(n0(r.dt) / n)} v={(r) => r.dt} /><NutBang b={bx} /></div>
+        <div className={'bconl-bang-khung' + (s.dang ? ' sc5-mo-dan' : '')} ref={bx.ref}>
           <table className="bconl-bang sp co-hang">
             <thead>
               <tr>
@@ -48,6 +53,7 @@ export default function SanPham({ args, khoa, n, tenTk = 'Tài khoản bán' }) 
                 <ThSx k="pt" sx={sx} doi={doiSx} >{tenSo(n)}</ThSx>
                 <ThSx k="sale" sx={sx} doi={doiSx} >{TEN.psale}</ThSx>
                 <ThSx k="tk" sx={sx} doi={doiSx} phu="trong kỳ">{tenTk}</ThSx>
+                <ThSx k="gsp" sx={sx} doi={doiSx} canh="phai">{TEN.gsp}</ThSx><ThSx k="sl" sx={{}} doi={doiSx}>% số lượng</ThSx><ThSx k="sl" sx={{}} doi={doiSx}>Số lượng cả kỳ</ThSx><ThSx k="dt" sx={{}} doi={doiSx} canh="phai">Doanh thu cả kỳ</ThSx>
               </tr>
             </thead>
             <tbody>
@@ -65,7 +71,7 @@ export default function SanPham({ args, khoa, n, tenTk = 'Tài khoản bán' }) 
                   <td className="giua">{tyPt(x.dt, tong.dt)}</td>
                   <td className="giua"><Pt v={ptSo(x.dt, x.dt0)} /></td>
                   <td className="giua">{tyPt(x.dt_s, x.dt, 0)}</td>
-                  <td className="giua">{fmt(x.so_tk)}</td>
+                  <td className="giua">{fmt(x.so_tk)}</td><td className="phai">{ngh(n0(x.sl) > 0 ? x.dt / x.sl : null)}</td><td className="giua">{tyPt(x.sl, tong.sl)}</td><td className="giua">{fmt(x.sl)}</td><td className="phai">{ngh(x.dt)}</td>
                 </tr>))}
               {con.so > 0 && (
                 <tr className="con-lai">
@@ -76,7 +82,7 @@ export default function SanPham({ args, khoa, n, tenTk = 'Tài khoản bán' }) 
                   <td className="giua">{tyPt(con.dt, tong.dt)}</td>
                   <td className="giua"><Pt v={ptSo(con.dt, con.dt0)} /></td>
                   <td className="giua">{tyPt(con.dt_s, con.dt, 0)}</td>
-                  <td className="giua">—</td>
+                  <td className="giua">—</td><td className="phai">{ngh(n0(con.sl) > 0 ? con.dt / con.sl : null)}</td><td className="giua">{tyPt(con.sl, tong.sl)}</td><td className="giua">{fmt(con.sl)}</td><td className="phai">{ngh(con.dt)}</td>
                 </tr>)}
             </tbody>
             <tfoot>
@@ -88,11 +94,17 @@ export default function SanPham({ args, khoa, n, tenTk = 'Tài khoản bán' }) 
                 <td className="giua">100%</td>
                 <td className="giua"><Pt v={ptSo(tong.dt, tongDt0)} /></td>
                 <td className="giua">{tyPt(tong.dt_s, tong.dt, 0)}</td>
-                <td className="giua">—</td>
+                <td className="giua">—</td><td className="phai">{ngh(n0(tong.sl) > 0 ? tong.dt / tong.sl : null)}</td><td className="giua">{tyPt(tong.sl, tong.sl)}</td><td className="giua">{fmt(tong.sl)}</td><td className="phai">{ngh(tong.dt)}</td>
               </tr>
             </tfoot>
           </table>
-        </div>)}
+        </div></>)}
       {ds.length > 15 && <button type="button" className="bconl-nut-phu them" onClick={() => setDu((x) => !x)}>{du ? 'Thu gọn còn 15 mẫu' : `Xem ${ds.length} mẫu bán chạy nhất`}</button>}
+      {d && ds.length > 0 && (
+        <div className="tyt-hai">
+          <TyTrong id="onl_n3" tieu="Theo ngành hàng cấp 3" moTa="bấm một dòng để lọc" dau="ngành hàng" n={n} coTon={false} coSo nhom={rieng(nhomN3(d.nhom3))} bam={(k) => setLoc({ ...loc, n3: loc.n3.includes(k) ? loc.n3.filter((x) => x !== k) : [...loc.n3, k] })} dangChon={loc.n3} />
+          <TyTrong id="onl_gia" tieu="Theo giá bán" moTa="giá trên tem, tách giá sale và giá chính" dau="giá bán" n={n} coTon={false} coSo nhom={rieng(nhomGia(d.gia))} sxDau="xep" sxTang
+            ghi="TB 1 sản phẩm là tiền thật thu trên sàn chia số lượng, nên có thể khác giá trên tem." />
+        </div>)}
     </div>);
 }

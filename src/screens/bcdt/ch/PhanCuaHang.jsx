@@ -16,6 +16,7 @@ import { KENH_CHON } from './tienIch.js';
 import { LOAI_CH } from './sapHai.js';
 import LocNhieu from './LocCh.jsx';
 import { LOC_TRONG, guiLoc, khoaLoc } from '../LocHang.jsx';
+import { CoBoiCanh } from '../BangXem.jsx';
 import HoSoCuaHang from '../hoso/HoSoCuaHang.jsx';
 import '../../pthcm/pthcm.css';
 import './ch.css';
@@ -159,6 +160,8 @@ export default function PhanCuaHang({ ctx }) {
       {hien?.loi && <div className="odn-bao do"><IcAlert /> Không tải được: {hien.loi}</div>}
       {dm.loi && <div className="odn-bao do"><IcAlert /> Không tải được danh mục cửa hàng: {dm.loi}</div>}
 
+      <CoBoiCanh pham={chon ? chMap.get(chon)?.ten || chon : [kvs.length ? kvs.map((k) => KV_TEN[k]).join(', ') : 'Tất cả khu vực', nhom ? LOAI_CH.find(([k]) => k === nhom)?.[1] : '', `${fmt(soCh)} cửa hàng`].filter(Boolean).join(', ')}
+        loc={theHt === 'hh' ? [{ BH: 'Mũ bảo hiểm', NV: 'Nón vải' }[locHh.ng], { C: 'Hàng chính', S: 'Hàng sale' }[locHh.cs], locHh.n3.join(', '), locHh.tim && `tìm “${locHh.tim}”`].filter(Boolean).join(', ') : ''}>
       <Suspense fallback={<div className="bcdt-dang">Đang mở…</div>}>
         {ban ? <BanLamViec ctx={ctx} />
           : theHt === 'ai' ? <AiGiamSat user={user} baoToast={ctx.baoToast} lan={ctx.lan} pCh={pChAi} />
@@ -170,6 +173,7 @@ export default function PhanCuaHang({ ctx }) {
                 {theHt === 'ch' && <CuaHang x={xh.d} kenh={kenh} cheDo="tat" moHoSo={moHoSo} />}
               </div>)}
       </Suspense>
+      </CoBoiCanh>
       {!ban && <p className="sc5-ghi bcch-chan">
         {DON_VI}. Doanh thu gồm mũ bảo hiểm và nón vải, không tính phụ kiện, túi và bao bì. Mặc định chỉ tính bán tại cửa hàng, không gồm đội sale và TikTok. Số liệu bán đến {ctx.moi ? ddmm(ctx.moi) : '—'}.
       </p>}

@@ -9,6 +9,7 @@ import { TEN, ngh, moiNgay, tenSo } from '../ten.js';
 import { chia, ptSo, NG_TEN, useSx } from './tienIch.js';
 import { Muc, Th, Seg, Chip, Trong } from './ThanhPhan.jsx';
 import LocHang, { LOC_TRONG, coLoc, khopTim, nhomN3 } from '../LocHang.jsx';
+import { useBangXem, NutBang } from '../BangXem.jsx';
 
 const NGAY_MAX = 9999;
 const soNgayBan = (ton, b30) => (n0(ton) <= 0 ? 0 : n0(b30) <= 0 ? NGAY_MAX : n0(ton) / (n0(b30) / 30));
@@ -56,11 +57,12 @@ export default function HangTon({ d, n }) {
 }
 
 function BangBan({ ds, n, coDs, nganh }) {
+  const bx = useBangXem('hs_ban', 'Hàng bán trong kỳ');
   const { ds: hang, sx, bam } = useSx(ds, 'sl');
   const p = { sx, bam };
   const T = ds.reduce((o, x) => ({ sl: o.sl + n0(x.sl), dt: o.dt + n0(x.dt), ch: o.ch + n0(x.sl_ch), dsl: o.dsl + n0(x.sl_ds), sl0: o.sl0 + n0(x.sl0), ton: o.ton + n0(x.ton) }), { sl: 0, dt: 0, ch: 0, dsl: 0, sl0: 0, ton: 0 });
   return (
-    <div className="bchs-bang-khung cao">
+    <><div className="bx-hang"><NutBang b={bx} /></div><div className="bchs-bang-khung cao" ref={bx.ref}>
       <table className="bchs-bang">
         <thead><tr>
           <th className="anh" />
@@ -110,15 +112,16 @@ function BangBan({ ds, n, coDs, nganh }) {
         </tfoot>
       </table>
       <p className="bchs-ghi">Tổng cộng khớp thẻ Doanh thu và Số lượng (khi xem Tất cả).</p>
-    </div>);
+    </div></>);
 }
 
 function BangTon({ ds, nganh }) {
+  const bx = useBangXem('hs_ton', 'Tồn tại cửa hàng');
   const { ds: hang, sx, bam } = useSx(ds, 'ton');
   const p = { sx, bam };
   const T = ds.reduce((o, x) => ({ ton: o.ton + x.ton, gt: o.gt + x.gt, b30: o.b30 + x.b30, sl_ch: o.sl_ch + x.sl_ch }), { ton: 0, gt: 0, b30: 0, sl_ch: 0 });
   return (
-    <div className="bchs-bang-khung cao">
+    <><div className="bx-hang"><NutBang b={bx} /></div><div className="bchs-bang-khung cao" ref={bx.ref}>
       <table className="bchs-bang">
         <thead><tr>
           <th className="anh" />
@@ -154,14 +157,15 @@ function BangTon({ ds, nganh }) {
         </tfoot>
       </table>
       <p className="bchs-ghi">Giá trị tồn theo giá niêm yết. Tổng cộng khớp ô Tồn tại cửa hàng (khi xem Tất cả).</p>
-    </div>);
+    </div></>);
 }
 
 function BangHet({ ds }) {
+  const bx = useBangXem('hs_het', 'Bán chạy đã hết');
   const { ds: hang, sx, bam } = useSx(ds, 'sl30');
   const p = { sx, bam };
   return (
-    <div className="bchs-bang-khung cao">
+    <><div className="bx-hang"><NutBang b={bx} /></div><div className="bchs-bang-khung cao" ref={bx.ref}>
       <table className="bchs-bang">
         <thead><tr>
           <th className="anh" />
@@ -186,5 +190,5 @@ function BangHet({ ds }) {
           <td className="so">{fmt(ds.reduce((s, x) => s + n0(x.sl30), 0) / 30, 1)}</td><td /></tr></tfoot>
       </table>
       <p className="bchs-ghi">Mẫu bán tại cửa hàng từ 2 cái trong 30 ngày gần nhất mà tồn tại cửa hàng đã về 0 (tối đa 200 mẫu bán nhiều nhất) — nên đề nghị bổ sung.</p>
-    </div>);
+    </div></>);
 }

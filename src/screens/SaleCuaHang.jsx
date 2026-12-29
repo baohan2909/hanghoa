@@ -27,6 +27,7 @@ import SanPhamBc from './salech/SanPhamBc.jsx';
 import QuanLy from './salech/QuanLy.jsx';
 import HoSoCh from './salech/HoSoCh.jsx';
 import AiGiamSat from './salech/AiGiamSat.jsx';   // NEW - 3.239.0
+import { CoBoiCanh } from './bcdt/BangXem.jsx';
 
 const LS = 'ns_salech_v2';   // NEW - 3.212.0: khoá mới → mặc định 7 ngày gần nhất + cửa hàng đã triển khai
 const docLs = () => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch { return {}; } };
@@ -212,6 +213,7 @@ export default function SaleCuaHang({ chiXem = false, dangXuat = null, nhung = n
         {loiKhung && <div className="odn-bao do"><IcAlert /> Không tải được: {loiKhung} <button onClick={() => setLan((x) => x + 1)}>Thử lại</button></div>}
         {hienTai?.loi && <div className="odn-bao do"><IcAlert /> Không tải được: {hienTai.loi} <button onClick={() => setLan((x) => x + 1)}>Thử lại</button></div>}
 
+        <CoBoiCanh phan="Chiến dịch sale" ky={kyChu[0].toUpperCase() + kyChu.slice(1)} kyNgan={`${tu ? ddmm(tu).replace('/', '-') + ' den ' : ''}${ddmm(den).replace('/', '-')}`} pham={phamVi} donVi="Đơn vị tiền: nghìn đồng" nguoi={user.ten || user.ma_dang_nhap || ''}>
         {the === 'ai' ? <AiGiamSat user={user} baoToast={baoToast} lan={lan} pCh={nhung ? (khung ? dsLoc : []) : undefined} />
           : the === 'ql' ? ((nhung ? nhung.laAdmin : !chiXem) ? <QuanLy user={user} baoToast={baoToast} doi={() => setLan((x) => x + 1)} /> : <div className="sc5-cho">Chỉ Quản trị quản lý chiến dịch.</div>)
           : !khung ? <div className="sc5-cho">{loiKhung ? '' : 'Đang tải…'}</div>
@@ -223,6 +225,7 @@ export default function SaleCuaHang({ chiXem = false, dangXuat = null, nhung = n
                     : the === 'hq' ? <HieuQua d={hienTai.d} onChon={moHoSo} />
                       : <SanPhamBc d={hienTai.d} goiCt={goiCt} />}
                 </div>}
+        </CoBoiCanh>
       </div>
 
       {hoSo && !nhung && <HoSoCh key={hoSo} ma={hoSo} user={user} tuMac={chHoSo?.bat_dau && (!tu || tu < chHoSo.bat_dau) && chHoSo.bat_dau <= den ? chHoSo.bat_dau : tu || ''} denMac={den} dong={() => setHoSo(null)}

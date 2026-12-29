@@ -8,6 +8,7 @@ import { DateBox } from '../lib/ui.jsx';
 import { IcRefresh, IcIn } from '../lib/icons.jsx';
 import { useTaiPt, ngayVN, ddmm, isoNgay, congNgay, soNgay, fmt, KY, tinhKy, KV_MAU, PHAM_VI_TEN } from './bcdt/chung.js';
 import { DON_VI } from './bcdt/ten.js';
+import { CoBoiCanh } from './bcdt/BangXem.jsx';   // 3.266.0: tiêu đề của bản in, tệp xuất từng bảng
 import './bcdt/bcdt.css';
 
 const PHAN = [
@@ -102,7 +103,11 @@ export default function BaoCaoDTHH({ dau, dangXuat, chuyenCu, moPhanTich }) {
           </section>)}
 
         <Suspense fallback={<div className="bcdt-dang">Đang mở…</div>}>
-          {q && Man && coPhan.some(([k]) => k === phan) && <Man ctx={ctx} />}
+          {q && Man && coPhan.some(([k]) => k === phan) && (
+            <CoBoiCanh phan={PHAN.find(([k]) => k === phan)[1]} ky={tu === den ? `Ngày ${ngayVN(den)}` : `${ngayVN(tu)} đến ${ngayVN(den)} (${fmt(n)} ngày)`} kyNgan={tu === den ? den.split('-').reverse().join('-') : `${ddmm(tu).replace('/', '-')} den ${den.split('-').reverse().join('-')}`}
+              donVi={DON_VI} nguoi={user.ten || user.ma_dang_nhap || ''}>
+              <Man ctx={ctx} />
+            </CoBoiCanh>)}
           {!q && !qs.loi && <div className="bcdt-dang">Đang kiểm tra quyền xem…</div>}
           {moIn && <InBaoCao ctx={ctx} phan={phan} dong={() => setMoIn(false)} />}
         </Suspense>

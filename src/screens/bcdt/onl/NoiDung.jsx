@@ -6,11 +6,13 @@ import { fmt, n0, KV_MAU, KV_TEN, KV_THU_TU } from '../chung.js';
 import { TEN, ngh, moiNgay } from '../ten.js';
 import { tyPt, NGUON_MAU, NGUON_NGAN, ND_TEN, ND_MAU, ND_THU_TU } from './chung.js';
 import { ThSx, Chev, ChamMau, ThanhTy, useSx, sapXep } from './ui.jsx';
+import { useBangXem, NutBang } from '../BangXem.jsx';
 
 const SO0 = () => ({ live: 0, video: 0, the: 0, khac: 0, dt: 0, don: 0 });
 const cong = (a, b) => { ND_THU_TU.forEach((k) => { a[k] += b[k]; }); a.dt += b.dt; a.don += b.don; return a; };
 
 export default function NoiDung({ h, d, n, phan }) {
+  const bx = useBangXem('onl_nd', 'TikTok theo LIVE, video, trưng bày');
   const [sx, doiSx] = useSx({ k: 'dt', tang: false });
   const [mo, setMo] = useState(() => new Set());
   const { cay, tong } = useMemo(() => {
@@ -79,7 +81,8 @@ export default function NoiDung({ h, d, n, phan }) {
             <small>{tyPt(tong[l], tong.dt)} doanh thu TikTok</small>
           </div>))}
       </div>
-      <div className="bconl-bang-khung">
+      <div className="bx-hang"><NutBang b={bx} /></div>
+      <div className="bconl-bang-khung" ref={bx.ref}>
         <table className="bconl-bang">
           <thead>
             <tr>

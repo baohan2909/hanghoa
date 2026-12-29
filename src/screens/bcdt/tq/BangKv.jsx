@@ -6,11 +6,12 @@ import { fmt, n0, KV_MAU } from '../chung.js';
 import { TEN, ngh, moiNgay } from '../ten.js';
 import { ptSo, ptChu, lopPt, sapXep, doiSx, ganSs } from './chung.js';
 import { Seg, ThSx, MuiTen } from './ui.jsx';
+import { useBangXem, NutBang } from '../BangXem.jsx';
 
 const COT = [['ch', TEN.CH], ['ds', TEN.DS], ['ttch', TEN.ONL_CH], ['cty', TEN.ONL_CTY]];
 
 export default function BangKv({ d, ctx, che, setChe }) {
-  const [sx, setSx] = useState({ k: null, tang: false });
+  const [sx, setSx] = useState({ k: null, tang: false }), bx = useBangXem('tq_kv', 'So sánh 5 khu vực');
   const tb = che === 'tb', mot = !tb || d.ky?.n === 1;
   const so = ganSs(d.ky);
   const coSs = (d.ky?.ss_nd || 0) > 0;
@@ -62,7 +63,7 @@ export default function BangKv({ d, ctx, che, setChe }) {
     <section className="bctq-khoi">
       <div className="bctq-khoi-dau">
         <div><h2>So sánh 5 khu vực</h2><span>Đội sale tính vào khu vực của cửa hàng nơi đứng bán · bấm một khu vực để mở Hệ thống cửa hàng của khu vực đó</span></div>
-        <div className="bctq-khoi-nut"><Seg ds={[['tb', TEN.tbn], ['tong', TEN.caKy]]} v={che} doi={setChe} nhan="Cách hiện số" nho /></div>
+        <div className="bctq-khoi-nut"><Seg ds={[['tb', TEN.tbn], ['tong', TEN.caKy]]} v={che} doi={setChe} nhan="Cách hiện số" nho /><NutBang b={bx} /></div>
       </div>
       <div className="bctq-thanh-kv" aria-label="Tỷ trọng doanh thu theo khu vực">
         {[...kv, ...(ngoai ? [ngoai] : [])].map((x) => {
@@ -70,7 +71,7 @@ export default function BangKv({ d, ctx, che, setChe }) {
           return ty > 0 && <i key={x.ma || 'ngoai'} style={{ width: ty + '%', background: x.ma ? KV_MAU[x.ma] : '#C9CFD6', color: x.ma ? '#fff' : '#4A5670' }} title={`${x.ten}: ${fmt(ty, 1)}%`}>{ty >= 8 ? fmt(ty, 0) + '%' : ''}</i>;
         })}
       </div>
-      <div className="bctq-bang-o bctq-rong">
+      <div className="bctq-bang-o bctq-rong" ref={bx.ref}>
         <table className="bctq-bang kv">
           <thead><tr>
             <ThSx k="ten" sx={sx} doi={doi} chu canh="trai">{TEN.kv}</ThSx>

@@ -5,6 +5,7 @@ import { CotChong } from './BieuDoHs.jsx';
 import { TEN, ngh } from '../ten.js';
 import { chia, tyLe, thuTV, useSx } from './tienIch.js';
 import { Muc, Th } from './ThanhPhan.jsx';
+import { useBangXem, NutBang } from '../BangXem.jsx';
 
 export default function TheoNgay({ ds, T, n, coTt }) {
   const coDs = n0(T.ds.dt) > 0 || n0(T.ds.don) > 0;
@@ -15,14 +16,15 @@ export default function TheoNgay({ ds, T, n, coTt }) {
   const { ds: hang, sx, bam } = useSx(rows, 'ngay', true);
   const c = T.cua;
   const chong = [{ ten: TEN.CH, mau: KENH_MAU.CH, gt: ds.map((x) => x.ch.dt) }, ...(coDs ? [{ ten: TEN.DS, mau: KENH_MAU.DS, gt: ds.map((x) => x.ds.dt) }] : [])];
-  const p = { sx, bam };
+  const p = { sx, bam }, bx = useBangXem('hs_ngay', 'Doanh thu theo ngày');
   return (
     <Muc id="bchs-ngay" ten="Doanh thu theo ngày" phu={`Bán tại cửa hàng${coDs ? ' + đội sale đứng bán tại cửa hàng' : ''} · mỗi ngày là số của riêng ngày đó, không cộng dồn${coTt ? ' · Online cửa hàng cột riêng' : ''}`}>
       <CotChong nhan={ds.map((x) => x.ngay)} chong={chong} cao={230} nhanX={(s) => ddmm(s)} nhanDai={(s) => `${thuTV(s)} ${ddmm(s)}`} tongTen={TEN.dt} leTrai={56}
         fmtY={ngh}
         moc={c.dt > 0 ? [{ gt: c.dt / n, ten: `Trung bình ngày ${ngh(c.dt / n)}`, mau: '#CBA45A' }] : []} />
       <p className="bchs-ghi">Rê chuột hoặc chạm vào cột để xem số từng ngày.</p>
-      <div className="bchs-bang-khung cao">
+      <div className="bx-hang"><NutBang b={bx} /></div>
+      <div className="bchs-bang-khung cao" ref={bx.ref}>
         <table className="bchs-bang dinh">
           <thead><tr>
             <Th k="ngay" lop="" chu {...p}>Ngày</Th>

@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { tenNhomSale } from './chung.jsx';
 import { tien, Doi, Th, sapXep } from './DoanhThu.jsx';
 import { tangDc, gop, moiCh } from './tinhHq.js';
+import { useBangXem, NutBang } from '../bcdt/BangXem.jsx';
 
 const n0 = (v) => Number(v) || 0;
 const fmt = (n) => Number(n || 0).toLocaleString('vi-VN');
@@ -110,6 +111,7 @@ const NHOM_XEM = [['nhom', 'Nhóm sale'], ['dot', 'Đợt triển khai'], ['kv',
 const BAC = [['Giảm trên 20%', (v) => v < -0.2], ['Giảm đến 20%', (v) => v >= -0.2 && v < 0], ['Tăng đến 20%', (v) => v >= 0 && v < 0.2], ['Tăng 20 – 50%', (v) => v >= 0.2 && v < 0.5], ['Tăng trên 50%', (v) => v >= 0.5]];
 
 export default function HieuQua({ d, onChon }) {
+  const bx1 = useBangXem('cd_hq1', 'Chiến dịch sale: chỉ số trước và sau'), bx2 = useBangXem('cd_hq2', 'Chiến dịch sale: hiệu quả theo nhóm'), bx3 = useBangXem('cd_hq3', 'Chiến dịch sale: hiệu quả từng cửa hàng');
   const nT = d.n_truoc || 30;
   const gdc = useMemo(() => tangDc(d.dc, nT), [d, nT]);
   const ds = useMemo(() => (d.ds || []).filter((x) => x.n_sau > 0).map((x) => moiCh(x, gdc, nT)), [d, gdc, nT]);
@@ -219,8 +221,8 @@ export default function HieuQua({ d, onChon }) {
 
       <div className="sc5-hai">
         <section className="sc5-khung">
-          <div className="sc5-khung-dau"><h2>Chỉ số trước và sau triển khai<small>trung bình / cửa hàng / ngày</small></h2></div>
-          <div className="sc5-bang-o">
+          <div className="sc5-khung-dau"><h2>Chỉ số trước và sau triển khai<small>trung bình / cửa hàng / ngày</small></h2><NutBang b={bx1} /></div>
+          <div className="sc5-bang-o" ref={bx1.ref}>
             <table className="sc5-bang sc5-cs2">
               <colgroup><col className="c-cs" /><col /><col /><col /><col /><col /></colgroup>
               <thead><tr><th className="trai">Chỉ số</th><th>Trước</th><th>Sau</th><th>Tăng / giảm</th><th>Cửa hàng không sale</th><th title="Tăng / giảm trừ mức tăng của cửa hàng không sale, tính bằng điểm phần trăm"><span className="sc5-th2">Chênh lệch<small>điểm %</small></span></th></tr></thead>
@@ -261,8 +263,9 @@ export default function HieuQua({ d, onChon }) {
           <div className="sc5-seg" role="group" aria-label="Nhóm theo">
             {NHOM_XEM.map(([k, t]) => <button key={k} className={theo === k ? 'on' : ''} onClick={() => setTheo(k)}>{t}</button>)}
           </div>
+          <NutBang b={bx2} />
         </div>
-        <div className="sc5-bang-o">
+        <div className="sc5-bang-o" ref={bx2.ref}>
           <table className="sc5-bang sc5-nhom">
             <colgroup><col className="c-nh" /><col /><col /><col /><col /><col /><col /><col /><col /></colgroup>
             <thead>
@@ -287,8 +290,8 @@ export default function HieuQua({ d, onChon }) {
       </section>
 
       <section className="sc5-khung">
-        <div className="sc5-khung-dau"><h2>Từng cửa hàng<small>{fmt(ds.length)} cửa hàng đã triển khai · bấm một cửa hàng để xem chi tiết</small></h2></div>
-        <div className="sc5-bang-o keo">
+        <div className="sc5-khung-dau"><h2>Từng cửa hàng<small>{fmt(ds.length)} cửa hàng đã triển khai · bấm một cửa hàng để xem chi tiết</small></h2><NutBang b={bx3} /></div>
+        <div className="sc5-bang-o keo" ref={bx3.ref}>
           <table className="sc5-bang sc5-tch">
             <colgroup><col className="c-ten" /><col /><col /><col /><col /><col /><col /><col /><col /><col /><col /></colgroup>
             <thead>

@@ -5,6 +5,7 @@ import { fmt, n0, KENH_TEN, KENH_MAU } from '../chung.js';
 import { TEN, ngh, moiNgay } from '../ten.js';
 import { ptSo, ptChu, lopPt, gopLat, sapXep, doiSx, KENH_THU_TU, MAU_LAT, ganSs } from './chung.js';
 import { Seg, ThSx, Chev } from './ui.jsx';
+import { useBangXem, NutBang } from '../BangXem.jsx';
 
 const LAT = [['BH', TEN.bh], ['NV', TEN.nv]];
 
@@ -24,7 +25,7 @@ function conCua(con) {
 
 export default function BangKenh({ d, che, setChe }) {
   const [mo, setMo] = useState({});
-  const [sx, setSx] = useState({ k: null, tang: false });
+  const [sx, setSx] = useState({ k: null, tang: false }), bx = useBangXem('tq_kenh', 'Cơ cấu theo kênh');
   const tb = che === 'tb', mot = !tb || d.ky?.n === 1;   // mot: tiêu đề không ghi "/ ngày"
   const tong = d.tong?.k || {};
   const so = ganSs(d.ky);
@@ -84,9 +85,10 @@ export default function BangKenh({ d, che, setChe }) {
         <div className="bctq-khoi-nut">
           <Seg ds={[['tb', TEN.tbn], ['tong', TEN.caKy]]} v={che} doi={setChe} nhan="Cách hiện số" nho />
           <button type="button" className="bctq-nut-phu" onClick={datMoHet}>{moHet ? 'Thu gọn tất cả' : 'Mở tất cả'}</button>
+          <NutBang b={bx} />
         </div>
       </div>
-      <div className="bctq-bang-o bctq-rong">
+      <div className="bctq-bang-o bctq-rong" ref={bx.ref}>
         <table className="bctq-bang kenh">
           <thead><tr>
             <ThSx k="ten" sx={sx} doi={doi} chu canh="trai">{TEN.kenh}</ThSx>
