@@ -1,4 +1,4 @@
-// NEW - 3.267.0: BÀN LÀM VIỆC thành HÌNH — vẽ một cái bàn (một khu vực, một ngày) ra SVG để máy chủ đổi sang ảnh PNG gửi nhóm lúc 0 giờ (Edge bc-ban).
+// NEW - 3.267.0: BÀN LÀM VIỆC thành HÌNH — vẽ một cái bàn (một khu vực, một ngày hoặc một khoảng ngày) ra SVG để máy chủ đổi sang ảnh PNG gửi nhóm lúc 0 giờ (Edge bc-ban).
 // Cách xếp thẻ, màu, chữ lấy đúng từ duLieuBan.js nên hình luôn khớp với mô hình bàn trong app:
 //   trên = mép xa (cao đặc biệt) · trái = thấp · phải = cao · giữa = đội sale · dưới = mép gần cửa (thấp đặc biệt). Hai mép ngắn đọc từ phải qua trái, cao xuống thấp.
 // Số trên thẻ: doanh thu ngày (số lớn), chính, sale, online, trung bình ngày của kỳ xếp bàn, tăng giảm so hôm trước. Tiền: nghìn đồng.
@@ -73,14 +73,15 @@ function chonCot(b) {
 // d: gói số fn_bc_banlv của MỘT ngày; kv: mã khu vực → { svg, rong, cao, tom }
 export function veBan(d, kv, luc = '') {
   const b = docSo(d).find((x) => x.kv === kv); if (!b) throw new Error('Không có số liệu bàn ' + kv);
+  const sn = d.sn || 1, dai1 = sn > 1, truoc = dai1 ? `${sn} ngày trước` : 'hôm trước';   // 3.269.0: xem một khoảng ngày thì mọi số là trung bình một ngày (docSo đã chia sẵn)
   const { cot, k: K } = chonCot(b), W = rongCua(K), c = Object.fromEntries(CANH.map((x) => [x.k, x])), r = [], phai = W - LE, dm = demMau(b);
   // đầu hình: khu vực đứng trước, chữ lớn nhất
   r.push(chu(TEN_HINH[kv], LE, 88, 68, { d: 700, m: C.TEAL }), chu(`Bàn làm việc, bàn số ${b.so}`, LE, 132, 30, { m: C.chu2, d: 600 }));
-  r.push(chu(ngh(b.dt), phai, 84, 68, { d: 700, a: 'end' }), chu(`Doanh thu ${thuDay(d.ngay)}, ngày ${ngayVN(d.ngay)}`, phai, 132, 30, { d: 600, a: 'end' }));
+  r.push(chu(ngh(b.dt), phai, 84, 68, { d: 700, a: 'end' }), chu(dai1 ? `Trung bình một ngày, từ ${ddmm(d.tu)} đến ${ngayVN(d.ngay)}, ${sn} ngày` : `Doanh thu ${thuDay(d.ngay)}, ngày ${ngayVN(d.ngay)}`, phai, 132, 30, { d: 600, a: 'end' }));
   let y = 158; r.push(o(LE, y, W - LE * 2, 118, 14, '#FFFFFF', 'stroke="#D9DDE5" stroke-width="1.5"'));
   const muc = [['Cửa hàng', fmt(b.ch.length), C.chu], ['Hàng chính', ngh(b.c), C.CH], ['Hàng sale', ngh(b.s), C.SA], ['Online', ngh(b.o), C.ON], [`TB ${tenKn(b.kn).toLowerCase()}`, ngh(b.ch.reduce((s, x) => s + x.ky, 0) / b.kn), C.chu]], bw = (W - LE * 2 - 40) / 7;
   muc.forEach(([t, v, m], i) => r.push(chu(t, LE + 28 + i * bw, y + 42, 22, { m: C.chu2 }), chu(v, LE + 28 + i * bw, y + 88, 38, { m, d: 700 })));
-  const X5 = LE + 28 + muc.length * bw; r.push(chu('So hôm trước', X5, y + 42, 22, { m: C.chu2 })); { const len = b.dt >= b.d0, m = b.dt === b.d0 ? C.mo : len ? C.TANG : C.GIAM; r.push(muiTen(X5, y + 85, len, m), chu(ngh(Math.abs(b.dt - b.d0)), X5 + 24, y + 88, 38, { m, d: 700 })); }
+  const X5 = LE + 28 + muc.length * bw; r.push(chu(`So ${truoc}`, X5, y + 42, 22, { m: C.chu2 })); { const len = b.dt >= b.d0, m = b.dt === b.d0 ? C.mo : len ? C.TANG : C.GIAM; r.push(muiTen(X5, y + 85, len, m), chu(ngh(Math.abs(b.dt - b.d0)), X5 + 24, y + 88, 38, { m, d: 700 })); }
   r.push(chu(`Đội sale (${fmt(b.doi.length)})`, X5 + bw, y + 42, 22, { m: C.chu2 }), chu(b.doi.length ? ngh(b.dtDoi) : '—', X5 + bw, y + 88, 38, { m: '#A87411', d: 700 }));
   y += 118 + 44; let x0 = LE;
   for (const [k, t] of [['tang', 'Tăng từ khi mở sale'], ['giam', 'Giảm từ khi mở sale'], ['het', 'Sale 100%'], ['nua', 'Chính + sale'], [null, 'Chưa sale']]) {
@@ -99,7 +100,7 @@ export function veBan(d, kv, luc = '') {
   r.push(o(LE, yBan, W - LE * 2, y - yBan, 22, C.GO, `stroke="${C.GO2}" stroke-width="3"`), ...than);
   r.push(chu('Cửa vào', W / 2, y + 34, 24, { m: C.chu2, d: 600, a: 'middle' }));
   y += 74; const g = 20;
-  ['Số lớn trên thẻ là doanh thu ngày, gồm hàng chính và hàng sale. Online là doanh thu TikTok tạm tính, không cộng vào số lớn.',
+  [`Số lớn trên thẻ là doanh thu ${dai1 ? 'trung bình một ngày' : 'ngày'}, gồm hàng chính và hàng sale. Online là doanh thu TikTok tạm tính, không cộng vào số lớn.${dai1 ? ` Tăng giảm so ${truoc}.` : ''}`,
     `Thẻ xếp theo trung bình ngày ${ngayVN(d.ky.tu)} đến ${ngayVN(d.ky.den)}. Sale 100%: tồn kho không còn hàng chính.`,
     `Phần trăm dưới hai miếng màu: trung bình ngày từ khi mở sale tới ${ddmm(d.ngay > d.chot ? d.chot : d.ngay)} so với tháng 11, không tính ngày có đội sale.`].forEach((t, i) => r.push(chu(t, LE, y + i * 28, g, { m: C.chu2 })));
   y += 56; r.push(chu(`NÓN SƠN${luc ? ', ' + luc : ''}`, phai, y, g, { m: C.chu2, d: 600, a: 'end' }));

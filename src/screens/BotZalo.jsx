@@ -1,7 +1,8 @@
 // NEW - 3.267.0: BOT ZALO — nối bot Zalo với nhóm nhận tệp số liệu lúc 0 giờ (SQL 479, Edge bc-gui). Chỉ Quản trị.
 //   1 dán mã token của bot (cất kín trên máy chủ, không hiện lại) · 2 nối nhóm bằng mã 6 số gõ trong nhóm · 3 gửi thử.
 //   Chưa nối xong thì tệp vẫn gửi nhóm Telegram cũ; nối xong thì chuyển hẳn sang Zalo.
-import { useCallback, useEffect, useState } from 'react';
+// NEW - 3.269.0 (SQL 483): 4 trợ lý trả lời câu hỏi trong nhóm (bật / tắt, xem lại câu hỏi) · 5 hỏi thử ngay trong app, không gửi gì vào nhóm.
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { sb } from '../lib/supabase.js';
 import { SUPABASE_URL, SUPABASE_ANON } from '../config.js';
 import { IcAlert, IcCheck, IcGuiLen, IcShield } from '../lib/icons.jsx';
@@ -12,6 +13,49 @@ const ddmm = (s) => (s ? `${s.slice(8, 10)}/${s.slice(5, 7)}` : '');
 async function goiMay(than) {
   const r = await fetch(SUPABASE_URL + '/functions/v1/bc-gui', { method: 'POST', headers: { apikey: SUPABASE_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify(than) });
   const j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(j.loi || 'Máy chủ chưa làm được, thử lại sau ít phút'); return j;
+}
+
+const KV = { TAT: 'Toàn hệ thống', HCM: 'TP.HCM', MB: 'Miền Bắc', TTN: 'Trung Tây Nguyên', DNB: 'Đông Nam Bộ', TNB: 'Tây Nam Bộ' };
+const LOAI = { ngay: 'Số liệu chi tiết', tuan: 'Số liệu chi tiết tuần', pt: 'Báo cáo ngày', pt_tuan: 'Báo cáo tuần', hq: 'Hiệu quả cửa hàng', ban: 'Bàn làm việc' };
+const GOI_Y = ['Doanh thu hôm qua thế nào em', 'Top 10 hàng hóa hôm nay', 'Hôm nay Sài Gòn mã nào bán nhiều mà bị thiếu', 'Gửi anh bàn làm việc Hồ Chí Minh trung bình 7 ngày qua'];
+
+// trợ lý trả lời trong nhóm + hỏi thử
+function TroLy({ user, baoToast, noi }) {
+  const [d, setD] = useState(null), [cau, setCau] = useState(''), [ban, setBan] = useState(''), [mo, setMo] = useState(null), cuoi = useRef(null);
+  const tai = useCallback(async () => { const { data, error } = await sb.rpc('fn_zl_hoi_xem', { p_token: user.token }); if (!error) setD(data); }, [user.token]);
+  useEffect(() => { tai(); }, [tai]);
+  const thu = d?.thu || [], dang = thu.some((x) => x.vai === 'hoi' && ['cho', 'dang'].includes(x.tt)), choTep = thu.some((x) => (x.tep || []).some((t) => !['xong', 'loi'].includes(t.buoc)));
+  useEffect(() => { if (!dang && !choTep) return undefined; const h = setInterval(() => { if (!document.hidden) tai(); }, dang ? 2500 : 6000); return () => clearInterval(h); }, [dang, choTep, tai]);
+  useEffect(() => { if (cuoi.current) cuoi.current.scrollTop = cuoi.current.scrollHeight; }, [thu.length, dang]);
+  const goi = async (k, fn, p) => { if (ban) return false; setBan(k); try { const { error } = await sb.rpc(fn, { p_token: user.token, ...p }); if (error) throw new Error(error.message); await tai(); return true; } catch (e) { baoToast(e?.message || String(e)); return false; } finally { setBan(''); } };
+  const hoi = async (c) => { const t = (c || cau).trim(); if (t.length < 2 || dang) return; if (await goi('hoi', 'fn_zl_hoi_thu', { p_cau: t })) setCau(''); };
+  const moTep = async (gid) => { const w = window.open('', '_blank'); try { const x = await goiMay({ token: user.token, viec: 'mo', gid }); if (w) w.location = x.url; else window.location.assign(x.url); } catch (e) { w?.close(); baoToast(e?.message || String(e)); } };
+  if (!d) return null;
+  return (<>
+    <section className={'card ts2-khung zlb-tt' + (d.bat ? ' ok' : '')}>
+      <h3><i className="zlb-so">4</i> Trả lời câu hỏi trong nhóm {d.bat && <IcCheck />}</h3>
+      <div className="zlb-hang"><p>{d.bat ? <>Đang bật. Ai trong nhóm gõ <b>@</b> chọn tên bot rồi hỏi thì trợ lý trả lời.{d.hom_nay?.so ? ` Hôm nay đã trả lời ${d.hom_nay.so} câu.` : ''}</> : 'Đang tắt. Bot chỉ gửi tệp lúc 0 giờ, chưa trả lời ai trong nhóm.'}</p>
+        <button type="button" className={d.bat ? 'odn-nut-phu' : 'btn btn-ai'} disabled={!!ban || !noi} onClick={() => goi('bat', 'fn_zl_hoi_bat', { p_bat: !d.bat })}>{d.bat ? 'Tắt trả lời' : 'Bật trả lời'}</button></div>
+      {d.nhom?.length > 0 && <ul className="zlb-hoi">{d.nhom.map((x) => <li key={x.id}><button type="button" aria-expanded={mo === x.id} onClick={() => setMo(mo === x.id ? null : x.id)}><b>{x.hoi}</b><small>{x.nguoi || 'Thành viên'}, {luc(x.luc)}{x.tt === 'loi' ? ', chưa trả lời được' : x.giay ? `, ${Math.round(x.giay)} giây` : ''}</small></button>{mo === x.id && <p>{x.dap || x.loi || 'Đang trả lời…'}</p>}</li>)}</ul>}
+    </section>
+    <section className="card ts2-khung">
+      <h3><i className="zlb-so">5</i> Hỏi thử tại đây</h3>
+      <p className="ts2-ghi">Trợ lý trả lời y như trong nhóm, nhưng không gửi gì vào nhóm.</p>
+      <div className="zlb-chat" ref={cuoi} aria-live="polite">
+        {!thu.length && <div className="zlb-goi">{GOI_Y.map((g) => <button key={g} type="button" disabled={!!ban} onClick={() => hoi(g)}>{g}</button>)}</div>}
+        {thu.map((x, i) => { const tep = x.vai === 'dap' ? thu[i - 1]?.tep : null; return (<Fragment key={x.id}>
+          <div className={'zlb-tin ' + x.vai}><p>{x.chu}</p>{x.loi && <em>{x.loi}</em>}</div>
+          {tep && <div className="zlb-tep">{tep.map((t) => <button key={t.gid} type="button" disabled={t.buoc !== 'xong'} onClick={() => moTep(t.gid)}>{KV[t.kv]}, {LOAI[t.loai]} {t.tu ? `${ddmm(t.tu)} đến ` : ''}{ddmm(t.ngay)}<small>{t.buoc === 'xong' ? 'Mở xem' : t.buoc === 'loi' ? 'Chưa tạo được' : 'Đang tạo…'}</small></button>)}</div>}
+        </Fragment>); })}
+        {dang && <div className="zlb-tin dap cho"><i /><i /><i /></div>}
+      </div>
+      <form className="zlb-hang" onSubmit={(e) => { e.preventDefault(); hoi(); }}>
+        <input className="inp" aria-label="Câu hỏi thử" placeholder="Hỏi như đang nhắn trong nhóm" value={cau} onChange={(e) => setCau(e.target.value)} maxLength={1500} />
+        <button type="submit" className="btn btn-ai" disabled={!!ban || dang || cau.trim().length < 2}><IcGuiLen /> {dang ? 'Đang trả lời…' : 'Hỏi'}</button>
+        {thu.length > 0 && <button type="button" className="odn-nut-phu" disabled={!!ban || dang} onClick={() => goi('moi', 'fn_zl_hoi_thu', { p_cau: '', p_moi: true })}>Cuộc mới</button>}
+      </form>
+    </section>
+  </>);
 }
 
 export default function BotZalo({ user, baoToast }) {
@@ -32,7 +76,7 @@ export default function BotZalo({ user, baoToast }) {
     <div className="ts2-cot zlb">
       <section className={'card ts2-khung zlb-tt' + (zalo ? ' ok' : '')}>
         <h3>{zalo ? <IcCheck /> : <IcGuiLen />} {zalo ? 'Đang gửi qua Zalo' : 'Chưa nối Zalo, tệp vẫn gửi nhóm Telegram cũ'}</h3>
-        <p className="ts2-ghi">Đúng 0 giờ mỗi ngày gửi tệp của từng khu vực: số liệu chi tiết và hình bàn làm việc, kèm lời chào và lời nhắn ngắn của trợ lý. Không gửi tin nhắn nào khác.</p>
+        <p className="ts2-ghi">Đúng 0 giờ mỗi ngày gửi tệp của từng khu vực: số liệu chi tiết và hình bàn làm việc, kèm lời chào và lời nhắn ngắn của trợ lý.</p>
         {d.lan?.length > 0 && <ul className="zlb-lan">{d.lan.map((x) => <li key={x.ngay}><b>Số liệu {ddmm(x.ngay)}</b><span>{x.gui ? `đã gửi ${x.gui} tệp lúc ${luc(x.luc)}` : 'chưa gửi'}{x.gui && x.cho ? `, còn ${x.cho} tệp` : ''}</span>{x.loi && <em>{x.loi}</em>}</li>)}</ul>}
       </section>
 
@@ -65,5 +109,6 @@ export default function BotZalo({ user, baoToast }) {
           <button type="button" className={'btn btn-ai' + (ban === 'thu' ? ' dang-chay' : '')} disabled={!zalo || !!ban} onClick={thu}>{ban === 'thu' ? 'Đang gửi…' : 'Gửi thử'}</button></div>
         {d.thu && !d.thu.ok && d.thu.loi && <div className="ts2-loi">{d.thu.loi}</div>}
       </section>
+      {coMa && <TroLy user={user} baoToast={baoToast} noi={!!zalo} />}
     </div>);
 }
