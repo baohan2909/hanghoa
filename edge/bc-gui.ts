@@ -1,4 +1,4 @@
-// NS FLOW — Edge Function: bc-gui (NEW - 3.267.0, SQL 479): gửi TỆP số liệu và hình bàn làm việc vào nhóm lúc 0 giờ. Chỉ gửi tệp, không kèm tin nhắn nào khác.
+// NS FLOW — Edge Function: bc-gui (NEW - 3.267.0, SQL 479): gửi TỆP số liệu và hình bàn làm việc vào nhóm lúc 0 giờ. Zalo có thêm một lời chào trước các tệp (SQL 481), không kèm tin nhắn nào khác.
 //   Kênh do máy chủ quyết (_fn_gui_lay): 'zalo' (Zalo Bot) khi đã nối nhóm, chưa nối thì 'telegram'.
 //   · Máy chủ gọi {viec:'gui', ds:[{b,id}]} + đầu x-bcai-khoa → gửi lần lượt, ghi kết quả từng tệp (_fn_gui_xong)
 //   · App gọi     {token, viec:'luu', ma}   → Quản trị dán mã token của bot: hỏi Zalo getMe, cất vào Vault, đặt địa chỉ nhận tin (setWebhook)
@@ -46,6 +46,8 @@ async function guiMot(g: any, x: any, im: boolean): Promise<any> {
 }
 async function gui(ds: any[], ghi = true) {
   const g = await rpc("_fn_gui_lay", { p_ds: ds }); if (!g?.bot || !g.chat || !g.ds?.length) { if (ghi) for (const e of ds) await rpc("_fn_gui_xong", { p_b: e.b, p_id: e.id, p: { ok: false, loi: "Chưa nối nhóm nhận hoặc chưa có tệp", thu_lai: true } }).catch(() => {}); throw new Error("Chưa nối nhóm nhận hoặc chưa có tệp"); }
+  // 481: Zalo có một lời chào lễ phép trước các tệp; chào không được thì vẫn gửi tệp
+  if (g.kenh === "zalo") { const chu = await rpc("_fn_gui_chao", { p_ds: ds }).catch((e) => { console.error("bc-gui chao", che(e)); return null; }); if (chu) { const r = await goi("zalo", g.bot, "sendMessage", { chat_id: String(g.chat), text: String(chu).slice(0, 1990) }, 30000); if (!r.ok) console.error("bc-gui chao", r.ma, r.chu); await nghi(600); } }
   const kq: any[] = []; for (const [i, x] of g.ds.entries()) { const r = await guiMot(g, x, i > 0); kq.push({ ten: tenTep(x), ...r }); if (ghi) await rpc("_fn_gui_xong", { p_b: x.b, p_id: x.id, p: r }).catch((e) => console.error("bc-gui ghi", che(e))); await nghi(g.kenh === "telegram" ? 1200 : 500); }
   return kq;
 }
