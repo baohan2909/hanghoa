@@ -1,0 +1,10 @@
+/* NEW - 3.267.0: Bot Zalo (Tham số hệ thống) */
+.zlb { max-width: 760px; } .zlb .mo { opacity: .55; }
+.zlb-tt.ok { border-color: rgba(47,179,107,.55); background: #F3FBF6; }
+.zlb h3 { flex-wrap: wrap; } .zlb-so { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--teal-deep); color: #fff; font: 700 12.5px/1 var(--font-body); font-style: normal; }
+.zlb-hang { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .zlb-hang p { flex: 1 1 260px; margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink); } .zlb-hang .inp { flex: 1 1 240px; min-width: 0; font-size: 16px; }
+.zlb-hang .btn, .zlb-hang .odn-nut-phu { min-height: 42px; }
+.zlb-ma { font: 700 44px/1.1 var(--font-body); letter-spacing: 8px; color: var(--teal-deep); font-variant-numeric: tabular-nums; padding: 6px 0; user-select: all; }
+.zlb-buoc { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.6; color: var(--ink); } .zlb-buoc li { margin-bottom: 3px; }
+.zlb-lan { list-style: none; margin: 0; padding: 0; } .zlb-lan li { display: flex; gap: 4px 10px; flex-wrap: wrap; padding: 6px 0; border-top: 1px solid var(--line, #E6E9EC); font-size: 13.5px; } .zlb-lan em { width: 100%; font-style: normal; color: #B4232A; font-size: 12.5px; }
+@media (max-width: 560px) { .zlb-hang .btn, .zlb-hang .odn-nut-phu { flex: 1 1 100%; justify-content: center; } .zlb-ma { font-size: 40px; } }

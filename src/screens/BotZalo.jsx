@@ -1,0 +1,69 @@
+// NEW - 3.267.0: BOT ZALO — nối bot Zalo với nhóm nhận tệp số liệu lúc 0 giờ (SQL 479, Edge bc-gui). Chỉ Quản trị.
+//   1 dán mã token của bot (cất kín trên máy chủ, không hiện lại) · 2 nối nhóm bằng mã 6 số gõ trong nhóm · 3 gửi thử.
+//   Chưa nối xong thì tệp vẫn gửi nhóm Telegram cũ; nối xong thì chuyển hẳn sang Zalo.
+import { useCallback, useEffect, useState } from 'react';
+import { sb } from '../lib/supabase.js';
+import { SUPABASE_URL, SUPABASE_ANON } from '../config.js';
+import { IcAlert, IcCheck, IcGuiLen, IcShield } from '../lib/icons.jsx';
+import './botZalo.css';
+
+const luc = (s) => (s ? new Date(s).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '');
+const ddmm = (s) => (s ? `${s.slice(8, 10)}/${s.slice(5, 7)}` : '');
+async function goiMay(than) {
+  const r = await fetch(SUPABASE_URL + '/functions/v1/bc-gui', { method: 'POST', headers: { apikey: SUPABASE_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify(than) });
+  const j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(j.loi || 'Máy chủ chưa làm được, thử lại sau ít phút'); return j;
+}
+
+export default function BotZalo({ user, baoToast }) {
+  const [d, setD] = useState(null), [loi, setLoi] = useState(''), [ma, setMa] = useState(''), [doi, setDoi] = useState(false), [ban, setBan] = useState('');
+  const tai = useCallback(async () => { const { data, error } = await sb.rpc('fn_zl_xem', { p_token: user.token }); if (error) setLoi(error.message); else { setD(data); setLoi(''); } }, [user.token]);
+  useEffect(() => { tai(); }, [tai]);
+  const cho = !!d?.ma;   // đang chờ mã gõ trong nhóm: hỏi lại mỗi 4 giây, nối được là hiện ngay
+  useEffect(() => { if (!cho) return undefined; const h = setInterval(() => { if (!document.hidden) tai(); }, 4000); return () => clearInterval(h); }, [cho, tai]);
+  const chay = async (k, f) => { if (ban) return; setBan(k); try { await f(); } catch (e) { baoToast(e?.message || String(e)); } finally { setBan(''); tai(); } };
+  const luu = () => chay('luu', async () => { const x = await goiMay({ token: user.token, viec: 'luu', ma: ma.trim() }); setMa(''); setDoi(false); baoToast(x.loi || `Đã nhận bot ${x.bot?.ten || ''}`); });
+  const layMa = () => chay('ma', async () => { const { error } = await sb.rpc('fn_zl_ma', { p_token: user.token }); if (error) throw new Error(error.message); });
+  const thu = () => chay('thu', async () => { const x = await goiMay({ token: user.token, viec: 'thu' }); baoToast(`Đã gửi thử ${x.so} tệp vào nhóm`); });
+
+  if (loi && !d) return <section className="card ts2-khung"><div className="ts2-loi"><IcAlert /> {loi}</div></section>;
+  if (!d) return <section className="card ts2-khung"><p className="ts2-ghi">Đang tải…</p></section>;
+  const coMa = d.co_ma && !doi, noi = d.nhom?.co, zalo = d.kenh === 'zalo' && noi;
+  return (
+    <div className="ts2-cot zlb">
+      <section className={'card ts2-khung zlb-tt' + (zalo ? ' ok' : '')}>
+        <h3>{zalo ? <IcCheck /> : <IcGuiLen />} {zalo ? 'Đang gửi qua Zalo' : 'Chưa nối Zalo, tệp vẫn gửi nhóm Telegram cũ'}</h3>
+        <p className="ts2-ghi">Đúng 0 giờ mỗi ngày gửi tệp của từng khu vực: số liệu chi tiết và hình bàn làm việc. Không gửi tin nhắn nào khác.</p>
+        {d.lan?.length > 0 && <ul className="zlb-lan">{d.lan.map((x) => <li key={x.ngay}><b>Số liệu {ddmm(x.ngay)}</b><span>{x.gui ? `đã gửi ${x.gui} tệp lúc ${luc(x.luc)}` : 'chưa gửi'}{x.gui && x.cho ? `, còn ${x.cho} tệp` : ''}</span>{x.loi && <em>{x.loi}</em>}</li>)}</ul>}
+      </section>
+
+      <section className="card ts2-khung">
+        <h3><i className="zlb-so">1</i> Mã token của bot {coMa && <IcCheck />}</h3>
+        {coMa ? <div className="zlb-hang"><p>Bot <b>{d.bot?.ten}</b>{d.bot?.luc ? `, lưu lúc ${luc(d.bot.luc)}` : ''}</p><button type="button" className="odn-nut-phu" onClick={() => setDoi(true)}>Đổi mã</button></div>
+          : <>
+            <p className="ts2-ghi">Zalo gửi mã này qua tin nhắn lúc anh tạo bot. Dán vào đây, máy chủ cất kín và không hiện lại.</p>
+            <form className="zlb-hang" onSubmit={(e) => { e.preventDefault(); luu(); }}>
+              <input className="inp" type="password" autoComplete="off" spellCheck="false" aria-label="Mã token của bot Zalo" placeholder="Dán mã token" value={ma} onChange={(e) => setMa(e.target.value)} />
+              <button type="submit" className={'btn btn-ai' + (ban === 'luu' ? ' dang-chay' : '')} disabled={!!ban || ma.trim().length < 15}><IcShield /> {ban === 'luu' ? 'Đang kiểm tra…' : 'Lưu mã'}</button>
+              {doi && <button type="button" className="odn-nut-phu" onClick={() => { setDoi(false); setMa(''); }}>Thôi</button>}
+            </form></>}
+        {coMa && d.bot?.nhom_duoc === false && !noi && <div className="ts2-loi">Zalo báo bot này chưa được vào nhóm. Mở trang quản lý bot của Zalo, bật quyền tham gia nhóm trước.</div>}
+      </section>
+
+      <section className={'card ts2-khung' + (coMa ? '' : ' mo')}>
+        <h3><i className="zlb-so">2</i> Nhóm nhận tệp {noi && !cho && <IcCheck />}</h3>
+        {cho ? <>
+          <div className="zlb-ma" aria-live="polite">{d.ma}</div>
+          <ol className="zlb-buoc"><li>Trưởng nhóm mời bot vào nhóm Zalo, bằng link mời trong tin nhắn Zalo gửi lúc tạo bot.</li><li>Trong nhóm, gõ <b>@</b> rồi chọn tên bot, gõ tiếp <b>{d.ma}</b> và gửi.</li><li>Đợi vài giây, chỗ này tự báo đã nối.</li></ol>
+          <p className="ts2-ghi">Mã dùng một lần, hết hạn lúc {luc(d.ma_den)}.</p></>
+          : <div className="zlb-hang"><p>{noi ? <>Đã nối {d.nhom.loai === 'PRIVATE' ? 'tin nhắn riêng với bot' : 'nhóm Zalo'}, lúc {luc(d.nhom.luc)}{d.nhom.nguoi ? `, do ${d.nhom.nguoi}` : ''}</> : 'Chưa nối nhóm nào.'}</p>
+            <button type="button" className={noi ? 'odn-nut-phu' : 'btn btn-ai'} disabled={!coMa || !!ban} onClick={layMa}>{noi ? 'Nối nhóm khác' : 'Lấy mã nối nhóm'}</button></div>}
+      </section>
+
+      <section className={'card ts2-khung' + (zalo ? '' : ' mo')}>
+        <h3><i className="zlb-so">3</i> Gửi thử</h3>
+        <div className="zlb-hang"><p>Gửi hình bàn và số liệu mới nhất của TP.HCM vào nhóm.{d.thu?.luc ? ` Lần thử ${luc(d.thu.luc)}: ${d.thu.ok ? 'nhận đủ' : 'chưa được'}.` : ''}</p>
+          <button type="button" className={'btn btn-ai' + (ban === 'thu' ? ' dang-chay' : '')} disabled={!zalo || !!ban} onClick={thu}>{ban === 'thu' ? 'Đang gửi…' : 'Gửi thử'}</button></div>
+        {d.thu && !d.thu.ok && d.thu.loi && <div className="ts2-loi">{d.thu.loi}</div>}
+      </section>
+    </div>);
+}

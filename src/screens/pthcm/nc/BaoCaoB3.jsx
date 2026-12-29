@@ -1,6 +1,6 @@
 // NEW - 3.250.0: thẻ "Báo cáo" của Phân tích khu vực — báo cáo ngày và tuần mẫu 3 (PDF A4), cho từng khu vực và Toàn hệ thống (SQL 448).
 //   Máy tính: xem ngay trên trang. Điện thoại: mở tệp, lưu hoặc gửi đi bằng bảng chia sẻ của máy.
-//   Máy chủ tự tạo mỗi đêm; ai được xem khu vực thì tạo lại được cho ngày cần xem. Quản trị gửi được vào nhóm Telegram.
+//   Máy chủ tự tạo mỗi đêm; ai được xem khu vực thì tạo lại được cho ngày cần xem. Quản trị gửi được vào nhóm nhận tệp (Zalo hoặc Telegram, xem Tham số › Bot Zalo).
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { SUPABASE_URL, SUPABASE_ANON } from '../../../config.js';
 import { DateBox } from '../../../lib/ui.jsx';
@@ -48,7 +48,7 @@ export default function BaoCaoB3({ ctx }) {
   useEffect(() => { if (cho.current && xong.some((b) => b.id === cho.current)) { setId(cho.current); cho.current = null; } }, [xong]);
   const chay = async (k, f) => { if (ban) return; setBan(k); try { await f(); } catch (e) { baoToast(e?.message || String(e)); } finally { setBan(''); } };
   const tao = (kieu) => chay('tao', async () => { const x = await goiPt('fn_b3_tao', { p_token: user.token, p_kv: kv, p_ngay: ngay, p_kieu: kieu }); cho.current = x?.id || null; setLan((v) => v + 1); baoToast(`Đang tạo ${TEN[kieu].toLowerCase()} ${ngayVN(ngay)}, khoảng một đến hai phút`); });
-  const gui = () => chay('gui', async () => { setHoi(false); await goiPt('fn_b3_gui', { p_token: user.token, p_id: r.id }); baoToast('Đang gửi vào nhóm Telegram'); setTimeout(() => setLan((v) => v + 1), 6000); });
+  const gui = () => chay('gui', async () => { setHoi(false); await goiPt('fn_b3_gui', { p_token: user.token, p_id: r.id }); baoToast('Đang gửi vào nhóm'); setTimeout(() => setLan((v) => v + 1), 6000); });
   const luu = async () => {
     if (hep && navigator.canShare?.({ files: [tep.tep] })) { try { await navigator.share({ files: [tep.tep], title: tep.ten }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
     const a = document.createElement('a'); a.href = tep.url; a.download = tep.ten; document.body.appendChild(a); a.click(); a.remove();
@@ -66,10 +66,10 @@ export default function BaoCaoB3({ ctx }) {
                 <div className="ncb3-nut">
                   {hep && <a className={'ncb3-phu' + (san ? '' : ' mo')} href={san ? tep.link : undefined} target="_blank" rel="noopener noreferrer">Mở báo cáo</a>}
                   <button type="button" className="btn btn-ai" disabled={!san} onClick={luu}><IcDown /> {hep ? 'Lưu hoặc gửi' : 'Tải PDF'}</button>
-                  {user.vai_tro === 'ADMIN' && <button type="button" className="ncb3-phu" disabled={!!ban} aria-expanded={hoi} onClick={() => setHoi((x) => !x)}>Gửi Telegram</button>}
+                  {user.vai_tro === 'ADMIN' && <button type="button" className="ncb3-phu" disabled={!!ban} aria-expanded={hoi} onClick={() => setHoi((x) => !x)}>Gửi vào nhóm</button>}
                 </div>
               </header>
-              {hoi && <div className="ncb3-hoi" role="alertdialog" aria-label="Gửi vào nhóm Telegram"><p>Gửi {TEN[r.kieu].toLowerCase()} {tenKv} {ngayVN(r.ngay)} vào nhóm Telegram nhận báo cáo?</p><div><button type="button" className="btn btn-ai" onClick={gui}>Gửi ngay</button><button type="button" className="ncb3-phu" onClick={() => setHoi(false)}>Thôi</button></div></div>}
+              {hoi && <div className="ncb3-hoi" role="alertdialog" aria-label="Gửi vào nhóm"><p>Gửi {TEN[r.kieu].toLowerCase()} {tenKv} {ngayVN(r.ngay)} vào nhóm nhận báo cáo?</p><div><button type="button" className="btn btn-ai" onClick={gui}>Gửi ngay</button><button type="button" className="ncb3-phu" onClick={() => setHoi(false)}>Thôi</button></div></div>}
               <dl>
                 <div><dt>{laTuan(r) ? 'Doanh thu mỗi ngày' : 'Doanh thu'}</dt><dd>{fmt(n0(t.dt) / 1e6, 1)}<i>triệu</i></dd></div>
                 <div><dt>So với tháng 11</dt><dd><Lech v={lech(t.dt, t.t11)} /></dd></div>

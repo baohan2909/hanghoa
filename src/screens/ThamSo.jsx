@@ -4,6 +4,7 @@ import { IcGear, IcCheck, IcShield, IcSearch, IcTool } from '../lib/icons.jsx';
 import { useApp } from '../App.jsx';
 import { BanTinCaiDat } from '../lib/BanTin.jsx';
 import { BaoTriCaiDat } from '../lib/BaoTri.jsx';
+import BotZalo from './BotZalo.jsx';   // NEW - 3.267.0
 
 // NEW - 3.188.0: làm lại màn Tham số — 4 thẻ (Phát hành · Bảo trì & bản tin · Tham số hệ thống · Tài khoản),
 //   dải tóm tắt trên cùng, tham số chia nhóm nghiệp vụ có tên dễ đọc, ô nhập theo đúng kiểu (số / bật-tắt / chữ / JSON),
@@ -27,7 +28,7 @@ const TEN_THEM = {   // tên dễ đọc cho tham số chưa có mô tả trong 
   rt_nguong_gia: 'Ngưỡng giá (từ / đến) — bật = áp dụng',
 };
 const BI_MAT = (key) => /token|secret|khoa_api|api_key/i.test(key);
-const THE = [['ph', 'Phát hành'], ['bt', 'Bảo trì và bản tin'], ['ts', 'Tham số hệ thống'], ['tk', 'Tài khoản']];
+const THE = [['ph', 'Phát hành'], ['bt', 'Bảo trì và bản tin'], ['ts', 'Tham số hệ thống'], ['zl', 'Bot Zalo'], ['tk', 'Tài khoản']];
 const LS_THE = 'ns_ts_the_v1';
 
 const soBan = (v) => String(v || '').split('.').map((x) => parseInt(x, 10) || 0);
@@ -78,6 +79,7 @@ export default function ThamSo({ chonTab }) {
         <BanTinCaiDat user={user} baoToast={baoToast} />
       </div>}
       {the === 'ts' && <BangThamSo ds={ds} user={user} baoToast={baoToast} tai={tai} />}
+      {the === 'zl' && <BotZalo user={user} baoToast={baoToast} />}
       {the === 'tk' && <div className="ts2-cot">
         {/* NEW - 3.198.0: tài khoản xem hàng bán chuyển sang menu riêng Quản lý tài khoản */}
         <section className="card ts2-khung">

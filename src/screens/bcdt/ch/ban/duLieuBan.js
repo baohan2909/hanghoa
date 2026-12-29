@@ -31,7 +31,7 @@ export function theMau(x) {
   return { a: pt == null ? null : tb >= cu ? 'tang' : 'giam', b: x.tonChinh <= SOT ? 'het' : 'nua', pt, co, tb, cu, tc: x.tonChinh, ts: x.tonSale, n: x.moN, nenN: x.nenN, tu: x.batDau };
 }
 export const demMau = (b) => b.ch.reduce((d, x) => { const m = theMau(x); if (!m) return { ...d, chua: d.chua + 1 }; if (m.a) d[m.a] += 1; d[m.b] += 1; return { ...d }; }, { tang: 0, giam: 0, het: 0, nua: 0, chua: 0 });
-export const chuPt = (m) => `${m.a === 'giam' ? '−' : '+'}${fmt(Math.abs(m.pt))}%`;
+export const chuPt = (m) => `${m.pt ? (m.a === 'giam' ? '−' : '+') : ''}${fmt(Math.abs(m.pt))}%`;
 export const giaiMau = (m) => `${m.a ? `Mở sale ${ddmm(m.tu)}, đã ${fmt(m.n)} ngày: trung bình ${ngh(m.tb)} một ngày, trước khi sale ${ngh(m.cu)} (${fmt(m.nenN)} ngày không có đội), ${chuPt(m)}. ` : m.co ? `Mở sale ${ddmm(m.tu)}: cửa hàng mới, chưa có số cũ để so. ` : 'Chưa bán được hàng sale. '}Tồn kho: hàng chính ${fmt(m.tc)}, hàng sale ${fmt(m.ts)}`;
 
 // tên ngắn trên thẻ: bỏ mã tỉnh đứng đầu; điểm bán "Đồng Nai 07 - Nhơn Trạch 2" chỉ giữ tên riêng
