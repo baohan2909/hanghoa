@@ -17,8 +17,8 @@ export { dungPT, dungHQ };
 export const laPT = (kieu) => kieu === 'pt' || kieu === 'pt_tuan';   // NEW - 26/12/2026: báo cáo phân tích riêng của TP.HCM
 // NEW - 3.265.0 (anh Hân 29/12/2026): tên tệp để khu vực đứng trước, ngắn gọn, vì điện thoại chỉ hiện được đoạn đầu. "Dong Nam Bo - So lieu chi tiet 28-12.pdf"
 const TEP_KV = { TAT: 'Toan he thong', HCM: 'Ho Chi Minh', MB: 'Mien Bac', TTN: 'Trung Tay Nguyen', DNB: 'Dong Nam Bo', TNB: 'Tay Nam Bo' }, TEP_KIEU = { ngay: 'So lieu chi tiet', tuan: 'So lieu chi tiet tuan', pt: 'Bao cao ngay', pt_tuan: 'Bao cao tuan', hq: 'Hieu qua cua hang' };
-export const laHQ = (kieu) => kieu === 'hq';   // một trang "Cửa hàng nào hiệu quả nhất" mỗi ngày, chỉ TP.HCM
-export const tenTep = (kv, ngay, kieu) => `${TEP_KV[kv] || kv} - ${TEP_KIEU[kieu] || kieu} ${ngay.slice(8, 10)}-${ngay.slice(5, 7)}.pdf`;
+export const laHQ = (kieu) => kieu === 'hq';   // một trang "Cửa hàng nào hiệu quả nhất"; 3.270.0: đủ 5 khu vực, một ngày hoặc một khoảng ngày
+export const tenTep = (kv, ngay, kieu, tu) => `${TEP_KV[kv] || kv} - ${TEP_KIEU[kieu] || kieu} ${tu ? `${tu.slice(8, 10)}-${tu.slice(5, 7)} den ` : ''}${ngay.slice(8, 10)}-${ngay.slice(5, 7)}.pdf`;
 export { TEN_KV };
 
 const dsTrang = (S) => [['tổng quan', ban.tongQuan], ['báo động', baoDong], ['4 nhóm cửa hàng', nhom.bonNhom], ['cao đặc biệt', nhom.caoDacBiet], ['thấp đặc biệt', nhom.thapDacBiet], ['hàng chính, hàng sale', ban.canDoi], ['giá trị', ban.giaTri], ...(S.TAT ? [['từng cửa hàng', ban.moiCh]] : [['đã mở sale', ban.daMo], ['chưa mở sale', ban.chuaMo]]), ['giờ công', ban.gioCong], ['chương trình sale', ban.hieuQuaSale],

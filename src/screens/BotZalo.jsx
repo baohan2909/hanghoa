@@ -45,7 +45,7 @@ function TroLy({ user, baoToast, noi }) {
         {!thu.length && <div className="zlb-goi">{GOI_Y.map((g) => <button key={g} type="button" disabled={!!ban} onClick={() => hoi(g)}>{g}</button>)}</div>}
         {thu.map((x, i) => { const tep = x.vai === 'dap' ? thu[i - 1]?.tep : null; return (<Fragment key={x.id}>
           <div className={'zlb-tin ' + x.vai}><p>{x.chu}</p>{x.loi && <em>{x.loi}</em>}</div>
-          {tep && <div className="zlb-tep">{tep.map((t) => <button key={t.gid} type="button" disabled={t.buoc !== 'xong'} onClick={() => moTep(t.gid)}>{KV[t.kv]}, {LOAI[t.loai]} {t.tu ? `${ddmm(t.tu)} đến ` : ''}{ddmm(t.ngay)}<small>{t.buoc === 'xong' ? 'Mở xem' : t.buoc === 'loi' ? 'Chưa tạo được' : 'Đang tạo…'}</small></button>)}</div>}
+          {tep && <div className="zlb-tep">{tep.map((t) => <button key={t.gid} type="button" disabled={t.buoc !== 'xong'} onClick={() => moTep(t.gid)}>{t.loai === 've' ? `Hình: ${t.ten}` : <>{KV[t.kv]}, {LOAI[t.loai]} {t.tu ? `${ddmm(t.tu)} đến ` : ''}{ddmm(t.ngay)}</>}<small>{t.buoc === 'xong' ? 'Mở xem' : t.buoc === 'loi' ? 'Chưa tạo được' : 'Đang tạo…'}</small></button>)}</div>}
         </Fragment>); })}
         {dang && <div className="zlb-tin dap cho"><i /><i /><i /></div>}
       </div>
@@ -76,7 +76,7 @@ export default function BotZalo({ user, baoToast }) {
     <div className="ts2-cot zlb">
       <section className={'card ts2-khung zlb-tt' + (zalo ? ' ok' : '')}>
         <h3>{zalo ? <IcCheck /> : <IcGuiLen />} {zalo ? 'Đang gửi qua Zalo' : 'Chưa nối Zalo, tệp vẫn gửi nhóm Telegram cũ'}</h3>
-        <p className="ts2-ghi">Đúng 0 giờ mỗi ngày gửi tệp của từng khu vực: số liệu chi tiết và hình bàn làm việc, kèm lời chào và lời nhắn ngắn của trợ lý.</p>
+        <p className="ts2-ghi">Đúng 0 giờ mỗi ngày gửi ba báo cáo PDF của từng khu vực: số liệu chi tiết, hiệu quả cửa hàng, bàn làm việc, kèm lời chào và lời nhắn ngắn của trợ lý.</p>
         {d.lan?.length > 0 && <ul className="zlb-lan">{d.lan.map((x) => <li key={x.ngay}><b>Số liệu {ddmm(x.ngay)}</b><span>{x.gui ? `đã gửi ${x.gui} tệp lúc ${luc(x.luc)}` : 'chưa gửi'}{x.gui && x.cho ? `, còn ${x.cho} tệp` : ''}</span>{x.loi && <em>{x.loi}</em>}</li>)}</ul>}
       </section>
 
@@ -105,7 +105,7 @@ export default function BotZalo({ user, baoToast }) {
 
       <section className={'card ts2-khung' + (zalo ? '' : ' mo')}>
         <h3><i className="zlb-so">3</i> Gửi thử</h3>
-        <div className="zlb-hang"><p>Gửi hình bàn và số liệu mới nhất của TP.HCM vào nhóm.{d.thu?.luc ? ` Lần thử ${luc(d.thu.luc)}: ${d.thu.ok ? 'nhận đủ' : 'chưa được'}.` : ''}</p>
+        <div className="zlb-hang"><p>Gửi bàn làm việc và số liệu mới nhất của TP.HCM vào nhóm.{d.thu?.luc ? ` Lần thử ${luc(d.thu.luc)}: ${d.thu.ok ? 'nhận đủ' : 'chưa được'}.` : ''}</p>
           <button type="button" className={'btn btn-ai' + (ban === 'thu' ? ' dang-chay' : '')} disabled={!zalo || !!ban} onClick={thu}>{ban === 'thu' ? 'Đang gửi…' : 'Gửi thử'}</button></div>
         {d.thu && !d.thu.ok && d.thu.loi && <div className="ts2-loi">{d.thu.loi}</div>}
       </section>

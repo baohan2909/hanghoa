@@ -1,9 +1,10 @@
-// NS FLOW — Edge Function: bc-gui (NEW - 3.267.0, SQL 479): gửi TỆP số liệu và hình bàn làm việc vào nhóm lúc 0 giờ. Zalo có thêm câu chào và câu nhắn trước các hình bàn (SQL 482), không kèm tin nhắn nào khác.
+// NS FLOW — Edge Function: bc-gui (NEW - 3.267.0, SQL 479): gửi TỆP số liệu và tờ bàn làm việc vào nhóm lúc 0 giờ. Zalo có thêm câu chào và câu nhắn trước các tờ bàn (SQL 482), không kèm tin nhắn nào khác.
+//   NEW - 3.270.0 (SQL 484): bàn làm việc là tệp PDF; hình biểu đồ của câu trả lời (kieu 've') gửi thành ảnh, xem ngay trong khung chat.
 //   Kênh do máy chủ quyết (_fn_gui_lay): 'zalo' (Zalo Bot) khi đã nối nhóm, chưa nối thì 'telegram'.
 //   · Máy chủ gọi {viec:'gui', ds:[{b,id}]} + đầu x-bcai-khoa → gửi lần lượt, ghi kết quả từng tệp (_fn_gui_xong)
 //   · Trợ lý gọi  {viec:'gui_hoi', ds:[số thứ tự zl_gui]} + đầu x-bcai-khoa → tệp người trong nhóm vừa nhờ (SQL 483)
 //   · App gọi     {token, viec:'luu', ma}   → Quản trị dán mã token của bot: hỏi Zalo getMe, cất vào Vault, đặt địa chỉ nhận tin (setWebhook)
-//   · App gọi     {token, viec:'thu'}       → gửi thử một hình bàn và một tệp số liệu mới nhất
+//   · App gọi     {token, viec:'thu'}       → gửi thử một tờ bàn và một tệp số liệu mới nhất
 //   · App gọi     {token, viec:'mo', gid}   → mở tệp của lần hỏi thử trong app
 //   · Zalo gọi    kèm đầu X-Bot-Api-Secret-Token → nối nhóm bằng mã 6 số; trong nhóm đã nối thì chuyển câu hỏi cho trợ lý zl-tro-ly (_fn_zl_nhan)
 // Triển khai verify_jwt = false (tự xác thực như trên). Mã token không bao giờ trả về app hay ghi vào nhật ký.
@@ -24,7 +25,7 @@ async function rpc(fn: string, body: unknown): Promise<any> {
 const TEP_KV: any = { TAT: "Toan he thong", HCM: "Ho Chi Minh", MB: "Mien Bac", TTN: "Trung Tay Nguyen", DNB: "Dong Nam Bo", TNB: "Tay Nam Bo" }, TEN_KV: any = { HCM: "Hồ Chí Minh", MB: "Miền Bắc", TTN: "Trung Tây Nguyên", DNB: "Đông Nam Bộ", TNB: "Tây Nam Bộ" };
 const TEP_KIEU: any = { ngay: "So lieu chi tiet", tuan: "So lieu chi tiet tuan", pt: "Bao cao ngay", pt_tuan: "Bao cao tuan", hq: "Hieu qua cua hang", ban: "Ban lam viec" };
 const nt = (s: string, g: string) => `${s.slice(8, 10)}${g}${s.slice(5, 7)}`;
-const tenTep = (x: any) => `${TEP_KV[x.kv] || x.kv} - ${TEP_KIEU[x.kieu] || x.kieu} ${x.tu ? nt(x.tu, "-") + " den " : ""}${nt(x.ngay, "-")}.${x.kieu === "ban" ? "png" : "pdf"}`;
+const tenTep = (x: any) => x.kieu === "ve" ? "Hinh bieu do.png" : `${TEP_KV[x.kv] || x.kv} - ${TEP_KIEU[x.kieu] || x.kieu} ${x.tu ? nt(x.tu, "-") + " den " : ""}${nt(x.ngay, "-")}.${/\.png$/.test(x.duong || "") ? "png" : "pdf"}`;
 const GOC: any = { zalo: "https://bot-api.zaloplatforms.com/bot", telegram: "https://api.telegram.org/bot" };
 async function goi(kenh: string, bot: string, viec: string, body: FormData | any, ms = 60000): Promise<any> {
   try { const r = await fetch(`${GOC[kenh]}${bot}/${viec}`, { method: "POST", signal: AbortSignal.timeout(ms), ...(body instanceof FormData ? { body } : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }) }), j = await r.json().catch(() => ({})); return { ok: !!j.ok, result: j.result, ma: Number(j.error_code) || r.status, chu: String(j.description || "").slice(0, 160), cho: Number(j.parameters?.retry_after) || 0 }; }
@@ -35,10 +36,10 @@ async function guiMot(g: any, x: any, im: boolean): Promise<any> {
   const kq: any = { ok: false, kenh: g.kenh, luc: new Date().toISOString() };
   try {
     const t = await fetch(`${SB_URL}/storage/v1/object/${KHO}/${x.duong}`, { headers: AUTH }); if (!t.ok) throw new Error("Không đọc được tệp");
-    const ten = tenTep(x), hinh = x.kieu === "ban", tep = new File([await t.arrayBuffer()], ten, { type: hinh ? "image/png" : "application/pdf" });
+    const ten = tenTep(x), hinh = /\.png$/.test(x.duong), tep = new File([await t.arrayBuffer()], ten, { type: hinh ? "image/png" : "application/pdf" });
     for (let l = 0; l < 3; l++) {
       const f = new FormData(); f.append("chat_id", String(g.chat)); let viec = "sendDocument";
-      if (g.kenh === "zalo") { if (hinh) { viec = "sendPhoto"; f.append("photo", tep, ten); f.append("caption", `${TEN_KV[x.kv]} - Bàn làm việc ${x.tu ? `${nt(x.tu, "/")} đến ${nt(x.ngay, "/")}, trung bình một ngày` : nt(x.ngay, "/")}`); } else { viec = "sendFile"; f.append("file", tep, ten); f.append("file_name", ten); } }
+      if (g.kenh === "zalo") { if (hinh) { viec = "sendPhoto"; f.append("photo", tep, ten); f.append("caption", x.kieu === "ve" ? String(x.ten || "") : `${TEN_KV[x.kv]} - Bàn làm việc ${x.tu ? `${nt(x.tu, "/")} đến ${nt(x.ngay, "/")}, trung bình một ngày` : nt(x.ngay, "/")}`); } else { viec = "sendFile"; f.append("file", tep, ten); f.append("file_name", ten); } }
       else { f.append("document", tep, ten); if (im) f.append("disable_notification", "true"); }
       const r = await goi(g.kenh, g.bot, viec, f, 90000); if (r.ok) return { ok: true, kenh: g.kenh, luc: new Date().toISOString(), tin: r.result?.message_id };
       kq.loi = `${g.kenh === "zalo" ? "Zalo" : "Telegram"} ${r.ma || ""} ${r.chu}`.trim(); kq.thu_lai = r.ma === 0 || r.ma >= 500 || (g.kenh === "telegram" && r.ma === 429);
@@ -49,7 +50,7 @@ async function guiMot(g: any, x: any, im: boolean): Promise<any> {
 }
 async function gui(ds: any[], ghi = true) {
   const g = await rpc("_fn_gui_lay", { p_ds: ds }); if (!g?.bot || !g.chat || !g.ds?.length) { if (ghi) for (const e of ds) await rpc("_fn_gui_xong", { p_b: e.b, p_id: e.id, p: { ok: false, loi: "Chưa nối nhóm nhận hoặc chưa có tệp", thu_lai: true } }).catch(() => {}); throw new Error("Chưa nối nhóm nhận hoặc chưa có tệp"); }
-  // 482: tệp số liệu trước, hình bàn làm việc sau; Zalo có câu chào đứng đầu và câu nhắn đứng trước các hình bàn. Lời không gửi được thì vẫn gửi tệp
+  // 482: tệp số liệu trước, bàn làm việc sau; Zalo có câu chào đứng đầu và câu nhắn đứng trước các tờ bàn. Lời không gửi được thì vẫn gửi tệp
   g.ds = [...g.ds.filter((x: any) => x.kieu !== "ban"), ...g.ds.filter((x: any) => x.kieu === "ban")];
   const loi: any = g.kenh === "zalo" ? await rpc("_fn_gui_loi", { p_ds: ds }).catch((e) => { console.error("bc-gui loi", che(e)); return {}; }) : {};
   const nhan = async (chu: any) => { if (!chu) return; const r = await goi("zalo", g.bot, "sendMessage", { chat_id: String(g.chat), text: String(chu).slice(0, 1990) }, 30000); if (!r.ok) console.error("bc-gui loi", r.ma, r.chu); await nghi(600); };
@@ -62,7 +63,7 @@ async function guiHoi(ids: number[]) {
   const g = await rpc("_fn_zl_gui_lay", { p_ids: ids }); if (!g?.bot || !g.ds?.length) return;
   for (const x of g.ds) {
     const r = x.hong || !x.duong ? { ok: false, loi: "Chưa tạo được tệp" } : await guiMot({ kenh: "zalo", bot: g.bot, chat: x.chat }, x, false);
-    if (!r.ok) await goi("zalo", g.bot, "sendMessage", { chat_id: String(x.chat), text: `Dạ, em xin lỗi anh/chị, em chưa gửi được tệp ${tenTep(x)}. Anh/chị nhắn lại giúp em sau ít phút ạ.` }, 30000);
+    if (!r.ok) await goi("zalo", g.bot, "sendMessage", { chat_id: String(x.chat), text: `Dạ, em xin lỗi anh/chị, em chưa gửi được ${x.kieu === "ve" ? `hình "${x.ten}"` : `tệp ${tenTep(x)}`}. Anh/chị nhắn lại giúp em sau ít phút ạ.` }, 30000);
     await rpc("_fn_zl_gui_xong", { p_id: x.gid, p_ok: r.ok, p_loi: r.loi || null }).catch((e) => console.error("bc-gui hoi", che(e))); await nghi(500);
   }
 }
