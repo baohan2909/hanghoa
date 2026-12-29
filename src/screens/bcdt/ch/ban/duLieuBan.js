@@ -44,19 +44,22 @@ export function docSo(d) {
   if (!d) return [];
   const sn = d.sn || 1, kn = d.ky.n || Math.round((new Date(d.ky.den) - new Date(d.ky.tu)) / 864e5) + 1, ten = new Map(d.ch.map((c) => [c[0], tenThe(c[1])])), dem = {};
   d.ch.forEach((c) => { const k = c[2] + ten.get(c[0]); dem[k] = (dem[k] || 0) + 1; });
-  const doi = d.doi.map(([ma, t, kv, ky, dt, don, sl, d0, b7, n7, b30, n30, b11, n11, ns, gio, ch, tuNgay, cuoi, c, s, kc, ks]) => ({ loai: 'doi', sn, kn, c, s, kc, ks, ma, tenDu: tenDoi(ma), ten: tenDoi(ma).replace(/ 0(\d)$/, ' $1'), kv, ky, dt, don, sl, d0, b7, n7, b30, n30, b11, n11, ns, gio, ch, tenCh: ten.get(ch) || tenThe(t), tuNgay, cuoi }));
+  const doi = d.doi.map(([ma, t, kv, ky, dt, don, sl, d0, b7, n7, b30, n30, b11, n11, ns, gio, ch, tuNgay, cuoi, c, s, kc, ks]) => ({ loai: 'doi', sn, kn, o: 0, ko: 0, coO: false, c, s, kc, ks, ma, tenDu: tenDoi(ma), ten: tenDoi(ma).replace(/ 0(\d)$/, ' $1'), kv, ky, dt, don, sl, d0, b7, n7, b30, n30, b11, n11, ns, gio, ch, tenCh: ten.get(ch) || tenThe(t), tuNgay, cuoi }));
   const dangDung = new Map(); doi.forEach((x) => { if (x.cuoi === d.ngay) dangDung.set(x.ch, [...(dangDung.get(x.ch) || []), x.ten]); });
-  const ch = d.ch.map(([ma, t, kv, ky, c, s, don, sl, d0, b7, n7, b30, n30, b11, n11, ns, gio, cd, batDau, kc, ks, saleDt = 0, saleS = 0, saleN = 0, tonChinh = null, tonSale = null, moDt = 0, moS = 0, moN = 0, nenDt = 0, nenN = 0]) => ({ loai: 'ch', sn, kn, saleDt, saleS, saleN, tonChinh, tonSale, moDt, moS, moN, nenDt, nenN, c, s, kc, ks, ma, tenDu: t, ten: dem[kv + ten.get(ma)] > 1 ? tenGon(t) : ten.get(ma), kv, ky, dt: c + s, don, sl, d0, b7, n7, b30, n30, b11, n11, ns, gio, cd, batDau, doi: dangDung.get(ma) || [] }));
+  const ch = d.ch.map(([ma, t, kv, ky, c, s, don, sl, d0, b7, n7, b30, n30, b11, n11, ns, gio, cd, batDau, kc, ks, saleDt = 0, saleS = 0, saleN = 0, tonChinh = null, tonSale = null, moDt = 0, moS = 0, moN = 0, nenDt = 0, nenN = 0, o = 0, ko = 0]) => ({ loai: 'ch', sn, kn, o, ko, coO: !!(o || ko), saleDt, saleS, saleN, tonChinh, tonSale, moDt, moS, moN, nenDt, nenN, c, s, kc, ks, ma, tenDu: t, ten: dem[kv + ten.get(ma)] > 1 ? tenGon(t) : ten.get(ma), kv, ky, dt: c + s, don, sl, d0, b7, n7, b30, n30, b11, n11, ns, gio, cd, batDau, doi: dangDung.get(ma) || [] }));
   // NEW - 3.262.1: xem một khoảng ngày thì mọi số lớn là TRUNG BÌNH MỘT NGÀY như khi xem một ngày; cong = tổng cả khoảng
   const trung = sn > 1 && d.tu === d.ky.tu && d.ngay === d.ky.den;   // đang xem đúng kỳ xếp bàn: số lớn đã là trung bình của kỳ, không ghi lại lần nữa
-  [...ch, ...doi].forEach((x) => { x.trung = trung; x.cong = x.dt; x.congC = x.c; x.congS = x.s; if (sn > 1) ['dt', 'c', 's', 'don', 'sl', 'd0'].forEach((k) => { x[k] = (x[k] || 0) / sn; }); });
+  [...ch, ...doi].forEach((x) => { x.trung = trung; x.cong = x.dt; x.congC = x.c; x.congS = x.s; x.congO = x.o; if (sn > 1) ['dt', 'c', 's', 'o', 'don', 'sl', 'd0'].forEach((k) => { x[k] = (x[k] || 0) / sn; }); });
   const giam = (a, b) => b.ky - a.ky || a.ma.localeCompare(b.ma), tong = (a, k) => a.reduce((s, x) => s + x[k], 0), hanDoi = d.ngay > d.chot ? congNgay(d.ngay, -1) : d.ngay, tenKy = `${ddmm(d.ky.tu)}–${ddmm(d.ky.den)}`;
   return THU_TU_BAN.filter((kv) => ch.some((c) => c.kv === kv)).map((kv) => {
     const a = ch.filter((c) => c.kv === kv).sort(giam), ds = doi.filter((x) => x.kv === kv).sort(giam), con = ds.filter((x) => x.dt || (sn === 1 && x.cuoi >= hanDoi));
     const canh = Object.fromEntries(CANH.map((c) => [c.k, a.filter((x) => nhomCua(x.ky, kn) === c.n)]));
-    return { kv, tenKy, kn, trung, so: THU_TU_BAN.indexOf(kv) + 1, ten: KV_TEN[kv], ...canh, doi: con, nghi: ds.filter((x) => !con.includes(x)), ch: a, cong: tong(a, 'cong'), congDoi: tong(ds, 'cong'), dt: tong(a, 'dt'), d0: tong(a, 'd0'), c: tong(a, 'c'), s: tong(a, 's'), cDoi: tong(ds, 'c'), sDoi: tong(ds, 's'), dtDoi: tong(ds, 'dt'), d0Doi: tong(ds, 'd0') };
+    return { kv, tenKy, kn, trung, so: THU_TU_BAN.indexOf(kv) + 1, ten: KV_TEN[kv], ...canh, doi: con, nghi: ds.filter((x) => !con.includes(x)), ch: a, cong: tong(a, 'cong'), congDoi: tong(ds, 'cong'), dt: tong(a, 'dt'), d0: tong(a, 'd0'), c: tong(a, 'c'), s: tong(a, 's'), o: tong(a, 'o'), congO: tong(a, 'congO'), cDoi: tong(ds, 'c'), sDoi: tong(ds, 's'), dtDoi: tong(ds, 'dt'), d0Doi: tong(ds, 'd0') };
   });
 }
+// NEW - 3.264.0: Online = doanh thu TikTok của cửa hàng, tạm tính theo ngày đặt đơn (kênh ONL_CH, cùng một số với Online cửa hàng). Ghi riêng, KHÔNG cộng vào số lớn và không dùng để xếp thẻ.
+//   Cửa hàng không có doanh thu TikTok cả ngày đang xem lẫn kỳ xếp bàn thì ghi gạch ngang.
+export const soO = (x, v) => (x.coO ? ngh(v) : '—');
 // chỗ đứng của đội sale; ngày đó không bán thì ghi lần bán gần nhất
 export const choDoi = (x) => (!x.dt && x.cuoi ? `Bán gần nhất ${ddmm(x.cuoi)}` : `Tại ${x.tenCh}`);
 export const theCua = (b) => [...CANH.flatMap((c) => b[c.k]), ...b.doi];
