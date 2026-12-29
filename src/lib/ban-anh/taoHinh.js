@@ -87,11 +87,13 @@ function hieuQua(p, r, tieu) {
 /* ---------- bảng bất kỳ (truy_van và các công cụ khác): bang = { mang?, ten, phu?, thanh?, don_vi?, khac: [{ cot, ten, don_vi }] } ---------- */
 const DV = { trieu: (v) => fmt(so(v) / 1e6, 1), nghin: (v) => fmt(so(v) / 1e3), phan_tram: (v) => fmt(v, 1) + '%', le: (v) => fmt(v, 1), so: (v) => fmt(v) };
 function batKy(p, r, tieu, b) {
-  if (!b?.ten) return null; const ds = (Array.isArray(r[b.mang]) ? r[b.mang] : Object.values(r).filter((x) => Array.isArray(x) && x[0] && typeof x[0] === 'object').sort((x, y) => y.length - x.length)[0]) || []; if (ds.length < 3 || !(b.ten in ds[0])) return null;
+  const co = Object.entries(r).filter(([, x]) => Array.isArray(x) && x[0] && typeof x[0] === 'object'), ke = co.map(([k, x]) => `${k} (${x.length} dòng, cột: ${Object.keys(x[0]).join(', ')})`).join('; ');
+  if (!b?.ten || (!Array.isArray(r[b.mang]) && co.length !== 1)) return { loi: `Chưa vẽ: cần bang.mang là đúng danh sách muốn vẽ và bang.ten là cột tên. Có: ${ke}` };   // nhiều danh sách thì không tự đoán, tránh vẽ nhầm
+  const ds = Array.isArray(r[b.mang]) ? r[b.mang] : co[0][1]; if (ds.length < 3) return null; if (!(b.ten in ds[0])) return { loi: `Chưa vẽ: không có cột ${b.ten}. Có: ${ke}` };
   const viet = (v, dv) => (v == null ? '' : typeof v === 'number' || (/^-?\d+(\.\d+)?$/.test(v) && dv !== 'chu') ? (DV[dv] || DV.so)(v) : /^\d{4}-\d\d-\d\d/.test(v) ? ddmm(v) : String(v).slice(0, 26)), kh = mang(b.khac).filter((x) => x?.cot in ds[0]).slice(0, 5), t = b.thanh && b.thanh in ds[0] ? b.thanh : null, k = khung({}, r, tieu);
   return { trang: dongTrang({ kieu: 'bang', tieu, phai: k.phai, phu: String(b.mo_ta || '').slice(0, 140), khongThanh: !t, chinh: String(b.ten_thanh || '').slice(0, 40), dauTen: String(b.ten_cot || '').slice(0, 30), cot: kh.map((x) => ({ ten: String(x.ten || x.cot).slice(0, 26) })), ghi: [...k.ghi, ...(ds.length > 44 ? [`Hình có 44 dòng đầu trong ${fmt(ds.length)} dòng.`] : [])] }, chia(ds.slice(0, 44).map((d, i) => ({ hang: i + 1, ten: tenCh(viet(d[b.ten], 'chu')), phu: b.phu in d ? viet(d[b.phu]) : '', v: t ? so(d[t]) : 0, chu: t ? viet(d[t], b.don_vi) : '', o: kh.map((x) => viet(d[x.cot], x.don_vi)) })), 22)), mo: `bảng ${ds.length} dòng` };
 }
 export function taoHinh(ten, p, r, { tieu, bang } = {}) {
   if (!r || r.ok === false) return null; tieu = hoa(String(tieu || '').trim()).slice(0, 110) || 'Số liệu'; p = p || {};
-  const x = ten === 'hang_hoa' ? hangHoa(p, r, tieu) : ten === 'doanh_thu' ? doanhThu(p, r, tieu) : ten === 'theo_gio' ? theoGio(p, r, tieu) : ten === 'hieu_qua' ? hieuQua(p, r, tieu) : batKy(p, r, tieu, bang); return x?.trang?.length ? x : null;
+  const x = ten === 'hang_hoa' ? hangHoa(p, r, tieu) : ten === 'doanh_thu' ? doanhThu(p, r, tieu) : ten === 'theo_gio' ? theoGio(p, r, tieu) : ten === 'hieu_qua' ? hieuQua(p, r, tieu) : batKy(p, r, tieu, bang); return x?.trang?.length || x?.loi ? x : null;
 }
