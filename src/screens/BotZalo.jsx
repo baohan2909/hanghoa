@@ -77,6 +77,7 @@ export default function BotZalo({ user, baoToast }) {
       <section className={'card ts2-khung zlb-tt' + (zalo ? ' ok' : '')}>
         <h3>{zalo ? <IcCheck /> : <IcGuiLen />} {zalo ? 'Đang gửi qua Zalo' : 'Chưa nối Zalo, tệp vẫn gửi nhóm Telegram cũ'}</h3>
         <p className="ts2-ghi">Mỗi ngày gửi vào nhóm hai lượt: tối chốt số lúc 23 giờ rồi gửi số liệu chi tiết kèm lời chúc ngủ ngon; 6 giờ sáng hôm sau gửi bàn làm việc, khi doanh thu online đã đủ đơn cả ngày.</p>
+        {d.rieng?.co && <p className="ts2-ghi">Gửi riêng cho <b>{d.rieng.ten}</b> lúc 6 giờ sáng: số liệu chi tiết, bàn làm việc, hiệu quả cửa hàng của 5 khu vực và báo cáo ngày Sài Gòn.</p>}
         {d.lan?.length > 0 && <ul className="zlb-lan">{d.lan.map((x) => <li key={x.ngay}><b>Số liệu {ddmm(x.ngay)}</b><span>{x.gui ? `đã gửi ${x.gui} tệp lúc ${luc(x.luc)}` : 'chưa gửi'}{x.gui && x.cho ? `, còn ${x.cho} tệp` : ''}</span>{x.loi && <em>{x.loi}</em>}</li>)}</ul>}
       </section>
 

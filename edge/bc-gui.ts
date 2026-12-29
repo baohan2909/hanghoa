@@ -61,13 +61,16 @@ async function gui(ds: any[], ghi = true, loiRieng: any = null) {
   await nhan(loi?.cuoi); return kq;
 }
 // 483: tệp do người trong nhóm nhờ trợ lý gửi; mỗi dòng zl_gui một tệp, tệp làm hỏng thì báo lại một câu
-async function guiHoi(ids: number[]) {
-  const g = await rpc("_fn_zl_gui_lay", { p_ids: ids }); if (!g?.bot || !g.ds?.length) return;
+// 487: bộ tệp gửi riêng anh Hân 6 giờ sáng cũng đi đường này: loi = {dau, cuoi} là lời trước và sau tệp, tệp hỏng thì máy tự gửi lại nên không xin lỗi
+async function guiHoi(ids: number[], loi: any = null) {
+  const g = await rpc("_fn_zl_gui_lay", { p_ids: ids }); if (!g?.bot || !g.ds?.length) return; const nhan = (chu: any) => (chu ? goi("zalo", g.bot, "sendMessage", { chat_id: String(g.ds[0].chat), text: String(chu).slice(0, 1990) }, 30000).then(() => nghi(600)) : null);
+  await nhan(loi?.dau);
   for (const x of g.ds) {
     const r = x.hong || !x.duong ? { ok: false, loi: "Chưa tạo được tệp" } : await guiMot({ kenh: "zalo", bot: g.bot, chat: x.chat }, x, false);
-    if (!r.ok) await goi("zalo", g.bot, "sendMessage", { chat_id: String(x.chat), text: `Dạ, em xin lỗi anh/chị, em chưa gửi được ${x.kieu === "ve" ? `hình "${x.ten}"` : `tệp ${tenTep(x)}`}. Anh/chị nhắn lại giúp em sau ít phút ạ.` }, 30000);
+    if (!r.ok && !loi) await goi("zalo", g.bot, "sendMessage", { chat_id: String(x.chat), text: `Dạ, em xin lỗi anh/chị, em chưa gửi được ${x.kieu === "ve" ? `hình "${x.ten}"` : `tệp ${tenTep(x)}`}. Anh/chị nhắn lại giúp em sau ít phút ạ.` }, 30000);
     await rpc("_fn_zl_gui_xong", { p_id: x.gid, p_ok: r.ok, p_loi: r.loi || null }).catch((e) => console.error("bc-gui hoi", che(e))); await nghi(500);
   }
+  await nhan(loi?.cuoi);
 }
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors }); if (req.method !== "POST") return tra({ ok: false }, 405);
@@ -75,7 +78,8 @@ Deno.serve(async (req: Request) => {
   const biMat = req.headers.get("x-bot-api-secret-token"), khoa = req.headers.get("x-bcai-khoa");
   try {
     if (biMat) { const r = await rpc("_fn_zl_nhan", { p_bi_mat: biMat, p: b?.result || b || {} }).catch(() => null); return tra({ ok: !!r?.ok }, r && !r.ok ? 403 : 200); }
-    if (khoa) { if ((await rpc("_fn_bcai_khoa_dung", { p_khoa: khoa })) !== true) return tra({ ok: false }, 401); if (!["gui", "gui_hoi"].includes(b.viec) || !b.ds?.length) return tra({ ok: false }, 400); const v = (b.viec === "gui_hoi" ? guiHoi(b.ds) : gui(b.ds, true, b.loi || null) as Promise<unknown>).catch((e) => console.error("bc-gui", che(e))); if (typeof EdgeRuntime !== "undefined") { EdgeRuntime.waitUntil(v); return tra({ ok: true, nhan: b.ds.length }); } await v; return tra({ ok: true }); }
+    if (khoa) { if ((await rpc("_fn_bcai_khoa_dung", { p_khoa: khoa })) !== true) return tra({ ok: false }, 401); if (b.viec === "nhan") { const g = await rpc("_fn_zl_gui_lay", { p_ids: [] }), r = g?.bot && b.chat && b.chu ? await goi("zalo", g.bot, "sendMessage", { chat_id: String(b.chat), text: String(b.chu).slice(0, 1990) }, 30000) : { ok: false, chu: "Thiếu nơi nhận" }; return tra({ ok: r.ok, ma: (r as any).ma, loi: r.ok ? undefined : r.chu }); }   // 487: một câu nhắn riêng
+      if (!["gui", "gui_hoi"].includes(b.viec) || !b.ds?.length) return tra({ ok: false }, 400); const v = (b.viec === "gui_hoi" ? guiHoi(b.ds, b.loi || null) : gui(b.ds, true, b.loi || null) as Promise<unknown>).catch((e) => console.error("bc-gui", che(e))); if (typeof EdgeRuntime !== "undefined") { EdgeRuntime.waitUntil(v); return tra({ ok: true, nhan: b.ds.length }); } await v; return tra({ ok: true }); }
     if (!/^[0-9a-f-]{36}$/i.test(String(b.token || ""))) return tra({ ok: false, loi: "Phiên đăng nhập không hợp lệ" }, 401);
     try { await rpc("_fn_zl_quyen_edge", { p_token: b.token }); } catch (e) { return tra({ ok: false, loi: che(e) }, 403); }
     if (b.viec === "luu") {
