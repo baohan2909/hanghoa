@@ -49,10 +49,11 @@ function bang(t, anh) {
   y = cuoiHinh(t, r, y + 6); return goi(r, y);
 }
 /* ---------- thanh chia phần: phan = [tên], dong = [{ ten, phu, p: [số], tong, o: [chữ từng phần], chu }] ---------- */
-const rongGiai = (ten) => ten.reduce((a, s) => a + 70 + dai(s, 24, 600), 0), chuGiai = (r, ten, x, y) => { ten.forEach((s, i) => { r.push(o(x, y - 19, 24, 24, 5, MAU_PHAN[i])); x += 34; r.push(chu(s, x, y, 24, { m: C.chu, d: 600 })); x += dai(s, 24, 600) + 36; }); };
+// chú giải các phần; dài quá một dòng thì xuống dòng, trả về y của dòng cuối
+const rongGiai = (ten) => ten.reduce((a, s) => a + 70 + dai(s, 24, 600), 0), chuGiai = (r, ten, x0, y) => { let x = x0; ten.forEach((s, i) => { const w = 34 + dai(s, 24, 600); if (x > x0 && x + w > x0 + R) { x = x0; y += 38; } r.push(o(x, y - 19, 24, 24, 5, MAU_PHAN[i]), chu(s, x + 34, y, 24, { m: C.chu, d: 600 })); x += w + 36; }); return y; };
 function chong(t) {
   const r = [], y0 = dauHinh(t, r), than = [], wn = Math.min(Math.max(...t.dong.map((d) => dai(d.ten, 29, 700))) + 26, 340), wt = Math.max(...t.dong.map((d) => dai(d.chu, 31, 700)), dai('Tổng', 21, 600)) + 26, wb = R - wn - wt; let y = y0 + 52;
-  if (rongGiai(t.phan) + dai(t.chinh, 21, 600) > R) { than.push(chu(t.chinh, X + R, y, 21, { m: C.chu2, d: 600, a: 'end' })); y += 42; chuGiai(than, t.phan, X, y); } else { chuGiai(than, t.phan, X, y); than.push(chu(t.chinh, X + R, y, 21, { m: C.chu2, d: 600, a: 'end' })); } y += 30;
+  if (rongGiai(t.phan) + dai(t.chinh, 21, 600) > R) { than.push(chu(t.chinh, X + R, y, 21, { m: C.chu2, d: 600, a: 'end' })); y = chuGiai(than, t.phan, X, y + 42); } else { chuGiai(than, t.phan, X, y); than.push(chu(t.chinh, X + R, y, 21, { m: C.chu2, d: 600, a: 'end' })); } y += 30;
   t.dong.forEach((d, i) => {
     const h = 106, xb = X + wn, tg = d.p.reduce((a, b) => a + Math.max(b, 0), 0) || 1; if (d.dam) than.push(o(LE + 1, y, W - 2 * LE - 2, h, 0, '#FCEAF4')); else if (i) than.push(ke(X, y, X + R, y));
     than.push(vua(d.ten, X, y + 52, wn - 16, 29, { d: 700, m: d.dam ? C.hong : C.chu })); if (d.phu) than.push(vua(d.phu, X, y + 80, wn - 16, 21, { m: mauLech(d.phu) }));
@@ -65,7 +66,7 @@ function chong(t) {
 function cot(t) {
   const r = [], y0 = dauHinh(t, r), than = [], n = t.dong.length, H = 560, o0 = R / n, b = Math.min(74, o0 * 0.68), mx = Math.max(...t.dong.map((d) => d.v), t.tb?.v || 0, 1e-9) * 1.02; let y = y0 + 46;
   than.push(chu(t.chinh, X, y, 23, { m: C.chu2, d: 600 })); if (t.tb) than.push(ke(X + R - dai(t.tb.chu, 23, 700) - 74, y - 8, X + R - dai(t.tb.chu, 23, 700) - 14, y - 8, C.vang, 4, '10 7'), chu(t.tb.chu, X + R, y, 23, { d: 700, a: 'end', m: '#7A5200' }));
-  if (t.phan?.length) { y += 44; chuGiai(than, t.phan, X, y); }
+  if (t.phan?.length) y = chuGiai(than, t.phan, X, y + 44);
   const dung = o0 < 62, cs = dung ? Math.min(23, o0 * 0.62) : Math.min(27, (o0 - 6) / Math.max(...t.dong.map((d) => dai(d.chu, 1, 700)))), top = y + 34 + (dung ? Math.max(...t.dong.map((d) => dai(d.chu, cs, 700))) : cs), day = top + H, max = Math.max(...t.dong.map((d) => d.v));
   t.dong.forEach((d, i) => { if (d.nen) than.push(o(X + i * o0, top - 20, o0, H + 20 + 66, 8, '#F6F3EC')); });
   than.push(ke(X, day, X + R, day, '#B8C1CB', 2)); if (t.tb) { const yy = day - t.tb.v / mx * H; than.push(ke(X, yy, X + R, yy, C.vang, 3, '10 8')); }
