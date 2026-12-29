@@ -15,7 +15,7 @@ function khung(p, r, tieu) {
   const cn = r.cap_nhat || r.cap_nhat_ban, ghi = []; if (r.chua_het_ngay && cn) ghi.push(`Ngày ${ddmm(r.den)} chưa hết, số tính tới ${cn}.`);
   return { tieu, phai: r.tu ? (mot ? `${thuNgan(r.tu) === 'CN' ? 'Chủ nhật' : 'Thứ ' + ['', '', 'Hai', 'Ba', 'Tư', 'Năm', 'Sáu', 'Bảy'][thuNgan(r.tu)[1]]} ${ddmm(r.tu)}/${r.tu.slice(0, 4)}` : `${ddmm(r.tu)} đến ${ddmm(r.den)}/${r.den.slice(0, 4)}`) : '', loc, ghi, mot, sn: so(r.so_ngay) || 1 };
 }
-const ghiSs = (r) => (r.so_sanh ? [`Tăng giảm: trung bình một ngày so với ${r.so_sanh.tu === r.so_sanh.den ? ddmm(r.so_sanh.tu) : `${ddmm(r.so_sanh.tu)} đến ${ddmm(r.so_sanh.den)}`}.`] : []);
+const ghiSs = (r) => (r.so_sanh ? [`Tăng giảm: ${r.so_sanh.tu === r.so_sanh.den ? '' : 'trung bình một ngày '}so với ${r.so_sanh.tu === r.so_sanh.den ? ddmm(r.so_sanh.tu) : `${ddmm(r.so_sanh.tu)} đến ${ddmm(r.so_sanh.den)}`}.`] : []);
 
 /* ---------- hàng hóa ---------- */
 function hangHoa(p, r, tieu) {
