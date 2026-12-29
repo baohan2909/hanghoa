@@ -7,14 +7,18 @@ import { dungSo, TEN_KV } from './so_lieu.js';
 import * as ban from './trang_ban.js';
 import * as hang from './trang_hang.js';
 import * as nhom from './trang_nhom.js';
-import { dungPT, tenTepPT } from './phan_tich.js';
+import { dungPT } from './phan_tich.js';
+import { dungHQ } from './hieu_qua.js';
 import { baoDong, canGoi } from './trang_bao.js';
 
 // NEW - 28/12/2026 (anh Hân đặt tên): bản số liệu tự gửi lúc 0 giờ (kieu 'ngay', 'tuan') tên là "Số liệu chi tiết"; bản có chia sẻ của cửa hàng (kieu 'pt', 'pt_tuan') tên là "Báo cáo ngày", "Báo cáo tuần" khu vực Sài Gòn.
 export const MAU = 4;
-export { dungPT };
+export { dungPT, dungHQ };
 export const laPT = (kieu) => kieu === 'pt' || kieu === 'pt_tuan';   // NEW - 26/12/2026: báo cáo phân tích riêng của TP.HCM
-export const tenTep = (kv, ngay, kieu) => laPT(kieu) ? tenTepPT(kv, ngay, kieu) : `So lieu chi tiet ${{ MB: 'khu vuc Mien Bac', TTN: 'khu vuc Trung Tay Nguyen', HCM: 'khu vuc TPHCM', DNB: 'khu vuc Dong Nam Bo', TNB: 'khu vuc Tay Nam Bo', TAT: 'toan he thong' }[kv] || kv} ${kieu === 'ngay' ? 'ngay' : 'tuan'} ${ngay.slice(8, 10)}-${ngay.slice(5, 7)}-${ngay.slice(0, 4)}.pdf`;
+// NEW - 3.265.0 (anh Hân 29/12/2026): tên tệp để khu vực đứng trước, ngắn gọn, vì điện thoại chỉ hiện được đoạn đầu. "Dong Nam Bo - So lieu chi tiet 28-12.pdf"
+const TEP_KV = { TAT: 'Toan he thong', HCM: 'Ho Chi Minh', MB: 'Mien Bac', TTN: 'Trung Tay Nguyen', DNB: 'Dong Nam Bo', TNB: 'Tay Nam Bo' }, TEP_KIEU = { ngay: 'So lieu chi tiet', tuan: 'So lieu chi tiet tuan', pt: 'Bao cao ngay', pt_tuan: 'Bao cao tuan', hq: 'Hieu qua cua hang' };
+export const laHQ = (kieu) => kieu === 'hq';   // một trang "Cửa hàng nào hiệu quả nhất" mỗi ngày, chỉ TP.HCM
+export const tenTep = (kv, ngay, kieu) => `${TEP_KV[kv] || kv} - ${TEP_KIEU[kieu] || kieu} ${ngay.slice(8, 10)}-${ngay.slice(5, 7)}.pdf`;
 export { TEN_KV };
 
 const dsTrang = (S) => [['tổng quan', ban.tongQuan], ['báo động', baoDong], ['4 nhóm cửa hàng', nhom.bonNhom], ['cao đặc biệt', nhom.caoDacBiet], ['thấp đặc biệt', nhom.thapDacBiet], ['hàng chính, hàng sale', ban.canDoi], ['giá trị', ban.giaTri], ...(S.TAT ? [['từng cửa hàng', ban.moiCh]] : [['đã mở sale', ban.daMo], ['chưa mở sale', ban.chuaMo]]), ['giờ công', ban.gioCong], ['chương trình sale', ban.hieuQuaSale],

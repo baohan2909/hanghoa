@@ -161,7 +161,6 @@ function phanSale(g, S, { X, q }) {
 }
 
 /* ---------- dựng tệp ---------- */
-export const tenTepPT = (kv, ngay, kieu) => `Bao cao ${kieu === 'pt_tuan' ? 'tuan' : 'ngay'} khu vuc ${{ HCM: 'Sai Gon' }[kv] || kv} ${ngay.slice(8, 10)}-${ngay.slice(5, 7)}-${ngay.slice(0, 4)}.pdf`;
 export function dungPT(goi, kieu, PDFDocument, phong) {
   const S = dungSo(goi, kieu === 'pt_tuan' ? 'tuan' : 'ngay'); if (!(S.A.dt > 0) || !(S.B.dt > 0)) throw new Error('Gói số chưa có doanh thu của kỳ báo cáo'); if (!goi.nn?.ch || !goi.nhom?.ch) throw new Error('Gói số thiếu phần nguyên nhân hoặc nhóm cửa hàng');
   const ve = (gon) => { const g = new To(PDFDocument, phong, { anh: new Map(), tieu: `Báo cáo ${S.NGAY ? 'ngày' : 'tuần'} khu vực ${tenBC(S)} ${ddmm(S.D)}/${S.D.slice(0, 4)}`, kieu: `Báo cáo ${S.NGAY ? 'ngày' : 'tuần'}`, noi: `Khu vực ${tenBC(S)}, ${S.ngayChu}` }); g._gon = gon; veHet(g, S); return g; };

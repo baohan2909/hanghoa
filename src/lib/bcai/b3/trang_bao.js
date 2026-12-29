@@ -24,9 +24,10 @@ function dauHieu(S, d) {
 /* ---------- trang báo động ---------- */
 export function baoDong(g, S) {
   const B = xepBao(S); if (!B) return; const { v, khong, it, doi } = B, n = S.nhan.nay; if (!v.length) return;
-  const cong = sum(v, (d) => d.tr), ban = sum(v, (d) => d.nay), tieu = khong.length ? `${v.length} cửa hàng báo động, ${khong.length} nơi không có doanh thu` : `${v.length} cửa hàng bán rất thấp ngày ${n}`;
+  const cong = sum(v, (d) => d.tr), ban = sum(v, (d) => d.nay), tieu = khong.length ? `${v.length} cửa hàng báo động, ${khong.length}\u00a0nơi không có doanh thu` : `${v.length} cửa hàng bán rất thấp ngày ${n}`;
   g.moTrang('Cửa hàng báo động', tieu, `Ngày ${n} không có doanh thu, hoặc bán dưới một nửa ngày thường, hoặc dưới 1.000. Ngày thường các nơi này bán ${tien(cong)}, ngày ${n} chỉ bán ${tien(ban)}, hụt ${tien(cong - ban)}.`);
-  const chan = 12 + (doi.length ? 26 : 0); if (S.TAT) { bangTat(g, S, B, chan); return; }
+  const chan = 12 + (doi.length ? Math.max(26, 6 + g.caoDoan(loiDoi(doi), W, { c: 8.8, lh: 1.4 })) : 0);   // NEW - 3.265.0: chừa đúng chiều cao đoạn cuối, trước đây chỉ chừa hai dòng nên tràn xuống chân trang
+  if (S.TAT) { bangTat(g, S, B, chan); return; }
   const cot = () => { for (const [t, x] of [[`Doanh thu ngày ${n}`, X0], ['7 ngày trước và ngày ' + n, X0 + 128], ['Dấu hiệu trong số liệu', X0 + 340]]) g.chu(t, x, g.y + 8, { c: 8.3, m: C.chu3 }); g.y += 13; };
   cot(); const H = Math.min(78, Math.max(60, (DAY - g.y - chan) / Math.min(v.length, 10)));
   v.forEach((d, i) => {
@@ -38,7 +39,8 @@ export function baoDong(g, S) {
   });
   g.ke(X0, g.y, X0 + W, g.y, C.ke, 0.6); chuDoi(g, S, doi);
 }
-function chuDoi(g, S, doi) { if (doi.length) g.nhoChu(`Không tính ${doi.length} cửa hàng cũng bằng 0 vì đội sale đang bán ngay tại đó: ${noi(doi.map((d) => `${d.ten} (đội bán ${tien(d.doi.nay)})`))}.`, { truoc: 5 }); }
+const loiDoi = (doi) => `Không tính ${doi.length} cửa hàng cũng bằng 0 vì đội sale đang bán ngay tại đó: ${noi(doi.map((d) => `${d.ten} (đội bán ${tien(d.doi.nay)})`))}.`;
+function chuDoi(g, S, doi) { if (doi.length) g.nhoChu(loiDoi(doi), { truoc: 5 }); }
 // toàn hệ thống: một bảng, chia theo khu vực
 function bangTat(g, S, B, chan) {
   const kv = (S.them.gop || []).map((k) => [k, B.v.filter((d) => d.x.makv === k.ma)]).filter((k) => k[1].length), cot = [['Cửa hàng', X0 + 2, 'l'], [S.nhan.nay, X0 + 142], ['Ngày thường', X0 + 196], ['Tháng 11', X0 + 240], ['Người', X0 + 270], ['Giờ công', X0 + 306], ['Dấu hiệu chính', X0 + 318, 'l']], dau = () => { for (const [t, x, a = 'r'] of cot) g.chu(t, x, g.y + 8, { c: 8, m: C.chu3, a }); g.y += 12; };
