@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { NHOM_CH, ddmm, fmt, n0, thuCua, tienChu, tienNgan, useLui, useTaiPt } from '../pthcm/chung.js';
 import { AnhNv, chucVu } from '../pthcm/nc/bo.jsx';
 import { HinhNha } from './Nha.jsx';
-import { gioPhut, ptChu } from './tinh.js';
+import { gioPhut, lopPt, ptChu } from './tinh.js';
 
 const MUC = [['tuan', 'Trong tuần'], ['ns', 'Nhân sự'], ['hang', 'Hàng hóa'], ['nhan', 'Cửa hàng nhắn']];
 const nghin = (v) => (v == null || !isFinite(v) ? '—' : fmt(v / 1000) + 'k');
@@ -57,7 +57,7 @@ export default function CuaHang({ x, t, DL, chuSs, trucTiep, user, buoc, coTruoc
     </div>, document.body);
 }
 
-const O = ({ ten, so, dv, phu, lech, tot }) => <div className="chs-so"><span>{ten}</span><b>{so}{dv ? <i>{dv}</i> : null}</b><small>{lech ? <em className={tot ? 'tang' : 'giam'}>{lech}</em> : null}{phu}</small></div>;
+const O = ({ ten, so, dv, phu, lech, lop }) => <div className="chs-so"><span>{ten}</span><b>{so}{dv ? <i>{dv}</i> : null}</b><small>{lech ? <em className={lop}>{lech}</em> : null}{phu}</small></div>;
 
 // ===== 1. Trong tuần: doanh thu đi cùng số người và giờ công từng ngày =====
 function Tuan({ d, x }) {
@@ -68,7 +68,7 @@ function Tuan({ d, x }) {
   return (
     <>
       <div className="chs-4">
-        <O ten={!d.hom_nay ? 'Doanh thu cả ngày' : x.tB >= 360 ? `Doanh thu tới ${gioPhut(x.tB)}` : 'Doanh thu hôm nay'} so={x.dt >= 1e6 ? fmt(x.dt / 1e6, 1) : fmt(x.dt / 1000)} dv={x.dt >= 1e6 ? 'triệu' : 'nghìn'} lech={ptChu(x.pt)} tot={x.dt >= x.tb} phu={x.pt != null ? ` so tuần trước (${tienNgan(x.tb)}${d.hom_nay ? ' tới cùng giờ' : ' một ngày'})` : `Tuần trước ${d.hom_nay ? 'tới giờ này' : 'một ngày'} ${tienNgan(x.tb)}`} />
+        <O ten={!d.hom_nay ? 'Doanh thu cả ngày' : x.tB >= 360 ? `Doanh thu tới ${gioPhut(x.tB)}` : 'Doanh thu hôm nay'} so={x.dt >= 1e6 ? fmt(x.dt / 1e6, 1) : fmt(x.dt / 1000)} dv={x.dt >= 1e6 ? 'triệu' : 'nghìn'} lech={ptChu(x.pt)} lop={lopPt(x.pt)} phu={x.pt != null ? ` so tuần trước (${tienNgan(x.tb)}${d.hom_nay ? ' tới cùng giờ' : ' một ngày'})` : `Tuần trước ${d.hom_nay ? 'tới giờ này' : 'một ngày'} ${tienNgan(x.tb)}`} />
         <O ten={d.hom_nay ? 'Giờ công tới giờ này' : 'Giờ công cả ngày'} so={fmt(x.gio, 1)} dv="giờ" phu={`${fmt(nay.ng)} người. Tuần trước ${fmt(tG, 1)} giờ một ngày`} />
         <O ten="Doanh thu một giờ công" so={x.dg != null && x.dt > 0 ? fmt(x.dg / 1000) : '—'} dv={x.dg != null && x.dt > 0 ? 'nghìn' : ''} phu={`Tuần trước ${nghin(tDg)}`} />
         <O ten="Đơn hàng trong ngày" so={fmt(nay.don)} dv="đơn" phu={`Tuần trước ${fmt(W.don, 1)} đơn một ngày`} />

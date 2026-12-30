@@ -5,7 +5,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useApp } from '../App.jsx';
 import { DateBox, Sel } from '../lib/ui.jsx';
 import { KV_MAU, KV_TEN, congNgay, fmt, goiPt, ddmm, isoNgay, thuCua, tienNgan, useHep } from './pthcm/chung.js';
-import { CACH, LOC, MAI, PHUT_CUOI, PHUT_DAU, TEN_MUC, THU_TU, dongNguoi, gioChu, gioPhut, gop, ptChu, tinhLuc, xepNhom } from './sangden/tinh.js';
+import { CACH, LOC, MAI, PHUT_CUOI, PHUT_DAU, TEN_MUC, THU_TU, dongNguoi, gioChu, gioPhut, gop, lopPt, ptChu, tinhLuc, xepNhom } from './sangden/tinh.js';
 import { HinhNha, ONha } from './sangden/Nha.jsx';
 import './sangden/sangden.css';
 
@@ -110,7 +110,7 @@ export default function SangDen({ ctx }) {
                   <span className="ten">{g.ten}</span>
                   <span className="so"><b>{fmt(g.n)}</b><i>người</i></span>
                   <Lech v={g.n - g.n1} chu={chuSs} />
-                  <span className="phu"><i>{fmt(g.sang)}/{fmt(g.ch)}<s> cửa hàng</s> sáng đèn</i><i className="tien">{tienNgan(g.dt)}{g.tb > 5e6 ? <u className={g.dt >= g.tb ? 'tang' : 'giam'}>{ptChu((g.dt / g.tb - 1) * 100)}</u> : null}</i></span>
+                  <span className="phu"><i>{fmt(g.sang)}/{fmt(g.ch)}<s> cửa hàng</s> sáng đèn</i><i className="tien">{tienNgan(g.dt)}{g.tb > 5e6 ? <u className={lopPt((g.dt / g.tb - 1) * 100)}>{ptChu((g.dt / g.tb - 1) * 100)}</u> : null}</i></span>
                 </button>))}
             </div>
           </section>
@@ -127,10 +127,10 @@ export default function SangDen({ ctx }) {
           </section>
 
           <section className={'chs-pho' + (dang ? ' dang' : '')} aria-label="Các cửa hàng">
-            {hep && <button type="button" className="chs-chu-nut" aria-expanded={moChu} onClick={() => setMoChu((x) => !x)}>Đèn là số người, mái nhà là doanh thu<b>{moChu ? 'Ẩn chú giải' : 'Chú giải'}</b></button>}
+            {hep && <button type="button" className="chs-chu-nut" aria-expanded={moChu} onClick={() => setMoChu((x) => !x)}>Ô vuông là số người, mái nhà là doanh thu<b>{moChu ? 'Ẩn chú giải' : 'Chú giải'}</b></button>}
             {(!hep || moChu) && <div className="chs-chu">
               <div>{TEN_MUC.map((ten, m) => <span key={m}><HinhNha n={m === 4 ? 4 : m} muc={m} mai="ngang" lop="nho" />{ten}</span>)}</div>
-              <div><span>Mái nhà, doanh thu so với tuần trước:</span>{[['tang2', 'M5 1l4 6H1z'], ['tang1', 'M5 1l4 6H1z'], ['ngang', ''], ['giam1', 'M5 7L1 1h8z'], ['giam2', 'M5 7L1 1h8z'], ['chua', '']].map(([k, d]) => <span key={k}><i className={k} style={{ background: MAI[k].mau }}>{d ? <svg viewBox="0 0 10 8"><path d={d} /></svg> : null}</i>{MAI[k].ten}</span>)}<span><i className="co" />Có đội sale</span></div>
+              <div><span>Mái nhà, doanh thu so với tuần trước:</span>{[['tang', 'M5 1l4 6H1z'], ['ngang', ''], ['giam', 'M5 7L1 1h8z'], ['chua', '']].map(([k, d]) => <span key={k}><i style={{ background: MAI[k].mau }}>{d ? <svg viewBox="0 0 10 8"><path d={d} /></svg> : null}</i>{MAI[k].ten}</span>)}<span><i className="co" />Có đội sale</span></div>
             </div>}
             {nhom.map((g) => (
               <div key={g.k} className="chs-khu">
@@ -141,7 +141,7 @@ export default function SangDen({ ctx }) {
                 <div className="chs-luoi">{g.ds.map((x) => <ONha key={x.ma} x={x} dong2={dong2(x)} coPt={cach !== 'hq' && !(cach === 'ss' && x.lech)} chon={chon} dang={ma === x.ma} chuSs={chuSs} />)}</div>
               </div>))}
             {!nhom.length && <p className="chs-trong">Không có cửa hàng nào khớp với lựa chọn này.</p>}
-            <p className="chs-ghi">Số trong ô cửa là số người đang làm (cửa hàng và đội sale, không tính cơ động). Dấu + − là chênh lệch so với {chuSs} cùng giờ. Doanh thu gồm bán tại cửa hàng và đội sale{DL.hom_nay ? `, tính tới ${gioPhut(Math.min(t, DL.ban_phut ?? 0) || t)}` : ', tính cả ngày'}. Phần trăm là so với trung bình một ngày của tuần trước ({ddmm(DL.tuan_tu)} đến {ddmm(DL.tuan_den)}{DL.hom_nay ? ', cũng tính tới cùng giờ' : ''}); Thứ Bảy, Chủ nhật vốn bán cao hơn ngày trong tuần.{cach === 'hq' && tong.dg ? ` Mức chung lúc này: ${nghin(tong.dg)} một giờ công. Cửa hàng có livestream TikTok thì giờ công gồm cả người livestream.` : ''}</p>
+            <p className="chs-ghi">Số trong ô vuông là số người đang làm (cửa hàng và đội sale, không tính cơ động). Dấu + − là chênh lệch so với {chuSs} cùng giờ. Doanh thu gồm bán tại cửa hàng và đội sale{DL.hom_nay ? `, tính tới ${gioPhut(Math.min(t, DL.ban_phut ?? 0) || t)}` : ', tính cả ngày'}. Phần trăm là so với trung bình một ngày của tuần trước ({ddmm(DL.tuan_tu)} đến {ddmm(DL.tuan_den)}{DL.hom_nay ? ', cũng tính tới cùng giờ' : ''}); Thứ Bảy, Chủ nhật vốn bán cao hơn ngày trong tuần.{cach === 'hq' && tong.dg ? ` Mức chung lúc này: ${nghin(tong.dg)} một giờ công. Cửa hàng có livestream TikTok thì giờ công gồm cả người livestream.` : ''}</p>
           </section>
         </>)}
       {chonX && <Suspense fallback={null}><CuaHang x={chonX} t={t} DL={DL} chuSs={chuSs} trucTiep={trucTiep} user={user} buoc={buocCh} coTruoc={thuTuXem.indexOf(ma) > 0} coSau={thuTuXem.indexOf(ma) >= 0 && thuTuXem.indexOf(ma) < thuTuXem.length - 1} dong={() => setMa('')} moHs={() => setHs({ ma, ngay })} khoaPhim={!!hs} /></Suspense>}

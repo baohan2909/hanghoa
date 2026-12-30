@@ -22,12 +22,10 @@ export const tenNha = (t) => String(t || '').replace(/^[A-ZĐ]{2,3}\s+(?=\S)/, '
 const CHUA_DU = 500;   // tuần trước tới giờ này trung bình bán dưới 500 nghìn thì chưa đủ để so
 export const mucDen = (n) => Math.min(4, n);
 export const TEN_MUC = ['Chưa có người', '1 người', '2 người', '3 người', 'Từ 4 người'];
-// MÁI NHÀ = tăng giảm doanh thu so với trung bình một ngày của tuần trước, thứ Hai đến Chủ nhật (anh Hân chốt 30/12). Màu đậm từ 30%, màu nhạt từ 10%, trong khoảng 10% coi là ngang
-export const MAI = {
-  tang2: { ten: 'Tăng từ 30%', mau: '#22A861' }, tang1: { ten: 'Tăng 10–30%', mau: '#8FD3AC' }, ngang: { ten: 'Ngang tuần trước', mau: '#7C93B3' },
-  giam1: { ten: 'Giảm 10–30%', mau: '#F0A3A5' }, giam2: { ten: 'Giảm từ 30%', mau: '#E0393F' }, chua: { ten: 'Chưa đủ để so', mau: '#55657E' },
-};
-export const mucMai = (pt) => (pt == null ? 'chua' : pt >= 30 ? 'tang2' : pt >= 10 ? 'tang1' : pt <= -30 ? 'giam2' : pt <= -10 ? 'giam1' : 'ngang');
+// MÁI NHÀ = tăng giảm doanh thu so với trung bình một ngày của tuần trước, thứ Hai đến Chủ nhật. Anh Hân chốt 30/12 10:09: tăng từ 50% mới xanh, giảm là đỏ, còn lại để màu trung tính
+export const MAI = { tang: { ten: 'Tăng từ 50%', mau: '#22A861' }, ngang: { ten: 'Tăng dưới 50%', mau: '#7C93B3' }, giam: { ten: 'Giảm', mau: '#E0393F' }, chua: { ten: 'Chưa đủ để so', mau: '#55657E' } };
+export const mucMai = (pt) => (pt == null ? 'chua' : Math.round(pt) >= 50 ? 'tang' : Math.round(pt) < 0 ? 'giam' : 'ngang');
+export const lopPt = (pt) => ({ tang: 'tang', giam: 'giam' }[mucMai(pt)] || '');
 export const ptChu = (v) => (v == null ? '' : (Math.round(v) > 0 ? '+' : Math.round(v) < 0 ? '−' : '±') + Math.abs(Math.round(v)).toLocaleString('vi-VN') + '%');
 
 // tình hình từng cửa hàng tại phút t; ss = 1 so hôm trước, 2 so cùng thứ tuần trước
@@ -82,4 +80,4 @@ export function xepNhom(ds, cach, thu, kvDs, dgChung, chuSs) {
   } else [['it', `Ít người hơn ${chuSs}`, (x) => x.lech < 0], ['nhieu', `Nhiều người hơn ${chuSs}`, (x) => x.lech > 0], ['bang', `Như ${chuSs}`, (x) => !x.lech]].forEach(([k, ten, f]) => N.push({ k, ten, ds: ds.filter(f), lech: k !== 'bang' }));
   return N.filter((g) => g.ds.length).map((g) => ({ ...g, ds: [...g.ds].sort(g.lech && thu === 'n' ? sap.lech : sap[thu]), so: gop(g.ds) }));
 }
-export const LOC = [['toi', 'Chưa có người', (x) => !x.n], ['it', 'Ít người hơn', (x) => x.lech < 0], ['nhieu', 'Nhiều người hơn', (x) => x.lech > 0], ['tang', 'Doanh thu tăng', (x) => x.pt != null && x.pt >= 10], ['giam', 'Doanh thu giảm', (x) => x.pt != null && x.pt <= -10]];
+export const LOC = [['toi', 'Chưa có người', (x) => !x.n], ['it', 'Ít người hơn', (x) => x.lech < 0], ['nhieu', 'Nhiều người hơn', (x) => x.lech > 0], ['tang', 'Doanh thu tăng từ 50%', (x) => x.mai === 'tang'], ['giam', 'Doanh thu giảm', (x) => x.mai === 'giam']];
