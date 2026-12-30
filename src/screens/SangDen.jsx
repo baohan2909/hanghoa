@@ -9,6 +9,7 @@ import { CACH, LOC, MAI, PHUT_CUOI, PHUT_DAU, TEN_MUC, THU_TU, dongNguoi, gioChu
 import { HinhNha, ONha } from './sangden/Nha.jsx';
 import './sangden/sangden.css';
 
+const XepNguoi = lazy(() => import('./sangden/XepNguoi.jsx'));
 const CuaHang = lazy(() => import('./sangden/CuaHang.jsx'));
 const HoSoNgay = lazy(() => Promise.all([import('./pthcm/nc/HoSoNgay.jsx'), import('./pthcm/pthcm.css'), import('./pthcm/nc/nc.css')]).then(([m]) => m));
 const nghin = (v) => (v == null ? '—' : fmt(v / 1000) + ' nghìn');
@@ -26,6 +27,7 @@ export default function SangDen({ ctx }) {
   const [ss, setSs] = useState(nho.ss === 2 ? 2 : 1), [kv, setKv] = useState(''), [loc, setLoc] = useState(''), [tim, setTim] = useState('');
   const [cach, setCach] = useState(CACH.some(([k]) => k === nho.cach) ? nho.cach : 'kv'), [thu, setThu] = useState(THU_TU.some(([k]) => k === nho.thu) ? nho.thu : 'n');
   const [ma, setMa] = useState(''), [hs, setHs] = useState(null), [chay, setChay] = useState(false), [moChu, setMoChu] = useState(false), hep = useHep();
+  const [che, setChe] = useState('xem');                     // xem = theo dõi · xep = bàn xếp người (3.278.0)
   const lan = useRef(0), ngayRef = useRef(ngay); ngayRef.current = ngay;
   useEffect(() => { try { localStorage.setItem(LS, JSON.stringify({ ss, cach, thu })); } catch { /* */ } }, [ss, cach, thu]);
 
@@ -84,8 +86,12 @@ export default function SangDen({ ctx }) {
   const dsChTat = useMemo(() => tat.map((x) => ({ ma: x.ma, ten: x.tenDu, kv: x.kv })), [DL]);   // eslint-disable-line react-hooks/exhaustive-deps
   const ctxHs = { user, homNay, homQua: congNgay(homNay, -1), lan: 0, laTat: true, kv: 'TAT', baoToast, dsChTat, moCh: (m, n) => setHs({ ma: m, ngay: n || ngay }) };
 
+  const nutChe = <div className="chs-seg chs-che" role="group" aria-label="Chế độ">{[['xem', 'Theo dõi'], ['xep', 'Xếp người']].map(([k, ten]) => <button key={k} type="button" className={che === k ? 'on' : ''} aria-pressed={che === k} onClick={() => { setChay(false); setMa(''); setChe(k); }}>{ten}</button>)}</div>;
+  if (che === 'xep') return <div className="chs">{nutChe}<Suspense fallback={<div className="chs-cho">Đang bày thế cờ…</div>}><XepNguoi user={user} baoToast={baoToast} homNay={homNay} phutNay={new Date(Date.now() + 7 * 3600000).getUTCHours() * 60} /></Suspense></div>;
+
   return (
     <div className="chs">
+      {nutChe}
       <div className="chs-thanh">
         <p>{DL ? <>Chấm công tới <b>{DL.hom_nay && DL.cc_luc ? gioVn(DL.cc_luc) : 'hết ngày'}</b>, bán hàng tới <b>{DL.hom_nay ? (DL.ban_phut ? gioPhut(DL.ban_phut) : 'chưa có đơn') : 'hết ngày'}</b>{dang ? ', đang cập nhật…' : ''}</> : 'Đèn sáng là đang có người làm'}</p>
         <div className="chs-ngay">
