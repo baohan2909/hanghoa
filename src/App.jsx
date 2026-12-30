@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, useCallback, lazy, Suspense, createContext, useContext, Component } from 'react';
 import { sb } from './lib/supabase.js';
-import { IcPulse, IcCart, IcCheck, IcSplit, IcTruck, IcGear, IcClock, IcBox, IcAlert, IcSearch, IcOut, IcTrophy, IcRadar, IcTarget, IcChat2, IcTeam, IcGuiLen, IcTui, IcOnline, IcChiaOnl, IcCot, IcTem, IcGoi, IcShield, IcIn, IcTag, IcChuong, IcHoTro } from './lib/icons.jsx';
+import { IcPulse, IcCart, IcCheck, IcSplit, IcTruck, IcGear, IcClock, IcBox, IcAlert, IcSearch, IcOut, IcTrophy, IcRadar, IcTarget, IcChat2, IcTeam, IcGuiLen, IcTui, IcOnline, IcChiaOnl, IcCot, IcTem, IcGoi, IcShield, IcIn, IcTag, IcChuong, IcHoTro, IcNhaDen } from './lib/icons.jsx';
 import Login from './screens/Login.jsx';
 import XinHang from './screens/XinHang.jsx';
 import { OdooHost } from './lib/OdooHop.jsx';
@@ -48,6 +48,7 @@ const DoiSale = lazy(() => import('./screens/DoiSale.jsx'));
 const ChiaOnline = lazy(() => import('./screens/ChiaOnline.jsx'));   // NEW - 3.157 Chia hàng Online
 const ChiaSale = lazy(() => import('./screens/ChiaSale.jsx'));       // NEW - 3.206.0 Chia hàng cửa hàng sale (SQL 344)
 const TrungTamCanhBao = lazy(() => import('./screens/TrungTamCanhBao.jsx'));   // NEW - 3.219.0 Trung tâm cảnh báo Telegram (SQL 363) — thay n8n
+const SangDen = lazy(() => import('./screens/SangDen.jsx'));   // NEW - 3.274.0 Cửa hàng sáng đèn (SQL 488)
 const HoTro247 = lazy(() => import('./screens/HoTro247.jsx'));   // NEW - 3.221.0 Phiếu hỗ trợ 247 (SQL 365) — thay form Google Sites + Apps Script
 
 const Ctx = createContext(null);
@@ -61,6 +62,7 @@ export const MENU = [   // NEW - 3.187.0: export để Nhật ký Quản Trị �
   { nhom: 'TỔNG QUAN', items: [
     { id: 'dashboard', ten: 'Tổng quan',      Ic: IcPulse, roles: ['DIEU_PHOI', 'ADMIN'] },
     { id: 'dieuhanh',  ten: 'Phòng điều hành', Ic: IcRadar, roles: ['DIEU_PHOI', 'ADMIN'] },
+    { id: 'sangden',   ten: 'Cửa hàng sáng đèn', Ic: IcNhaDen, roles: ['DIEU_PHOI', 'ADMIN'] },   // NEW - 3.274.0 (SQL 488)
   ]},
   { nhom: 'CHIA HÀNG', items: [
     { id: 'xinhang',   ten: 'Đề nghị hàng',   Ic: IcCart,  roles: ['CH', 'DIEU_PHOI', 'ADMIN'] },
@@ -373,7 +375,7 @@ export default function App() {
   if (baoTri?.khoa) return <ManBaoTri bt={baoTri} user={user} onKiem={hoiBaoTri} dangXuat={dangXuat} />;
 
   const Screen = { dashboard: Dashboard, xinhang: XinHang, duyet: Duyet, kho: Kho, lich: Lich, dautruong: DauTruong,
-    giamsat: GiamSat, chiamoi: ChiaHangMoi, doisale: DoiSale, chiasale: ChiaSale, chiahang: ChiaHangMoi, dacbiet: PhanNhomHang, nhomch: NhomCuaHangMan, online: TheoDoiOnline, vandon: VanDon, thamso: ThamSo, doisoat: DoiSoat, ycdp: YeuCauDieuPhoi, chatluong: ChatLuongDN, dieuhanh: PhongDieuHanh, baocaotg: BaoCaoTelegram, odoo: OdooDon, tiktok: TikTokShop, banonline: BanOnline, tonkd: TonKho, huongdan: HuongDan, chiaonline: ChiaOnline, baocaohh: BaoCaoHH, inbcch: InBaoCaoCH, phieunhap: DoiSoatKhoNhanh, ttlienhe: DonTikTokLienHe, salech: SaleTrongBc, bcdt: BaoCaoDTHH, pthcm: PhanTichHCM, nsmap: BanDoCuaHang, bcnhanh: TraLoiCH, quantri: QuanTri, taikhoan: QuanLyTaiKhoan, canhbao: TrungTamCanhBao, hotro247: HoTro247 }[tab]
+    giamsat: GiamSat, chiamoi: ChiaHangMoi, doisale: DoiSale, chiasale: ChiaSale, chiahang: ChiaHangMoi, dacbiet: PhanNhomHang, nhomch: NhomCuaHangMan, online: TheoDoiOnline, vandon: VanDon, thamso: ThamSo, doisoat: DoiSoat, ycdp: YeuCauDieuPhoi, chatluong: ChatLuongDN, dieuhanh: PhongDieuHanh, baocaotg: BaoCaoTelegram, odoo: OdooDon, tiktok: TikTokShop, banonline: BanOnline, tonkd: TonKho, huongdan: HuongDan, chiaonline: ChiaOnline, baocaohh: BaoCaoHH, inbcch: InBaoCaoCH, phieunhap: DoiSoatKhoNhanh, ttlienhe: DonTikTokLienHe, salech: SaleTrongBc, bcdt: BaoCaoDTHH, pthcm: PhanTichHCM, nsmap: BanDoCuaHang, bcnhanh: TraLoiCH, quantri: QuanTri, taikhoan: QuanLyTaiKhoan, canhbao: TrungTamCanhBao, hotro247: HoTro247, sangden: SangDen }[tab]
     || (user.vai_tro === 'KHO' ? Kho : XinHang);
   const tabDem = user.vai_tro === 'KHO' ? 'kho' : 'duyet';
   const chonTab = (id) => { setTab(id); setMoMenu(false); };

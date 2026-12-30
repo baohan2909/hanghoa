@@ -51,3 +51,4 @@ export const IcHoTro = (p) => <I d="M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20 M12 
 export const IcTep = (p) => <I d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5" {...p} />;
 export const IcCong = (p) => <I d="M12 5v14 M5 12h14" {...p} />;
 export const IcMoRa = (p) => <I d="M14 3h7v7 M10 14L21 3 M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5" {...p} />;
+export const IcNhaDen = (p) => <I d="M3 11l9-7 9 7 M5.5 9.5V20h13V9.5 M12 12.2v4.6 M9.7 14.5h4.6" {...p} />;   // nhà sáng đèn — 3.274.0
