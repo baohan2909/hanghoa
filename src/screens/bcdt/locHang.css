@@ -67,3 +67,10 @@
   .lh-xoa { flex: 1 1 100%; background: #FDF1F6; border-radius: 10px; }
   .lh-mau-luoi { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 }
+
+/* 3.276.0: nút nhóm cấp 3 đặt cạnh ô tìm ở các bảng của Báo cáo hàng hóa */
+.bh-n3 { position: relative; flex: none; } .bh-n3 .lh-nut { height: 36px; min-width: 178px; border-width: 1px; border-radius: 9px; }
+@media (max-width: 760px) { .bh-n3 { flex: 1 1 100%; width: 100%; } }
+/* khung của Báo cáo hàng hóa cắt phần tràn: lúc danh sách nhóm đang mở thì cho hiện đủ và nằm trên bảng */
+.bh-khung:has(.lh-bang) { overflow: visible; z-index: 6; } .bh-khung:has(.lh-bang)::after { display: none; } .bh-khung > *:has(.lh-bang) { z-index: 6; }
+.bh-khung .lh-bang span, .bh-khung .lh-nut span { font-size: inherit; color: inherit; }

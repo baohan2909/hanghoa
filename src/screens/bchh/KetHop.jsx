@@ -4,6 +4,7 @@
 //   đơn vị / mức giá / ngành / nhóm hàng / size · danh sách theo trạng thái: hết hàng đang bán · sắp hết (< 7 ngày)
 //   · đủ · tồn lâu (> 60 ngày) · có tồn không bán.
 // ============================================================================
+import { ChonNhom, nhomN3 } from '../bcdt/LocHang.jsx';
 import { useMemo, useState } from 'react';
 import { IcSearch } from '../../lib/icons.jsx';
 import { useSap, useHienDan, AnhSp } from '../../lib/bao-cao/thanhPhan.jsx';
@@ -75,7 +76,7 @@ export default function KetHop({ d, n, cap, chonPv, moSp }) {
         <SoSanhDoi tieu="Bán vs tồn theo size" ds={(d.size || []).map((r) => ({ k: r[0], ten: r[0], sl: +r[1], ton: +r[2], ve: 0 })).sort((a, b) => thuSize(a.k) - thuSize(b.k))} n={n} giuThuTu />
       </div>
 
-      <BangKh sp={sp} n={n} cap={cap} tt={tt} setTt={setTt} dem={dem} moSp={moSp} d={d} />
+      <BangKh sp={sp} n={n} cap={cap} tt={tt} setTt={setTt} moSp={moSp} d={d} />
     </div>
   );
 }
@@ -179,18 +180,22 @@ function BanDo4({ sp, n, moSp, cap }) {
 }
 
 /* ---------- danh sách sản phẩm theo trạng thái ---------- */
-function BangKh({ sp, n, cap, tt, setTt, dem, moSp, d }) {
+function BangKh({ sp, n, cap, tt, setTt, moSp, d }) {
   const [q, setQ] = useState('');
   const tim = q.trim().toLowerCase();
-  const ds = useMemo(() => sp.filter((x) => (tt === 'tat' || x.tt === tt) && (!tim || (x.k + ' ' + (x.n3 || '') + ' ' + (x.ten || '')).toLowerCase().includes(tim))), [sp, tt, tim]);
+  const [n3s, setN3s] = useState([]), dsN3 = useMemo(() => nhomN3(sp, (x) => x.sl), [sp]);   // 3.276.0: lọc nhóm cấp 3
+  const loc = useMemo(() => sp.filter((x) => (!n3s.length || n3s.includes(x.n3 || 'Chưa rõ nhóm')) && (!tim || (x.k + ' ' + (x.n3 || '') + ' ' + (x.ten || '')).toLowerCase().includes(tim))), [sp, tim, n3s]);
+  const ds = useMemo(() => (tt === 'tat' ? loc : loc.filter((x) => x.tt === tt)), [loc, tt]);
+  const demL = useMemo(() => { const o = {}; loc.forEach((x) => { o[x.tt] = (o[x.tt] || 0) + 1; }); return o; }, [loc]);   // số mã từng trạng thái đi theo bộ lọc
   const mac = tt === 'het' ? { k: 'sl', d: -1 } : tt === 'sap' ? { k: 'duSo', d: 1 } : tt === 'khong' ? { k: 'ton', d: -1 } : { k: 'duSo', d: -1 };
   const [rows, th] = useSap(ds, mac);
   const [hien, chan] = useHienDan(rows, 150);
   return (
     <Khung tieu={`Danh sách · ${tt === 'tat' ? 'mọi trạng thái' : TT[tt][0].toLowerCase()}`} phu={`${fmt(ds.length)} ${CAP_TEN[cap].toLowerCase()} · bấm 1 dòng xem từng đơn vị`}>
       <div className="dbc-cham-dau">
-        <div className="tts-nhanh nho">{[...Object.entries(TT).map(([kk, [ten]]) => [kk, ten, dem[kk].so]), ['tat', 'Tất cả', sp.length]].map(([kk, ten, so]) => (
+        <div className="tts-nhanh nho">{[...Object.entries(TT).map(([kk, [ten]]) => [kk, ten, demL[kk] || 0]), ['tat', 'Tất cả', loc.length]].map(([kk, ten, so]) => (
           <button key={kk} className={tt === kk ? 'on' : ''} onClick={() => setTt(kk)}>{ten} <b className="dbc-so-chip">{fmt(so)}</b></button>))}</div>
+        <div className="bh-n3"><ChonNhom n3={dsN3} chon={n3s} dat={setN3s} donVi="số lượng bán" /></div>
         <label className="odn-tim bh-tim"><IcSearch /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm mã, nhóm hàng…" /></label>
       </div>
       <div className="odn-bang-khung dbc-bang-khung">

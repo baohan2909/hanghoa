@@ -4,6 +4,7 @@
 //   · diễn biến tồn (ảnh chụp tồn mỗi ngày, lấy ở lần mở báo cáo tồn đầu tiên trong ngày)
 //   Đội sale: cơ cấu tồn theo GIÁ BÁN của đội (giá sale bán nhiều nhất 60 ngày) — so được với cơ cấu bán.
 // ============================================================================
+import { ChonNhom, nhomN3 } from '../bcdt/LocHang.jsx';
 import { useMemo, useState } from 'react';
 import { IcSearch } from '../../lib/icons.jsx';
 import { useSap, useHienDan, AnhSp } from '../../lib/bao-cao/thanhPhan.jsx';
@@ -168,13 +169,14 @@ function TonDv({ d, dv, k, chonPv, moSp }) {
 function BangSpTon({ d, sp, k, cap, moSp, gds }) {
   const [q, setQ] = useState('');
   const tim = q.trim().toLowerCase();
-  const ds = useMemo(() => (tim ? sp.filter((x) => (x.k + ' ' + (x.n3 || '') + ' ' + (x.ten || '')).toLowerCase().includes(tim)) : sp), [sp, tim]);
+  const [n3s, setN3s] = useState([]), dsN3 = useMemo(() => nhomN3(sp, (x) => x.ton), [sp]);   // 3.276.0: lọc nhóm cấp 3
+  const ds = useMemo(() => sp.filter((x) => (!n3s.length || n3s.includes(x.n3 || 'Chưa rõ nhóm')) && (!tim || (x.k + ' ' + (x.n3 || '') + ' ' + (x.ten || '')).toLowerCase().includes(tim))), [sp, tim, n3s]);
   const [rows, th] = useSap(ds, { k: 'ton', d: -1 });
   const [hien, chan] = useHienDan(rows, 120);
   const max = Math.max(1, ...ds.map((x) => x.ton));
   return (
     <Khung tieu={`Sản phẩm tồn · theo ${CAP_TEN[cap].toLowerCase()}`} phu={`${fmt(d.sp_n)} ${CAP_TEN[cap].toLowerCase()} có tồn · bấm 1 dòng xem tồn + bán từng đơn vị`}
-      them={<label className="odn-tim bh-tim"><IcSearch /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm mã, nhóm hàng…" /></label>}>
+      them={<><div className="bh-n3"><ChonNhom n3={dsN3} chon={n3s} dat={setN3s} donVi="tồn" /></div><label className="odn-tim bh-tim"><IcSearch /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm mã, nhóm hàng…" /></label></>}>
       <div className="odn-bang-khung dbc-bang-khung">
         <table className="odn-bang dbc-bang bh-bang">
           <thead><tr><th className="stt">#</th>{th('k', CAP_TEN[cap])}{th('ton', 'Tồn', 'g')}<th className="g">Tỷ trọng</th>{th('ve', 'Đang về', 'g')}

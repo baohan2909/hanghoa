@@ -2,6 +2,7 @@
    Màu: teal đậm #1E5F63 · teal #3FB6A8 · vàng #CBA45A · tăng #1B7A4B/#E7F6EE · giảm #C23A3F/#FDECEC. Nút đang chọn nền đặc #1E5F63, không gradient, không glow. */
 .bctq { display: flex; flex-direction: column; gap: 14px; container-type: inline-size; min-width: 0; }
 .bctq-noi { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.bctq-noi[hidden] { display: none; }
 
 /* đầu phần: So sánh với + thông tin kỳ */
 .bctq-dau { background: #fff; border: 1px solid var(--sc5-vien); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; }

@@ -1,11 +1,11 @@
 // NEW - 3.274.0: CỬA HÀNG SÁNG ĐÈN (SQL 488), từ 3.275.0 là một thẻ của Báo cáo doanh thu & hàng hóa — mỗi cửa hàng một căn nhà: có người chấm công thì sáng đèn, càng đông càng sáng, chưa có ai thì xám.
-//   Mái nhà = doanh thu tới giờ đang xem so với ngày thường (trung bình 7 ngày trước). Kéo thanh giờ để xem lại từng thời điểm. Chạm một căn nhà để mở thông tin trong tuần.
+//   Mái nhà = doanh thu của ngày so với trung bình một ngày của tuần trước, thứ Hai đến Chủ nhật (hôm nay so tới cùng giờ, ngày đã qua so cả ngày). Kéo thanh giờ để xem lại từng thời điểm. Chạm một căn nhà để mở thông tin trong tuần.
 //   Mở thẳng: /?man=sangden (App.jsx chuyển vào thẻ 'sd' của BaoCaoDTHH)
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../App.jsx';
 import { DateBox, Sel } from '../lib/ui.jsx';
-import { KV_MAU, KV_TEN, congNgay, fmt, goiPt, isoNgay, ptLech, thuCua, tienNgan, useHep } from './pthcm/chung.js';
-import { CACH, LOC, MAI, PHUT_CUOI, PHUT_DAU, TEN_MUC, THU_TU, dongNguoi, gioChu, gioPhut, gop, tinhLuc, xepNhom } from './sangden/tinh.js';
+import { KV_MAU, KV_TEN, congNgay, fmt, goiPt, ddmm, isoNgay, thuCua, tienNgan, useHep } from './pthcm/chung.js';
+import { CACH, LOC, MAI, PHUT_CUOI, PHUT_DAU, TEN_MUC, THU_TU, dongNguoi, gioChu, gioPhut, gop, ptChu, tinhLuc, xepNhom } from './sangden/tinh.js';
 import { HinhNha, ONha } from './sangden/Nha.jsx';
 import './sangden/sangden.css';
 
@@ -76,7 +76,8 @@ export default function SangDen({ ctx }) {
   const doiNgay = (d) => { if (!d || d > homNay || d < '2026-11-08') return; setChay(false); if (d !== homNay && t0 == null) setT0(t); if (d === homNay) setT0(null); setNgay(d); };
 
   const dongNhat = [...theoKv].sort((a, b) => b.n - a.n)[0], doi = [...theoKv].sort((a, b) => Math.abs(b.n - b.n1) - Math.abs(a.n - a.n1))[0];
-  const dong2 = (x) => (cach === 'hq' ? (x.dg == null || x.dt <= 0 ? (x.n ? 'chưa có đơn' : '—') : fmt(x.dg / 1000) + 'k/giờ') : cach === 'ss' && x.lech ? `${x.n1} → ${x.n} người` : x.dt > 0 ? tienNgan(x.dt) : x.n ? 'chưa có đơn' : '—');
+  const khongDon = DL?.hom_nay === false ? 'không có đơn' : 'chưa có đơn';
+  const dong2 = (x) => (cach === 'hq' ? (x.dg == null || x.dt <= 0 ? (x.n ? khongDon : '—') : fmt(x.dg / 1000) + 'k/giờ') : cach === 'ss' && x.lech ? `${x.n1} → ${x.n} người` : x.dt > 0 ? tienNgan(x.dt) : x.n ? khongDon : '—');
   const chonX = ma && tat.find((x) => x.ma === ma);
   const thuTuXem = useMemo(() => nhom.flatMap((g) => g.ds.map((x) => x.ma)), [nhom]);
   const buocCh = (b) => { const i = thuTuXem.indexOf(ma); if (i >= 0 && thuTuXem[i + b]) setMa(thuTuXem[i + b]); };
@@ -109,7 +110,7 @@ export default function SangDen({ ctx }) {
                   <span className="ten">{g.ten}</span>
                   <span className="so"><b>{fmt(g.n)}</b><i>người</i></span>
                   <Lech v={g.n - g.n1} chu={chuSs} />
-                  <span className="phu"><i>{fmt(g.sang)}/{fmt(g.ch)}<s> cửa hàng</s> sáng đèn</i><i className="tien">{tienNgan(g.dt)}{g.tb > 2e7 ? <u className={g.dt >= g.tb ? 'tang' : 'giam'}>{ptLech(g.dt, g.tb)}</u> : null}</i></span>
+                  <span className="phu"><i>{fmt(g.sang)}/{fmt(g.ch)}<s> cửa hàng</s> sáng đèn</i><i className="tien">{tienNgan(g.dt)}{g.tb > 5e6 ? <u className={g.dt >= g.tb ? 'tang' : 'giam'}>{ptChu((g.dt / g.tb - 1) * 100)}</u> : null}</i></span>
                 </button>))}
             </div>
           </section>
@@ -128,19 +129,19 @@ export default function SangDen({ ctx }) {
           <section className={'chs-pho' + (dang ? ' dang' : '')} aria-label="Các cửa hàng">
             {hep && <button type="button" className="chs-chu-nut" aria-expanded={moChu} onClick={() => setMoChu((x) => !x)}>Đèn là số người, mái nhà là doanh thu<b>{moChu ? 'Ẩn chú giải' : 'Chú giải'}</b></button>}
             {(!hep || moChu) && <div className="chs-chu">
-              <div>{TEN_MUC.map((ten, m) => <span key={m}><HinhNha n={m === 4 ? 4 : m} muc={m} mai="thuong" lop="nho" />{ten}</span>)}</div>
-              <div><span>Mái nhà, so với ngày thường:</span>{[['tot', 'Bán tốt hơn', 'M5 1l4 6H1z'], ['thuong', 'Tương đương', ''], ['cham', 'Bán chậm hơn', 'M5 7L1 1h8z'], ['chua', 'Chưa đủ để so', '']].map(([k, ten, d]) => <span key={k}><i style={{ background: MAI[k].mau }}>{d ? <svg viewBox="0 0 10 8"><path d={d} /></svg> : null}</i>{ten}</span>)}<span><i className="co" />Có đội sale</span></div>
+              <div>{TEN_MUC.map((ten, m) => <span key={m}><HinhNha n={m === 4 ? 4 : m} muc={m} mai="ngang" lop="nho" />{ten}</span>)}</div>
+              <div><span>Mái nhà, doanh thu so với tuần trước:</span>{[['tang2', 'M5 1l4 6H1z'], ['tang1', 'M5 1l4 6H1z'], ['ngang', ''], ['giam1', 'M5 7L1 1h8z'], ['giam2', 'M5 7L1 1h8z'], ['chua', '']].map(([k, d]) => <span key={k}><i className={k} style={{ background: MAI[k].mau }}>{d ? <svg viewBox="0 0 10 8"><path d={d} /></svg> : null}</i>{MAI[k].ten}</span>)}<span><i className="co" />Có đội sale</span></div>
             </div>}
             {nhom.map((g) => (
               <div key={g.k} className="chs-khu">
                 <header>
                   <h2 style={cach === 'kv' ? { '--m': KV_MAU[g.k] } : undefined} className={cach === 'kv' ? 'kv' : ''}>{g.ten}</h2>
-                  <p><b>{fmt(g.so.ch)}</b> cửa hàng<b>{fmt(g.so.n)}</b> người<b>{tienNgan(g.so.dt)}</b>{g.so.dg != null && <><b>{nghin(g.so.dg)}</b> một giờ công</>}</p>
+                  <p><b>{fmt(g.so.ch)}</b> cửa hàng<b>{fmt(g.so.n)}</b> người<b>{tienNgan(g.so.dt)}{g.so.tb > 5e6 ? ` (${ptChu((g.so.dt / g.so.tb - 1) * 100)})` : ''}</b>{g.so.dg != null && <><b>{nghin(g.so.dg)}</b> một giờ công</>}</p>
                 </header>
-                <div className="chs-luoi">{g.ds.map((x) => <ONha key={x.ma} x={x} dong2={dong2(x)} chon={chon} dang={ma === x.ma} chuSs={chuSs} />)}</div>
+                <div className="chs-luoi">{g.ds.map((x) => <ONha key={x.ma} x={x} dong2={dong2(x)} coPt={cach !== 'hq' && !(cach === 'ss' && x.lech)} chon={chon} dang={ma === x.ma} chuSs={chuSs} />)}</div>
               </div>))}
             {!nhom.length && <p className="chs-trong">Không có cửa hàng nào khớp với lựa chọn này.</p>}
-            <p className="chs-ghi">Số trong ô cửa là số người đang làm (cửa hàng và đội sale, không tính cơ động). Dấu + − là chênh lệch so với {chuSs} cùng giờ. Doanh thu gồm bán tại cửa hàng và đội sale tới {gioPhut(t)}; “ngày thường” là trung bình 7 ngày trước tới cùng giờ, tốt hơn hoặc chậm hơn khi lệch từ 30%.{cach === 'hq' && tong.dg ? ` Mức chung lúc này: ${nghin(tong.dg)} một giờ công. Cửa hàng có livestream TikTok thì giờ công gồm cả người livestream.` : ''}</p>
+            <p className="chs-ghi">Số trong ô cửa là số người đang làm (cửa hàng và đội sale, không tính cơ động). Dấu + − là chênh lệch so với {chuSs} cùng giờ. Doanh thu gồm bán tại cửa hàng và đội sale{DL.hom_nay ? `, tính tới ${gioPhut(Math.min(t, DL.ban_phut ?? 0) || t)}` : ', tính cả ngày'}. Phần trăm là so với trung bình một ngày của tuần trước ({ddmm(DL.tuan_tu)} đến {ddmm(DL.tuan_den)}{DL.hom_nay ? ', cũng tính tới cùng giờ' : ''}); Thứ Bảy, Chủ nhật vốn bán cao hơn ngày trong tuần.{cach === 'hq' && tong.dg ? ` Mức chung lúc này: ${nghin(tong.dg)} một giờ công. Cửa hàng có livestream TikTok thì giờ công gồm cả người livestream.` : ''}</p>
           </section>
         </>)}
       {chonX && <Suspense fallback={null}><CuaHang x={chonX} t={t} DL={DL} chuSs={chuSs} trucTiep={trucTiep} user={user} buoc={buocCh} coTruoc={thuTuXem.indexOf(ma) > 0} coSau={thuTuXem.indexOf(ma) >= 0 && thuTuXem.indexOf(ma) < thuTuXem.length - 1} dong={() => setMa('')} moHs={() => setHs({ ma, ngay })} khoaPhim={!!hs} /></Suspense>}

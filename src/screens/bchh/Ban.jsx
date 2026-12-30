@@ -10,6 +10,7 @@
 //   5. Phân tích hàng hóa: ngành › nhóm hàng › mức giá › mẫu (không màu) › mẫu + màu — bấm để đi sâu, tìm kiếm, hình lớn rê chuột phóng to
 //   6. So sánh đơn vị (cửa hàng / đội / kênh) · Giờ · Thứ · Size · Kênh · Tỉnh
 // ============================================================================
+import { ChonNhom, nhomN3 } from '../bcdt/LocHang.jsx';
 import { useMemo, useRef, useState } from 'react';
 import { IcTrophy, IcSpark, IcTag, IcTeam, IcBox, IcSearch, IcPulse, IcAlert, IcGrid } from '../../lib/icons.jsx';
 import { useSap, useHienDan } from '../../lib/bao-cao/thanhPhan.jsx';
@@ -224,12 +225,12 @@ function PhanTich({ gds, rows, sp, pt, setPt, tong, n, n0, co0, moSp, nb }) {
   const [sap, setSap] = useState('chay');
   const [mo, setMo] = useState(null);   // mẫu đang mở xem các màu
   const dat = (o) => { setPt((x) => ({ ...x, ...o })); setMo(null); };
-  const tim = boDau(pt.q.trim());
-  const loc = useMemo(() => rows.filter((r) => (!pt.ng || r.ng === pt.ng) && (!pt.n3 || r.n3 === pt.n3) && (pt.g == null || r.g === pt.g)
-    && (!tim || boDau(r.mm + ' ' + r.n3).includes(tim))), [rows, pt.ng, pt.n3, pt.g, tim]);
+  const tim = boDau(pt.q.trim()), n3s = useMemo(() => (pt.n3 ? [].concat(pt.n3) : []), [pt.n3]), dsN3 = useMemo(() => nhomN3(rows, (r) => r.sl), [rows]);   // 3.276.0: lọc được nhiều nhóm cấp 3
+  const loc = useMemo(() => rows.filter((r) => (!pt.ng || r.ng === pt.ng) && (!n3s.length || n3s.includes(r.n3)) && (pt.g == null || r.g === pt.g)
+    && (!tim || boDau(r.mm + ' ' + r.n3).includes(tim))), [rows, pt.ng, n3s, pt.g, tim]);
   const tongLoc = loc.reduce((a, r) => a + r.sl, 0);
   // NEW - 3.194.0: các mức giá trong phạm vi đang lọc (bỏ qua lọc giá) → hàng chọn giá + tỷ lệ từng giá; màu giá dùng chung cho thanh cơ cấu từng dòng
-  const locKG = useMemo(() => rows.filter((r) => (!pt.ng || r.ng === pt.ng) && (!pt.n3 || r.n3 === pt.n3) && (!tim || boDau(r.mm + ' ' + r.n3).includes(tim))), [rows, pt.ng, pt.n3, tim]);
+  const locKG = useMemo(() => rows.filter((r) => (!pt.ng || r.ng === pt.ng) && (!n3s.length || n3s.includes(r.n3)) && (!tim || boDau(r.mm + ' ' + r.n3).includes(tim))), [rows, pt.ng, n3s, tim]);
   const giaDs = useMemo(() => { const m = new Map(); locKG.forEach((r) => m.set(r.g, (m.get(r.g) || 0) + r.sl)); return [...m.entries()].filter((x) => x[1] > 0).sort((a, b) => a[0] - b[0]); }, [locKG]);
   const tongKG = giaDs.reduce((a, x) => a + x[1], 0);
   const mauCua = useMemo(() => Object.fromEntries(giaDs.map(([g], i) => [g, mauGia(i, giaDs.length)])), [giaDs]);
@@ -266,13 +267,14 @@ function PhanTich({ gds, rows, sp, pt, setPt, tong, n, n0, co0, moSp, nb }) {
         <div className="tss-seg nho" role="tablist" aria-label="Cấp xem">
           {CAP_XEM.map(([c, t]) => <button key={c} role="tab" aria-selected={cap === c} className={cap === c ? 'on' : ''} onClick={() => dat({ cap: c })} title={c === 'mau' ? 'Gộp mọi màu của mẫu — vd 037A' : c === 'mm' ? 'Từng màu — vd 037A-XR2' : ''}>{t}</button>)}
         </div>
+        <div className="bh-n3"><ChonNhom n3={dsN3} chon={n3s} dat={(x) => dat({ n3: x.length ? x : null, cap: x.length && cap === 'n3' ? 'mau' : cap })} ng={pt.ng} donVi="số lượng bán" /></div>
         <label className="odn-tim bh-tim"><IcSearch /><input value={pt.q} onChange={(e) => dat({ q: e.target.value })} placeholder="Tìm mã mẫu, mã màu, nhóm hàng…" aria-label="Tìm sản phẩm trong phạm vi đang xem" /></label>
       </div>
       <div className="bh-pt-loc">
         <span className="bh-pt-dan">
           <button className={!pt.ng && !pt.n3 && pt.g == null ? 'on' : ''} onClick={() => dat({ ng: '', n3: null, g: null, cap: 'n3' })}>Tất cả hàng</button>
           {pt.ng && <><em>›</em><button className={!pt.n3 && pt.g == null ? 'on' : ''} onClick={() => dat({ n3: null, g: null, cap: 'n3' })}>{NG_TEN[pt.ng]}</button></>}
-          {pt.n3 && <><em>›</em><span className="bh-loc-gia">{pt.n3}<button onClick={() => dat({ n3: null })} aria-label="Bỏ lọc nhóm hàng">✕</button></span></>}
+          {pt.n3 && <><em>›</em><span className="bh-loc-gia">{n3s.length > 2 ? `${n3s.length} nhóm cấp 3` : n3s.join(', ')}<button onClick={() => dat({ n3: null })} aria-label="Bỏ lọc nhóm hàng">✕</button></span></>}
           {pt.g != null && <><em>›</em><span className="bh-loc-gia">Giá {giaTxt(pt.g)}<button onClick={() => dat({ g: null })} aria-label="Bỏ lọc mức giá">✕</button></span></>}
         </span>
         <span className="bh-pt-tong"><b>{fmt(tongLoc)}</b> cái · {ptTxt(tongLoc, tong)} tổng bán · {fmt(ds.length)} {CAP_XEM_TEN[cap].toLowerCase()}</span>

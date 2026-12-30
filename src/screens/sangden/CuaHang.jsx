@@ -2,14 +2,13 @@
 //   Bốn phần, mỗi phần trả lời một câu: Trong tuần (doanh thu và nhân sự) · Nhân sự (ai làm, giờ nào) · Hàng hóa (bán gì, còn bao nhiêu) · Cửa hàng nhắn
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { NHOM_CH, ddmm, fmt, n0, ptLech, thuCua, tienChu, tienNgan, useLui, useTaiPt } from '../pthcm/chung.js';
+import { NHOM_CH, ddmm, fmt, n0, thuCua, tienChu, tienNgan, useLui, useTaiPt } from '../pthcm/chung.js';
 import { AnhNv, chucVu } from '../pthcm/nc/bo.jsx';
 import { HinhNha } from './Nha.jsx';
-import { gioPhut } from './tinh.js';
+import { gioPhut, ptChu } from './tinh.js';
 
 const MUC = [['tuan', 'Trong tuần'], ['ns', 'Nhân sự'], ['hang', 'Hàng hóa'], ['nhan', 'Cửa hàng nhắn']];
 const nghin = (v) => (v == null || !isFinite(v) ? '—' : fmt(v / 1000) + 'k');
-const tb = (a, f) => (a.length ? a.reduce((s, x) => s + f(x), 0) / a.length : 0);
 const Mui = ({ phai }) => <svg viewBox="0 0 16 16" aria-hidden="true"><path d={phai ? 'M6 3l5 5-5 5' : 'M10 3L5 8l5 5'} /></svg>;
 
 export default function CuaHang({ x, t, DL, chuSs, trucTiep, user, buoc, coTruoc, coSau, dong, moHs, khoaPhim }) {
@@ -62,34 +61,34 @@ const O = ({ ten, so, dv, phu, lech, tot }) => <div className="chs-so"><span>{te
 
 // ===== 1. Trong tuần: doanh thu đi cùng số người và giờ công từng ngày =====
 function Tuan({ d, x }) {
-  const N = d.ngay8.map((v) => ({ ...v, dt: n0(v.c) + n0(v.s) + n0(v.d), ng: n0(v.n) + n0(v.nd) })), b7 = N.slice(0, 7), nay = N[7];
-  const max = Math.max(1, ...N.map((v) => v.dt)), coDoi = N.some((v) => v.d > 0), coO = N.some((v) => v.o > 0);
-  const tDt = tb(b7, (v) => v.dt), tG = tb(b7, (v) => n0(v.g)), tN = tb(b7, (v) => v.ng), tDg = tG > 0 ? tDt / tG : null, cao = [...b7].sort((a, b) => b.dt - a.dt)[0], thap = [...b7].sort((a, b) => a.dt - b.dt)[0];
-  const cot = [...N.map((v, i) => ({ ...v, k: v.ngay, nay: i === 7 })), { k: 'tb', tb: true, c: tb(b7, (v) => n0(v.c)), s: tb(b7, (v) => n0(v.s)), d: tb(b7, (v) => n0(v.d)), dt: tDt, ng: tN, g: tG }];
+  const them = (v) => ({ ...v, dt: n0(v.c) + n0(v.s) + n0(v.d), ng: n0(v.n) + n0(v.nd) }), N = d.ngay8.map(them), b7 = N.slice(0, 7), nay = N[7], W = them(d.tuan), tuan = `${ddmm(W.tu)} đến ${ddmm(W.den)}`;
+  const max = Math.max(1, W.dt, ...N.map((v) => v.dt)), coDoi = N.some((v) => v.d > 0), coO = N.some((v) => v.o > 0);
+  const tDt = W.dt, tG = n0(W.g), tDg = tG > 0 ? tDt / tG : null, cao = [...b7].sort((a, b) => b.dt - a.dt)[0], thap = [...b7].sort((a, b) => a.dt - b.dt)[0];
+  const cot = [...N.map((v, i) => ({ ...v, k: v.ngay, nay: i === 7 })), { ...W, k: 'tb', tb: true }];
   return (
     <>
       <div className="chs-4">
-        <O ten={x.tB >= 360 ? `Doanh thu tới ${gioPhut(x.tB)}` : "Doanh thu trong ngày"} so={x.dt >= 1e6 ? fmt(x.dt / 1e6, 1) : fmt(x.dt / 1000)} dv={x.dt >= 1e6 ? 'triệu' : 'nghìn'} lech={x.mai !== 'chua' ? ptLech(x.dt, x.tb) : ''} tot={x.dt >= x.tb} phu={x.mai !== 'chua' ? ' so ngày thường' : `Ngày thường tới giờ này ${tienNgan(x.tb)}`} />
-        <O ten="Giờ công tới giờ này" so={fmt(x.gio, 1)} dv="giờ" phu={`${fmt(nay.ng)} người có mặt trong ngày`} />
-        <O ten="Doanh thu một giờ công" so={x.dg != null && x.dt > 0 ? fmt(x.dg / 1000) : '—'} dv={x.dg != null && x.dt > 0 ? 'nghìn' : ''} phu={`Trung bình 7 ngày ${nghin(tDg)}`} />
-        <O ten="Đơn hàng trong ngày" so={fmt(nay.don)} dv="đơn" phu={`Trung bình ${fmt(tb(b7, (v) => n0(v.don)), 1)} đơn/ngày`} />
+        <O ten={!d.hom_nay ? 'Doanh thu cả ngày' : x.tB >= 360 ? `Doanh thu tới ${gioPhut(x.tB)}` : 'Doanh thu hôm nay'} so={x.dt >= 1e6 ? fmt(x.dt / 1e6, 1) : fmt(x.dt / 1000)} dv={x.dt >= 1e6 ? 'triệu' : 'nghìn'} lech={ptChu(x.pt)} tot={x.dt >= x.tb} phu={x.pt != null ? ` so tuần trước (${tienNgan(x.tb)}${d.hom_nay ? ' tới cùng giờ' : ' một ngày'})` : `Tuần trước ${d.hom_nay ? 'tới giờ này' : 'một ngày'} ${tienNgan(x.tb)}`} />
+        <O ten={d.hom_nay ? 'Giờ công tới giờ này' : 'Giờ công cả ngày'} so={fmt(x.gio, 1)} dv="giờ" phu={`${fmt(nay.ng)} người. Tuần trước ${fmt(tG, 1)} giờ một ngày`} />
+        <O ten="Doanh thu một giờ công" so={x.dg != null && x.dt > 0 ? fmt(x.dg / 1000) : '—'} dv={x.dg != null && x.dt > 0 ? 'nghìn' : ''} phu={`Tuần trước ${nghin(tDg)}`} />
+        <O ten="Đơn hàng trong ngày" so={fmt(nay.don)} dv="đơn" phu={`Tuần trước ${fmt(W.don, 1)} đơn một ngày`} />
       </div>
       <section className="chs-khoi">
         <h3>Doanh thu và nhân sự từng ngày</h3>
-        <p>Trung bình <b>{tienChu(tDt)}</b> một ngày với <b>{fmt(tG, 1)} giờ công</b>.{cao?.dt > 0 ? ` Cao nhất ${thuCua(cao.ngay)} ${ddmm(cao.ngay)}: ${tienChu(cao.dt)}. Thấp nhất ${thuCua(thap.ngay)} ${ddmm(thap.ngay)}: ${thap.dt > 0 ? tienChu(thap.dt) : 'không có doanh thu'}.` : ''}</p>
+        <p>Tuần trước ({tuan}) trung bình <b>{tienChu(tDt)}</b> một ngày với <b>{fmt(tG, 1)} giờ công</b>.{cao?.dt > 0 ? ` Trong 7 ngày gần nhất, cao nhất ${thuCua(cao.ngay)} ${ddmm(cao.ngay)}: ${tienChu(cao.dt)}, thấp nhất ${thuCua(thap.ngay)} ${ddmm(thap.ngay)}: ${thap.dt > 0 ? tienChu(thap.dt) : 'không có doanh thu'}.` : ''}</p>
         <div className="chs-bd">
           {cot.map((v) => (
             <div key={v.k} className={'c' + (v.tb ? ' tb' : v.nay ? ' nay' : '')}>
               <div className="h"><em>{v.dt > 0 ? (v.dt >= 1e6 ? fmt(v.dt / 1e6, 1) : '0,' + Math.round(v.dt / 1e5)) : '0'}</em>
                 <span style={{ height: `calc((100% - 20px) * ${(v.dt / max).toFixed(4)} + ${v.dt > 0 ? 2 : 0}px)` }}>{[['d', 'doi'], ['s', 'sale'], ['c', 'chinh']].map(([k, l]) => (v[k] > 0 ? <i key={k} className={l} style={{ flexGrow: v[k] }} /> : null))}</span></div>
-              <b>{v.tb ? 'TB' : v.nay ? (d.hom_nay ? 'Nay' : thuCua(v.ngay)) : thuCua(v.ngay)}<small>{v.tb ? '/ngày' : ddmm(v.ngay)}</small></b>
+              <b>{v.tb ? 'Tuần' : v.nay ? (d.hom_nay ? 'Nay' : thuCua(v.ngay)) : thuCua(v.ngay)}<small>{v.tb ? 'trước' : ddmm(v.ngay)}</small></b>
               <span className="d"><HinhNguoi />{fmt(v.ng, v.tb && v.ng % 1 ? 1 : 0)}</span>
               <span>{fmt(v.g, v.g >= 100 ? 0 : 1)}</span>
               <span className="dg">{v.g > 0 && v.dt > 0 ? nghin(v.dt / v.g) : '—'}</span>
             </div>))}
         </div>
-        <div className="chs-bd-ten"><span>Từ trên xuống: doanh thu (triệu), ngày, số người, giờ công, doanh thu một giờ công</span><span className="g"><i className="chinh" />Hàng chính<i className="sale" />Hàng sale{coDoi ? <><i className="doi" />Đội sale</> : null}</span></div>
-        {coO && <p className="ghi">TikTok của cửa hàng ghi riêng, không cộng ở trên: hôm {d.hom_nay ? 'nay' : 'đó'} {tienChu(nay.o)}, trung bình {tienChu(tb(b7, (v) => n0(v.o)))} một ngày.</p>}
+        <div className="chs-bd-ten"><span>Từ trên xuống: doanh thu (triệu), ngày, số người, giờ công, doanh thu một giờ công. Cột cuối là trung bình một ngày của tuần trước.</span><span className="g"><i className="chinh" />Hàng chính<i className="sale" />Hàng sale{coDoi ? <><i className="doi" />Đội sale</> : null}</span></div>
+        {coO && <p className="ghi">TikTok của cửa hàng ghi riêng, không cộng ở trên: hôm {d.hom_nay ? 'nay' : 'đó'} {tienChu(nay.o)}, tuần trước trung bình {tienChu(W.o)} một ngày.</p>}
       </section>
     </>);
 }
@@ -104,7 +103,7 @@ function NhanSu({ d, x, t }) {
     <>
       <section className="chs-khoi">
         <h3>{d.hom_nay ? 'Ca làm hôm nay' : `Ca làm ngày ${ddmm(d.ngay)}`}</h3>
-        <p>{nay.length ? <><b>{fmt(nay.length)} người</b> có chấm công, <b>{fmt(x.gio, 1)} giờ công</b> tới {gioPhut(t)}.</> : 'Chưa có ai chấm công.'}</p>
+        <p>{nay.length ? <><b>{fmt(nay.length)} người</b> có chấm công, <b>{fmt(x.gio, 1)} giờ công</b>{d.hom_nay ? ` tới ${gioPhut(t)}` : ' cả ngày'}.</> : 'Chưa có ai chấm công.'}</p>
         <div className="chs-ca">
           {nay.map((n) => (
             <div key={n.p} className={n.doi ? 'doi' : ''}>
@@ -115,8 +114,8 @@ function NhanSu({ d, x, t }) {
         </div>
       </section>
       <section className="chs-khoi">
-        <h3>Giờ công từng người trong tuần</h3>
-        <p>Trung bình <b>{fmt(tb(d.ngay8.slice(0, 7), (v) => n0(v.g)), 1)} giờ công</b> một ngày, tính 7 ngày trước.</p>
+        <h3>Giờ công từng người, 8 ngày gần nhất</h3>
+        <p>Tuần trước trung bình <b>{fmt(d.tuan.g, 1)} giờ công</b> một ngày.</p>
         <div className="chs-bang">
           <div className="dau"><span>Người</span>{d.ngay8.map((v) => <em key={v.ngay}>{thuCua(v.ngay)}<small>{ddmm(v.ngay)}</small></em>)}<em>Tổng</em></div>
           {ds.map((n) => <div key={n.p}><span className="ng1"><b>{n.ten}</b><small>{n.doi ? 'Đội sale' : chucVu(n.chuc_vu)}</small></span>{n.g.map((g, i) => <em key={i} className={g >= 12 ? 'g3' : g >= 8 ? 'g2' : g > 0 ? 'g1' : ''}>{g > 0 ? fmt(g, g >= 9.95 ? 0 : 1) : ''}</em>)}<em className="t">{fmt(n.g.reduce((s, g) => s + g, 0), 0)}</em></div>)}
@@ -128,9 +127,10 @@ function NhanSu({ d, x, t }) {
 // ===== 3. Hàng hóa: bán gì · còn bao nhiêu =====
 const N4 = [['bh_c', 'Mũ bảo hiểm chính'], ['bh_s', 'Mũ bảo hiểm sale'], ['nv_c', 'Nón vải chính'], ['nv_s', 'Nón vải sale']];
 function Hang({ d }) {
-  const [k7, setK7] = useState(true), n4 = d.nhom4 || {}, v = (k) => { const o = n4[k] || {}; return { dt: n0(k7 ? o.d7 : o.d0), n: n0(k7 ? o.n7 : o.n0) }; };
+  const [kh, setKh] = useState('1'), n4 = d.nhom4 || {}, v = (k) => { const o = n4[k] || {}; return { dt: n0(o['d' + kh]), n: n0(o['n' + kh]) }; };   // kh: 0 ngày đang xem · 1 tuần này (thứ Hai tới ngày đang xem) · 7 tuần trước
+  const soNg = kh === '7' ? 7 : kh === '1' ? ((new Date(d.ngay + 'T12:00:00Z').getUTCDay() + 6) % 7) + 1 : 1;
   const T = N4.reduce((s, [k]) => s + v(k).dt, 0), TN = N4.reduce((s, [k]) => s + v(k).n, 0), ton = d.ton || {}, tg = n0(ton.bh?.ton) + n0(ton.nv?.ton), ngayBan = N4.reduce((s, [k]) => s + n0(n4[k]?.n7), 0) / 7;
-  const sp = [...d.sp].filter((p) => (k7 ? p.n7 : p.n0) > 0).sort((a, b) => (k7 ? b.n7 - a.n7 || b.d7 - a.d7 : b.n0 - a.n0 || b.d0 - a.d0)).slice(0, 10);
+  const sp = [...d.sp].filter((p) => p['n' + kh] > 0).sort((a, b) => b['n' + kh] - a['n' + kh] || b['d' + kh] - a['d' + kh]).slice(0, 10);
   return (
     <>
       <section className="chs-khoi">
@@ -140,16 +140,16 @@ function Hang({ d }) {
           <div><b>{fmt(n0(ton.bh?.ton))}</b><span>mũ bảo hiểm, {fmt(n0(ton.bh?.mau))} mẫu</span></div>
           <div><b>{fmt(n0(ton.nv?.ton))}</b><span>nón vải, {fmt(n0(ton.nv?.mau))} mẫu</span></div>
         </div>
-        <p>{ngayBan > 0 ? <>Bán trung bình <b>{fmt(ngayBan, 1)} cái</b> một ngày{d.het > 0 ? <>. Trong {fmt(d.so_mau_ban)} mẫu bán được tuần này có <b className="giam">{fmt(d.het)} mẫu đã hết hàng</b></> : ', chưa mẫu nào đang bán bị hết hàng'}.</> : 'Bảy ngày qua chưa bán được sản phẩm nào.'}</p>
+        <p>{ngayBan > 0 ? <>Tuần trước bán trung bình <b>{fmt(ngayBan, 1)} cái</b> một ngày{d.het > 0 ? <>. Trong {fmt(d.so_mau_ban)} mẫu bán được từ đầu tuần trước có <b className="giam">{fmt(d.het)} mẫu đã hết hàng</b></> : ', chưa mẫu nào đang bán bị hết hàng'}.</> : 'Tuần trước không bán được sản phẩm nào.'}</p>
       </section>
       <section className="chs-khoi">
-        <header><h3>Hàng bán được</h3><div className="chs-seg nho" role="group" aria-label="Thời gian">{[[false, d.hom_nay ? 'Hôm nay' : ddmm(d.ngay)], [true, '7 ngày trước']].map(([k, ten]) => <button key={ten} type="button" className={k7 === k ? 'on' : ''} aria-pressed={k7 === k} onClick={() => setK7(k)}>{ten}</button>)}</div></header>
-        <p><b>{fmt(TN)} cái, {tienChu(T)}</b>{k7 ? `, trung bình ${tienChu(T / 7)} một ngày` : ''}.</p>
+        <header><h3>Hàng bán được</h3><div className="chs-seg nho" role="group" aria-label="Thời gian">{[['0', d.hom_nay ? 'Hôm nay' : ddmm(d.ngay)], ['1', 'Tuần này'], ['7', 'Tuần trước']].map(([k, ten]) => <button key={k} type="button" className={kh === k ? 'on' : ''} aria-pressed={kh === k} onClick={() => setKh(k)}>{ten}</button>)}</div></header>
+        <p><b>{fmt(TN)} cái, {tienChu(T)}</b>{soNg > 1 ? `, trung bình ${tienChu(T / soNg)} một ngày` : ''}{kh === '1' ? ` (từ ${ddmm(d.tuan.tu1)} đến ${ddmm(d.ngay)})` : kh === '7' ? ` (${ddmm(d.tuan.tu)} đến ${ddmm(d.tuan.den)})` : ''}.</p>
         <div className="chs-n4">{N4.map(([k, ten]) => <div key={k} className={k}><span>{ten}</span><b>{fmt(v(k).n)}<i>cái</i></b><small>{tienNgan(v(k).dt)}{T > 0 ? ` · ${fmt((100 * v(k).dt) / T)}%` : ''}</small><u style={{ width: (T > 0 ? Math.max(0, Math.min(100, (100 * v(k).dt) / T)) : 0) + '%' }} /></div>)}</div>
         {sp.length > 0 && <div className="chs-sp">{sp.map((p) => (
           <div key={p.g}><span className="a">{p.hinh ? <img src={p.hinh} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} /> : null}</span>
-            <span className="t"><b>{p.g}</b><small>{p.ng === 'BH' ? 'Mũ bảo hiểm' : 'Nón vải'}, hàng {p.sale ? 'sale' : 'chính'} · {tienNgan(k7 ? p.d7 : p.d0)}</small></span>
-            <span className="s"><b>{fmt(k7 ? p.n7 : p.n0)}</b><small>đã bán</small></span><span className={'s' + (p.ton <= 0 ? ' het' : p.ton <= 2 ? ' it' : '')}><b>{p.ton <= 0 ? 'Hết' : fmt(p.ton)}</b><small>còn lại</small></span></div>))}</div>}
+            <span className="t"><b>{p.g}</b><small>{p.ng === 'BH' ? 'Mũ bảo hiểm' : 'Nón vải'}, hàng {p.sale ? 'sale' : 'chính'} · {tienNgan(p['d' + kh])}</small></span>
+            <span className="s"><b>{fmt(p['n' + kh])}</b><small>đã bán</small></span><span className={'s' + (p.ton <= 0 ? ' het' : p.ton <= 2 ? ' it' : '')}><b>{p.ton <= 0 ? 'Hết' : fmt(p.ton)}</b><small>còn lại</small></span></div>))}</div>}
       </section>
     </>);
 }
