@@ -14,7 +14,7 @@ import './bcdt/bcdt.css';
 const PHAN = [
   ['tq', 'Tổng quan hệ thống', lazy(() => import('./bcdt/tq/PhanTongQuan.jsx'))],
   ['ch', 'Hệ thống cửa hàng', lazy(() => import('./bcdt/ch/PhanCuaHang.jsx'))],
-  ['sd', 'Cửa hàng sáng đèn', lazy(() => import('./SangDen.jsx'))],   // NEW - 3.275.0 (SQL 488): nhân sự đang làm và doanh thu từng cửa hàng tại mỗi thời điểm, chỉ Quản trị và Điều phối
+  ['sd', 'Nhân sự cửa hàng', lazy(() => import('./SangDen.jsx'))],   // NEW - 3.275.0 (SQL 488): nhân sự đang làm và doanh thu từng cửa hàng tại mỗi thời điểm, chỉ Quản trị và Điều phối
   ['onl', 'Online', lazy(() => import('./bcdt/onl/PhanOnline.jsx'))],
 ];
 const InBaoCao = lazy(() => import('./bcdt/in/InBaoCao.jsx'));

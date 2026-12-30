@@ -36,7 +36,7 @@ export default function CuaHang({ x, t, DL, chuSs, trucTiep, user, buoc, coTruoc
             <button type="button" aria-label="Cửa hàng sau" disabled={!coSau} onClick={() => buoc(1)}><Mui phai /></button>
             <button type="button" aria-label="Đóng" onClick={dong}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg></button>
           </div>
-          <HinhNha n={x.n} muc={x.muc} mai={x.mai} co={x.nd > 0} lop="lon" />
+          <HinhNha n={x.n} muc={x.muc} mai={x.mai} co={x.coDoi} lop="lon" />
           <div className="chs-ct-ten">
             <h2>{x.ten}</h2>
             <p>{d ? [d.ten_kv, (NHOM_CH[d.nhom] || '').replace('Cửa hàng: ', '')].filter(Boolean).join(' · ') : '\u00a0'}</p>

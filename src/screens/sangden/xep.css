@@ -13,11 +13,11 @@
 .chx-loc .chs-tim { width: 240px; }
 
 /* bàn cờ khi đang cầm một người */
-.chx .chs-o { cursor: pointer; } .chx .chs-pho.cam .chs-o:not(.nguon):hover { background: rgba(63,224,204,.16); } .chx .chs-o.nguon { background: rgba(255,217,138,.16); box-shadow: inset 0 0 0 1.5px #FFD98A; } .chx .chs-o.mo { opacity: .38; } .chx .chs-o.mo:hover { opacity: 1; } .chx .chs-pho.cam .chs-o > small { color: #9FE9DE; }
+.chx .chs-o { cursor: pointer; } .chx .chs-pho.cam .chs-o:not(.nguon):hover { background: rgba(63,224,204,.16); } .chx .chs-o.nguon { background: rgba(188,214,255,.18); box-shadow: inset 0 0 0 1.5px #EAF2FF; } .chx .chs-o.mo { opacity: .38; } .chx .chs-o.mo:hover { opacity: 1; } .chx .chs-pho.cam .chs-o > small { color: #9FE9DE; }
 .chx .chs-chu i { border-radius: 4px; }
 
 .chx-thanh { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 850; display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; max-width: min(980px, calc(100vw - 24px)); padding: 11px 13px 11px 18px; border-radius: 15px; background: #14213A; color: #DCE6F2; font-size: 14px; box-shadow: 0 12px 34px rgba(10,20,36,.42); } .chx-thanh > span { margin-right: 8px; line-height: 1.45; } .chx-thanh b { color: #fff; }
-.chx-thanh button { height: 38px; padding: 0 13px; border-radius: 10px; background: rgba(255,255,255,.1); color: #fff; font-weight: 600; font-size: 13px; transition: background .16s ease; } .chx-thanh button:hover:not(:disabled) { background: rgba(255,255,255,.2); } .chx-thanh button:disabled { opacity: .45; cursor: default; } .chx-thanh button.chinh { background: var(--grad); } .chx-thanh.cam { box-shadow: 0 0 0 1.5px #FFD98A, 0 12px 34px rgba(10,20,36,.42); } .chx-thanh.cam b { color: #FFD98A; }
+.chx-thanh button { height: 38px; padding: 0 13px; border-radius: 10px; background: rgba(255,255,255,.1); color: #fff; font-weight: 600; font-size: 13px; transition: background .16s ease; } .chx-thanh button:hover:not(:disabled) { background: rgba(255,255,255,.2); } .chx-thanh button:disabled { opacity: .45; cursor: default; } .chx-thanh button.chinh { background: var(--grad); } .chx-thanh.cam { box-shadow: 0 0 0 1.5px #EAF2FF, 0 12px 34px rgba(10,20,36,.42); } .chx-thanh.cam b { color: #EAF2FF; }
 .chx-thanh .gan { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; } .chx-thanh .gan em { font-style: normal; font-size: 12.5px; color: #A9B8CD; margin-right: 2px; } .chx-thanh .gan small { margin-left: 6px; font-weight: 500; color: #9FE9DE; }
 
 .chx-lop { position: fixed; inset: 0; z-index: 900; background: rgba(8,15,28,.5); display: flex; align-items: center; justify-content: center; padding: 16px; animation: chsMo .16s ease; }

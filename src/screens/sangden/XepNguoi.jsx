@@ -134,7 +134,7 @@ export default function XepNguoi({ user, baoToast, homNay, phutNay }) {
               <div className="chs-luoi">{g.ds.map((x) => { const d = cam ? cach(x) : null; return (
                 <button key={x.ma} type="button" className={'chs-o m' + mucDen(x.tong) + (cam && x.ma === camX?.ma ? ' nguon' : '') + (cam && d > xa && x.ma !== camX?.ma ? ' mo' : '') + (mo === x.ma ? ' dang' : '')} onClick={() => cham(x.ma)} disabled={xemThoi && !x.tong}
                   aria-label={`${x.ten}: ${x.tong} người, ${TT[x.mau].ten.toLowerCase()}${d != null ? ', cách ' + km(d) : ''}`}>
-                  <span className="chs-hinh"><HinhNha n={x.tong} muc={mucDen(x.tong)} mau={TT[x.mau].mau} co={x.doi > 0} />{x.lech !== 0 && <i className={'chs-lech ' + (x.lech > 0 ? 'tang' : 'giam')}>{x.lech > 0 ? '+' : '−'}{Math.abs(x.lech)}</i>}</span>
+                  <span className="chs-hinh"><HinhNha n={x.tong} muc={mucDen(x.tong)} mau={TT[x.mau].mau} co={x.doi > 0} />{x.lech !== 0 && <i className={'chs-lech ' + (x.lech > 0 ? 'them' : 'bot')}>{x.lech > 0 ? '+' : '−'}{Math.abs(x.lech)}</i>}</span>
                   <b>{x.ten}</b><small>{cam && x.ma !== camX?.ma ? km(d) : x.doi ? 'đội sale' : x.n ? tienNgan(x.suc) + '/người' : tienNgan(x.dt)}</small>
                 </button>); })}</div>
             </div>))}

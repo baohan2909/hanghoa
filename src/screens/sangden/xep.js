@@ -7,7 +7,7 @@ import { kmCach } from '../pthcm/chung.js';
 import { tenNha } from './tinh.js';
 
 export const NGUONG = { thieu: 1.6, du: 0.55 };
-export const TT = { thieu: { ten: 'Thiếu người', mau: '#E0393F' }, du: { ten: 'Dư người', mau: '#4C9BE8' }, vua: { ten: 'Vừa', mau: '#7C93B3' }, on: { ten: 'Vừa nhờ kế hoạch', mau: '#22A861' }, doi: { ten: 'Có đội sale, không xét', mau: '#55657E' } };
+export const TT = { thieu: { ten: 'Thiếu người', mau: '#F0626A' }, du: { ten: 'Dư người', mau: '#5AA7EE' }, vua: { ten: 'Vừa', mau: '#5D7698' }, on: { ten: 'Vừa nhờ kế hoạch', mau: '#34C98B' }, doi: { ten: 'Có đội sale, không xét', mau: '#3B4E69' } };
 
 export function docThe(D) {
   const ch = new Map(), nv = new Map();
