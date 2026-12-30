@@ -22,17 +22,18 @@ export const tenNha = (t) => String(t || '').replace(/^[A-ZĐ]{2,3}\s+(?=\S)/, '
 const CHUA_DU = 500;   // tuần trước tới giờ này trung bình bán dưới 500 nghìn thì chưa đủ để so
 export const mucDen = (n) => Math.min(4, n);
 export const TEN_MUC = ['Chưa có người', '1 người', '2 người', '3 người', 'Từ 4 người'];
-// MÁI NHÀ = tăng giảm doanh thu so với trung bình một ngày của tuần trước, thứ Hai đến Chủ nhật. Anh Hân chốt 30/12 10:09: tăng từ 50% mới xanh, giảm là đỏ, còn lại để màu trung tính
-export const MAI = { tang: { ten: 'Tăng từ 50%', mau: '#34C98B' }, ngang: { ten: 'Tăng dưới 50%', mau: '#5D7698' }, giam: { ten: 'Giảm', mau: '#F0626A' }, chua: { ten: 'Chưa đủ để so', mau: '#3B4E69' } };
+// MÁI NHÀ = tăng giảm doanh thu so với trung bình một ngày của tuần trước, thứ Hai đến Chủ nhật. Anh Hân chốt 30/12: tăng từ 50% là xanh, giảm là hồng Nón Sơn, còn lại để màu trung tính; không vẽ mũi tên trên mái
+export const MAI = { tang: { ten: 'Tăng từ 50%', mau: '#22A861' }, ngang: { ten: 'Tăng dưới 50%', mau: '#7C93B3' }, giam: { ten: 'Giảm', mau: '#D6006C' }, chua: { ten: 'Chưa đủ để so', mau: '#55657E' } };
 export const mucMai = (pt) => (pt == null ? 'chua' : Math.round(pt) >= 50 ? 'tang' : Math.round(pt) < 0 ? 'giam' : 'ngang');
 export const lopPt = (pt) => ({ tang: 'tang', giam: 'giam' }[mucMai(pt)] || '');
 export const ptChu = (v) => (v == null ? '' : (Math.round(v) > 0 ? '+' : Math.round(v) < 0 ? '−' : '±') + Math.abs(Math.round(v)).toLocaleString('vi-VN') + '%');
 
 // tình hình từng cửa hàng tại phút t; ss = 1 so hôm trước, 2 so cùng thứ tuần trước
-export function tinhLuc(D, t, ss) {
+// tTien = tính tiền tới phút này (lúc chạy lại cả ngày, tiền đổi từng nửa giờ để hình chạy nhẹ)
+export function tinhLuc(D, t, ss, tTien = t) {
   // hôm nay số bán về chậm hơn chấm công vài phút: doanh thu và mức ngày thường chỉ tính tới đơn mới nhất đã về
   // Ngày đã qua: doanh thu và giờ công tính cả ngày, chỉ đèn (số người) theo thời điểm đang xem
-  const nay = D.hom_nay ? D.ban_phut ?? 0 : null, tB = nay == null ? 1440 : Math.min(t, nay), tG = D.hom_nay ? t : 1440;
+  const nay = D.hom_nay ? D.ban_phut ?? 0 : null, tB = nay == null ? 1440 : Math.min(tTien, nay), tG = D.hom_nay ? t : 1440;
   const ds = D.ch.map((c, i) => ({ i, ma: c[0], ten: tenNha(c[1]), tenDu: c[1], kv: c[2], sale: !!c[3], tt: !!c[4], onl: c[5] * 1000, ng: new Set(), ngD: new Set(), ngDoi: new Set(), ng1: new Set(), phut: 0, phutB: 0 }));
   for (const [i, k, p, v, r, doi] of D.ca) {
     const x = ds[i]; if (!x) continue;
@@ -70,19 +71,6 @@ export function duongNguoi(N, trong) {
   N.buoc.forEach((b, i) => { if (!trong(i)) return; let j = 0, n = 0; for (let k = 0; k < m.length; k++) { while (j < b.length && b[j][0] <= PHUT_DAU + k * 10) n = b[j++][1]; m[k] += n; } });
   return m;
 }
-// người vào và người ra trong từng nửa giờ
-export function vaoRa(N, trong) {
-  const O = Math.ceil((PHUT_CUOI - PHUT_DAU) / 30), a = Array.from({ length: O }, () => [0, 0]);
-  N.doi.forEach(([t, i, tu, den]) => { if (!trong(i)) return; const o = a[Math.max(0, Math.min(O - 1, Math.floor((t - PHUT_DAU) / 30)))]; if (den > tu) o[0] += den - tu; else o[1] += tu - den; });
-  return a;
-}
-// nét bậc thang số người trong ngày của một cửa hàng, khung 100 × 12
-export function netNhip(b, cuoi) {
-  const X = (t) => (((Math.max(PHUT_DAU, Math.min(cuoi, t)) - PHUT_DAU) / (PHUT_CUOI - PHUT_DAU)) * 100).toFixed(1), max = Math.max(2, ...b.map((x) => x[1])), Y = (n) => (11 - (n / max) * 10).toFixed(1);
-  let s = `M0 ${Y(0)}`; b.forEach(([t, n]) => { if (t <= cuoi) s += `H${X(t)}V${Y(n)}`; });
-  return s + `H${X(cuoi)}`;
-}
-
 // ===== cách sắp xếp =====
 export const CACH = [['kv', 'Khu vực'], ['nguoi', 'Số người'], ['dt', 'Doanh thu tăng, giảm'], ['doi', 'Đội sale'], ['ss', 'Thay đổi nhân sự'], ['hq', 'Hiệu quả giờ công'], ['tat', 'Không chia nhóm']];
 export const THU_TU = [['n', 'Đông người trước'], ['it', 'Ít người trước'], ['dt', 'Doanh thu cao trước'], ['thap', 'Doanh thu thấp trước'], ['tang', 'Doanh thu tăng nhiều trước'], ['giam', 'Doanh thu giảm nhiều trước'], ['lech', 'Thay đổi nhân sự nhiều trước'], ['dg', 'Hiệu quả giờ công cao trước'], ['ten', 'Theo tên']];
@@ -90,7 +78,9 @@ const sap = {
   n: (a, b) => b.n - a.n || b.dt - a.dt, it: (a, b) => a.n - b.n || b.dt - a.dt, thap: (a, b) => a.dt - b.dt || b.n - a.n, dt: (a, b) => b.dt - a.dt || b.n - a.n, dg: (a, b) => (b.dg ?? -1) - (a.dg ?? -1) || b.dt - a.dt,
   tang: (a, b) => (b.pt ?? -1e6) - (a.pt ?? -1e6) || b.dt - a.dt, giam: (a, b) => (a.pt ?? 1e6) - (b.pt ?? 1e6) || b.tb - a.tb, ten: (a, b) => a.ten.localeCompare(b.ten, 'vi'), lech: (a, b) => Math.abs(b.lech) - Math.abs(a.lech) || b.n - a.n,
 };
-export function xepNhom(ds, cach, thu, kvDs, dgChung, chuSs) {
+// thứ tự các cửa hàng tính một lần rồi giữ nguyên, để nhà không nhảy chỗ khi đang chạy hay khi có số mới
+export const xepHang = (ds, cach, thu) => new Map([...ds].sort(cach === 'ss' && thu === 'n' ? sap.lech : sap[thu]).map((x, i) => [x.ma, i]));
+export function xepNhom(ds, cach, hang, kvDs, dgChung, chuSs) {
   const N = [];
   if (cach === 'kv') kvDs.forEach(([ma, ten]) => N.push({ k: ma, ten, ds: ds.filter((x) => x.kv === ma) }));
   else if (cach === 'nguoi') [4, 3, 2, 1, 0].forEach((m) => N.push({ k: 'm' + m, ten: TEN_MUC[m], ds: ds.filter((x) => x.muc === m) }));
@@ -100,8 +90,8 @@ export function xepNhom(ds, cach, thu, kvDs, dgChung, chuSs) {
   else if (cach === 'hq') {
     const g = dgChung || 0, q = (x) => (x.dt <= 0 || x.dg == null || !g ? 'khong' : x.dg >= g * 1.3 ? 'cao' : x.dg < g * 0.5 ? 'thap' : 'vua');
     [['cao', 'Cao hơn mức chung'], ['vua', 'Quanh mức chung'], ['thap', 'Thấp hơn mức chung'], ['khong', 'Chưa có doanh thu']].forEach(([k, ten]) => N.push({ k, ten, ds: ds.filter((x) => q(x) === k) }));
-  } else [['it', `Ít người hơn ${chuSs}`, (x) => x.lech < 0], ['nhieu', `Nhiều người hơn ${chuSs}`, (x) => x.lech > 0], ['bang', `Như ${chuSs}`, (x) => !x.lech]].forEach(([k, ten, f]) => N.push({ k, ten, ds: ds.filter(f), lech: k !== 'bang' }));
-  return N.filter((g) => g.ds.length).map((g) => ({ ...g, ds: [...g.ds].sort(g.lech && thu === 'n' ? sap.lech : sap[thu]), so: gop(g.ds) }));
+  } else [['it', `Ít người hơn ${chuSs}`, (x) => x.lech < 0], ['nhieu', `Nhiều người hơn ${chuSs}`, (x) => x.lech > 0], ['bang', `Như ${chuSs}`, (x) => !x.lech]].forEach(([k, ten, f]) => N.push({ k, ten, ds: ds.filter(f) }));
+  return N.filter((g) => g.ds.length).map((g) => ({ ...g, ds: [...g.ds].sort((a, b) => (hang.get(a.ma) ?? 1e6) - (hang.get(b.ma) ?? 1e6)), so: gop(g.ds) }));
 }
 // BỘ LỌC (3.280.0): bốn nhóm, chọn được nhiều ô; cùng nhóm là hoặc, khác nhóm là và
 export const LOC = [
