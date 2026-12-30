@@ -11225,6 +11225,11 @@ button.dh-dc { cursor: pointer; } button.dh-dc:hover { border-color: var(--teal)
 .sc5-pnh-moi > div span { font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
 /* NEW - 3.230.0: Chia hàng cửa hàng sale — tồn kho chính chưa chuyển sang kho sale (chia trước / chia âm) */
 .cs-bang .cs-chinh { display: block; font: 600 9.5px var(--font-body); color: #1E7C78; line-height: 1.1; margin-top: 2px; white-space: nowrap; }
+/* NEW - 3.279.0: tồn kho sale + tồn kho chính trong cùng ô — "100+500" */
+.cs-bang .cs-gop { font-size: 11.5px; letter-spacing: -.02em; }
+.cs-bang .cs-gop em, .cs-gop-nhac em { font-style: normal; font-weight: 800; color: #1E7C78; }
+.cs-gop-nhac { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: #F2F8F7; border: 1px solid #D3E6E3; font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
+.cs-gop-nhac b { color: var(--ink); }
 
 /* =====================================================================================
    NEW - 3.229.0 · LÀM LẠI 3.231.0: PHÂN NHÓM HÀNG — tiền tố .pnh-

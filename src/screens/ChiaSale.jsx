@@ -124,12 +124,19 @@ function BangChia({ nhom: nhomCh, thanhNhom, themMa, daThem }) {
     if (data?.nhom_ds) napNhomSale(data.nhom_ds); setD(data);
   }, [user.token, nhomCh, laChinh, tenHang]);
   useEffect(() => { tai(); }, [tai]);
+  // NEW - 3.279.0: hết giờ gộp tồn kho chính → tự tải lại để trở về bình thường
+  useEffect(() => {
+    if (!d?.gop_den) return undefined;
+    const con = new Date(d.gop_den).getTime() - Date.now() + 3000;
+    if (!(con < 2e9)) return undefined;
+    const h = setTimeout(() => tai(), Math.max(con, 3000)); return () => clearTimeout(h);
+  }, [d?.gop_den, tai]);
   useEffect(() => { ghiLs(lsKey, { chon, sl }); }, [lsKey, chon, sl]);
   useEffect(() => { try { localStorage.setItem(LS_LOC + (laChinh ? '_HC' : ''), JSON.stringify({ ng, sx, sapCot, locCot, nhanh, mau, thu, tc, ky, xem })); } catch { /* bỏ qua */ } }, [ng, sx, sapCot, locCot, nhanh, mau, thu, tc, ky, xem]);
 
   // ----- dữ liệu -----
   const sp = useMemo(() => (d?.sp || []).map((r, i) => ({ i, barcode: r[0], ma: r[1], mm: r[2], ng: r[3], sku: r[4], ten: r[5], hinh: r[6],
-    goc: r[7], sale: r[8], kho: r[9], ton: r[10], thuc: r[11], giu: r[12], tc: r[13] || 0,   // NEW - 3.230.0: tc = tồn kho chính (TP05006 / TP05002) chưa chuyển sang kho sale
+    goc: r[7], sale: r[8], kho: r[9], ton: r[10], thuc: r[11], giu: r[12], tc: r[13] || 0, gop: r[14] || 0,   // NEW - 3.279.0: gop = phần tồn kho chính đã cộng sẵn trong ton (tới giờ hẹn) · 3.230.0: tc = tồn kho chính (TP05006 / TP05002) chưa chuyển sang kho sale
     ...(([nm, size]) => ({ nm, size, mau: r[2] || nm }))(tachSize(r[1])) })), [d]);
   const dsMau = useMemo(() => {   // mẫu → số mã còn tồn · tồn (cho ô chọn mẫu)
     const m = new Map(); sp.forEach((p) => { if (ng ? p.ng !== ng : p.ng === 'PK') return;   // NEW - 3.217.0: mẫu theo mục đang xem
@@ -533,6 +540,7 @@ function BangChia({ nhom: nhomCh, thanhNhom, themMa, daThem }) {
         </div>
       </div>
       {thanhNhom}
+      {d?.gop_den && sp.some((p) => p.gop > 0) && <p className="cs-gop-nhac">Tới <b>{new Date(d.gop_den).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}</b>: cột Tồn ghi <b>100<em>+500</em></b> là kho sale 100, kho chính 500 — chia được cả hai phần, đơn vẫn xuất từ kho sale khi hàng chuyển qua.</p>}
       {loi && <div className="odn-bao do"><IcAlert /> Không tải được: {loi} <button onClick={tai}>Thử lại</button></div>}
 
       {/* NEW - 3.210.3: 2 thẻ — đang chia · đơn đã gửi (kiểm tra lại như Chia hàng đội sale) */}
@@ -758,8 +766,8 @@ const Dong = memo(function Dong({ p, r, stt, lop, cot, o, tonCh, tcm, rb, rtb, r
         <span className="anh">{p.hinh ? <img src={p.hinh} alt="" loading="lazy" decoding="async" /> : <i>{p.ng}</i>}</span>
         <span className="chu">{p.size ? <b>{p.nm}-<u>{p.size}</u></b> : <b>{p.ma}</b>}{p.sale ? <em>{giaK(p.sale)}</em> : p.ng !== 'PK' && p.goc ? <em>{giaK(p.goc)}</em> : p.ng === 'PK' ? <em className="cs-pk">phụ kiện</em> : null}</span>
       </td>
-      <td className="g c-ton" title={`Tồn khả dụng ${fmt(p.ton)} (tồn thực ${fmt(p.thuc)}${p.giu ? ` − đơn chờ xuất / giữ ${fmt(p.giu)}` : ''}) · kho ${p.kho}${khN ? `\nNgười khác đang chia ${fmt(khN)} → còn được chia ${fmt(p.ton - khN)}:\n${khT}` : ''}${p.tc > 0 ? `\nKho chính còn ${fmt(p.tc)} — chưa chuyển sang kho sale; chia trước được (chia âm), kho sale xuất khi hàng về` : ''}`}>
-        {fmt(p.ton)}{khN ? <small className="cs-khac">−{fmt(khN)}</small> : null}{p.tc > 0 ? <small className="cs-chinh">kho chính {fmt(p.tc)}</small> : null}</td>
+      <td className="g c-ton" title={`${p.gop > 0 ? `Kho sale ${fmt(Math.max(0, p.ton - p.gop))} + kho chính ${fmt(Math.min(p.gop, Math.max(0, p.ton)))} = chia được ${fmt(Math.max(0, p.ton))}\n` : ''}Tồn khả dụng ${fmt(p.ton)} (tồn thực ${fmt(p.thuc)}${p.giu ? ` − đơn chờ xuất / giữ ${fmt(p.giu)}` : ''}) · kho ${p.kho}${khN ? `\nNgười khác đang chia ${fmt(khN)} → còn được chia ${fmt(p.ton - khN)}:\n${khT}` : ''}${p.tc > 0 ? `\nKho chính còn ${fmt(p.tc)} — chưa chuyển sang kho sale; chia trước được (chia âm), kho sale xuất khi hàng về` : ''}`}>
+        {p.gop > 0 ? <span className="cs-gop">{fmt(Math.max(0, p.ton - p.gop))}<wbr /><em>+{fmt(Math.min(p.gop, Math.max(0, p.ton)))}</em></span> : fmt(p.ton)}{khN ? <small className="cs-khac">−{fmt(khN)}</small> : null}{p.tc > 0 ? <small className="cs-chinh">kho chính {fmt(p.tc)}</small> : null}</td>
       <td className="g c-chia">{tong ? fmt(tong) : ''}</td>
       <td className={'g c-con' + (con < 0 ? ' am' : '')}>{tong ? fmt(con) : ''}</td>
       {rb !== null && <td className="g c-rb cs-tcc" title={rb ? `Bán ${fmt(rb)} · trung bình ${fmt1(rtb)}/ngày` : ''}>{rb ? <>{fmt(rb)}<small>{fmt1(rtb)}/ng</small></> : ''}</td>}
