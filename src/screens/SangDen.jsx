@@ -1,10 +1,9 @@
-// NEW - 3.274.0: CỬA HÀNG SÁNG ĐÈN (SQL 488) — mỗi cửa hàng một căn nhà: có người chấm công thì sáng đèn, càng đông càng sáng, chưa có ai thì xám.
+// NEW - 3.274.0: CỬA HÀNG SÁNG ĐÈN (SQL 488), từ 3.275.0 là một thẻ của Báo cáo doanh thu & hàng hóa — mỗi cửa hàng một căn nhà: có người chấm công thì sáng đèn, càng đông càng sáng, chưa có ai thì xám.
 //   Mái nhà = doanh thu tới giờ đang xem so với ngày thường (trung bình 7 ngày trước). Kéo thanh giờ để xem lại từng thời điểm. Chạm một căn nhà để mở thông tin trong tuần.
-//   Mở thẳng: /?man=sangden
+//   Mở thẳng: /?man=sangden (App.jsx chuyển vào thẻ 'sd' của BaoCaoDTHH)
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../App.jsx';
 import { DateBox, Sel } from '../lib/ui.jsx';
-import { IcRefresh } from '../lib/icons.jsx';
 import { KV_MAU, KV_TEN, congNgay, fmt, goiPt, isoNgay, ptLech, thuCua, tienNgan, useHep } from './pthcm/chung.js';
 import { CACH, LOC, MAI, PHUT_CUOI, PHUT_DAU, TEN_MUC, THU_TU, dongNguoi, gioChu, gioPhut, gop, tinhLuc, xepNhom } from './sangden/tinh.js';
 import { HinhNha, ONha } from './sangden/Nha.jsx';
@@ -18,7 +17,7 @@ const LS = 'ns_sangden';
 const Mui = ({ phai }) => <svg viewBox="0 0 16 16" aria-hidden="true"><path d={phai ? 'M6 3l5 5-5 5' : 'M10 3L5 8l5 5'} /></svg>;
 const Lech = ({ v, chu }) => <em className={'chs-l ' + (v > 0 ? 'tang' : v < 0 ? 'giam' : '')}>{v ? `${v > 0 ? '+' : '−'}${fmt(Math.abs(v))} so ${chu}` : `Bằng ${chu}`}</em>;
 
-export default function SangDen() {
+export default function SangDen({ ctx }) {
   const { user, baoToast } = useApp();
   const nho = (() => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch { return {}; } })();
   const homNay = isoNgay();
@@ -35,7 +34,7 @@ export default function SangDen() {
     try { const x = await goiPt('fn_sd_tong', { p_token: user.token, p_ngay: d }); if (l === lan.current) { setD({ ...x, taiLuc: Date.now() }); setLoi(''); } }
     catch (e) { if (l === lan.current && !im) setLoi(e.message); } finally { if (l === lan.current) setDang(false); }
   }, [user.token]);
-  useEffect(() => { tai(ngay); }, [ngay, tai]);
+  useEffect(() => { tai(ngay); }, [ngay, tai, ctx.lan]);
   // đang xem hôm nay: hỏi chấm công mới (máy chủ tự giới hạn 3 phút một lượt), có số mới hoặc quá 3 phút thì nạp lại
   useEffect(() => {
     if (ngay !== homNay) return undefined;
@@ -86,16 +85,12 @@ export default function SangDen() {
 
   return (
     <div className="chs">
-      <div className="cmdbar dh-cmd">
-        <div className="dh-cmd-chu">
-          <h1>Cửa hàng sáng đèn</h1>
-          <div className="sub">{DL ? <>Chấm công tới {DL.hom_nay && DL.cc_luc ? gioVn(DL.cc_luc) : 'hết ngày'} · bán hàng tới {DL.hom_nay ? (DL.ban_phut ? gioPhut(DL.ban_phut) : 'chưa có đơn') : 'hết ngày'}</> : 'Đèn sáng là đang có người làm'}</div>
-        </div>
-        <div className="dh-cmd-nut chs-ngay">
-          <button type="button" className="dh-nut-trang vuong" aria-label="Ngày trước" onClick={() => doiNgay(congNgay(ngay, -1))}><Mui /></button>
+      <div className="chs-thanh">
+        <p>{DL ? <>Chấm công tới <b>{DL.hom_nay && DL.cc_luc ? gioVn(DL.cc_luc) : 'hết ngày'}</b>, bán hàng tới <b>{DL.hom_nay ? (DL.ban_phut ? gioPhut(DL.ban_phut) : 'chưa có đơn') : 'hết ngày'}</b>{dang ? ', đang cập nhật…' : ''}</> : 'Đèn sáng là đang có người làm'}</p>
+        <div className="chs-ngay">
+          <button type="button" aria-label="Ngày trước" onClick={() => doiNgay(congNgay(ngay, -1))}><Mui /></button>
           <DateBox label={thuCua(ngay)} value={ngay} max={homNay} onChange={doiNgay} />
-          <button type="button" className="dh-nut-trang vuong" aria-label="Ngày sau" disabled={ngay >= homNay} onClick={() => doiNgay(congNgay(ngay, 1))}><Mui phai /></button>
-          <button type="button" className="dh-nut-trang" onClick={() => tai(ngay)} disabled={dang}><IcRefresh /> <span>{dang ? 'Đang tải' : 'Làm mới'}</span></button>
+          <button type="button" aria-label="Ngày sau" disabled={ngay >= homNay} onClick={() => doiNgay(congNgay(ngay, 1))}><Mui phai /></button>
         </div>
       </div>
 

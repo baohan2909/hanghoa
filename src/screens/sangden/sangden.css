@@ -1,8 +1,8 @@
 /* NEW - 3.274.0: CỬA HÀNG SÁNG ĐÈN — tiền tố .chs. Phố đêm: chỉ căn nhà có người mới có màu; mọi thứ khác giữ yên để mắt thấy ngay chỗ sáng, chỗ tối */
 .chs { display: flex; flex-direction: column; gap: 14px; }
-.chs .cmdbar { margin-bottom: 0; }
 .chs svg { display: block; } .chs s { text-decoration: none; }
-.chs-ngay .dh-nut-trang svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.chs-thanh { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; } .chs-thanh p { margin: 0; font-size: 13px; color: var(--ink-2); } .chs-thanh p b { color: var(--ink); }
+.chs-ngay { display: flex; align-items: center; gap: 6px; } .chs-ngay > button { width: 38px; height: 38px; flex: none; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); display: inline-flex; align-items: center; justify-content: center; transition: border-color .16s ease, color .16s ease; } .chs-ngay > button:hover:not(:disabled) { border-color: #1E5F63; color: #1E5F63; } .chs-ngay > button:disabled { opacity: .4; cursor: default; } .chs-ngay svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .chs-cho, .chs-ct-cho { padding: 56px 16px; text-align: center; color: var(--ink-2); }
 .chs .tang, .chs-ct .tang { color: #1B7A4B; } .chs .giam, .chs-ct .giam { color: #C23A3F; }
 
@@ -107,7 +107,7 @@
 @media (max-width: 760px) {
   .chs { gap: 11px; } .chs-tom, .chs-gio { padding-left: 13px; padding-right: 13px; border-radius: 14px; } .chs-cau { font-size: 14.5px; margin-bottom: 11px; }
   .chs-kv { gap: 7px; } .chs-the { padding: 8px 5px 7px 10px; gap: 0; } .chs-the .ten { font-size: 10.8px; letter-spacing: -.35px; } .chs-the .so b { font-size: 23px; } .chs-the .so i { font-size: 11.5px; } .chs-l { font-size: 11px; line-height: 1.35; } .chs-the .phu { font-size: 11px; margin-top: 1px; padding-top: 0; border-top: 0; } .chs-the .phu s, .chs-the .phu .tien { display: none; }
-  .chs-ngay { width: 100%; } .chs-ngay .datebox { flex: 1; } .chs-ngay .dh-nut-trang:last-child span { display: none; } .chs-ngay .dh-nut-trang:last-child { width: 36px; padding: 0; justify-content: center; }
+  .chs-ngay { width: 100%; } .chs-ngay .datebox { flex: 1; }
   .chs-gio-dau { gap: 7px; flex-wrap: nowrap; } .chs-gio-dau .chs-seg button { height: 30px; padding: 0 7px; font-size: 12px; } .chs-gio-dau s, .chs-phat span { display: none; } .chs-phat { width: 36px; padding: 0; justify-content: center; flex: none; } .chs-gio-luc { font-size: 20px; } .chs-seg button s + span { text-transform: none; } .chs-nay { font-size: 12px; white-space: nowrap; } .chs-gio-dau .chs-seg { margin-left: auto; } .chs-ve::first-letter { text-transform: uppercase; } .chs-ve { height: 30px; padding: 0 8px; font-size: 12px; } .chs-gio-hinh { margin-top: 4px; height: 82px; } .chs-gio-hinh > svg { height: 60px; } .chs-gio-hinh input { height: 82px; }
   .chs-moc span:nth-child(even) { display: none; }
   .chs-dk { gap: 8px; } .chs-dk > .chs-seg { width: 100%; justify-content: space-between; overflow-x: auto; scrollbar-width: none; } .chs-dk > .chs-seg button { flex: 1 0 auto; height: 36px; padding: 0 6px; font-size: 12px; letter-spacing: -.1px; } .chs-sel, .chs-tim { width: calc(50% - 4px); } .chs-loc { width: calc(100% + 24px); margin: 0 -12px; padding: 0 12px 2px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .chs-loc button { flex: none; }
