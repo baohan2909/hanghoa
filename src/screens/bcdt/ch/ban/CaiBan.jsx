@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { ngh } from '../../ten.js';
 import { ddmm, fmt } from '../../chung.js';
-import { CANH, MAU_NHOM, THE_MAU, choDoi, chuPt, dongThem, giaiMau, huong, lech, soO, tenKn, theCua, theMau } from './duLieuBan.js';
+import { CANH, MAU_NHOM, THE_MAU, choDoi, chuPt, dongThem, giaiMau, huong, lech, soO, theCua, theMau } from './duLieuBan.js';
 
 function useRong(macDinh) {
   const o = useRef(null), [r, setR] = useState(macDinh);
@@ -24,18 +24,18 @@ function The({ x, bat, viet, bam, danhDau, stt, kyTen, hep, gon }) {
   const xong = viet.has(x.ma), h = huong(x), them = dongThem(x, bat), nhieu = x.sn > 1, chenh = bat.includes('d0') && <em>{x.dt || x.d0 ? lech(x) : 'không có đơn'}</em>;
   return (
     <button type="button" className={`blv-the ${h}${x.loai === 'doi' ? ' doi' : ''}${xong ? ' xong' : ''}`} onClick={() => bam(x)} aria-pressed={danhDau ? xong : undefined}
-      title={`${x.tenDu}. Trung bình ngày ${kyTen}: ${ngh(x.ky / x.kn)}, chính ${ngh(x.kc / x.kn)}, sale ${ngh(x.ks / x.kn)}${x.coO ? `, online ${ngh(x.ko / x.kn)}` : ''}`} aria-label={`${stt}. ${x.ten}: ${ngh(x.dt)} nghìn đồng, hàng chính ${ngh(x.c)}, hàng sale ${ngh(x.s)}${x.coO ? `, online ${ngh(x.o)}` : ''}${xong ? ', đã viết' : ''}`}>
+      title={`${x.tenDu}. ${x.kn === 1 ? 'Ngày ' + x.tk : 'Trung bình ngày ' + kyTen}: ${ngh(x.ky / x.kn)}, chính ${ngh(x.kc / x.kn)}, sale ${ngh(x.ks / x.kn)}${x.coO ? `, online ${ngh(x.ko / x.kn)}` : ''}`} aria-label={`${stt}. ${x.ten}: ${ngh(x.dt)} nghìn đồng, hàng chính ${ngh(x.c)}, hàng sale ${ngh(x.s)}${x.coO ? `, online ${ngh(x.o)}` : ''}${xong ? ', đã viết' : ''}`}>
       <ThePhu x={x} kieu={gon ? 'gon' : hep ? 'hep' : 'rong'} />
       {hep ? <>
         <span className="ten">{x.ten}</span>
         <span className="hang"><b>{ngh(x.dt)}</b>{chenh}</span>
         {x.loai === 'doi' && <span className="cho">{choDoi(x)}</span>}
-        <span className="doc"><i>Chính</i><u className="c">{ngh(x.c)}</u><i>Sale</i><u className="s">{ngh(x.s)}</u>{x.loai === 'ch' && <><i>Online</i><u className="onl">{soO(x, x.o)}</u></>}{nhieu && <><i>Cộng</i><u>{ngh(x.cong)}</u></>}{!x.trung && <><i>{tenKn(x.kn)}</i><u>{ngh(x.ky / x.kn)}</u></>}</span>
+        <span className="doc"><i>Chính</i><u className="c">{ngh(x.c)}</u><i>Sale</i><u className="s">{ngh(x.s)}</u>{x.loai === 'ch' && <><i>Online</i><u className="onl">{soO(x, x.o)}</u></>}{nhieu && <><i>Cộng</i><u>{ngh(x.cong)}</u></>}{!x.trung && <><i>{x.tk}</i><u>{ngh(x.ky / x.kn)}</u></>}</span>
       </> : <>
         <span className="dau"><span className="ten">{x.ten}</span>{chenh}</span>
         {x.loai === 'doi' && <span className="cho">{choDoi(x)}</span>}
         <span className={'so3' + (nhieu && !x.trung ? ' ba' : '')}>
-          <b>{ngh(x.dt)}</b>{nhieu && <span className="n"><i>Cộng</i>{ngh(x.cong)}</span>}{!x.trung && <span className="n"><i>TB {tenKn(x.kn).toLowerCase()}</i>{ngh(x.ky / x.kn)}</span>}
+          <b>{ngh(x.dt)}</b>{nhieu && <span className="n"><i>Cộng</i>{ngh(x.cong)}</span>}{!x.trung && <span className="n"><i>{x.tb}</i>{ngh(x.ky / x.kn)}</span>}
           {[['c', 'Chính', x.c, x.congC, x.kc], ['s', 'Sale', x.s, x.congS, x.ks], ['onl', 'Online', x.o, x.congO, x.ko]].filter(([k]) => k !== 'onl' || x.loai === 'ch').map(([k, t, v, cg, ky]) => { const g = (z) => (k === 'onl' ? soO(x, z) : ngh(z)); return (
             <Fragment key={k}><span className={'r ' + k}><i>{t}</i>{g(v)}</span>{nhieu && <span className={'n ' + k}>{g(cg)}</span>}{!x.trung && <span className={'n ' + k}>{g(ky / x.kn)}</span>}</Fragment>); })}
         </span>

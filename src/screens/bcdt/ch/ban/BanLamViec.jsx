@@ -1,5 +1,6 @@
 // NEW: thẻ "BÀN LÀM VIỆC" (Báo cáo doanh thu & hàng hóa → Hệ thống cửa hàng) — mô phỏng 5 cái bàn thẻ cửa hàng để nhìn số và viết tay lên thẻ giấy.
-// Cách xếp thẻ: xem duLieuBan.js. Số liệu: fn_bc_banlv(token, ngày) một ngày cho mọi bàn; đổi kỳ xếp bàn: fn_bc_banlv_ky_luu (chỉ Quản trị). SQL 457.
+// Cách xếp thẻ: xem duLieuBan.js. Số liệu: fn_bc_banlv_xep(token, ngày xem, ngày xếp bàn); lưu cách xếp chung: fn_bc_banlv_ky_luu (chỉ Quản trị). SQL 457, 495.
+// 3.282.0 (anh Hân 31/12): Xếp bàn theo những ngày tự chọn (4 ngày, 5 ngày…), không còn buộc theo tuần; chọn là bàn xếp lại ngay trên máy này.
 // Quyền do máy chủ quyết: tài khoản một khu vực chỉ nhận số của khu vực đó nên chỉ thấy một bàn.
 // Hai cách xem: Mô hình bàn · Danh sách để viết. Máy tính rộng: xem một bàn thì danh sách nằm ngay cạnh mô hình; xem được cả 5 bàn cùng lúc.
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -22,39 +23,47 @@ const CHU_THE = { nut: 'Thông tin trên thẻ', tieuDe: 'Thông tin trên thẻ
 const MAC_DINH = ['d0'], CO = [1, 1.2, 1.45, 1.75];
 
 // số theo ngày, giữ lại ngày đã xem; lấy sẵn ngày liền trước để bấm lùi là có ngay
-function useNgay(token, ngay, lan, kh) {
-  const kho = useRef(new Map()), [st, setSt] = useState({ khoa: null, d: null, loi: '' }), khoa = `${kh ? kh.tu + '_' + kh.den : ngay || ''}|${lan}`;
+function useNgay(token, ngay, lan, kh, xep) {
+  const kho = useRef(new Map()), [st, setSt] = useState({ khoa: null, d: null, loi: '' }), duoi = `${xep ? xep.tu + '_' + xep.den : ''}|${lan}`, khoa = `${kh ? kh.tu + '_' + kh.den : ngay || ''}|${duoi}`;
   useEffect(() => {
-    let con = true; const lay = (n, r) => { const k = `${r ? r.tu + '_' + r.den : n || ''}|${lan}`; if (!kho.current.has(k)) { const p = sb.rpc('fn_bc_banlv', { p_token: token, ...(r ? { p_tu: r.tu, p_den: r.den } : { p_ngay: n || null }) }).then(({ data, error }) => { if (error) throw error; return data; }); kho.current.set(k, p); p.catch(() => kho.current.delete(k)); } return kho.current.get(k); };
-    lay(ngay, kh).then((d) => { if (!con) return; if (!kh) kho.current.set(`${d.ngay}|${lan}`, Promise.resolve(d)); setSt({ khoa, d, loi: '' }); if (!kh) lay(congNgay(d.ngay, -1)).catch(() => {}); }, (e) => { if (con) setSt((s) => ({ khoa, d: s.d, loi: thongBao(e) })); });
+    let con = true; const lay = (n, r) => { const k = `${r ? r.tu + '_' + r.den : n || ''}|${duoi}`; if (!kho.current.has(k)) { const p = sb.rpc('fn_bc_banlv_xep', { p_token: token, ...(r ? { p_tu: r.tu, p_den: r.den } : { p_ngay: n || null }), ...(xep ? { p_ky_tu: xep.tu, p_ky_den: xep.den } : {}) }).then(({ data, error }) => { if (error) throw error; return data; }); kho.current.set(k, p); p.catch(() => kho.current.delete(k)); } return kho.current.get(k); };
+    lay(ngay, kh).then((d) => { if (!con) return; if (!kh) kho.current.set(`${d.ngay}|${duoi}`, Promise.resolve(d)); setSt({ khoa, d, loi: '' }); if (!kh) lay(congNgay(d.ngay, -1)).catch(() => {}); }, (e) => { if (con) setSt((s) => ({ khoa, d: s.d, loi: thongBao(e) })); });
     return () => { con = false; };
   }, [khoa, token]);   // eslint-disable-line react-hooks/exhaustive-deps
   return { d: st.d, loi: st.khoa === khoa ? st.loi : '', dang: st.khoa !== khoa };
 }
 function useRongMan() { const [w, setW] = useState(() => window.innerWidth); useEffect(() => { const f = () => setW(window.innerWidth); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []); return w; }
 
-function DoiKy({ ky, chot, token, xong, baoToast, dong }) {
-  const [tu, setTu] = useState(ky.tu), [den, setDen] = useState(ky.den), [dang, setDang] = useState(false), [loi, setLoi] = useState('');
-  const t2 = congNgay(chot, -((new Date(chot + 'T12:00:00Z').getUTCDay() + 6) % 7)), cn = congNgay(t2, 6) <= chot ? congNgay(t2, 6) : congNgay(t2, -1);   // tuần trọn gần nhất, thứ Hai đến Chủ nhật
-  const n = Math.round((new Date(den) - new Date(tu)) / 864e5) + 1, sai = n < 7 ? 'Chọn ít nhất 7 ngày' : n > 92 ? 'Chọn nhiều nhất 92 ngày' : '';
-  const luu = () => { setDang(true); sb.rpc('fn_bc_banlv_ky_luu', { p_token: token, p_tu: tu, p_den: den }).then(({ error }) => { if (error) throw error; baoToast?.('Đã đổi kỳ xếp bàn'); xong(); }).catch((e) => { setLoi(thongBao(e)); setDang(false); }); };
+// XẾP BÀN THEO NGÀY TỰ CHỌN: xep { tu, den } = lựa chọn riêng trên máy này, trống = cách xếp chung. Tờ gửi nhóm Zalo lúc 6 giờ luôn theo cách xếp chung
+const NHANH = [3, 4, 5, 7, 10, 30], soNgay = (r) => Math.round((new Date(r.den) - new Date(r.tu)) / 864e5) + 1, tuDen = (r) => (r.tu === r.den ? `ngày ${ddmm(r.tu)}` : `${ddmm(r.tu)} đến ${ddmm(r.den)}`), cung = (a, b) => !!a && !!b && a.tu === b.tu && a.den === b.den;
+function XepTheo({ d, xep, dat, dangXem, dang, token, baoToast, xong }) {
+  const [hoi, setHoi] = useState(false), [luu, setLuu] = useState(false), chung = d.ky_chung || d.ky, ky = xep || chung, n = soNgay(ky);
+  const chon = (tu, den) => { setHoi(false); if (!(tu <= den && den <= d.chot && soNgay({ tu, den }) <= 92)) { baoToast?.('Chọn từ 1 đến 92 ngày, tới hết ngày đã chốt'); return; } dat(cung({ tu, den }, chung) ? null : { tu, den }); };
+  const ghi = () => { setLuu(true); sb.rpc('fn_bc_banlv_ky_luu', { p_token: token, p_tu: ky.tu, p_den: ky.den }).then(({ error }) => { if (error) throw error; baoToast?.('Đã lưu thành cách xếp chung'); setHoi(false); xong(); }).catch((e) => baoToast?.(thongBao(e))).finally(() => setLuu(false)); };
   return (
-    <div className="blv-doiky" role="dialog" aria-label="Đổi kỳ xếp bàn">
-      <p>Đổi kỳ thì chỗ của các thẻ thay đổi cho mọi người xem, cần xếp lại bàn thật cho khớp. Thẻ xếp theo trung bình một ngày của kỳ nên chọn một tuần hay một tháng đều được.</p>
-      <div><DateBox label="Từ" value={tu} max={chot} onChange={(v) => v && setTu(v)} /><DateBox label="Đến" value={den} max={chot} onChange={(v) => v && setDen(v)} /><span>{n > 0 ? `${fmt(n)} ngày` : ''}</span>
-        {[['Tuần vừa rồi', congNgay(cn, -6), cn], ['30 ngày', congNgay(chot, -29), chot]].map(([t, a, z]) => <button key={t} type="button" className={'sc5-nut' + (tu === a && den === z ? ' on' : ' phu')} onClick={() => { setTu(a); setDen(z); }}>{t}</button>)}</div>
-      {(sai || loi) && <p className="loi">{sai || loi}</p>}
-      <div><button type="button" className="sc5-nut on" disabled={dang || !!sai || (tu === ky.tu && den === ky.den)} onClick={luu}>{dang ? 'Đang lưu…' : 'Lưu kỳ xếp bàn'}</button><button type="button" className="sc5-nut phu" onClick={dong}>Đóng</button></div>
+    <div className={'blv-xep' + (xep ? ' rieng' : '')} role="group" aria-label="Xếp bàn theo những ngày nào">
+      <span className="nhan">Xếp bàn theo</span>
+      <span className="hai"><DateBox label="Từ" value={ky.tu} max={d.chot} onChange={(v) => v && chon(v, v > ky.den ? v : ky.den)} /><DateBox label="Đến" value={ky.den} max={d.chot} onChange={(v) => v && chon(v < ky.tu ? v : ky.tu, v)} /></span>
+      <b className="so">{dang ? 'Đang xếp…' : `${fmt(n)} ngày`}</b>
+      <span className="nhanh">{NHANH.map((k) => { const r = { tu: congNgay(d.chot, 1 - k), den: d.chot }, on = cung(r, ky); return <button key={k} type="button" className={'sc5-nut' + (on ? ' on' : ' phu')} aria-pressed={on} onClick={() => chon(r.tu, r.den)}>{k} ngày</button>; })}
+        {dangXem && dangXem.den <= d.chot && <button type="button" className={'sc5-nut' + (cung(dangXem, ky) ? ' on' : ' phu')} aria-pressed={cung(dangXem, ky)} onClick={() => chon(dangXem.tu, dangXem.den)}>Đúng ngày đang xem</button>}</span>
+      {xep && <p>{hoi ? <>
+        <span>Mọi người sẽ thấy bàn xếp theo {tuDen(ky)}, tờ gửi nhóm Zalo lúc 6 giờ sáng cũng vậy, và bàn thật cần xếp lại cho khớp.</span>
+        <button type="button" className="sc5-nut on" disabled={luu} onClick={ghi}>{luu ? 'Đang lưu…' : 'Đồng ý, lưu'}</button><button type="button" className="sc5-nut phu" disabled={luu} onClick={() => setHoi(false)}>Thôi</button>
+      </> : <>
+        <span>Đang xếp theo {tuDen(ky)}, chỉ trên máy này. Cách xếp chung là {tuDen(chung)}.</span>
+        <button type="button" className="sc5-nut phu" onClick={() => dat(null)}>Về cách xếp chung</button>{d.sua && <button type="button" className="sc5-nut on" onClick={() => setHoi(true)}>Dùng cho mọi người</button>}
+      </>}</p>}
     </div>);
 }
 
 export default function BanLamViec({ ctx }) {
   const luu = useMemo(docLs, []), token = ctx.user.token, w = useRongMan(), rong = w >= 1180;
-  const [ngay, setNgay] = useState(''), [lan, setLan] = useState(0), [kh, setKh] = useState(null);   // kh { tu, den }: xem một khoảng ngày
-  const { d, loi, dang } = useNgay(token, ngay, `${ctx.lan}.${lan}`, kh);
+  const [ngay, setNgay] = useState(''), [lan, setLan] = useState(0), [kh, setKh] = useState(null), [xep, setXep] = useState(null);   // kh { tu, den }: xem một khoảng ngày · xep { tu, den }: ngày dùng để xếp bàn, chọn riêng trên máy này
+  const { d, loi, dang } = useNgay(token, ngay, `${ctx.lan}.${lan}`, kh, xep);
   const [kieu, setKieu] = useState(luu.kieu === 'ds' ? 'ds' : 'mo'), [chon, setChon] = useState(luu.chon || ''), [xoay, setXoay] = useState(!!luu.xoay), [danhDau, setDanhDau] = useState(false), [co, setCo] = useState(0);
   const [bat, setBat] = useState(() => (Array.isArray(luu.bat) ? luu.bat.filter((k) => THONG.some((t) => t.k === k)) : MAC_DINH));
-  const [hs, setHs] = useState(null), [moKy, setMoKy] = useState(false), [moIn, setMoIn] = useState(false), [dangIn, setDangIn] = useState(false), [viet, setViet] = useState(new Set()), vietHt = useRef(viet);
+  const [hs, setHs] = useState(null), [moIn, setMoIn] = useState(false), [dangIn, setDangIn] = useState(false), [viet, setViet] = useState(new Set()), vietHt = useRef(viet);
   const datViet = (t) => { vietHt.current = t; setViet(t); };
   useEffect(() => { try { localStorage.setItem(LS, JSON.stringify({ kieu, chon, xoay, bat })); } catch { /* bỏ qua */ } }, [kieu, chon, xoay, bat]);
   const ds = useMemo(() => docSo(d), [d]);
@@ -64,7 +73,7 @@ export default function BanLamViec({ ctx }) {
   if (!ds.length) return <div className="bcdt-trong">Tài khoản chưa được gán khu vực nào để xem.</div>;
 
   const nhieu = ds.length > 1, tat = nhieu && rong && chon === 'TAT', b = ds.find((x) => x.kv === chon) || (tat ? null : ds[0]), xem = tat ? ds : [b];
-  const nHien = kh ? kh.den : ngay || d.ngay, choNgay = dang && (kh ? kh.tu !== d.tu || kh.den !== d.ngay : nHien !== d.ngay || d.sn > 1), sn = d.sn || 1;
+  const nHien = kh ? kh.den : ngay || d.ngay, kyMuon = xep || d.ky_chung || d.ky, doiXep = dang && !cung(kyMuon, d.ky), choNgay = doiXep || dang && (kh ? kh.tu !== d.tu || kh.den !== d.ngay : nHien !== d.ngay || d.sn > 1), sn = d.sn || 1;
   const datKh = (tu, den) => { if (tu && den && tu <= den && den <= d.moi && congNgay(tu, 91) >= den) setKh({ tu, den }); else ctx.baoToast?.('Chọn từ 1 đến 92 ngày, ngày đầu trước ngày cuối'); };
   const doiNgay = (n) => { if (n && n <= d.moi) setNgay(n); };
   const doiViet = (ma) => { const t = new Set(vietHt.current); if (t.has(ma)) t.delete(ma); else t.add(ma); datViet(t); luuViet(khoaXem(d), t); };
@@ -112,6 +121,7 @@ export default function BanLamViec({ ctx }) {
           <button type="button" className="sc5-nut" disabled={dangIn} aria-expanded={moIn} onClick={bamIn}><IcIn /> {dangIn ? 'Đang tạo…' : <span>In<i> danh sách</i></span>}</button>
           {moIn && <div className="blv-in-chon" role="menu"><button type="button" role="menuitem" onClick={() => chayIn([b])}>In bàn {b.ten}</button><button type="button" role="menuitem" onClick={() => chayIn(ds)}>In cả {ds.length} bàn, mỗi bàn một trang</button></div>}
         </div>
+        <XepTheo d={d} xep={xep} dat={setXep} dangXem={kh || (nHien ? { tu: nHien, den: nHien } : null)} dang={doiXep} token={token} baoToast={ctx.baoToast} xong={() => { setXep(null); setLan((x) => x + 1); }} />
       </section>
       {loi && <div className="odn-bao do"><IcAlert /> Không tải được ngày {ngayVN(nHien)}: {loi}</div>}
       {d.ngay === ctx.homNay && <div className="blv-nhac">Ngày {ddmm(d.ngay)} chưa chốt, số còn thay đổi đến hết ngày.</div>}
@@ -158,8 +168,7 @@ export default function BanLamViec({ ctx }) {
         <p>{DON_VI}. Số lớn trên thẻ là doanh thu {sn > 1 ? 'trung bình một ngày ' : ''}bán tại cửa hàng {tenXem(d)}; Chính là hàng chính, Sale là hàng sale{sn > 1 ? `, Cộng là tổng ${sn} ngày` : ''}; đội sale tính riêng. Online là doanh thu TikTok của cửa hàng theo đúng ngày khách đặt, tạm tính, đơn hủy và hoàn về sau sẽ tự trừ lại; ghi riêng, không cộng vào số lớn, gạch ngang là không có. Mũi tên xanh là tăng, đỏ là giảm {soVoi(sn)}.</p>
         <p>Hai thẻ màu dán ở cửa hàng đã mở sale. Thẻ trước ghi phần trăm và ngày mở sale: doanh thu trung bình ngày từ ngày mở sale tới ngày đang xem so với tháng 11, không tính những ngày có đội sale đứng bán ở cửa hàng; xanh lá là tăng, hồng là giảm. Cửa hàng mới, chưa có số cũ thì không ghi phần trăm. Thẻ sau tính theo tồn kho hiện tại: xanh dương là cửa hàng không còn hàng chính (sót tới {SOT} cái lẻ vẫn tính là hết), cam là còn cả hàng chính và hàng sale. Mới mở sale vài ngày thì phần trăm còn thay đổi nhiều, chưa nên kết luận.</p>
         {tat && ds.some((x) => x.nghi.length) && <p>Đội sale không để trên bàn vì {d.ngay > d.chot ? 'không còn bán' : `không có doanh thu ${tenXem(d)}`}: {ds.flatMap((x) => x.nghi.map((y) => `${y.ten.replace(/^Đội sale /, '')} (${x.ten}, bán gần nhất ${ddmm(y.cuoi)})`)).join(', ')}.</p>}
-        <p>Thẻ xếp theo doanh thu trung bình ngày từ {ngayVN(d.ky.tu)} đến {ngayVN(d.ky.den)}, ghi ở dòng nhỏ dưới cùng (tổng, chính, sale, online), nên không đổi chỗ khi xem ngày khác. Mốc một tháng 30 ngày là 60.000, 100.000 và 200.000, chia ra một ngày là 2.000, 3.333 và 6.667.{d.sua && !moKy && <button type="button" onClick={() => setMoKy(true)}>Đổi kỳ xếp bàn</button>}</p>
-        {moKy && <DoiKy ky={d.ky} chot={d.chot} token={token} baoToast={ctx.baoToast} dong={() => setMoKy(false)} xong={() => { setMoKy(false); setLan((x) => x + 1); }} />}
+        <p>Thẻ xếp theo doanh thu {d.ky.tu === d.ky.den ? `ngày ${ngayVN(d.ky.tu)}` : `trung bình ngày từ ${ngayVN(d.ky.tu)} đến ${ngayVN(d.ky.den)}`}, ghi ở dòng nhỏ dưới cùng (tổng, chính, sale, online), nên không đổi chỗ khi xem ngày khác; muốn xếp theo ngày khác thì đổi ở ô Xếp bàn theo phía trên. Mốc một tháng 30 ngày là 60.000, 100.000 và 200.000, chia ra một ngày là 2.000, 3.333 và 6.667.</p>
       </div>
       {hs && <HoSoCuaHang ma={hs} ctx={{ ...ctx, tu: d.tu || d.ngay, den: d.ngay }} dong={() => setHs(null)} />}
     </div>);

@@ -107,7 +107,10 @@
 .blv-nghi { margin: 6px 0 0; font: 500 12.5px/1.5 var(--font-body); color: var(--ink-2); }
 .blv.cho .blv-san, .blv.cho .blv-khoi { opacity: .45; transition: opacity .16s ease; }
 .blv-ghi { font: 500 12.5px/1.6 var(--font-body); color: var(--ink-2); } .blv-ghi p { margin: 0 0 2px; }
-.blv-doiky { margin-top: 8px; max-width: 620px; padding: 14px 16px; background: #fff; border: 1px solid var(--sc5-vien); border-radius: 12px; display: flex; flex-direction: column; gap: 12px; } .blv-doiky p { margin: 0; } .blv-doiky p.loi { color: var(--giam); font-weight: 600; } .blv-doiky > div { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+/* 3.282.0: xếp bàn theo ngày tự chọn */
+.blv-xep { flex: 1 1 100%; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 9px 10px; padding-top: 12px; border-top: 1px solid var(--sc5-vien); } .blv-xep .nhan { font: 700 14px var(--font-body); color: var(--ink); white-space: nowrap; } .blv-xep .hai { display: flex; gap: 8px; } .blv-xep .datebox { height: 40px; }
+.blv-xep .so { min-width: 74px; font: 700 15px var(--font-body); color: #1E5F63; font-variant-numeric: tabular-nums; white-space: nowrap; } .blv-xep .nhanh { display: flex; flex-wrap: wrap; gap: 6px; } .blv-xep .sc5-nut { height: 38px; white-space: nowrap; }
+.blv-xep > p { flex: 1 1 100%; margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 9px 9px 9px 14px; border-radius: 10px; background: #EEF6F5; color: #17494C; font: 600 13px/1.45 var(--font-body); } .blv-xep > p > span { flex: 1 1 300px; }
 
 /* danh sách để viết */
 .blv-khoi { background: #fff; border: 1px solid var(--sc5-vien); border-radius: 14px; padding: 16px 18px; container-type: inline-size; } .blv-canh { container-type: inline-size; }
@@ -131,6 +134,7 @@
 }
 @media (max-width: 760px) {
   .blv { gap: 12px; } .blv-thanh { gap: 10px; } .blv-ngay { width: 100%; } .blv-ngay .thu { min-width: 0; font-size: 13.5px; } .blv-ngay .datebox { flex: 1; justify-content: center; } .blv-ngay .sc5-nut { padding: 0 9px; height: 40px; }
+  .blv-xep { gap: 9px 8px; width: 100%; max-width: 100%; flex: none; } .blv-xep .nhan { flex: 1; } .blv-xep .so { order: 1; min-width: 0; } .blv-xep .hai { order: 2; flex: 1 1 100%; } .blv-xep .hai .datebox { flex: 1; min-width: 0; justify-content: center; height: 44px; } .blv-xep .nhanh { order: 3; flex: 1 1 100%; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 0 14px; } .blv-xep .nhanh .sc5-nut { flex: none; height: 38px; padding: 0 12px; } .blv-xep > p { order: 4; padding: 10px 12px; } .blv-xep > p > span { flex-basis: 100%; } .blv-xep > p .sc5-nut { flex: 1; padding: 0 8px; }
   .blv-ngay .mui { width: 44px; height: 44px; } .blv-ngay .datebox { height: 44px; }
   .blv-cong .cotc { order: 1; } .blv-cong .blv-co { order: 2; margin-left: auto; } .blv-cong > * { order: 3; } .blv-dem { order: 4; }
   .blv-kieu { flex: 1; } .blv-kieu button { flex: 1; padding: 0 6px !important; height: 40px !important; } .blv-in > .sc5-nut { padding: 0 12px; height: 42px; }
