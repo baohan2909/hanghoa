@@ -2,6 +2,7 @@
 // Quy ước: mọi RPC của phân hệ có tiền tố fn_pt_ (SQL 383+), luôn truyền p_token; tiền tính bằng đồng (thành tiền).
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { sb } from '../../lib/supabase.js';
+import { laMatMang } from '../../lib/mang.js';
 
 export const n0 = (v) => Number(v) || 0;
 export const fmt = (v, le = 0) => (v == null || !isFinite(Number(v)) ? '—'
@@ -55,6 +56,7 @@ export const maCh = (ma) => (kvCh(ma) ? kvCh(ma) + ' · ' + ma : ma);
 
 export const thongBao = (e) => {
   const m = e?.message || String(e || '');
+  if (laMatMang(e)) return 'Máy này chưa kết nối được tới máy chủ. App đang tự thử lại, nếu chờ lâu thì kiểm tra mạng của máy.';
   if (/could not find|does not exist|PGRST202/i.test(m)) return 'Máy chủ chưa có phần này (chờ cập nhật SQL)';
   if (/statement timeout|canceling statement/i.test(m)) return 'Máy chủ xử lý quá lâu — thu hẹp khoảng ngày rồi thử lại';
   return m || 'Không tải được';
@@ -86,7 +88,7 @@ export const useDangTai = () => useSyncExternalStore((f) => { ngheTai.add(f); re
 
 // tải theo khoá: chỉ gọi khi bat = true; giữ dữ liệu cũ khi đang tải lại
 export function useTaiPt(bat, fn, args, khoa) {
-  const [s, setS] = useState(() => { const x = bat ? layKho(fn, args) : null; return { d: x ? x.d : null, loi: '', dang: false }; });
+  const [s, setS] = useState(() => { const x = bat ? layKho(fn, args) : null; return { d: x ? x.d : null, loi: '', dang: false }; }), [thuLai, setThuLai] = useState(0);
   const lanRef = useRef(0), cu = useRef(null);
   useEffect(() => {
     if (!bat) return;
@@ -94,14 +96,22 @@ export function useTaiPt(bat, fn, args, khoa) {
     cu.current = k;
     const co = epTai ? null : layKho(fn, args);
     if (co) { setS({ d: co.d, loi: '', dang: false }); return; }
-    setS((x) => ({ ...x, dang: true, loi: '' })); demTai(1);
+    setS((x) => ({ ...x, dang: true, loi: epTai && x.mang ? x.loi : '', mang: epTai && x.mang, cho: false })); demTai(1);
+    // 3.282.1: mất mạng thì giữ số đang xem (cùng tham số), ghi mang = true để tự tải lại
+    const hong = (e) => { const mang = laMatMang(e); setS((x) => ({ d: mang && epTai ? x.d : null, loi: thongBao(e), dang: false, mang, cho: mang })); };
     Promise.resolve(sb.rpc(fn, args)).then(({ data, error }) => {
       demTai(-1);
       if (!error && LUU_KHO.test(fn)) { if (KHO.size > 60) KHO.delete(KHO.keys().next().value); KHO.set(k, { d: data, luc: Date.now() }); }
       if (lan !== lanRef.current) return;
-      setS(error ? { d: null, loi: thongBao(error), dang: false } : { d: data, loi: '', dang: false });
-    }, (e) => { demTai(-1); if (lan === lanRef.current) setS({ d: null, loi: thongBao(e), dang: false }); });
-  }, [bat, fn, khoa]);   // eslint-disable-line react-hooks/exhaustive-deps
+      if (error) hong(error); else setS({ d: data, loi: '', dang: false });
+    }, (e) => { demTai(-1); if (lan === lanRef.current) hong(e); });
+  }, [bat, fn, khoa, thuLai]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // mất mạng: có mạng lại là tải ngay, không thì 15 giây thử một lần
+  useEffect(() => {
+    if (!s.cho) return undefined;
+    const f = () => setThuLai((x) => x + 1), h = setTimeout(f, 15000);
+    window.addEventListener('online', f); return () => { clearTimeout(h); window.removeEventListener('online', f); };
+  }, [s]);
   return s;
 }
 

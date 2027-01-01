@@ -1,12 +1,26 @@
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_ANON } from '../config.js';
+import { laMatMang } from './mang.js';
 
 // NEW - 3.163.0: máy chủ bận (lệnh quá giờ — mã 57014) → tự thử lại tối đa 2 lần (sau 1,5 giây rồi 4 giây) trước khi báo lỗi.
 //   Lệnh bị huỷ vì quá giờ thì máy chủ đã huỷ trọn (không ghi dở) nên gửi lại an toàn. Chỉ áp cho gọi dữ liệu (/rest/v1/).
 const CHO_THU_LAI = [1500, 4000];
+// NEW - 3.282.1: máy chớp mạng (vừa mở máy, Wi-Fi rớt) → lệnh CHỈ ĐỌC tự gửi lại sau 1, 3, 6 giây. Lệnh ghi không gửi lại vì có thể đã tới máy chủ rồi.
+const CHO_MANG = [1000, 3000, 6000];
+const CHI_DOC = /\/rpc\/fn_(b3_ds|bc_(banlv_xep|ch|ch_dm|ch_hh2|ch_t11|ch_xh|gtk_ds|gtk_nk|hs|in_ds|in_xem|ns|ns_nguoi|onl|onl_sp|sgs|tq|tq_hh3)|bcai_(bao_dong|ds|xem)|bcn_tt|bcq_(lay|toi)|nc_(dh|hg|hg_ct|hs|hs_sp|ns)|pt_(bc_ds|bc_xem|bd|ch_ds|ch_ngay|ch_xem|dt|hh|hh_ct|hh_ma|hh_mau_ds|hh_pb|kv_ds|map_ds|sk_bang|tq_tin_hieu|tt|tt_sk_ds|vh)|sd_(ch|tong|xep))(\?|$)/;
+async function goiMang(input, init) {
+  const url = typeof input === 'string' ? input : input?.url || '', doc = url.includes('/rest/v1/') && ((init?.method || 'GET') === 'GET' || CHI_DOC.test(url));
+  for (let lan = 0; ; lan++) {
+    try { return await fetch(input, init); } catch (e) {
+      if (!doc || lan >= CHO_MANG.length || init?.signal?.aborted || !laMatMang(e)) throw e;
+      await new Promise((ok) => setTimeout(ok, CHO_MANG[lan]));
+      if (init?.signal?.aborted) throw e;
+    }
+  }
+}
 async function fetchThuLai(input, init) {
   for (let lan = 0; ; lan++) {
-    const r = await fetch(input, init);
+    const r = await goiMang(input, init);
     if (r.status < 500 || lan >= CHO_THU_LAI.length) return r;
     const url = typeof input === 'string' ? input : input?.url || '';
     // NEW - 3.179.2: hàm Báo cáo hàng hóa (fn_bc_*) không thử lại — quá giờ là chuyển ngay sang đường kỳ dài (bchh/goi.js)

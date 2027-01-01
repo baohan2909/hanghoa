@@ -75,7 +75,7 @@ export default function BaoCaoDTHH({ dau, dangXuat, chuyenCu, moPhanTich }) {
       </div>
 
       <div className="sc5 bcdt">
-        {qs.loi && <div className="odn-bao do">Không tải được quyền xem báo cáo: {qs.loi}</div>}
+        {qs.loi && <div className="odn-bao do"><span>{qs.mang ? qs.loi : `Không tải được quyền xem báo cáo: ${qs.loi}`}</span><button type="button" disabled={qs.dang} onClick={() => setLan((x) => x + 1)}>{qs.dang ? 'Đang thử lại…' : 'Thử lại'}</button></div>}
         {q && !coPhan.length && <div className="bcdt-trong">Tài khoản chưa được gán quyền xem báo cáo. Liên hệ Quản trị để được cấp quyền.</div>}
 
         {coPhan.length > 1 && (
